@@ -14,7 +14,6 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/linha_do_baixo_page.dart';
-import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
@@ -2115,14 +2114,80 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-    await tester.tap(find.text('Ver cifra com grade'));
+    await tester.tap(find.text('Salvar cifra'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ver-cifra-com-grade')), findsOneWidget);
+    expect(find.byKey(const Key('extrair-novamente-cifra')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ver-cifra-com-grade')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cifra-com-grade-dialog')), findsOneWidget);
 
     // A cifra é **desenhada** (acorde na coluna, letra embaixo), não o ChordPro cru.
     expect(find.text('Verso'), findsOneWidget);
     expect(find.text('Santo, santo'), findsOneWidget);
     expect(find.text('C      G'), findsOneWidget);
     expect(find.textContaining('{title:'), findsNothing);
+  });
+
+  testWidgets('Salvar cifra deixa Ver ou Extrair novamente e salvar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    var extracoes = 0;
+    var salvamentos = 0;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        cifraComGrade:
+            (
+              caminho,
+              letra,
+              titulo, {
+              compasso,
+              List<PalavraTempo> palavras = const <PalavraTempo>[],
+            }) async {
+              extracoes++;
+              return '{title: Teste}\n[C]Santo';
+            },
+        lerCifra: (_) async => const SongDetail(
+          title: 'Teste',
+          key: 'C',
+          sections: <SongSection>[],
+          core: 'falso',
+        ),
+        salvarCifraTexto: (id, texto) async {
+          salvamentos++;
+          return resultadoDaPrimeira(id);
+        },
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Santo');
+    await tester.tap(find.text('Salvar cifra'));
+    await tester.pumpAndSettle();
+    expect(extracoes, 1);
+    expect(salvamentos, 1);
+    expect(find.text('Salvar cifra'), findsNothing);
+    expect(find.text('Ver cifra com grade'), findsOneWidget);
+    expect(find.text('Extrair novamente e salvar'), findsOneWidget);
+
+    await tester.tap(find.text('Extrair novamente e salvar'));
+    await tester.pumpAndSettle();
+    expect(extracoes, 2);
+    expect(salvamentos, 2);
+    await tester.tap(find.text('Ver cifra com grade'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cifra-com-grade-dialog')), findsOneWidget);
+    expect(find.text('Cifra com grade'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fechar-cifra-com-grade')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cifra-com-grade-dialog')), findsNothing);
   });
 
   // ── O compasso que o motor não decide: as alternativas e a escolha ────────
@@ -2241,7 +2306,7 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.tap(find.text('Salvar cifra'));
       await tester.pumpAndSettle();
 
       expect(pedidos, <String?>['6/8']);
@@ -2307,7 +2372,7 @@ void main() {
 
       Future<void> gerar(WidgetTester tester) async {
         await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-        await tester.tap(find.text('Ver cifra com grade'));
+        await tester.tap(find.text('Salvar cifra'));
         await tester.pumpAndSettle();
       }
 
@@ -2492,7 +2557,7 @@ void main() {
 
       expect(find.textContaining('a cifra será gerada com ele'), findsNothing);
       await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.tap(find.text('Salvar cifra'));
       await tester.pumpAndSettle();
       expect(pedidos, <String?>['4/4'], reason: 'a escolha do seletor vale');
     });
@@ -2503,7 +2568,7 @@ void main() {
       final pedidos = await abrir(tester, resumo: empate());
 
       await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.tap(find.text('Salvar cifra'));
       await tester.pumpAndSettle();
 
       expect(pedidos, <String?>[null]);
@@ -2521,7 +2586,7 @@ void main() {
       expect(find.textContaining('a cifra será gerada com ele'), findsNothing);
 
       await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.tap(find.text('Salvar cifra'));
       await tester.pumpAndSettle();
 
       expect(pedidos, <String?>[null]);
@@ -2532,7 +2597,7 @@ void main() {
     ) async {
       final pedidos = await abrir(tester, resumo: empate());
       await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.tap(find.text('Salvar cifra'));
       await tester.pumpAndSettle();
       expect(pedidos, <String?>[null]);
 
@@ -2588,7 +2653,7 @@ void main() {
       await tester.tap(find.text('Escolher arquivo de áudio'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.tap(find.text('Salvar cifra'));
       await tester.pumpAndSettle();
     }
 
@@ -2768,7 +2833,9 @@ void main() {
         await tester.tap(find.text('Escolher arquivo de áudio'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
-        await tester.tap(find.text('Ver cifra com grade'));
+        await tester.tap(find.text('Salvar cifra'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('ver-cifra-com-grade')));
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('corrigir-cifra')), findsOneWidget);
@@ -2780,9 +2847,14 @@ void main() {
         expect(aberturas, 1);
         expect(textoInicialRecebido, gerada);
         expect(salvamentos, <String>[gerada, corrigida]);
-        expect(find.text('Santo, santo aleluia'), findsOneWidget);
         expect(find.textContaining('foi trocada'), findsOneWidget);
         expect(lidos, contains(corrigida));
+        await tester.tap(find.byKey(const Key('ver-cifra-com-grade')));
+        await tester.pumpAndSettle();
+        expect(find.text('Santo, santo aleluia'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('fechar-cifra-com-grade')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('cifra-com-grade-dialog')), findsNothing);
       },
     );
 
@@ -2819,8 +2891,12 @@ void main() {
       await tester.tap(find.text('Escolher arquivo de áudio'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Santo');
-      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.tap(find.text('Salvar cifra'));
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('corrigir-cifra')), findsNothing);
+      await tester.tap(find.byKey(const Key('ver-cifra-com-grade')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cifra-com-grade-dialog')), findsOneWidget);
       expect(find.byKey(const Key('corrigir-cifra')), findsNothing);
     });
 
@@ -2893,8 +2969,11 @@ void main() {
       );
       expect(find.text('Cifra salva na obra'), findsNothing);
       expect(find.byKey(const Key('usar-a-gerada')), findsNothing);
-      // A cifra gerada continua na tela: o músico não perde o que viu.
-      expect(find.byType(CifraRenderizada), findsOneWidget);
+      // A cifra gerada continua disponível para ver: o músico não perde o que viu.
+      await tester.tap(find.byKey(const Key('ver-cifra-com-grade')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cifra-com-grade-dialog')), findsOneWidget);
+      expect(find.textContaining('{title: Teste}'), findsOneWidget);
     });
   });
 
@@ -3462,12 +3541,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Ver cifra com grade'),
+      find.text('Salvar cifra'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ver cifra com grade'));
+    await tester.tap(find.text('Salvar cifra'));
     await tester.pumpAndSettle();
 
     expect(recebidas.map((p) => p.texto), <String>['Santo', 'santo']);

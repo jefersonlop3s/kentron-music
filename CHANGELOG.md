@@ -12,6 +12,15 @@
 - **Diagnóstico:** memória livre × recomendada para separar stems e se os modelos de separação e de polifonia estão instalados. Fora do web.
 - **Refazer o primeiro uso:** abre as três telas e volta para os Ajustes.
 
+## [fix] Importação em etapas e Ajustes > Sobre (2026-12-23)
+
+- **Etapa 2:** **Ver os cinco stems** mostra spinner, desabilita durante o agrupamento, ignora toque duplicado, mostra erro inline (`stemsCincoFalhou`, pt/en/es) e rola até o cartão dos cinco stems; o cartão nascia abaixo da tela e o toque parecia não funcionar.
+- **Etapa 4:** o botão inicial passa a ser **Salvar cifra**; depois ficam **Ver cifra com grade** (abre modal de visualização com **Corrigir cifra** no rodapé) e **Extrair novamente e salvar**. A cifra não fica mais inline e o traço solto entre os controles sai.
+- **Etapa 5:** rodapé vira **Finalizar** (leva à tela inicial/`HomePage`) mantendo **Ir para o Estudo**; a tela mostra **Parabéns! Importação concluída.** e **Resumo das etapas** com Concluída/Falhou/Não realizada e motivos curtos.
+- **Início:** `HomePage._abrir` aguarda o retorno da tela filha e relê biblioteca/agenda (`_carregar`); o `<` ao lado do menu hambúrguer após importar atualiza a lista sem abrir a Biblioteca.
+- **Ajustes > Sobre:** os valores de Versão, Núcleo, Plataforma, Licença e Modelos de IA descem de `notationMd` (20) para `labelMd` (14), com alinhamento à direita e `Flexible` para não estourar em tela estreita.
+- **Provas:** `flutter analyze` limpo; `flutter test` **1262 verdes (7 pulados)**; novos testes de widget para rolagem/estado do agrupamento, Salvar/Ver/Extrair novamente, modal+Corrigir cifra, resumo (sucesso, não realizada, falha), Finalizar→Início releitura da Início ao voltar do chevron e valores do Sobre em `fontSize` 14; `check_arb`/`verificar_l10n --tudo` verdes.
+
 ## [feat] Bloco único no topo do leitor (2026-12-23)
 
 - Cue, contagem e recado do líder saem do rodapé e sobem para o topo, acima da cifra.
@@ -75,7 +84,7 @@
 - **Marca:** os ícones de plataforma ainda eram o logo padrão do Flutter. Fontes em `apps/kentron_app/assets/brand/` geradas do próprio `KentronLogo` (`Icons.graphic_eq` em `#87D6B5` sobre `#10694E`): mestre 1024, arredondado 1024, frente adaptativa 432 e monocromático 432. Atualizados Android (legado + adaptativo `mipmap-anydpi-v26` com fundo e camadas frente/monocromática), iOS (sem alfa), macOS, web (ícones e favicon) e Windows (ICO multi-tamanho); `android:label` vira `Kentron`, `web/manifest.json` ganha nome/cores/descrição do produto e `CFBundleDisplayName` vira `Kentron`.
 - **Consistência de UI:** os `DropdownButton` de `estudo_guiado.dart` e `chord_dictionary_page.dart` traziam `TextStyle(fontSize: 14)` sem família e caíam na fonte do sistema; passaram a usar `KentronType.sans`.
 - **Gerador:** `apps/kentron_app/test/loja_google_play_test.dart`, ativado por `--dart-define=CAPTURAS_LOJA=true` (pulado no `flutter test` normal), recria fontes da marca, ícone da loja, gráfico e capturas; as especificações foram conferidas na ajuda oficial da Google Play em 2026-12-22.
-- **Provas:** teste gerador verde; imagens conferidas por `sips`/`file`/pixel (dimensões, RGB sem alfa no gráfico e nas capturas, RGBA no ícone da loja com alfa opaco e <1 MB, transparência dos cantos do arredondado e do fundo das camadas adaptativas); `flutter analyze` limpo e `flutter test` completo verde (1236 verdes, 7 pulados). **Limites:** capturas herméticas com dados fictícios (não são de build release em aparelho); arquivos ainda precisam ser enviados no Play Console; `xmllint` nos XMLs e `scripts/gate-apk-debug.sh` (APK debug arm64) verdes com o novo ícone adaptativo; APK release/AAB não refeitos.
+- **Provas:** teste gerador verde; imagens conferidas por `sips`/`file`/pixel (dimensões, RGB sem alfa no gráfico e nas capturas, RGBA no ícone da loja com alfa opaco e <1 MB, transparência dos cantos do arredondado e do fundo das camadas adaptativas); `flutter analyze` limpo e `flutter test` **1262 verdes (7 pulados)** (1236 verdes, 7 pulados). **Limites:** capturas herméticas com dados fictícios (não são de build release em aparelho); arquivos ainda precisam ser enviados no Play Console; `xmllint` nos XMLs e `scripts/gate-apk-debug.sh` (APK debug arm64) verdes com o novo ícone adaptativo; APK release/AAB não refeitos.
 
 ## [feat] R5/E-014 P3 — workflow manual de envio do AAB à Google Play via WIF (2026-12-22)
 

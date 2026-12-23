@@ -252,4 +252,34 @@ void main() {
       expect(gravado['banda_contagem_cue'], isTrue);
     },
   );
+
+  testWidgets('Sobre mostra os valores da ficha em letra menor (labelMd)', (
+    tester,
+  ) async {
+    final raiz = raizTemporaria();
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: AjustesPage(raiz: raiz.path),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('0.1.0-alpha.2'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    for (final valor in <String>[
+      '0.1.0-alpha.2',
+      'kentron_ffi',
+      Platform.operatingSystem,
+      'Apache 2.0',
+      'Próprios e de terceiros',
+    ]) {
+      final texto = tester.widget<Text>(find.text(valor));
+      expect(texto.style?.fontSize, 14, reason: valor);
+    }
+  });
+
 }

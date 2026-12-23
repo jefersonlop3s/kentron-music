@@ -1,6 +1,7 @@
 # ADR-0054: Importação de áudio em 5 etapas — o fluxo e as travas
 
 **Status**: **Aceito pelo dono em 2026-12-10** (decisão de produto do fluxo em etapas, insight "Telas em ETAPAS, não rolagem") e **reexecutado a pedido em 2026-12-18** ("Prossiga com a resolução da importação em 5 etapas"). Implementado.
+**Emenda 1 (decisão do dono, 2026-12-23):** no uso real do fluxo, a etapa 2 passou a mostrar progresso/erro inline e rolar até **Ver os cinco stems** (o cartão nascia abaixo da tela); a etapa 4 passou a ter **Salvar cifra** como ação inicial, seguida de **Ver cifra com grade** (modal de visualização com **Corrigir cifra** no rodapé) e **Extrair novamente e salvar**; a cifra não fica inline; a etapa 5 mostra **Parabéns! Importação concluída.** + **Resumo das etapas** (Concluída/Falhou/Não realizada) e o rodapé vira **Finalizar**, que leva à tela inicial (Início), mantendo **Ir para o Estudo**. A trava da etapa 2 continua opcional (stems não bloqueiam o fluxo desde 2026-12-20) e a etapa 4 segue exigindo confirmação ou "em revisão".
 **Data**: 2026-12-18
 **Repositório(s) afetado(s)**: kentron-music
 **Relaciona-se com**: [ADR-0024](0024-previa-de-telas-em-mock.md) (fluxo em etapas no mock) e [insight do fluxo em etapas](../insights/2026-12-10-fluxo-em-etapas.md).

@@ -23,6 +23,7 @@ import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:kentron_app/src/stage/grupos_de_stems.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
+import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/material_da_gravacao.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
@@ -281,6 +282,9 @@ const List<String> compassosDoSeletor = <String>[
   '12/8',
 ];
 
+/// Destino padrão do botão **Finalizar**: a tela inicial (Início).
+Widget abrirInicioPadrao() => const HomePage();
+
 class AudioImportPage extends StatefulWidget {
   const AudioImportPage({
     super.key,
@@ -328,6 +332,7 @@ class AudioImportPage extends StatefulWidget {
     this.classificar = classificarMaterialDaGravacao,
     this.triagem = triagemDeMix,
     this.registrarCompasso = registrarCompassoNoDisco,
+    this.abrirInicio = abrirInicioPadrao,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -523,6 +528,10 @@ class AudioImportPage extends StatefulWidget {
   })
   registrarCompasso;
 
+  /// Tela de destino do botão **Finalizar** (default: [HomePage], a Início).
+  /// Injetável para o teste de navegação não chamar a ponte real.
+  final Widget Function() abrirInicio;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -545,7 +554,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   double _progressoSeparacao = 0;
   Stems? _stems;
   Grupos? _grupos;
+  bool _agrupando = false;
+  String? _erroGrupos;
   String? _erroStems;
+  final GlobalKey _chaveGrupos = GlobalKey();
   MaterialResumo? _material;
   String? _erroMaterial;
   String? _motivoMix;
@@ -929,8 +941,6 @@ class _AudioImportPageState extends State<AudioImportPage> {
     if (caminho == null) return;
     setState(() {
       _gerandoCifra = true;
-      _cifra = null;
-      _cifraDetalhe = null;
       _erroCifra = null;
     });
     // O par motor × escolha entra no registro **antes** de a cifra ser gerada:
@@ -1022,6 +1032,89 @@ class _AudioImportPageState extends State<AudioImportPage> {
     } finally {
       if (mounted) setState(() => _gerandoCifra = false);
     }
+  }
+
+  /// Abre o **modal de visualização** da cifra com grade. O músico lê antes de
+  /// decidir corrigir; a correção mora no rodapé do modal.
+  Future<void> _abrirCifraComGrade() async {
+    final texto = _cifra;
+    if (texto == null) return;
+    final detalhe = _cifraDetalhe;
+    final obra = _gravacaoSalva;
+    final l10n = CoreL10n.of(context);
+    final tema = Theme.of(context);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        key: const Key('cifra-com-grade-dialog'),
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720, maxHeight: 640),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        l10n.cifraComGradeTitulo,
+                        style: tema.textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.acaoFechar,
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: detalhe != null && detalhe.sections.isNotEmpty
+                      ? CifraRenderizada(cifra: detalhe, sistema: _sistema)
+                      : Text(
+                          texto,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 13,
+                          ),
+                        ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    if (obra != null)
+                      TextButton.icon(
+                        key: const Key('corrigir-cifra'),
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          unawaited(_corrigirCifra());
+                        },
+                        icon: const Icon(Icons.edit_note, size: 18),
+                        label: Text(l10n.cifraCorrigir),
+                      ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      key: const Key('fechar-cifra-com-grade'),
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: Text(l10n.acaoFechar),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   /// Passa a usar a cifra gerada que ficou ao lado; a do músico continua no
@@ -1187,6 +1280,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _gravacaoSalva = null;
       _erroGravacao = null;
       _stems = null;
+      _grupos = null;
+      _agrupando = false;
+      _erroGrupos = null;
       _erroStems = null;
       _pesos = null;
       _erroPesos = null;
@@ -1384,6 +1480,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
       setState(() {
         _stems = null;
         _grupos = null;
+        _agrupando = false;
+        _erroGrupos = null;
       });
     } on Object catch (erro) {
       if (mounted) setState(() => _erroStems = '$erro');
@@ -1407,6 +1505,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
       setState(() {
         _stems = null;
         _grupos = null;
+        _agrupando = false;
+        _erroGrupos = null;
       });
       await _separar(caminho);
     } on Object catch (erro) {
@@ -1414,17 +1514,53 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Rola até o cartão dos cinco stems depois que ele entra na lista — na
+  /// tela estreita o painel nasce abaixo do botão e sem isto o toque parecia
+  /// não ter feito nada.
+  void _revelarGrupos() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _chaveGrupos.currentContext;
+      if (ctx == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.05,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        ),
+      );
+    });
+  }
+
   /// Agrupa os seis stems nos cinco do produto (ADR-0033), sob demanda.
   Future<void> _agrupar() async {
+    if (_agrupando) return;
+    if (_grupos != null) {
+      _revelarGrupos();
+      return;
+    }
     final stems = _stems;
     if (stems == null) return;
+    setState(() {
+      _agrupando = true;
+      _erroGrupos = null;
+    });
     try {
       final grupos = await widget.agrupar(stems);
-      if (!mounted) return;
-      setState(() => _grupos = grupos);
+      if (!mounted || !identical(_stems, stems)) return;
+      setState(() {
+        _grupos = grupos;
+        _agrupando = false;
+        _erroGrupos = null;
+      });
+      _revelarGrupos();
     } catch (erro) {
       if (!mounted) return;
-      setState(() => _erroStems = '$erro');
+      setState(() {
+        _agrupando = false;
+        _erroGrupos = '$erro';
+      });
     }
   }
 
@@ -1451,6 +1587,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _etapaSeparacao = EtapaSeparacao.preparando;
       _progressoSeparacao = 0;
       _stems = null;
+      _grupos = null;
+      _agrupando = false;
+      _erroGrupos = null;
       _erroStems = null;
     });
     String? falha;
@@ -1573,12 +1712,78 @@ class _AudioImportPageState extends State<AudioImportPage> {
     });
     try {
       final stems = await widget.importarStems(caminho, arquivos);
-      if (mounted) setState(() => _stems = stems);
+      if (mounted) {
+        setState(() {
+          _stems = stems;
+          _grupos = null;
+          _agrupando = false;
+          _erroGrupos = null;
+        });
+      }
     } on Object catch (erro) {
       if (mounted) setState(() => _erroImportacao = '$erro');
     } finally {
       if (mounted) setState(() => _importandoStems = false);
     }
+  }
+
+  /// Resumo direto das cinco etapas para o Pronto: o que concluiu, o que
+  /// falhou e o que não foi feito (com o porquê curto quando é opcional/ausente).
+  List<({String etapa, String situacao, String? detalhe})> _resumoDasEtapas(
+    CoreL10n l10n,
+  ) {
+    final arquivoOk = _resumo != null && _erroSalvar == null;
+    final separacaoOk = _stems != null;
+    final letraOk =
+        _letra.text.trim().isNotEmpty || _transcricao.text.trim().isNotEmpty;
+    final cifraOk = _salvouCifra;
+    final prontoOk = _gravacaoSalva != null;
+    String situacao(bool ok, String? erro) => ok
+        ? l10n.audioImportResumoConcluida
+        : (erro != null
+              ? l10n.audioImportResumoFalhou
+              : l10n.audioImportResumoNaoRealizada);
+    return <({String etapa, String situacao, String? detalhe})>[
+      (
+        etapa: l10n.audioImportEtapaArquivo,
+        situacao: situacao(arquivoOk, _erro ?? _erroSalvar),
+        detalhe: null,
+      ),
+      (
+        etapa: l10n.audioImportEtapaSeparacao,
+        situacao: situacao(separacaoOk, _erroStems),
+        detalhe: !separacaoOk && _erroStems == null
+            ? l10n.audioImportResumoOpcional
+            : null,
+      ),
+      (
+        etapa: l10n.audioImportEtapaLetra,
+        situacao: situacao(letraOk, null),
+        detalhe: !letraOk && _semLetra ? l10n.audioImportSemLetra : null,
+      ),
+      (
+        etapa: l10n.audioImportEtapaCifra,
+        situacao: situacao(cifraOk, _erroCifra),
+        detalhe: !cifraOk && _erroCifra == null
+            ? l10n.audioImportResumoNaoExtraida
+            : null,
+      ),
+      (
+        etapa: l10n.audioImportEtapaPronto,
+        situacao: situacao(prontoOk, _erroGravacao),
+        detalhe: !prontoOk && _erroGravacao == null
+            ? l10n.audioImportResumoNaoSalva
+            : null,
+      ),
+    ];
+  }
+
+  /// Botão **Finalizar** do Pronto: sai do fluxo e abre a tela inicial (Início).
+  void _finalizarImportacao() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => widget.abrirInicio()),
+      (route) => false,
+    );
   }
 
   /// Abre o Estudo com a **gravação**. O mixer de stems saiu em 2026-12-02 (GAP
@@ -1874,9 +2079,16 @@ class _AudioImportPageState extends State<AudioImportPage> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 OutlinedButton.icon(
-                  icon: const Icon(Icons.layers),
+                  key: const Key('audio-import-ver-cinco'),
+                  icon: _agrupando
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.layers),
                   label: Text(l10n.stemsVerCinco),
-                  onPressed: _agrupar,
+                  onPressed: _agrupando ? null : _agrupar,
                 ),
                 OutlinedButton.icon(
                   key: const Key('audio-import-separar-novamente'),
@@ -1900,8 +2112,18 @@ class _AudioImportPageState extends State<AudioImportPage> {
               ],
             ),
           ),
+        if (_erroGrupos != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              l10n.stemsCincoFalhou(_erroGrupos!),
+              key: const Key('audio-import-cinco-erro'),
+              style: TextStyle(color: cores.error),
+            ),
+          ),
         if (_grupos != null)
           Padding(
+            key: _chaveGrupos,
             padding: const EdgeInsets.only(top: 12),
             child: GruposDeStems(grupos: _grupos!),
           ),
@@ -2156,50 +2378,38 @@ class _AudioImportPageState extends State<AudioImportPage> {
             ],
           ),
         ),
-      OutlinedButton.icon(
-        onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
-        icon: const Icon(Icons.view_agenda_outlined),
-        label: Text(l10n.cifraComGrade),
-      ),
+      if (_cifra == null)
+        FilledButton.tonalIcon(
+          key: const Key('salvar-cifra'),
+          onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
+          icon: const Icon(Icons.save_alt_outlined),
+          label: Text(l10n.cifraSalvar),
+        )
+      else
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: <Widget>[
+            OutlinedButton.icon(
+              key: const Key('ver-cifra-com-grade'),
+              onPressed: _gerandoCifra ? null : _abrirCifraComGrade,
+              icon: const Icon(Icons.visibility_outlined),
+              label: Text(l10n.cifraComGrade),
+            ),
+            OutlinedButton.icon(
+              key: const Key('extrair-novamente-cifra'),
+              onPressed: _gerandoCifra || _caminho == null
+                  ? null
+                  : _gerarCifra,
+              icon: const Icon(Icons.refresh),
+              label: Text(l10n.cifraExtrairNovamente),
+            ),
+          ],
+        ),
       if (_gerandoCifra)
         const Padding(
           padding: EdgeInsets.only(top: 8),
           child: LinearProgressIndicator(),
-        ),
-      if (_cifraDetalhe != null)
-        Container(
-          margin: const EdgeInsets.only(top: 12),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: CifraRenderizada(cifra: _cifraDetalhe!, sistema: _sistema),
-        )
-      else if (_cifra != null)
-        // Ponte indisponível para ler o ChordPro: mostra o texto, mas diz
-        // que é o cru (não finge que é a cifra desenhada).
-        Container(
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.all(12),
-          color: Theme.of(context).cardColor,
-          child: Text(
-            _cifra!,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-          ),
-        ),
-      if (_cifra != null && _gravacaoSalva != null && !_gerandoCifra)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('corrigir-cifra'),
-              onPressed: _corrigirCifra,
-              icon: const Icon(Icons.edit_note, size: 18),
-              label: Text(l10n.cifraCorrigir),
-            ),
-          ),
         ),
       if (_erroCifra != null)
         Padding(
@@ -2292,7 +2502,53 @@ class _AudioImportPageState extends State<AudioImportPage> {
         onPressed: () => _abrirEstudo(l10n),
       ),
     );
+    final etapas = _resumoDasEtapas(l10n);
     final pronto = <Widget>[
+      Text(
+        l10n.audioImportParabens,
+        key: const Key('import-parabens'),
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(color: cores.primary),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        l10n.audioImportResumoEtapas,
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
+      const SizedBox(height: 4),
+      for (final item in etapas)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(
+                item.situacao == l10n.audioImportResumoFalhou
+                    ? Icons.error_outline
+                    : item.situacao == l10n.audioImportResumoConcluida
+                    ? Icons.check_circle_outline
+                    : Icons.radio_button_unchecked,
+                size: 18,
+                color: item.situacao == l10n.audioImportResumoFalhou
+                    ? cores.error
+                    : item.situacao == l10n.audioImportResumoConcluida
+                    ? cores.primary
+                    : cores.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  item.detalhe == null
+                      ? '${item.etapa}: ${item.situacao}'
+                      : '${item.etapa}: ${item.situacao} — ${item.detalhe}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+        ),
+      const SizedBox(height: 12),
       if (_gravacaoSalva != null)
         Row(
           children: <Widget>[
@@ -2363,6 +2619,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       1 => _resumo != null && !_rodando,
       2 => _letraDecidida,
       3 => _confirmouCifra || _cifraEmRevisao,
+      4 => true,
       _ => false,
     };
     return PassosDeFluxo(
@@ -2376,8 +2633,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
       atual: atual,
       podeAvancar: podeAvancar,
       aoVoltar: atual > 0 ? () => setState(() => _etapa = atual - 1) : null,
+      rotuloAvancar: atual >= secoes.length - 1
+          ? l10n.audioImportFinalizar
+          : null,
       aoAvancar: atual >= secoes.length - 1
-          ? null
+          ? _finalizarImportacao
           : atual == 3
           ? () => unawaited(_avancarDaCifra())
           : () => setState(() => _etapa = atual + 1),

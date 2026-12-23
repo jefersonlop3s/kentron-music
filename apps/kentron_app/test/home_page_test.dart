@@ -53,6 +53,7 @@ EventoAgenda _evento(
 Widget _app({
   Future<List<SongSummary>> Function({required String baseDir})? biblioteca,
   Future<List<EventoAgenda>> Function({required String baseDir})? agenda,
+  Widget Function()? abrirImportar,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: HomePage(
@@ -64,7 +65,7 @@ Widget _app({
         agenda ?? ({required String baseDir}) async => const <EventoAgenda>[],
     abrirBiblioteca: () => const Scaffold(body: Text('tela biblioteca fake')),
     abrirAgenda: () => const Scaffold(body: Text('tela agenda fake')),
-    abrirImportar: () => const Scaffold(body: Text('tela importar fake')),
+    abrirImportar: abrirImportar ?? () => const Scaffold(body: Text('tela importar fake')),
   ),
 );
 
@@ -225,4 +226,43 @@ void main() {
       expect(find.text('Eu Sou Livre'), findsOneWidget);
     },
   );
+
+  testWidgets('ao voltar pelo chevron a Início relê a biblioteca', (
+    tester,
+  ) async {
+    final obras = <SongSummary>[_obra('a', 'Eu Sou Livre')];
+    var leituras = 0;
+    await tester.pumpWidget(
+      _app(
+        biblioteca: ({required String baseDir}) async {
+          leituras++;
+          return List<SongSummary>.of(obras);
+        },
+        abrirImportar: () => Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () {
+                obras.add(_obra('b', 'Nada Mais'));
+                Navigator.of(context).pop();
+              },
+              child: const Text('adicionar e voltar'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 música'), findsOneWidget);
+    expect(leituras, 1);
+
+    await tester.tap(find.byKey(const Key('home-importar-audio')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('adicionar e voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 músicas'), findsOneWidget);
+    expect(find.text('Nada Mais'), findsOneWidget);
+    expect(leituras, 2, reason: 'a Início relê ao receber o pop da filha');
+  });
+
 }

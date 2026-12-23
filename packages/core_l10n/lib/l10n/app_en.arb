@@ -520,6 +520,18 @@
   "aderenciaCoverage": "Coverage",
   "aderenciaDropped": "Dropped lines",
   "cifraComGrade": "View chord chart with bars",
+  "cifraSalvar": "Save chart",
+  "cifraExtrairNovamente": "Extract again and save",
+  "cifraComGradeTitulo": "Chord chart with bars",
+  "audioImportParabens": "Congratulations! Import complete.",
+  "audioImportResumoEtapas": "Step summary",
+  "audioImportResumoConcluida": "Done",
+  "audioImportResumoFalhou": "Failed",
+  "audioImportResumoNaoRealizada": "Not done",
+  "audioImportResumoOpcional": "optional",
+  "audioImportResumoNaoExtraida": "chart not extracted",
+  "audioImportResumoNaoSalva": "not saved to library",
+  "audioImportFinalizar": "Finish",
   "transcricaoTitle": "Experimental transcription",
   "transcricaoButton": "Transcribe (experimental)",
   "transcricaoWarning": "No guarantee of success: the result can be wrong without warning and the time varies per song (reference: about 1 minute). Human review is required before any use.",
@@ -1205,6 +1217,14 @@
   "stemsCordas": "Strings",
   "stemsAvisoCordas": "The strings stem contains keyboard content (a bright piano is a chordophone like the guitar).",
   "stemsVerCinco": "See the five stems",
+  "stemsCincoFalhou": "Could not build the five stems: {motivo}",
+  "@stemsCincoFalhou": {
+    "placeholders": {
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
   "stemsExcluir": "Delete stems",
   "stemsExcluirESeparar": "Delete stems and separate again",
   "stemsExcluirTitulo": "Delete stems?",

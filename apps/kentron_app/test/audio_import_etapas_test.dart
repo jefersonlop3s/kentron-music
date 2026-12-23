@@ -1,5 +1,6 @@
 //! O fluxo da importação em 5 etapas (Arquivo → Separação → Letra → Cifra →
 //! Pronto) e as suas travas (insight de 2026-12-10).
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
@@ -108,6 +109,8 @@ Widget _app({
   })?
   cifraComGrade,
   Future<ResultadoDaCifra> Function(String, String)? salvarCifraTexto,
+  Future<Grupos> Function(Stems)? agrupar,
+  Widget Function()? abrirInicio,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -165,7 +168,8 @@ Widget _app({
           );
         },
     consumirSeparacaoInterrompida: () async => false,
-    agrupar: (_) async => _grupos(),
+    agrupar: agrupar ?? (_) async => _grupos(),
+    abrirInicio: abrirInicio ?? () => const Text('Início falso'),
     informacoesPesos: () async => PesosInfo(
       url: 'https://exemplo/peso.onnx',
       sha256: 'h' * 64,
@@ -262,11 +266,17 @@ void main() {
       await tester.tap(_continuar());
       await tester.pumpAndSettle();
 
-      // 5/5 — Pronto: biblioteca + botão do Estudo.
+      // 5/5 — Pronto: resumo, biblioteca, Estudo e Finalizar.
       expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
       expect(find.byKey(const Key('import-ir-estudo')), findsOneWidget);
       expect(find.textContaining('Na biblioteca'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+      expect(find.text('Parabéns! Importação concluída.'), findsOneWidget);
+      expect(find.text('Resumo das etapas'), findsOneWidget);
+      expect(find.text('Arquivo: Concluída'), findsOneWidget);
+      expect(find.text('Letra: Não realizada — Sem letra'), findsOneWidget);
+      final finalizar = tester.widget<FilledButton>(_continuar());
+      expect(finalizar.onPressed, isNotNull);
+      expect(find.text('Finalizar'), findsOneWidget);
     },
   );
 
@@ -309,6 +319,21 @@ void main() {
 
       expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
       expect(find.byKey(const Key('import-ir-estudo')), findsOneWidget);
+      expect(find.text('Finalizar'), findsOneWidget);
+      // Resumo direto: o que não foi feito aparece com o porquê.
+      expect(find.text('Separação: Não realizada — opcional'), findsOneWidget);
+      expect(
+        find.text('Letra: Não realizada — Sem letra'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Cifra: Não realizada — cifra não extraída'),
+        findsOneWidget,
+      );
+      expect(find.text('Pronto: Concluída'), findsOneWidget);
+      await tester.tap(find.text('Finalizar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Início falso'), findsOneWidget);
     },
   );
 
@@ -356,8 +381,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('4/5 · Cifra'), findsOneWidget);
-      await tester.ensureVisible(find.text('Ver cifra com grade'));
-      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.ensureVisible(find.text('Salvar cifra'));
+      await tester.tap(find.text('Salvar cifra'));
       await tester.pumpAndSettle();
       expect(salvo, isNotNull);
       expect(salvo, isNot(contains('cifra_estado')));
@@ -415,4 +440,112 @@ void main() {
     expect(find.textContaining('1/5 · Arquivo'), findsOneWidget);
     expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
   });
+
+  Future<void> rolarNoFluxo(WidgetTester tester, Finder alvo) async {
+    await tester.scrollUntilVisible(
+      alvo,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(PassosDeFluxo),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> ateSeparacao(WidgetTester tester) async {
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(_continuar());
+    await tester.pumpAndSettle();
+    await rolarNoFluxo(tester, find.text('Separar stems'));
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('tela estreita: Ver os cinco stems mostra o cartão na tela', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    await ateSeparacao(tester);
+    await rolarNoFluxo(tester, find.text('Ver os cinco stems'));
+    await tester.tap(find.text('Ver os cinco stems'));
+    await tester.pumpAndSettle();
+    expect(find.text('Os cinco stems').hitTestable(), findsOneWidget);
+    expect(find.text('Bateria').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('Ver os cinco stems dá retorno enquanto agrupa e mostra erro', (
+    tester,
+  ) async {
+    final controlador = Completer<Grupos>();
+    await tester.pumpWidget(_app(agrupar: (_) => controlador.future));
+    await tester.pumpAndSettle();
+    await ateSeparacao(tester);
+    await rolarNoFluxo(tester, find.text('Ver os cinco stems'));
+    await tester.tap(find.text('Ver os cinco stems'));
+    await tester.pump();
+    final botao = find.byKey(const Key('audio-import-ver-cinco'));
+    expect(
+      find.descendant(
+        of: botao,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.widget<OutlinedButton>(botao).onPressed, isNull);
+    controlador.completeError('sem espaço no cache');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Não foi possível montar os cinco stems'),
+      findsOneWidget,
+    );
+    expect(find.text('Os cinco stems'), findsNothing);
+  });
+
+
+  testWidgets('o resumo do Pronto mostra a etapa que falhou', (tester) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(separar: (_) async => throw StateError('sem memória')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(_continuar());
+    await tester.pumpAndSettle();
+    await rolarNoFluxo(tester, find.text('Separar stems'));
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+    expect(find.text('Falha na separação de stems'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    await tester.tap(_continuar());
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('import-sem-letra')));
+    await tester.tap(find.byKey(const Key('import-sem-letra')));
+    await tester.pumpAndSettle();
+    await tester.tap(_continuar());
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('import-confirmar-cifra')),
+    );
+    await tester.tap(find.byKey(const Key('import-confirmar-cifra')));
+    await tester.pumpAndSettle();
+    await tester.tap(_continuar());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
+    expect(find.text('Arquivo: Concluída'), findsOneWidget);
+    expect(find.text('Separação: Falhou'), findsOneWidget);
+    expect(find.text('Finalizar'), findsOneWidget);
+  });
+
 }

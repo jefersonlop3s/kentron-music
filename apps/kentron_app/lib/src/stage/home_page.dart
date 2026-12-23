@@ -98,10 +98,14 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _abrir(Widget Function() construir) {
-    Navigator.of(
+  Future<void> _abrir(Widget Function() construir) async {
+    await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => construir()));
+    // Ao voltar (pelo `<` do AppBar, gesto ou pop do sistema), a Início relê
+    // biblioteca e agenda: importar ou editar numa tela filha não pode deixar
+    // o painel mostrando o retrato antigo até abrir a Biblioteca.
+    if (mounted) await _carregar();
   }
 
   @override

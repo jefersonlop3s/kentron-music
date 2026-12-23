@@ -693,7 +693,15 @@ class _Linha extends StatelessWidget {
               style: KentronType.labelSm.copyWith(color: KentronColors.outline),
             ),
           ),
-          Text(valor, key: chaveDoValor, style: KentronType.notationMd),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              valor,
+              key: chaveDoValor,
+              textAlign: TextAlign.end,
+              style: KentronType.labelMd,
+            ),
+          ),
         ],
       ),
     );

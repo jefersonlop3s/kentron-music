@@ -214,6 +214,18 @@
   "aderenciaCoverage": "Cobertura",
   "aderenciaDropped": "Linhas descartadas",
   "cifraComGrade": "Ver cifra com grade",
+  "cifraSalvar": "Salvar cifra",
+  "cifraExtrairNovamente": "Extrair novamente e salvar",
+  "cifraComGradeTitulo": "Cifra com grade",
+  "audioImportParabens": "Parabéns! Importação concluída.",
+  "audioImportResumoEtapas": "Resumo das etapas",
+  "audioImportResumoConcluida": "Concluída",
+  "audioImportResumoFalhou": "Falhou",
+  "audioImportResumoNaoRealizada": "Não realizada",
+  "audioImportResumoOpcional": "opcional",
+  "audioImportResumoNaoExtraida": "cifra não extraída",
+  "audioImportResumoNaoSalva": "não salva na biblioteca",
+  "audioImportFinalizar": "Finalizar",
   "transcricaoTitle": "Transcrição experimental",
   "transcricaoButton": "Transcrever (experimental)",
   "transcricaoWarning": "Sem garantia de sucesso: o resultado pode errar sem avisar e o tempo varia por música (referência: cerca de 1 minuto). A conferência humana é obrigatória antes de qualquer uso.",
@@ -581,6 +593,14 @@
   "stemsCordas": "Cordas",
   "stemsAvisoCordas": "O stem de cordas contém conteúdo de teclado (piano brilhante é cordofone como a guitarra).",
   "stemsVerCinco": "Ver os cinco stems",
+  "stemsCincoFalhou": "Não foi possível montar os cinco stems: {motivo}",
+  "@stemsCincoFalhou": {
+    "placeholders": {
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
   "stemsExcluir": "Excluir stems",
   "stemsExcluirESeparar": "Excluir stems e separar novamente",
   "stemsExcluirTitulo": "Excluir stems?",

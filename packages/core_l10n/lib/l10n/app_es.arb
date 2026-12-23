@@ -214,6 +214,18 @@
   "aderenciaCoverage": "Cobertura",
   "aderenciaDropped": "Líneas descartadas",
   "cifraComGrade": "Ver cifrado con barras",
+  "cifraSalvar": "Guardar cifra",
+  "cifraExtrairNovamente": "Extraer de nuevo y guardar",
+  "cifraComGradeTitulo": "Cifrado con barras",
+  "audioImportParabens": "¡Felicitaciones! Importación completada.",
+  "audioImportResumoEtapas": "Resumen de pasos",
+  "audioImportResumoConcluida": "Completada",
+  "audioImportResumoFalhou": "Falló",
+  "audioImportResumoNaoRealizada": "No realizada",
+  "audioImportResumoOpcional": "opcional",
+  "audioImportResumoNaoExtraida": "cifra no extraída",
+  "audioImportResumoNaoSalva": "no guardada en la biblioteca",
+  "audioImportFinalizar": "Finalizar",
   "transcricaoTitle": "Transcripción experimental",
   "transcricaoButton": "Transcribir (experimental)",
   "transcricaoWarning": "Sin garantía de éxito: el resultado puede fallar sin avisar y el tiempo varía por canción (referencia: cerca de 1 minuto). La revisión humana es obligatoria antes de cualquier uso.",
@@ -581,6 +593,14 @@
   "stemsCordas": "Cuerdas",
   "stemsAvisoCordas": "El stem de cuerdas contiene contenido de teclado (un piano brillante es un cordófono como la guitarra).",
   "stemsVerCinco": "Ver los cinco stems",
+  "stemsCincoFalhou": "No se pudieron montar los cinco stems: {motivo}",
+  "@stemsCincoFalhou": {
+    "placeholders": {
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
   "stemsExcluir": "Eliminar stems",
   "stemsExcluirESeparar": "Eliminar stems y separar de nuevo",
   "stemsExcluirTitulo": "¿Eliminar stems?",
