@@ -2,11 +2,11 @@
 
 ## R5 / E-014 — versão 0.1.0-alpha.2 e rebuild desktop com ícones novos (2026-12-23)
 
-**Status:** 🟡 **tag criada e build desktop em andamento**; assinatura Windows depende da aprovação do SignPath; macOS sem notarização por decisão do dono.
+**Status:** 🟢 **build desktop concluído no run `51235558521` (2026-12-23)**; rascunho `v0.1.0-alpha.2` com Linux, Windows e macOS + `.sha256` (ícones novos). Assinatura Windows depende da aprovação do SignPath; macOS sem notarização por decisão do dono.
 
 **Entrega.** Versão `0.1.0-alpha.2` (`+2` no Flutter) nos três manifestos, `Cargo.lock`, dependências internas e `AGENTS.md`; tag `v0.1.0-alpha.2` no commit `317377bb` para o `release.yml` gerar Linux (`tar.gz`), Windows (instalador Inno Setup) e macOS (`dmg` arm64) com os ícones de marca atuais. Passo a passo resumido do SignPath Foundation em `docs/runbooks/2026-12-22-signpath-windows.md` (variáveis `SIGNPATH_ENABLED`, `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG` e secret `SIGNPATH_API_TOKEN`; publicação de release pública é pré-requisito do SignPath).
 
-**Provas.** `tools/verificar_versao.py` e teste de Ajustes verdes; `cargo metadata --locked` verde; pre-push com gates (gitleaks/trivy/semgrep/segurança/l10n/test/lint/deny/flutter) — o primeiro push foi bloqueado pelo gate `flutter` por artefato antigo em `build/app/intermediates/merged_jni_libs` (limpo; sem mudança de código). **Limites:** Apple/notarização adiada pelo dono; SignPath depende de aprovação externa e de configurar secrets/variables; a Play mantém `versionCode 1`.
+**Provas.** `tools/verificar_versao.py`, teste de Ajustes e `cargo metadata --locked` verdes; pre-push com todos os gates verdes após limpar `build/app/generated/jniLibs` e `build/app/intermediates/merged_jni_libs` (artefato antigo de build; sem mudança de código); run `51235558521` verde com `Kentron-v0.1.0-alpha.2-linux-x64.tar.gz` (27,7 MB), `...-windows-x64-setup.exe` (19,7 MB, sem Authenticode) e `...-macos-arm64.dmg` (25,5 MB, ad-hoc) no rascunho. **Limites:** Apple/notarização adiada pelo dono; SignPath depende de aprovação externa e de configurar secrets/variables; a Play mantém `versionCode 1`.
 
 ## Política de Privacidade v1.1 — e-mail de contato atualizado (2026-12-23)
 

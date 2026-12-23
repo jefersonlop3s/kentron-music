@@ -4,6 +4,7 @@
 
 - **Versão `0.1.0-alpha.2`:** bump nos três manifestos (`Cargo.toml`, `apps/kentron_app/pubspec.yaml` com `+2` e constante de Ajustes), em `Cargo.lock`, nas dependências internas dos crates e em `AGENTS.md`; `tools/verificar_versao.py` verde. Tag `v0.1.0-alpha.2` criada para reconstruir **Linux, Windows e macOS** com os ícones de marca atuais; a Play segue no `versionCode 1 (0.1.0-alpha.1)` por decisão do dono.
 - **SignPath (Windows):** `docs/runbooks/2026-12-22-signpath-windows.md` ganhou o passo a passo resumido — publicar release pública, aplicar/aprovar no SignPath Foundation, cadastrar `SIGNPATH_*` (variables/secrets), reassinar a tag com `release.yml` (`platforms=windows`) e conferir `Get-AuthenticodeSignature` = `Valid`. **macOS:** notarização adiada por decisão do dono ("não por agora"); DMG segue ad-hoc.
+- **Build desktop:** run `51235558521` verde; rascunho `v0.1.0-alpha.2` com `Kentron-v0.1.0-alpha.2-linux-x64.tar.gz` (27,7 MB), `...-windows-x64-setup.exe` (19,7 MB, sem Authenticode) e `...-macos-arm64.dmg` (25,5 MB, ad-hoc) + `.sha256`.
 
 ## [docs] Política de Privacidade v1.1 — e-mail de contato `kentronapp@proton.me` (2026-12-23)
 
