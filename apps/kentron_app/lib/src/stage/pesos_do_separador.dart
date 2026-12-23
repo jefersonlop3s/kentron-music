@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
@@ -60,8 +61,31 @@ Future<PesosInfo> informacoesDosPesosNaBiblioteca() =>
 /// recomendados, a tela **avisa** com os números e orienta a liberar memória —
 /// sem desligar o botão nem impedir a tentativa (ADR-0062; decisão do dono em
 /// 2026-12-20: o separador de stems só avisa, não limita).
-Future<MemoriaParaSeparar> diagnosticoDeMemoriaDoAparelho() =>
-    diagnosticoDeMemoria();
+///
+/// No Android lê `ActivityManager.MemoryInfo.availMem` pelo canal
+/// `kentron/memoria` (o número oficial do sistema, em vez de só
+/// `/proc/meminfo`); se o canal não responder (testes/hermético), cai na
+/// leitura da ponte. A política de 4 GiB continua no motor.
+Future<MemoriaParaSeparar> diagnosticoDeMemoriaDoAparelho() async {
+  if (Platform.isAndroid) {
+    try {
+      final dados = await _canalMemoriaAndroid.invokeMapMethod<String, Object?>(
+        'memoryInfo',
+      );
+      final disponivel = dados?['availMem'];
+      if (disponivel is int) {
+        return await avaliarMemoria(disponivelBytes: BigInt.from(disponivel));
+      }
+    } on PlatformException {
+      // Canal indisponível: mantém o fallback da ponte.
+    } on MissingPluginException {
+      // Ambiente de teste sem o plugin Android.
+    }
+  }
+  return diagnosticoDeMemoria();
+}
+
+const MethodChannel _canalMemoriaAndroid = MethodChannel('kentron/memoria');
 
 /// Instala um peso que o usuário já tem em disco (o caminho "sem rede").
 Future<PesosInfo> instalarPesosDoArquivo(String caminho) =>
@@ -208,6 +232,12 @@ Future<PesosInfo> _instalarOuLimpar(
 /// duas precisam da mesma chamada.
 Future<Stems> separarStemsNaBiblioteca(String caminho) =>
     separarStems(baseDir: bibliotecaDir(), caminho: caminho);
+
+/// Separa os stems emitindo o progresso real por chunk (`0.0` a `1.0`).
+/// Função de topo para a tela receber um dublê nos testes — o default é a
+/// ponte de verdade.
+Stream<ProgressoStems> separarStemsComProgressoNaBiblioteca(String caminho) =>
+    separarStemsComProgresso(baseDir: bibliotecaDir(), caminho: caminho);
 
 /// Agrupa os seis stems nos **cinco** do produto (ADR-0033). Função de topo
 /// pelo mesmo motivo de `separarStemsNaBiblioteca`: a tela recebe um dublê nos

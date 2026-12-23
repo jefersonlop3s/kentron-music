@@ -263,6 +263,30 @@
   "pesosRetomando": "continuando una descarga anterior",
   "pesosBaixarFalhou": "No se pudo preparar el separador",
   "separacaoIncompativelLocal": "Memoria insuficiente ahora para separar localmente — puedes intentarlo de todos modos.",
+  "separacaoProgresso": "Separando stems… {percentual}%",
+  "@separacaoProgresso": {
+    "placeholders": {
+      "percentual": {
+        "type": "int"
+      }
+    }
+  },
+  "separacaoInfoTitulo": "Sobre la separación de stems",
+  "separacaoInfoCorpo": "La separación se ejecuta localmente con el modelo htdemucs_6s, en bloques de 7,8 s; el porcentaje muestra el avance real de los bloques. Cuesta unos 3–4 GB de memoria incluso en canciones largas, porque depende de la ventana del modelo, no de la duración de la pista. Por eso el intento puede fallar o ser detenido por Android si la memoria está bajo presión — cierra otras apps e inténtalo de nuevo, o importa stems hechos en la computadora.",
+  "separacaoInfoEntendi": "Entendido",
+  "separacaoConfirmarTitulo": "¿Intentar separar con poca memoria?",
+  "separacaoConfirmarMensagem": "La memoria está por debajo de lo recomendado. El intento puede fallar si Android detiene la app por presión de RAM.",
+  "separacaoConfirmarTentar": "Intentar de todos modos",
+  "separacaoFalhouTitulo": "Falló la separación de stems",
+  "separacaoFalhouMensagem": "La separación falló: {motivo}\n\nSi Android detuvo la app por falta de memoria, cierra otras apps e inténtalo de nuevo; también puedes importar stems hechos en la computadora.",
+  "@separacaoFalhouMensagem": {
+    "placeholders": {
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "separacaoFalhouSemMotivo": "la separación terminó sin resultado",
   "stemsImportar": "Importar stems hechos en la computadora…",
   "stemsImportarDica": "Elige los seis WAV y el manifest.json — la verificación rechaza stems de otra grabación.",
   "stemsImportarFalhou": "No se pudieron importar los stems",

@@ -28,6 +28,7 @@ import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/previa_de_compasso.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
+import 'package:kentron_app/src/stage/separacao_de_stems.dart';
 import 'package:kentron_app/src/stage/linha_do_baixo_page.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
@@ -293,6 +294,7 @@ class AudioImportPage extends StatefulWidget {
     this.salvarCifra = salvarCifraDaAnaliseNaBiblioteca,
     this.editarDados = editarDadosDaObraNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
+    this.separarComProgresso = separarStemsComProgressoNaBiblioteca,
     this.excluirStems = excluirStemsNaBiblioteca,
     this.agrupar = agruparStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
@@ -373,6 +375,10 @@ class AudioImportPage extends StatefulWidget {
 
   /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
   final Future<Stems> Function(String caminho) separar;
+
+  /// Separa os stems emitindo o progresso real por chunk (`0.0` a `1.0`).
+  /// É o caminho da tela; [separar] veio para os dublês antigos.
+  final Stream<ProgressoStems> Function(String caminho) separarComProgresso;
 
   /// Exclui os stems guardados em cache para a gravação (para refazer do zero).
   /// Default: a ponte; os testes injetam um dublê.
@@ -529,6 +535,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   SongSummary? _gravacaoSalva;
   String? _erroGravacao;
   bool _separando = false;
+  double _progressoSeparacao = 0;
   Stems? _stems;
   Grupos? _grupos;
   String? _erroStems;
@@ -1412,21 +1419,50 @@ class _AudioImportPageState extends State<AudioImportPage> {
   }
 
   /// Separa os stems (F2.1) — o motor separa uma vez e serve do cache depois.
+  /// O progresso exibido é a fração real de chunks concluídos vinda da ponte.
   Future<void> _separar(String caminho) async {
+    final l10n = CoreL10n.of(context);
+    final memoria = _memoria;
+    if (memoria != null &&
+        !await confirmarSeparacaoComPoucaMemoria(context, l10n, memoria)) {
+      return;
+    }
+    if (!mounted) return;
     setState(() {
       _separando = true;
+      _progressoSeparacao = 0;
       _stems = null;
       _erroStems = null;
     });
+    String? falha;
     try {
-      final stems = await widget.separar(caminho);
-      if (!mounted) return;
-      setState(() => _stems = stems);
+      await for (final evento in widget.separarComProgresso(caminho)) {
+        if (!mounted) return;
+        if (evento.erro != null) {
+          falha = evento.erro;
+        } else if (evento.stems != null) {
+          setState(() {
+            _stems = evento.stems;
+            _progressoSeparacao = 1;
+          });
+        }
+        setState(() {
+          _progressoSeparacao = evento.fracao.clamp(0.0, 1.0).toDouble();
+        });
+      }
+      if (falha == null && _stems == null) {
+        falha = l10n.separacaoFalhouSemMotivo;
+      }
     } on Object catch (erro) {
-      if (!mounted) return;
-      setState(() => _erroStems = '$erro');
-    } finally {
-      if (mounted) setState(() => _separando = false);
+      falha = '$erro';
+    }
+    if (!mounted) return;
+    setState(() {
+      _separando = false;
+      if (falha != null) _erroStems = falha;
+    });
+    if (falha != null && mounted) {
+      await alertarFalhaSeparacao(context, l10n, falha);
     }
   }
 
@@ -1702,14 +1738,27 @@ class _AudioImportPageState extends State<AudioImportPage> {
           onInstalarDeArquivo: _instalarPesosDeArquivo,
         ),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
-          // O separador de stems **não** é limitado pela memória: abaixo do
-          // recomendado a tela avisa e o usuário decide tentar (ADR-0062).
-          onPressed: (_separando || (_pesos != null && !_pesos!.instalado))
-              ? null
-              : () => _separar(_caminho!),
-          icon: const Icon(Icons.graphic_eq, size: 18),
-          label: Text(l10n.audioImportSeparate),
+        Wrap(
+          spacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            OutlinedButton.icon(
+              // O separador de stems **não** é limitado pela memória: abaixo do
+              // recomendado a tela avisa e o usuário confirma se quer tentar
+              // (ADR-0062).
+              onPressed: (_separando || (_pesos != null && !_pesos!.instalado))
+                  ? null
+                  : () => _separar(_caminho!),
+              icon: const Icon(Icons.graphic_eq, size: 18),
+              label: Text(l10n.audioImportSeparate),
+            ),
+            IconButton(
+              key: const Key('audio-import-separacao-info'),
+              tooltip: l10n.separacaoInfoTitulo,
+              onPressed: () => mostrarInfoSeparacao(context, l10n),
+              icon: const Icon(Icons.info_outline, size: 20),
+            ),
+          ],
         ),
         // O aviso é da **separação local**, não do download: o cartão do
         // peso acima continua sempre liberado (baixar 136 MB não precisa de
@@ -1738,9 +1787,12 @@ class _AudioImportPageState extends State<AudioImportPage> {
             ),
           ),
         if (_separando)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: LinearProgressIndicator(),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ProgressoDaSeparacao(
+              fracao: _progressoSeparacao,
+              l10n: l10n,
+            ),
           ),
         const SizedBox(height: 8),
         TextButton.icon(

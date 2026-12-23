@@ -632,6 +632,30 @@
     }
   },
   "separacaoIncompativelLocal": "Not enough memory right now to separate locally — you can still try.",
+  "separacaoProgresso": "Separating stems… {percentual}%",
+  "@separacaoProgresso": {
+    "placeholders": {
+      "percentual": {
+        "type": "int"
+      }
+    }
+  },
+  "separacaoInfoTitulo": "About stem separation",
+  "separacaoInfoCorpo": "Separation runs locally with the htdemucs_6s model in 7.8 s chunks; the percentage shows real chunk progress. It costs about 3–4 GB of memory even on long songs, because it depends on the model window, not the track length. The attempt can therefore fail or be stopped by Android if memory is under pressure — close other apps and try again, or import stems made on the computer.",
+  "separacaoInfoEntendi": "Got it",
+  "separacaoConfirmarTitulo": "Try separating with low memory?",
+  "separacaoConfirmarMensagem": "Memory is below the recommended amount. The attempt may fail if Android stops the app under RAM pressure.",
+  "separacaoConfirmarTentar": "Try anyway",
+  "separacaoFalhouTitulo": "Stem separation failed",
+  "separacaoFalhouMensagem": "Separation failed: {motivo}\n\nIf Android stopped the app for lack of memory, close other apps and try again; you can also import stems made on the computer.",
+  "@separacaoFalhouMensagem": {
+    "placeholders": {
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "separacaoFalhouSemMotivo": "separation finished without a result",
   "stemsImportar": "Import stems made on the computer…",
   "stemsImportarDica": "Pick the six WAVs and manifest.json — the check refuses stems from another recording.",
   "stemsImportarFalhou": "Could not import the stems",

@@ -98,6 +98,7 @@ SongSummary _obra(String titulo) => SongSummary(
 
 Widget _app({
   Future<Stems> Function(String)? separar,
+  Stream<ProgressoStems> Function(String)? separarComProgresso,
   Future<String> Function(
     String,
     String,
@@ -153,6 +154,12 @@ Widget _app({
           List<PalavraTempo> palavras = const <PalavraTempo>[],
         }) async => throw StateError('grade não usada'),
     separar: separar ?? (_) async => _stems(),
+    separarComProgresso:
+        separarComProgresso ??
+        (caminho) async* {
+          final stems = await (separar ?? (_) async => _stems())(caminho);
+          yield ProgressoStems(fracao: 1, stems: stems);
+        },
     agrupar: (_) async => _grupos(),
     informacoesPesos: () async => PesosInfo(
       url: 'https://exemplo/peso.onnx',

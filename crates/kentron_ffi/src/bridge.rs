@@ -410,6 +410,20 @@ pub struct ProgressoAnalise {
     pub erro: Option<String>,
 }
 
+/// Um evento da separação de stems por streaming.
+///
+/// `fracao` é o progresso **real** por chunk concluído (`0.0` a `1.0`). O
+/// último evento traz `stems` (sucesso) ou `erro` (falha); a tela mostra a
+/// porcentagem e, ao final, o resultado ou o alerta de falha.
+#[derive(Debug, Clone)]
+pub struct ProgressoStems {
+    pub fracao: f32,
+    /// Preenchido só no evento final de sucesso (inclusive cache hit).
+    pub stems: Option<Stems>,
+    /// Preenchido só no evento final de falha.
+    pub erro: Option<String>,
+}
+
 /// Como [`analisar_audio`], mas **emite o progresso** por um `Stream` do Dart.
 ///
 /// A análise é longa e a tela do brief pede as etapas; este é o primeiro uso de
@@ -2943,6 +2957,25 @@ where
     // 2026-12-01), então a ponte não recebe mais `Audio` para gravar.
     F: FnOnce(&str, &std::path::Path) -> Result<Vec<String>, String>,
 {
+    separar_com_separador_com_progresso(
+        base_dir,
+        caminho,
+        |caminho_audio, destino, _progresso| separar(caminho_audio, destino),
+        &mut |_, _| {},
+    )
+}
+
+/// Como [`separar_com_separador`], encaminhando o progresso real do separador.
+fn separar_com_separador_com_progresso<F, P>(
+    base_dir: &str,
+    caminho: &str,
+    separar: F,
+    progresso: &mut P,
+) -> Result<Stems, String>
+where
+    F: FnOnce(&str, &std::path::Path, &mut dyn FnMut(usize, usize)) -> Result<Vec<String>, String>,
+    P: FnMut(usize, usize),
+{
     let hash = hash_do_arquivo(caminho)?;
     let diretorio = std::path::Path::new(base_dir).join("stems").join(&hash);
     let manifesto = diretorio.join("manifest.json");
@@ -2971,7 +3004,9 @@ where
             )
         })?;
     }
-    separar(caminho, &diretorio)?;
+    separar(caminho, &diretorio, &mut |atual, total| {
+        progresso(atual, total)
+    })?;
     let manifesto_conteudo = ManifestStems {
         schema_version: 1,
         revisao: mir_engine::stems_onnx::REVISAO_PIPELINE,
@@ -3054,7 +3089,17 @@ fn disponivel_bytes_impl() -> Option<u64> {
 /// A tela usa isto para **avisar** o usuário (e orientar a liberar memória);
 /// não é uma trava: a decisão de tentar continua sendo do usuário (ADR-0062).
 pub fn diagnostico_de_memoria() -> MemoriaParaSeparar {
-    let avaliado = mir_engine::memoria::avaliar(disponivel_bytes());
+    avaliar_memoria(disponivel_bytes())
+}
+
+/// Avalia o aviso de memória a partir de bytes já lidos pela plataforma.
+///
+/// O Android usa `ActivityManager.MemoryInfo.availMem` (o número oficial do
+/// sistema) e entrega aqui; o desktop/iOS e o fallback continuam passando pelo
+/// `disponivel_bytes()` da ponte. A política (4 GiB recomendados, aviso sem
+/// bloquear) fica num lugar só, em `mir_engine::memoria`.
+pub fn avaliar_memoria(disponivel_bytes: Option<u64>) -> MemoriaParaSeparar {
+    let avaliado = mir_engine::memoria::avaliar(disponivel_bytes);
     MemoriaParaSeparar {
         disponivel_bytes: avaliado.disponivel_bytes,
         requisito_bytes: avaliado.requisito_bytes,
@@ -3220,6 +3265,54 @@ pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String>
             destino,
         )
     })
+}
+
+/// Como [`separar_stems`], mas **emite o progresso real** por um `Stream` do
+/// Dart: a fração é `chunks concluídos / chunks totais` (não um cronômetro).
+///
+/// O primeiro evento é `0.0`; cada chunk concluído avança a fração; o último
+/// traz `stems` (sucesso, inclusive cache hit) ou `erro` (falha). Em erro, a
+/// tela mostra o alerta de falha com o motivo devolvido pelo motor.
+pub fn separar_stems_com_progresso(
+    base_dir: String,
+    caminho: String,
+    sink: StreamSink<ProgressoStems>,
+) {
+    let emitir = |fracao: f32, stems: Option<Stems>, erro: Option<String>| {
+        let _ = sink.add(ProgressoStems {
+            fracao,
+            stems,
+            erro,
+        });
+    };
+    emitir(0.0, None, None);
+    let pesos = caminho_dos_pesos(&base_dir);
+    let resultado = separar_com_separador_com_progresso(
+        &base_dir,
+        &caminho,
+        |caminho_audio, destino, progresso| {
+            conferir_pesos(&pesos)?;
+            let (audio, estereo) =
+                mir_engine::decode::abrir_estereo(std::path::Path::new(caminho_audio))?;
+            mir_engine::stems_onnx::separar_para_diretorio_estereo_com_progresso(
+                &audio,
+                estereo.as_deref(),
+                &pesos,
+                destino,
+                progresso,
+            )
+        },
+        &mut |atual, total| {
+            if total > 0 {
+                let fracao = (atual as f32 / total as f32).clamp(0.0, 1.0);
+                emitir(fracao, None, None);
+            }
+        },
+    );
+    match resultado {
+        Ok(stems) => emitir(1.0, Some(stems), None),
+        Err(erro) => emitir(1.0, None, Some(erro)),
+    }
 }
 
 /// Exclui os stems guardados em cache para uma gravação (`<base>/stems/<hash>`).
@@ -8501,6 +8594,30 @@ mod tests {
             mir_engine::wav::escrever(&audio, &destino.join(format!("{nome}.wav")))?;
         }
         Ok(nomes)
+    }
+
+    #[test]
+    fn separacao_com_progresso_encaminha_fracoes_dos_chunks() {
+        let scratch = Scratch::new("stems-progresso");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let caminho = audio.to_string_lossy().into_owned();
+        let mut eventos: Vec<(usize, usize)> = Vec::new();
+        let stems = separar_com_separador_com_progresso(
+            &scratch.base_dir(),
+            &caminho,
+            |_, destino, progresso| {
+                progresso(0, 3);
+                progresso(1, 3);
+                progresso(2, 3);
+                progresso(3, 3);
+                separar_falso(destino)
+            },
+            &mut |atual, total| eventos.push((atual, total)),
+        )
+        .expect("separar");
+        assert!(!stems.cacheado);
+        assert_eq!(eventos, vec![(0, 3), (1, 3), (2, 3), (3, 3)]);
     }
 
     #[test]

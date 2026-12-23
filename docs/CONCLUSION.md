@@ -4,6 +4,26 @@
 
 Mock de Banda removido; a tela real é `stage/banda_page.dart`. Teste da prévia mudado primeiro (reprovou em 2 casos no código antigo) e depois verde; `flutter analyze` limpo; `flutter test` 1236 verdes, 7 pulados. A F8.2 **continua aberta** (palco, workstation, projeção & FOH, Ajustes parciais). Restam as 29 chaves órfãs nos ARBs.
 
+## E-005 / ADR-0062 Emenda 1 — separação de stems: progresso real, confirmação, alerta de falha e memória Android (2026-12-23)
+
+**Status:** 🟢 **entregue e validado em widget/ponte/emulador**; a prova física com o aparelho e o modelo e a decisão de otimização do working set seguem abertas.
+
+**Entrega.** `stems_onnx::separar_para_diretorio_estereo_com_progresso` emite `(chunk, total)` a cada bloco de 7,8 s; `separar_stems_com_progresso` na ponte entrega `ProgressoStems { fracao, stems?, erro? }` por `StreamSink`, mantendo `separar_stems` e o cache. `ProgressoDaSeparacao` e os diálogos de `separacao_de_stems.dart` são usados em `AudioImportPage` e `StudyPage`: barra determinada + porcentagem real, ícone `(i)` com a explicação (blocos, ~3–4 GB, risco de RAM), confirmação "Tentar mesmo assim" quando `pode == false` e alerta "Falha na separação de stems" (inline + `AlertDialog`). No Android, `MainActivity.kt` expõe `ActivityManager.MemoryInfo` no canal `kentron/memoria`; `diagnosticoDeMemoriaDoAparelho` usa `availMem` via `avaliar_memoria` (4 GiB de política em `mir_engine::memoria`), com fallback `/proc/meminfo`.
+
+**Provas.** `flutter analyze` sem issues; `flutter test` **1242 verdes (7 pulados)**, incluindo progresso 0→42→84→resultado, `(i)`, confirmação/cancelamento e falha por exceção e por evento `erro`; `bridge_test` com cdylib real cobre `separar_stems_com_progresso` (primeiro 0.0, erro final com pesos ausentes) e `avaliar_memoria` (limite 4 GiB); `cargo test -p kentron_ffi separar` 3 e `mir_engine stems_onnx` 7; `check_arb.py` e `verificar_l10n.py --tudo` verdes; auditoria `docs/audit/2026-12-23-separacao-stems-progresso-memoria.pdf` (0 achados).
+
+**Emulador (Android 16 arm64, AVD `kentron`, `-memory`, 2026-12-23):**
+
+| RAM | `ActivityManager.MemoryInfo.availMem` | `pode` | Tela |
+|---|---|---|---|
+| 2048 MB | 961.785.856 B (0,90 GiB) | `false` | aviso + confirmação |
+| 4096 MB | 1.943.007.232 B (1,81 GiB) | `false` | aviso + confirmação (Android reserva ~2 GB) |
+| 8192 MB | 6.205.534.208 B (5,78 GiB) | `true` | sem aviso, separa direto |
+
+`integration_test/memoria_android_test.dart` passou nos três; AVD encerrado ao final (`adb devices` vazio).
+
+**Limites.** O aparelho físico do dono não estava disponível; a separação real com os 136 MB do modelo no emulador não foi rodada nesta entrega (a medição existente de pico ~4,1 GiB continua a referência); a otimização do working set (buffers/streaming, quantização, SCNet/modo leve) e o alerta de tentativa interrompida após o Android matar o processo ficam como próximos passos.
+
 ## R5 / E-014 — versão 0.1.0-alpha.2 e rebuild desktop com ícones novos (2026-12-23)
 
 **Status:** 🟢 **build desktop concluído no run `51235558521` (2026-12-23)**; rascunho `v0.1.0-alpha.2` com Linux, Windows e macOS + `.sha256` (ícones novos). Assinatura Windows depende da aprovação do SignPath; macOS sem notarização por decisão do dono.

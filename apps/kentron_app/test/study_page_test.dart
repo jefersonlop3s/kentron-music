@@ -120,6 +120,7 @@ Widget _app(
   Stems? stems,
   MixarFoco? mixarFoco,
   Future<Stems> Function(String)? separarStems,
+  Stream<ProgressoStems> Function(String)? separarStemsComProgresso,
   Future<bool> Function(String)? excluirStems,
 }) => KentronApp(
   locale: const Locale('pt'),
@@ -132,6 +133,12 @@ Widget _app(
     stems: stems,
     mixarFoco: mixarFoco ?? _mixarFocoFalso,
     separarStems: separarStems ?? (_) async => _stemsFalsos(),
+    separarStemsComProgresso:
+        separarStemsComProgresso ??
+        (caminho) async* {
+          final stems = await (separarStems ?? (_) async => _stemsFalsos())(caminho);
+          yield ProgressoStems(fracao: 1, stems: stems);
+        },
     excluirStems: excluirStems ?? (_) async => false,
     criarEngine: (_) {
       final motor = MotorDuble();

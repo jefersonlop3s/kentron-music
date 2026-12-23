@@ -37,6 +37,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-22-publicacao-google-play.pdf` (R5/E-014 P3 — workflow manual `play-publish.yml` e script `publicar_google_play.py` para envio do AAB à Google Play via WIF, sem chave JSON; 0 achados; token OIDC com escopo `androidpublisher` só em ambiente, jobs separados (`preparar` com `contents: write` só para Release em rascunho; `publicar` com `contents: read`/`id-token: write`), checksum + `jarsigner` exigindo `jar verified.`, tag/versão/pacote validados, padrão `internal`/`draft` e `confirm=PUBLICAR` para produção; corrigido o `jarsigner -verify` que retornava 0 para AAB não assinado em `release.yml`/`play-publish.yml`; teste com API falsa e provas negativas verdes; execução real no run `51196023580` verde, com rascunho `versionCode 1` na faixa `internal`; revisão/liberação no Play Console fica com o dono).
 
+`2026-12-23-separacao-stems-progresso-memoria.pdf` (E-005 / ADR-0062 Emenda 1 — separação de stems: progresso real por chunk via `StreamSink`/`ProgressoStems`, porcentagem e barra na tela, ícone `(i)`, confirmação "Tentar mesmo assim" abaixo de 4 GiB, alerta de falha inline + diálogo, e leitura Android por `ActivityManager.MemoryInfo.availMem` via canal `kentron/memoria` com fallback; 0 achados; `flutter test` 1240 verdes, `bridge_test` real, e integração `memoria_android_test.dart` verde em AVD de 2/4/8 GB com `pode=false/false/true`; aparelho físico e otimização do working set declarados como limites).
+
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
 

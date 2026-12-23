@@ -34,3 +34,23 @@ No uso real de 2026-12-20 (tela de Separação, 136 MB do separador baixado e in
 - [ADR-0029](0029-pacote-de-stems-do-host.md) — pacote de stems do host (caminho alternativo mantido).
 - [ADR-0027](0027-distribuicao-dos-pesos-do-separador.md) — download/hash dos pesos.
 - `crates/mir_engine/src/memoria.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `apps/kentron_app/test/audio_import_page_test.dart`.
+
+## Emenda 1 (2026-12-23) — progresso real, confirmação, alerta de falha e leitura Android
+
+A decisão de fundo continua: **memória avisa, não bloqueia**. Esta emenda fecha a experiência em volta disso, sem reintroduzir trava:
+
+1. **Progresso real por chunk.** `mir_engine::stems_onnx::separar_para_diretorio_estereo_com_progresso` avisa `(chunk_idx + 1, n_chunks)` a cada bloco concluído; a ponte expõe `separar_stems_com_progresso(base_dir, caminho, sink: StreamSink<ProgressoStems>)` com `fracao` (`0.0` a `1.0`), `stems` no evento final de sucesso (inclusive cache hit) e `erro` no evento final de falha. A tela mostra `LinearProgressIndicator` determinado + **porcentagem real** (`Separando stems… N%`); não há cronômetro nem estimativa.
+2. **Confirmação na memória baixa.** Quando `MemoriaParaSeparar.pode == false`, tocar em "Separar stems" abre um diálogo com os números e a opção **"Tentar mesmo assim"** (ou Cancelar). A confirmação torna a escolha explícita; a ponte continua sem recusar por memória (ADR-0062).
+3. **Ícone `(i)`.** Ao lado de "Separar stems" (importação e Estudo), explica que a separação roda localmente em blocos de 7,8 s, que a porcentagem é o avanço real dos blocos, que o custo é de ~3–4 GB mesmo em músicas longas e que a tentativa pode falhar ou ser encerrada pelo Android sob pressão de RAM.
+4. **Alerta de falha.** Erro do motor (ou do stream) aparece **nos dois lugares**: no texto inline existente e num `AlertDialog` "Falha na separação de stems", com o motivo e a orientação de fechar outros apps/tentar de novo/importar stems do computador.
+5. **Leitura Android oficial.** No Android o app lê `ActivityManager.MemoryInfo.availMem` pelo canal `kentron/memoria` (Kotlin `MainActivity`) e avalia pela mesma política de 4 GiB via `avaliar_memoria(disponivel_bytes)`; se o canal não responder, mantém o fallback `/proc/meminfo`. iOS/desktop e testes usam o caminho anterior. A política continua num lugar só (`mir_engine::memoria`).
+
+**Medição no emulador (2026-12-23, AVD arm64 Android 16, `-memory`):**
+
+| RAM configurada | `availMem` lido pelo canal | `pode` | Efeito na tela |
+|---|---|---|---|
+| 2 GB (pouca) | 961.785.856 B (0,90 GiB) | `false` | aviso + confirmação "Tentar mesmo assim" |
+| 4 GB (média) | 1.943.007.232 B (1,81 GiB) | `false` | aviso + confirmação (o Android reserva ~2 GB; não é defeito da leitura) |
+| 8 GB (suficiente) | 6.205.534.208 B (5,78 GiB) | `true` | sem aviso; separação direta |
+
+`flutter test integration_test/memoria_android_test.dart` passou nos três AVDs (o teste imprime `ANDROID_MEMORIA` e exige coerência `pode ⇔ disponível ≥ 4 GiB`). O aparelho físico não estava disponível; a prova física da separação com o modelo continua pendente. O teste de widget cobre a progressão 0% → 42% → 84% → resultado, o diálogo `(i)`, a confirmação/cancelamento e os dois caminhos de falha (exceção e evento `erro`).

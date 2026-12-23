@@ -4,6 +4,8 @@
 //! progresso, números do motor, abstenção, salvamento, vínculo à versão e stems —
 //! pelo mesmo código que o app usa.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
@@ -134,6 +136,7 @@ Widget _app({
   Future<void> Function(String caminho, ResumoAnalise resumo)? salvar,
   Future<void> Function(String versaoId, String caminho)? anexar,
   Future<Stems> Function(String)? separar,
+  Stream<ProgressoStems> Function(String)? separarComProgresso,
   Future<bool> Function(String)? excluirStems,
   Future<String> Function(String, double, int, double)? gerarClick,
   OuvirPrevia? ouvirPrevia,
@@ -250,6 +253,13 @@ Widget _app({
     registrarCompasso:
         registrarCompasso ?? (_, _, {required bool viuOMotor}) async {},
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
+    separarComProgresso:
+        separarComProgresso ??
+        (caminho) async* {
+          final stems = await (separar ??
+              (_) async => throw StateError('separar não injetado'))(caminho);
+          yield ProgressoStems(fracao: 1, stems: stems);
+        },
     excluirStems: excluirStems ?? (_) async => false,
     avaliarVoz:
         avaliarVoz ??
@@ -1389,6 +1399,11 @@ void main() {
     expect(botao.onPressed, isNotNull, reason: 'memória baixa só avisa');
     await tester.tap(find.text('Separar stems'));
     await tester.pumpAndSettle();
+    expect(find.text('Tentar separar com pouca memória?'), findsOneWidget);
+    expect(find.byKey(const Key('audio-import-separacao-confirmar-dialogo')), findsOneWidget);
+    expect(separacoes, 0, reason: 'ainda não separou antes de confirmar');
+    await tester.tap(find.text('Tentar mesmo assim'));
+    await tester.pumpAndSettle();
     expect(separacoes, 1);
     expect(find.textContaining('Stems prontos'), findsOneWidget);
 
@@ -1613,6 +1628,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Separar stems'));
     await tester.pumpAndSettle();
+    expect(find.text('Falha na separação de stems'), findsOneWidget);
+    expect(find.textContaining('pesos ausentes'), findsWidgets);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.textContaining('Não foi possível separar os stems'),
       200,
@@ -1624,6 +1643,151 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('pesos ausentes'), findsOneWidget);
+  });
+
+  testWidgets('separação mostra a porcentagem real dos chunks', (tester) async {
+    final controlador = StreamController<ProgressoStems>();
+    addTearDown(controlador.close);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        separarComProgresso: (_) => controlador.stream,
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Separar stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pump();
+    expect(find.text('Separando stems… 0%'), findsOneWidget);
+
+    controlador.add(const ProgressoStems(fracao: 0.42));
+    await tester.pump();
+    expect(find.text('Separando stems… 42%'), findsOneWidget);
+    final barra = tester.widget<LinearProgressIndicator>(
+      find.byKey(const Key('audio-import-separacao-progresso')),
+    );
+    expect(barra.value, closeTo(0.42, 0.001));
+
+    controlador.add(const ProgressoStems(fracao: 0.84));
+    await tester.pump();
+    expect(find.text('Separando stems… 84%'), findsOneWidget);
+
+    controlador.add(ProgressoStems(fracao: 1, stems: stemsFalsos()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Stems prontos'), findsOneWidget);
+  });
+
+  testWidgets('falha relatada pelo stream abre o alerta e o erro inline', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        separarComProgresso: (_) => Stream<ProgressoStems>.fromIterable(
+          const <ProgressoStems>[
+            ProgressoStems(fracao: 0.5),
+            ProgressoStems(fracao: 1, erro: 'sem memória para alocar o modelo'),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Separar stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+    expect(find.text('Falha na separação de stems'), findsOneWidget);
+    expect(find.textContaining('sem memória para alocar o modelo'), findsWidgets);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('Não foi possível separar os stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('sem memória para alocar o modelo'), findsOneWidget);
+  });
+
+  testWidgets('ícone (i) explica o processo e o risco de RAM', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        separar: (_) async => stemsFalsos(),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('audio-import-separacao-info')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('audio-import-separacao-info')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sobre a separação de stems'), findsOneWidget);
+    expect(find.textContaining('porcentagem mostra o avanço real'), findsOneWidget);
+    expect(find.textContaining('pressão'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sobre a separação de stems'), findsNothing);
+  });
+
+  testWidgets('memória baixa: cancelar a confirmação não separa', (tester) async {
+    var separacoes = 0;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        separar: (_) async {
+          separacoes++;
+          return stemsFalsos();
+        },
+        diagnosticoMemoria: () async => MemoriaParaSeparar(
+          disponivelBytes: BigInt.from(2500000000),
+          requisitoBytes: BigInt.from(4294967296),
+          pode: false,
+          motivo: 'memória insuficiente agora: precisa de ~4 GB livres e há 2.3 GB',
+        ),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Separar stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('audio-import-separacao-confirmar-dialogo')), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(separacoes, 0);
+    expect(find.byKey(const Key('audio-import-separacao-confirmar-dialogo')), findsNothing);
   });
 
   // ── Aderência da letra (F4.2) ───────────────────────────────────────────

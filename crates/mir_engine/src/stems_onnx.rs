@@ -168,6 +168,28 @@ pub fn separar_para_diretorio_estereo(
     model_path: &Path,
     diretorio: &Path,
 ) -> Result<Vec<String>, String> {
+    separar_para_diretorio_estereo_com_progresso(
+        audio,
+        estereo,
+        model_path,
+        diretorio,
+        &mut |_, _| {},
+    )
+}
+
+/// Como [`separar_para_diretorio_estereo`], avisando o progresso **real** por
+/// chunk concluído: `progresso(atual, total)` é chamado uma vez com
+/// `(0, total)` depois de a janela ser preparada e, a cada iteração, com
+/// `(chunk_idx + 1, total)`. A tela usa a fração exata de trabalho do modelo,
+/// não um cronômetro.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn separar_para_diretorio_estereo_com_progresso(
+    audio: &Audio,
+    estereo: Option<&[f32]>,
+    model_path: &Path,
+    diretorio: &Path,
+    progresso: &mut dyn FnMut(usize, usize),
+) -> Result<Vec<String>, String> {
     let canais = preparar_audio(audio, estereo)?;
     let total = canais[0].len();
     if total == 0 {
@@ -200,6 +222,7 @@ pub fn separar_para_diretorio_estereo(
     let overlap = N_AMOSTRAS / 4;
     let stride = N_AMOSTRAS - overlap;
     let n_chunks = total.div_ceil(stride);
+    progresso(0, n_chunks);
     let janela = criar_janela(overlap);
 
     std::fs::create_dir_all(diretorio)
@@ -281,6 +304,7 @@ pub fn separar_para_diretorio_estereo(
         pesos.copy_within(deslocamento.., 0);
         pesos[n - deslocamento..].fill(0.0);
         escritos += n_flush;
+        progresso(chunk_idx + 1, n_chunks);
     }
 
     if escritos != total {
@@ -298,10 +322,27 @@ pub fn separar_para_diretorio_estereo(
 /// por memória; aqui a fronteira devolve erro legível).
 #[cfg(target_arch = "wasm32")]
 pub fn separar_para_diretorio_estereo(
+    audio: &Audio,
+    estereo: Option<&[f32]>,
+    model_path: &Path,
+    diretorio: &Path,
+) -> Result<Vec<String>, String> {
+    separar_para_diretorio_estereo_com_progresso(
+        audio,
+        estereo,
+        model_path,
+        diretorio,
+        &mut |_, _| {},
+    )
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn separar_para_diretorio_estereo_com_progresso(
     _audio: &Audio,
     _estereo: Option<&[f32]>,
     _model_path: &Path,
     _diretorio: &Path,
+    _progresso: &mut dyn FnMut(usize, usize),
 ) -> Result<Vec<String>, String> {
     Err("separação de stems por ONNX indisponível no alvo web".to_owned())
 }

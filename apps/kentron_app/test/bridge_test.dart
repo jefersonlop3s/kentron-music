@@ -945,6 +945,43 @@ void main() {
     expect(ultimo.erro, contains('não encontrado'));
   });
 
+  // ── Progresso real da separação e memória (2026-12-23) ───────────────────
+
+  test(
+    'separar_stems_com_progresso emite progresso e leva a falha no evento final',
+    () async {
+      final dir = diretorioDeTeste();
+      final audio = File('${dir.path}/mix.wav')
+        ..writeAsBytesSync(wavDeSenoide(44_100, 8_000));
+      final eventos = await separarStemsComProgresso(
+        baseDir: '${dir.path}/library',
+        caminho: audio.path,
+      ).toList();
+
+      expect(eventos, isNotEmpty);
+      expect(eventos.first.fracao, 0.0);
+      final ultimo = eventos.last;
+      expect(ultimo.fracao, 1.0);
+      expect(ultimo.stems, isNull);
+      expect(ultimo.erro, isNotNull);
+      expect(ultimo.erro, contains('pesos do separador'));
+    },
+  );
+
+  test('avaliar_memoria avisa abaixo de 4 GiB e permite no limite', () async {
+    const requisito = 4 * 1024 * 1024 * 1024;
+    final abaixo = await avaliarMemoria(
+      disponivelBytes: BigInt.from(requisito - 1),
+    );
+    expect(abaixo.pode, isFalse);
+    expect(abaixo.motivo, isNotNull);
+    final noLimite = await avaliarMemoria(
+      disponivelBytes: BigInt.from(requisito),
+    );
+    expect(noLimite.pode, isTrue);
+    expect(noLimite.motivo, isNull);
+  });
+
   group('histórico de revisões da cifra (ADR-0040)', () {
     const cifraB =
         '{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto, [F]novo\n';

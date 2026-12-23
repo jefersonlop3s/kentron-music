@@ -21,6 +21,7 @@ import 'package:kentron_app/src/stage/palhetada_do_estudo.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
+import 'package:kentron_app/src/stage/separacao_de_stems.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Cria o motor real (`just_audio`) do estudo. Função de topo para a tela
@@ -57,6 +58,7 @@ class StudyPage extends StatefulWidget {
     this.stems,
     this.mixarFoco = _mixarFocoPadrao,
     this.separarStems = separarStemsNaBiblioteca,
+    this.separarStemsComProgresso = separarStemsComProgressoNaBiblioteca,
     this.excluirStems = excluirStemsNaBiblioteca,
     this.raiz,
   });
@@ -122,6 +124,9 @@ class StudyPage extends StatefulWidget {
   /// testes; o default chama a ponte.
   final Future<Stems> Function(String caminho) separarStems;
 
+  /// Separa os stems emitindo o progresso real por chunk (`0.0` a `1.0`).
+  final Stream<ProgressoStems> Function(String caminho) separarStemsComProgresso;
+
   /// Apaga os stems guardados da gravação (para refazer a separação). Injetável
   /// nos testes; o default chama a ponte.
   final Future<bool> Function(String caminho) excluirStems;
@@ -145,6 +150,7 @@ class _StudyPageState extends State<StudyPage> {
   bool _trocandoFoco = false;
   Stems? _stems;
   bool _separandoStems = false;
+  double _progressoSeparacaoStems = 0;
   String? _erroStems;
 
   /// O andamento **pedido** (o play segue este BPM; a velocidade é derivada).
@@ -368,32 +374,64 @@ class _StudyPageState extends State<StudyPage> {
     });
     try {
       await widget.excluirStems(widget.mix);
-      if (!mounted) return;
-      setState(() => _stems = null);
-      if (!separarDeNovo) return;
-      final stems = await widget.separarStems(widget.mix);
-      if (mounted) setState(() => _stems = stems);
     } on Object catch (erro) {
-      if (mounted) setState(() => _erroStems = '$erro');
-    } finally {
-      if (mounted) setState(() => _separandoStems = false);
+      if (mounted) {
+        setState(() {
+          _erroStems = '$erro';
+          _separandoStems = false;
+        });
+      }
+      return;
     }
+    if (!mounted) return;
+    setState(() {
+      _stems = null;
+      _separandoStems = false;
+    });
+    if (separarDeNovo) await _separarStems();
   }
 
-  /// Separa os stems da gravação sob demanda (sem apagar antes).
+  /// Separa os stems da gravação sob demanda (sem apagar antes), com progresso
+  /// real por chunk e alerta explícito se falhar.
   Future<void> _separarStems() async {
     if (_separandoStems) return;
+    final l10n = CoreL10n.of(context);
     setState(() {
       _separandoStems = true;
+      _progressoSeparacaoStems = 0;
       _erroStems = null;
     });
+    String? falha;
     try {
-      final stems = await widget.separarStems(widget.mix);
-      if (mounted) setState(() => _stems = stems);
+      await for (final evento in widget.separarStemsComProgresso(widget.mix)) {
+        if (!mounted) return;
+        if (evento.erro != null) {
+          falha = evento.erro;
+        } else if (evento.stems != null) {
+          setState(() {
+            _stems = evento.stems;
+            _progressoSeparacaoStems = 1;
+          });
+        } else {
+          setState(() {
+            _progressoSeparacaoStems =
+                evento.fracao.clamp(0.0, 1.0).toDouble();
+          });
+        }
+      }
+      if (falha == null && _stems == null) {
+        falha = l10n.separacaoFalhouSemMotivo;
+      }
     } on Object catch (erro) {
-      if (mounted) setState(() => _erroStems = '$erro');
-    } finally {
-      if (mounted) setState(() => _separandoStems = false);
+      falha = '$erro';
+    }
+    if (!mounted) return;
+    setState(() {
+      _separandoStems = false;
+      if (falha != null) _erroStems = falha;
+    });
+    if (falha != null && mounted) {
+      await alertarFalhaSeparacao(context, l10n, falha);
     }
   }
 
@@ -798,11 +836,24 @@ class _StudyPageState extends State<StudyPage> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
                     if (_stems == null)
-                      OutlinedButton.icon(
-                        key: const Key('estudo-separar-stems'),
-                        onPressed: _separandoStems ? null : _separarStems,
-                        icon: const Icon(Icons.graphic_eq, size: 18),
-                        label: Text(l10n.audioImportSeparate),
+                      Wrap(
+                        spacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          OutlinedButton.icon(
+                            key: const Key('estudo-separar-stems'),
+                            onPressed: _separandoStems ? null : _separarStems,
+                            icon: const Icon(Icons.graphic_eq, size: 18),
+                            label: Text(l10n.audioImportSeparate),
+                          ),
+                          IconButton(
+                            key: const Key('estudo-separacao-info'),
+                            tooltip: l10n.separacaoInfoTitulo,
+                            onPressed: () =>
+                                mostrarInfoSeparacao(context, l10n),
+                            icon: const Icon(Icons.info_outline, size: 20),
+                          ),
+                        ],
                       )
                     else ...<Widget>[
                       OutlinedButton.icon(
@@ -831,9 +882,12 @@ class _StudyPageState extends State<StudyPage> {
                   ],
                 ),
                 if (_separandoStems)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: LinearProgressIndicator(),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: ProgressoDaSeparacao(
+                      fracao: _progressoSeparacaoStems,
+                      l10n: l10n,
+                    ),
                   ),
                 if (_erroStems != null)
                   Padding(

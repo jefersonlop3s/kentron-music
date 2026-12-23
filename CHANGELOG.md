@@ -5,6 +5,13 @@
 - **Prévia:** removido o mock de Banda (já é produto em `banda_page.dart`); galeria com 4 famílias; deltas do desenho no PENDING.
 - **E-008:** auditoria fase por fase; F0 a F3 passam de "aberto" para "em parte".
 
+## [feat] Separação de stems: progresso real, (i), alerta de falha e memória Android (2026-12-23)
+
+- **Progresso real:** `stems_onnx::separar_para_diretorio_estereo_com_progresso` informa `(chunk, total)` a cada bloco de 7,8 s; a ponte expõe `separar_stems_com_progresso(base_dir, caminho, sink: StreamSink<ProgressoStems>)` com `fracao` (0–1), `stems` no sucesso (inclusive cache hit) e `erro` na falha. Bindings FRB 2.13.0 regerados.
+- **Tela:** `AudioImportPage` e `StudyPage` mostram `LinearProgressIndicator` determinado + `Separando stems… N%` (porcentagem real, sem cronômetro); ícone `(i)` explica o processo (blocos, ~3–4 GB, risco de RAM); com `MemoriaParaSeparar.pode == false` o toque pede confirmação **"Tentar mesmo assim"** (a memória continua avisando, não bloqueando); falha do motor/stream aparece em `AlertDialog` "Falha na separação de stems" além do erro inline. `separacao_de_stems.dart` compartilha diálogos/barra; textos novos em pt/en/es nos ARBs.
+- **Android:** `MainActivity.kt` expõe `ActivityManager.MemoryInfo` (`availMem`, `totalMem`, `threshold`, `lowMemory`, `memoryClass`, `largeMemoryClass`, `lowRamDevice`) no canal `kentron/memoria`; `diagnosticoDeMemoriaDoAparelho` usa `availMem` via `avaliar_memoria` e mantém fallback `/proc/meminfo`; a política de 4 GiB segue em `mir_engine::memoria`.
+- **Provas:** `flutter analyze` 0 issues; `flutter test` **1242 verdes (7 pulados)**; `bridge_test` (cdylib real) cobre `separar_stems_com_progresso` e `avaliar_memoria`; `cargo test -p kentron_ffi separar` 3 e `mir_engine stems_onnx` 7; `integration_test/memoria_android_test.dart` passou em emulador Android 16 com **2 GB** (`avail=0,90 GiB`, `pode=false`), **4 GB** (`1,81 GiB`, `pode=false`) e **8 GB** (`5,78 GiB`, `pode=true`); `check_arb`/`verificar_l10n --tudo` verdes; auditoria `docs/audit/2026-12-23-separacao-stems-progresso-memoria.pdf` (0 achados). **Limite:** aparelho físico indisponível; a prova física com o modelo e a otimização do working set seguem abertas.
+
 ## [chore] R5/E-014 — versão 0.1.0-alpha.2 para desktop (ícones de marca) e passo a passo SignPath (2026-12-23)
 
 - **Versão `0.1.0-alpha.2`:** bump nos três manifestos (`Cargo.toml`, `apps/kentron_app/pubspec.yaml` com `+2` e constante de Ajustes), em `Cargo.lock`, nas dependências internas dos crates e em `AGENTS.md`; `tools/verificar_versao.py` verde. Tag `v0.1.0-alpha.2` criada para reconstruir **Linux, Windows e macOS** com os ícones de marca atuais; a Play segue no `versionCode 1 (0.1.0-alpha.1)` por decisão do dono.

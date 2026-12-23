@@ -188,6 +188,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ProgressoStems> dco_decode_StreamSink_progresso_stems_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -652,6 +657,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoAnalise? dco_decode_opt_box_autoadd_resumo_analise(dynamic raw);
 
   @protected
+  Stems? dco_decode_opt_box_autoadd_stems(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
 
   @protected
@@ -698,6 +706,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProgressoAnalise dco_decode_progresso_analise(dynamic raw);
+
+  @protected
+  ProgressoStems dco_decode_progresso_stems(dynamic raw);
 
   @protected
   RecebidaDaBanda dco_decode_recebida_da_banda(dynamic raw);
@@ -950,6 +961,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<ProgressoAnalise> sse_decode_StreamSink_progresso_analise_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<ProgressoStems> sse_decode_StreamSink_progresso_stems_Sse(
     SseDeserializer deserializer,
   );
 
@@ -1538,6 +1554,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Stems? sse_decode_opt_box_autoadd_stems(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
 
   @protected
@@ -1590,6 +1609,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProgressoAnalise sse_decode_progresso_analise(SseDeserializer deserializer);
+
+  @protected
+  ProgressoStems sse_decode_progresso_stems(SseDeserializer deserializer);
 
   @protected
   RecebidaDaBanda sse_decode_recebida_da_banda(SseDeserializer deserializer);
@@ -1880,6 +1902,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_progresso_analise_Sse(
     RustStreamSink<ProgressoAnalise> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_progresso_stems_Sse(
+    RustStreamSink<ProgressoStems> self,
     SseSerializer serializer,
   );
 
@@ -2657,6 +2685,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_stems(Stems? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
 
   @protected
@@ -2716,6 +2747,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_progresso_analise(
     ProgressoAnalise self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_progresso_stems(
+    ProgressoStems self,
     SseSerializer serializer,
   );
 
