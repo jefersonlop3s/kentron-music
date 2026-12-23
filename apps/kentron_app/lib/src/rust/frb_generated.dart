@@ -747,6 +747,8 @@ abstract class RustLibApi extends BaseApi {
     required String nome,
     String? data,
     String? tipo,
+    String? horaInicio,
+    String? horaFim,
     required List<EntradaAgenda> execucoes,
     required List<ParticipanteAgenda> participantes,
   });
@@ -5759,6 +5761,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required String nome,
     String? data,
     String? tipo,
+    String? horaInicio,
+    String? horaFim,
     required List<EntradaAgenda> execucoes,
     required List<ParticipanteAgenda> participantes,
   }) {
@@ -5771,6 +5775,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(nome, serializer);
           sse_encode_opt_String(data, serializer);
           sse_encode_opt_String(tipo, serializer);
+          sse_encode_opt_String(horaInicio, serializer);
+          sse_encode_opt_String(horaFim, serializer);
           sse_encode_list_entrada_agenda(execucoes, serializer);
           sse_encode_list_participante_agenda(participantes, serializer);
           pdeCallFfi(
@@ -5785,7 +5791,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateBridgeSalvarEventoAgendaConstMeta,
-        argValues: [baseDir, id, nome, data, tipo, execucoes, participantes],
+        argValues: [
+          baseDir,
+          id,
+          nome,
+          data,
+          tipo,
+          horaInicio,
+          horaFim,
+          execucoes,
+          participantes,
+        ],
         apiImpl: this,
       ),
     );
@@ -5800,6 +5816,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "nome",
           "data",
           "tipo",
+          "horaInicio",
+          "horaFim",
           "execucoes",
           "participantes",
         ],
@@ -7000,16 +7018,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EventoAgenda dco_decode_evento_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return EventoAgenda(
       id: dco_decode_String(arr[0]),
       nome: dco_decode_String(arr[1]),
       data: dco_decode_opt_String(arr[2]),
       tipo: dco_decode_opt_String(arr[3]),
-      execucoes: dco_decode_list_execucao_agenda(arr[4]),
-      participantes: dco_decode_list_participante_agenda(arr[5]),
-      core: dco_decode_String(arr[6]),
+      horaInicio: dco_decode_opt_String(arr[4]),
+      horaFim: dco_decode_opt_String(arr[5]),
+      execucoes: dco_decode_list_execucao_agenda(arr[6]),
+      participantes: dco_decode_list_participante_agenda(arr[7]),
+      core: dco_decode_String(arr[8]),
     );
   }
 
@@ -7982,22 +8002,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PreviaDoPacoteAgenda dco_decode_previa_do_pacote_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return PreviaDoPacoteAgenda(
       eventoId: dco_decode_String(arr[0]),
       eventoNome: dco_decode_String(arr[1]),
       eventoData: dco_decode_opt_String(arr[2]),
       eventoTipo: dco_decode_opt_String(arr[3]),
-      eventoEstado: dco_decode_estado_do_evento_agenda(arr[4]),
-      obrasNovas: dco_decode_list_String(arr[5]),
-      obrasIguais: dco_decode_list_String(arr[6]),
-      obrasConflito: dco_decode_list_String(arr[7]),
-      obrasRecusadas: dco_decode_list_obra_recusada_vista(arr[8]),
-      obrasFaltantes: dco_decode_list_String(arr[9]),
-      corrompidos: dco_decode_list_String(arr[10]),
-      totalArquivos: dco_decode_u_32(arr[11]),
-      podeAplicar: dco_decode_bool(arr[12]),
+      eventoHoraInicio: dco_decode_opt_String(arr[4]),
+      eventoHoraFim: dco_decode_opt_String(arr[5]),
+      eventoEstado: dco_decode_estado_do_evento_agenda(arr[6]),
+      obrasNovas: dco_decode_list_String(arr[7]),
+      obrasIguais: dco_decode_list_String(arr[8]),
+      obrasConflito: dco_decode_list_String(arr[9]),
+      obrasRecusadas: dco_decode_list_obra_recusada_vista(arr[10]),
+      obrasFaltantes: dco_decode_list_String(arr[11]),
+      corrompidos: dco_decode_list_String(arr[12]),
+      totalArquivos: dco_decode_u_32(arr[13]),
+      podeAplicar: dco_decode_bool(arr[14]),
     );
   }
 
@@ -9461,6 +9483,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_nome = sse_decode_String(deserializer);
     var var_data = sse_decode_opt_String(deserializer);
     var var_tipo = sse_decode_opt_String(deserializer);
+    var var_horaInicio = sse_decode_opt_String(deserializer);
+    var var_horaFim = sse_decode_opt_String(deserializer);
     var var_execucoes = sse_decode_list_execucao_agenda(deserializer);
     var var_participantes = sse_decode_list_participante_agenda(deserializer);
     var var_core = sse_decode_String(deserializer);
@@ -9469,6 +9493,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       nome: var_nome,
       data: var_data,
       tipo: var_tipo,
+      horaInicio: var_horaInicio,
+      horaFim: var_horaFim,
       execucoes: var_execucoes,
       participantes: var_participantes,
       core: var_core,
@@ -10960,6 +10986,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_eventoNome = sse_decode_String(deserializer);
     var var_eventoData = sse_decode_opt_String(deserializer);
     var var_eventoTipo = sse_decode_opt_String(deserializer);
+    var var_eventoHoraInicio = sse_decode_opt_String(deserializer);
+    var var_eventoHoraFim = sse_decode_opt_String(deserializer);
     var var_eventoEstado = sse_decode_estado_do_evento_agenda(deserializer);
     var var_obrasNovas = sse_decode_list_String(deserializer);
     var var_obrasIguais = sse_decode_list_String(deserializer);
@@ -10974,6 +11002,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       eventoNome: var_eventoNome,
       eventoData: var_eventoData,
       eventoTipo: var_eventoTipo,
+      eventoHoraInicio: var_eventoHoraInicio,
+      eventoHoraFim: var_eventoHoraFim,
       eventoEstado: var_eventoEstado,
       obrasNovas: var_obrasNovas,
       obrasIguais: var_obrasIguais,
@@ -12506,6 +12536,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.nome, serializer);
     sse_encode_opt_String(self.data, serializer);
     sse_encode_opt_String(self.tipo, serializer);
+    sse_encode_opt_String(self.horaInicio, serializer);
+    sse_encode_opt_String(self.horaFim, serializer);
     sse_encode_list_execucao_agenda(self.execucoes, serializer);
     sse_encode_list_participante_agenda(self.participantes, serializer);
     sse_encode_String(self.core, serializer);
@@ -13785,6 +13817,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.eventoNome, serializer);
     sse_encode_opt_String(self.eventoData, serializer);
     sse_encode_opt_String(self.eventoTipo, serializer);
+    sse_encode_opt_String(self.eventoHoraInicio, serializer);
+    sse_encode_opt_String(self.eventoHoraFim, serializer);
     sse_encode_estado_do_evento_agenda(self.eventoEstado, serializer);
     sse_encode_list_String(self.obrasNovas, serializer);
     sse_encode_list_String(self.obrasIguais, serializer);

@@ -42,6 +42,8 @@ class SalvarEspiao {
   String? nome;
   String? data;
   String? tipo;
+  String? horaInicio;
+  String? horaFim;
   List<EntradaAgenda>? execucoes;
   List<ParticipanteAgenda>? participantes;
   Object? erro;
@@ -53,6 +55,8 @@ class SalvarEspiao {
     required String nome,
     String? data,
     String? tipo,
+    String? horaInicio,
+    String? horaFim,
     required List<EntradaAgenda> execucoes,
     required List<ParticipanteAgenda> participantes,
   }) async {
@@ -62,6 +66,8 @@ class SalvarEspiao {
     this.nome = nome;
     this.data = data;
     this.tipo = tipo;
+    this.horaInicio = horaInicio;
+    this.horaFim = horaFim;
     this.execucoes = execucoes;
     this.participantes = participantes;
     final Object? falha = erro;
@@ -71,6 +77,8 @@ class SalvarEspiao {
       nome: nome,
       data: data,
       tipo: tipo,
+      horaInicio: horaInicio,
+      horaFim: horaFim,
       execucoes: const <ExecucaoAgenda>[],
       participantes: <ParticipanteAgenda>[],
       core: 'falso 0.0.0',
@@ -132,6 +140,11 @@ Future<void> _abrirEditor(
   Widget editor, {
   void Function(EventoAgenda?)? aoVoltar,
 }) async {
+  // O editor ganhou a linha de horário (ADR-0066): a tela alta evita que o
+  // botão Salvar fique abaixo da dobra nos testes de validação.
+  tester.view.physicalSize = const Size(1000, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(_montar(editor, aoVoltar: aoVoltar));
   await tester.pumpAndSettle();
   await tester.tap(find.text('abrir editor'));
@@ -991,5 +1004,138 @@ void main() {
     await tester.pumpAndSettle();
     expect(espiao.execucoes![0].songId, 'arranjo-coral');
     expect(espiao.execucoes![1].songId, 'santo');
+  });
+
+  testWidgets('o evento novo envia hora de início e fim ao núcleo', (
+    tester,
+  ) async {
+    final espiao = SalvarEspiao();
+    EventoAgenda? devolvido;
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: _tons,
+        relogio: () => DateTime.utc(2026, 11, 27, 19, 30, 5),
+        salvar: espiao.chamar,
+      ),
+      aoVoltar: (EventoAgenda? evento) => devolvido = evento,
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Event name'),
+      'Culto com hora',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Date'),
+      '2026-11-29',
+    );
+    await tester.enterText(
+      find.byKey(const Key('agenda-hora-inicio')),
+      '17:00',
+    );
+    await tester.enterText(find.byKey(const Key('agenda-hora-fim')), '18:30');
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+
+    expect(espiao.chamadas, 1);
+    expect(espiao.data, '2026-11-29');
+    expect(espiao.horaInicio, '17:00');
+    expect(espiao.horaFim, '18:30');
+    expect(devolvido?.horaInicio, '17:00');
+    expect(devolvido?.horaFim, '18:30');
+  });
+
+  testWidgets('valida hora: formato, data, início e ordem do fim', (
+    tester,
+  ) async {
+    Future<void> preencher({
+      String? nome = 'Culto',
+      String? data = '2026-11-29',
+      String? inicio,
+      String? fim,
+    }) async {
+      if (nome != null) {
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Event name'),
+          nome,
+        );
+      }
+      if (data != null) {
+        await tester.enterText(find.widgetWithText(TextField, 'Date'), data);
+      }
+      if (inicio != null) {
+        await tester.enterText(
+          find.byKey(const Key('agenda-hora-inicio')),
+          inicio,
+        );
+      }
+      if (fim != null) {
+        await tester.enterText(find.byKey(const Key('agenda-hora-fim')), fim);
+      }
+      await tester.scrollUntilVisible(
+        find.text('Save event'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Save event'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<SalvarEspiao> abrirEditor() async {
+      final espiao = SalvarEspiao();
+      // Desmonta a rota anterior para o próximo caso começar no botão.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _abrirEditor(
+        tester,
+        AgendaEditorPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarBiblioteca: _biblioteca,
+          tons: _tons,
+          relogio: () => DateTime.utc(2026, 11, 27, 19, 30, 5),
+          salvar: espiao.chamar,
+        ),
+      );
+      return espiao;
+    }
+
+    // Fim sem início.
+    var espiao = await abrirEditor();
+    await preencher(fim: '18:00');
+    expect(find.text('Enter the start before the end.'), findsOneWidget);
+    expect(espiao.chamadas, 0);
+
+    // Hora sem data.
+    espiao = await abrirEditor();
+    await preencher(data: null, inicio: '17:00');
+    // O campo Data começa vazio: limpa explicitamente para o caso.
+    await tester.enterText(find.widgetWithText(TextField, 'Date'), '');
+    await preencher(data: null, inicio: '17:00');
+    expect(find.text('Enter the date before the time.'), findsOneWidget);
+    expect(espiao.chamadas, 0);
+
+    // Formato inválido.
+    espiao = await abrirEditor();
+    await preencher(inicio: '25:00');
+    expect(find.text('Invalid time — use HH:MM.'), findsOneWidget);
+    expect(espiao.chamadas, 0);
+
+    // Fim não posterior ao início.
+    espiao = await abrirEditor();
+    await preencher(inicio: '18:00', fim: '18:00');
+    expect(find.text('End must be after start.'), findsOneWidget);
+    expect(espiao.chamadas, 0);
+
+    // Fim inválido.
+    espiao = await abrirEditor();
+    await preencher(inicio: '17:00', fim: '18:99');
+    expect(find.text('Invalid time — use HH:MM.'), findsOneWidget);
+    expect(espiao.chamadas, 0);
   });
 }

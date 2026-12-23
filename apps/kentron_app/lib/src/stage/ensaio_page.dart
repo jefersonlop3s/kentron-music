@@ -5,6 +5,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,6 +85,15 @@ class _EnsaioPageState extends State<EnsaioPage> {
     );
   }
 
+  String _resumoDoEvento(EventoAgenda evento, CoreL10n l10n) {
+    final horario = horarioEfetivoDoEvento(evento, _eventos);
+    return <String>[
+      if ((evento.data ?? '').isNotEmpty) evento.data!,
+      if (horario != null) horario.intervalo,
+      l10n.setlistSongCount(evento.execucoes.length),
+    ].join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
@@ -132,8 +142,7 @@ class _EnsaioPageState extends State<EnsaioPage> {
                                 children: <Widget>[
                                   Text(evento.nome, style: KentronType.titleMd),
                                   Text(
-                                    '${evento.data ?? ''} · '
-                                    '${l10n.setlistSongCount(evento.execucoes.length)}',
+                                    _resumoDoEvento(evento, l10n),
                                     style: KentronType.labelSm,
                                   ),
                                   if (evento.participantes.isNotEmpty)

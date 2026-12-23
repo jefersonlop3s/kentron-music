@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
+import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,6 +63,7 @@ class EventoDaAgendaPage extends StatefulWidget {
   const EventoDaAgendaPage({
     super.key,
     required this.evento,
+    this.todosOsEventos = const <EventoAgenda>[],
     this.diretorioBase,
     this.carregarTabela = tabelaDaAgendaDoNucleo,
     this.abrirSetlist = abrirSetlistNoPalco,
@@ -72,6 +74,10 @@ class EventoDaAgendaPage extends StatefulWidget {
   });
 
   final EventoAgenda evento;
+
+  /// Todos os eventos da agenda, para calcular o corte automático do fim
+  /// (ADR-0066). Vazio no teste que abre a página isolada: calcula sem corte.
+  final List<EventoAgenda> todosOsEventos;
   final String? diretorioBase;
   final CarregarTabelaDaAgenda carregarTabela;
   final AbrirSetlist abrirSetlist;
@@ -215,7 +221,11 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: <Widget>[
-          _CabecalhoDoEvento(evento: _evento, l10n: l10n),
+          _CabecalhoDoEvento(
+            evento: _evento,
+            todos: widget.todosOsEventos,
+            l10n: l10n,
+          ),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
@@ -292,13 +302,23 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
 }
 
 class _CabecalhoDoEvento extends StatelessWidget {
-  const _CabecalhoDoEvento({required this.evento, required this.l10n});
+  const _CabecalhoDoEvento({
+    required this.evento,
+    required this.todos,
+    required this.l10n,
+  });
 
   final EventoAgenda evento;
+  final List<EventoAgenda> todos;
   final CoreL10n l10n;
 
   @override
   Widget build(BuildContext context) {
+    final horario = horarioEfetivoDoEvento(
+      evento,
+      todos.isEmpty ? <EventoAgenda>[evento] : todos,
+    );
+    final motivo = horario == null ? null : motivoDoFimEfetivo(l10n, horario);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -308,9 +328,19 @@ class _CabecalhoDoEvento extends StatelessWidget {
           children: <Widget>[
             if ((evento.data ?? '').isNotEmpty) KentronTag(evento.data!),
             if ((evento.tipo ?? '').isNotEmpty) KentronTag(evento.tipo!),
+            if (horario != null) KentronTag(horario.intervalo),
             KentronTag(l10n.setlistSongCount(evento.execucoes.length)),
           ],
         ),
+        if (motivo != null) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            motivo,
+            style: KentronType.labelSm.copyWith(
+              color: KentronColors.onSurfaceVariant,
+            ),
+          ),
+        ],
         if (evento.participantes.isNotEmpty) ...<Widget>[
           const SizedBox(height: 8),
           Text(l10n.agendaParticipants, style: KentronType.labelMd),

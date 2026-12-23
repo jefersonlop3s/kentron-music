@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-012 — ADR-0066/0067/0068 aceitas e ADR-0066 entregue: agenda com hora, duração padrão e corte automático (2026-12-23)
+
+**Status:** 🟢 **ADR-0066 entregue e coberta por testes Rust/Flutter/Dart**; ADR-0067 e ADR-0068 **aceitas, implementação em aberto**. Nada de OAuth agora, mas as três ADRs registram a extensibilidade futura para Google/Apple/Microsoft como adaptador opcional.
+
+**Aceite.** O dono aprovou em 2026-12-23 (chat: *"deixe isso claro nas ADRs e sigo com a aprovação"*), exigindo que ficasse explícito que a ausência de OAuth nesta fase não fecha provedores Google/Apple/Microsoft no momento certo. As três ADRs ganharam a seção "Extensibilidade futura" e passaram a **ACEITA**; índice e vínculos E-012/E-006 atualizados.
+
+**Entrega ADR-0066.** `Setlist`/`SetlistFile` e a ponte (`EventoAgenda`, `EntradaAgenda`, `salvar_evento_agenda`, `repetir_ultimo_evento`) ganharam `hora_inicio`/`hora_fim` opcionais (`HH:MM`, hora local de parede, sem fuso), aditivos com `serde(default)` e `schema_version` 3. `Setlist::com_horario` valida formato, exige data para hora, início para fim e fim posterior ao início; a leitura do JSON reaplica a validação. Regra derivada (não persistida): `culto`/`ensaio`/tipo vazio usam fim declarado ou início + 4 h e são cortados no início do próximo evento com hora do mesmo dia (de qualquer tipo), mesmo com fim declarado maior; `evento` é livre (sem 4 h e sem corte), mas corta o culto/ensaio anterior; evento sem hora continua dia inteiro e não corta; outro dia não corta; o fim padrão pode atravessar a meia-noite. UI: editor com campos Início/Fim (seleção de horário) e validação (5 mensagens em pt/en/es); cartão da Agenda, Início, Ensaio e detalhe do evento mostram o intervalo efetivo e o motivo do corte/padrão. `.ics` emite `DATE-TIME` floating + `DTEND` efetivo (ou `VALUE=DATE` sem hora; data seguinte na virada da meia-noite); pacote `.zip` leva/confere/aplica os horários e `repetir_ultimo_evento` copia a hora quando o novo evento tem data. Bindings FRB regenerados; `importar_manifesto_com_horario_invalido_falha_sem_gravar` recusa `25:00` sem gravar.
+
+**Provas.** `cargo test --workspace --lib` **775 verdes (3 ignorados)** (`agenda_ics` 12, `kentron_ffi` 291 com 1 ignorado, `notation_bundle` 98; novos testes de roundtrip/validação/repetição/ICS/pacote); `cargo clippy -p kentron_ffi --all-targets -- -D warnings` e `cargo fmt --all -- --check` verdes; `flutter analyze` limpo; `flutter test` **1290 verdes (7 pulados)** (`horario_da_agenda_test.dart` 7, editor 2 novos casos, cartão da agenda e `bridge_test.dart` real com ida/volta + `.ics` cortado + recusa); `check_arb`/`verificar_l10n --tudo` verdes; `verificar_adr.py`/`verificar_refs.py` verdes; auditoria `docs/audit/2026-12-23-agenda-hora-e-corte.pdf` (0 achados; P3 fuso/recorrência futuros e limite de app antigo).
+
+**Limites.** Hora local sem fuso explícito (`TZID`) e sem recorrência (`RRULE`); app antigo que reabra e regrave o evento pode ignorar/apagar a hora (campo aditivo, sem bump de schema — declarado); a prova manual de digitação em aparelho físico não foi feita nesta entrega. ADR-0067 (pessoa × dispositivos, contatos, formações, administração/âncora) e ADR-0068 (`.ics` com marcador, footprint/contatos, calendário nativo, links de reunião) seguem em aberto para implementação.
+
 ## E-005 / ADR-0034 — Exclusão de stems guardados: Ajustes e lixeira no Backup (2026-12-23)
 
 **Status:** 🟢 **entregue e coberto no núcleo e nas telas**; push retido pela decisão vigente.

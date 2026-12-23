@@ -1,5 +1,18 @@
 # Changelog
 
+## [feat] Agenda com hora, duração padrão e corte automático (ADR-0066) (2026-12-23)
+
+- **Modelo e validação:** `hora_inicio`/`hora_fim` opcionais (`HH:MM`, hora local sem fuso) aditivos em `Setlist`/`SetlistFile` (schema 3), ponte (`EventoAgenda`, `salvar_evento_agenda`, `repetir_ultimo_evento`), pacote `.zip` e backup; `Setlist::com_horario` recusa formato inválido, hora sem data, fim sem início e fim não posterior ao início (e o load revalida).
+- **Regra derivada:** culto/ensaio (ou tipo vazio) usam 4 h quando o fim não é indicado e são cortados no início do próximo evento com hora do mesmo dia (de qualquer tipo), mesmo com fim declarado maior; `evento` é livre (sem 4 h/corte) mas corta o culto/ensaio anterior; sem hora continua dia inteiro; fim padrão pode virar a meia-noite. O corte não é gravado no evento.
+- **Telas:** editor com Início/Fim opcionais (seleção de horário) e mensagens de validação em pt/en/es; cartão da Agenda, Início, Ensaio e detalhe do evento mostram o intervalo efetivo e o motivo do corte/padrão.
+- **`.ics` e pacote:** `DTSTART`/`DTEND` com hora local floating e fim efetivo (ou `VALUE=DATE` sem hora; data seguinte na meia-noite); pacote leva/confere/aplica horários; repetir copia a hora quando o novo evento tem data. Bindings FRB regenerados.
+- **Provas:** `cargo test --workspace --lib` 775 verdes (3 ignorados; `agenda_ics` 12, `kentron_ffi` 291/1 ignorado, `notation_bundle` 98); `cargo clippy -p kentron_ffi --all-targets -- -D warnings` e `cargo fmt --check` verdes; `flutter analyze` limpo; `flutter test` **1290 verdes (7 pulados)**; `check_arb`/`verificar_l10n --tudo` verdes; auditoria `docs/audit/2026-12-23-agenda-hora-e-corte.pdf` (0 achados). **Limites:** sem fuso/RRULE; app antigo pode descartar a hora ao regravar (aditivo, sem bump); sem prova manual em aparelho físico.
+
+## [docs] ADRs 0066/0067/0068 aceitas com extensibilidade futura para OAuth Google/Apple/Microsoft (2026-12-23)
+
+- O dono aceitou as três ADRs em 2026-12-23 (*"deixe isso claro nas ADRs e sigo com a aprovação"*) exigindo registrar que a ausência de OAuth agora não fecha Google/Apple/Microsoft no futuro. Todas ganharam a seção "Extensibilidade futura" (provedores como adaptador opcional, mantendo o modelo local/`.ics` como fonte offline) e passaram a **ACEITA** no índice; E-006/E-012 e PENDING atualizados.
+- ADR-0066 (agenda com hora/corte) foi implementada nesta data; ADR-0067 (identidade local pessoa × dispositivos/formações/administração/âncora) e ADR-0068 (`.ics` Kentron, footprint/contatos, calendário do aparelho, links e marca, compartilhamento manual) seguem abertas para implementação.
+
 ## [feat] Ajustes > Stems guardados e lixeira na seção de Stems do Backup (2026-12-23)
 
 - **Ponte:** nova `excluir_stem(base_dir, caminho)` apaga um cache `stems/<hash>` pelo caminho relativo do catálogo (sem precisar do áudio original). Valida com `backup::caminho_seguro` e exige exatamente `stems/<hash>` (recusa absoluto, `..`, subpasta, outra categoria e `stems` isolado sem tocar no disco); limpa `mixdown/<hash>` e os `.wav`/`.wav.part` soltos do layout antigo (`limpar_mixdowns`), não segue symlink e devolve `false` se o cache já não existe. Bindings FRB 2.13.0 regenerados.

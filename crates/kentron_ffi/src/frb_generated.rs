@@ -6031,6 +6031,8 @@ fn wire__crate__bridge__salvar_evento_agenda_impl(
             let api_nome = <String>::sse_decode(&mut deserializer);
             let api_data = <Option<String>>::sse_decode(&mut deserializer);
             let api_tipo = <Option<String>>::sse_decode(&mut deserializer);
+            let api_hora_inicio = <Option<String>>::sse_decode(&mut deserializer);
+            let api_hora_fim = <Option<String>>::sse_decode(&mut deserializer);
             let api_execucoes = <Vec<crate::bridge::EntradaAgenda>>::sse_decode(&mut deserializer);
             let api_participantes =
                 <Vec<crate::bridge::ParticipanteAgenda>>::sse_decode(&mut deserializer);
@@ -6043,6 +6045,8 @@ fn wire__crate__bridge__salvar_evento_agenda_impl(
                         api_nome,
                         api_data,
                         api_tipo,
+                        api_hora_inicio,
+                        api_hora_fim,
                         api_execucoes,
                         api_participantes,
                     )?;
@@ -7168,6 +7172,8 @@ impl SseDecode for crate::bridge::EventoAgenda {
         let mut var_nome = <String>::sse_decode(deserializer);
         let mut var_data = <Option<String>>::sse_decode(deserializer);
         let mut var_tipo = <Option<String>>::sse_decode(deserializer);
+        let mut var_horaInicio = <Option<String>>::sse_decode(deserializer);
+        let mut var_horaFim = <Option<String>>::sse_decode(deserializer);
         let mut var_execucoes = <Vec<crate::bridge::ExecucaoAgenda>>::sse_decode(deserializer);
         let mut var_participantes =
             <Vec<crate::bridge::ParticipanteAgenda>>::sse_decode(deserializer);
@@ -7177,6 +7183,8 @@ impl SseDecode for crate::bridge::EventoAgenda {
             nome: var_nome,
             data: var_data,
             tipo: var_tipo,
+            hora_inicio: var_horaInicio,
+            hora_fim: var_horaFim,
             execucoes: var_execucoes,
             participantes: var_participantes,
             core: var_core,
@@ -8667,6 +8675,8 @@ impl SseDecode for crate::bridge::PreviaDoPacoteAgenda {
         let mut var_eventoNome = <String>::sse_decode(deserializer);
         let mut var_eventoData = <Option<String>>::sse_decode(deserializer);
         let mut var_eventoTipo = <Option<String>>::sse_decode(deserializer);
+        let mut var_eventoHoraInicio = <Option<String>>::sse_decode(deserializer);
+        let mut var_eventoHoraFim = <Option<String>>::sse_decode(deserializer);
         let mut var_eventoEstado = <crate::bridge::EstadoDoEventoAgenda>::sse_decode(deserializer);
         let mut var_obrasNovas = <Vec<String>>::sse_decode(deserializer);
         let mut var_obrasIguais = <Vec<String>>::sse_decode(deserializer);
@@ -8682,6 +8692,8 @@ impl SseDecode for crate::bridge::PreviaDoPacoteAgenda {
             evento_nome: var_eventoNome,
             evento_data: var_eventoData,
             evento_tipo: var_eventoTipo,
+            evento_hora_inicio: var_eventoHoraInicio,
+            evento_hora_fim: var_eventoHoraFim,
             evento_estado: var_eventoEstado,
             obras_novas: var_obrasNovas,
             obras_iguais: var_obrasIguais,
@@ -10453,6 +10465,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::EventoAgenda {
             self.nome.into_into_dart().into_dart(),
             self.data.into_into_dart().into_dart(),
             self.tipo.into_into_dart().into_dart(),
+            self.hora_inicio.into_into_dart().into_dart(),
+            self.hora_fim.into_into_dart().into_dart(),
             self.execucoes.into_into_dart().into_dart(),
             self.participantes.into_into_dart().into_dart(),
             self.core.into_into_dart().into_dart(),
@@ -11261,6 +11275,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::PreviaDoPacoteAgenda {
             self.evento_nome.into_into_dart().into_dart(),
             self.evento_data.into_into_dart().into_dart(),
             self.evento_tipo.into_into_dart().into_dart(),
+            self.evento_hora_inicio.into_into_dart().into_dart(),
+            self.evento_hora_fim.into_into_dart().into_dart(),
             self.evento_estado.into_into_dart().into_dart(),
             self.obras_novas.into_into_dart().into_dart(),
             self.obras_iguais.into_into_dart().into_dart(),
@@ -12595,6 +12611,8 @@ impl SseEncode for crate::bridge::EventoAgenda {
         <String>::sse_encode(self.nome, serializer);
         <Option<String>>::sse_encode(self.data, serializer);
         <Option<String>>::sse_encode(self.tipo, serializer);
+        <Option<String>>::sse_encode(self.hora_inicio, serializer);
+        <Option<String>>::sse_encode(self.hora_fim, serializer);
         <Vec<crate::bridge::ExecucaoAgenda>>::sse_encode(self.execucoes, serializer);
         <Vec<crate::bridge::ParticipanteAgenda>>::sse_encode(self.participantes, serializer);
         <String>::sse_encode(self.core, serializer);
@@ -13756,6 +13774,8 @@ impl SseEncode for crate::bridge::PreviaDoPacoteAgenda {
         <String>::sse_encode(self.evento_nome, serializer);
         <Option<String>>::sse_encode(self.evento_data, serializer);
         <Option<String>>::sse_encode(self.evento_tipo, serializer);
+        <Option<String>>::sse_encode(self.evento_hora_inicio, serializer);
+        <Option<String>>::sse_encode(self.evento_hora_fim, serializer);
         <crate::bridge::EstadoDoEventoAgenda>::sse_encode(self.evento_estado, serializer);
         <Vec<String>>::sse_encode(self.obras_novas, serializer);
         <Vec<String>>::sse_encode(self.obras_iguais, serializer);

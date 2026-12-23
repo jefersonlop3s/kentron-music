@@ -89,6 +89,25 @@ impl fmt::Display for SetlistId {
     }
 }
 
+/// Reads a strict `HH:MM` (24 h) into minutes since midnight.
+#[must_use]
+pub fn minutos_de_hora(texto: &str) -> Option<u16> {
+    let bytes = texto.as_bytes();
+    if bytes.len() != 5 || bytes[2] != b':' {
+        return None;
+    }
+    if !bytes[0].is_ascii_digit()
+        || !bytes[1].is_ascii_digit()
+        || !bytes[3].is_ascii_digit()
+        || !bytes[4].is_ascii_digit()
+    {
+        return None;
+    }
+    let hora = u16::from(bytes[0] - b'0') * 10 + u16::from(bytes[1] - b'0');
+    let minuto = u16::from(bytes[3] - b'0') * 10 + u16::from(bytes[4] - b'0');
+    (hora <= 23 && minuto <= 59).then_some(hora * 60 + minuto)
+}
+
 /// Why a bundle, library or setlist operation was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BundleError {
@@ -124,6 +143,8 @@ pub enum BundleError {
     InvalidRevisionText(String),
     /// The chain of parents of a revision leads back to itself.
     RevisionCycle(String),
+    /// A declared event time is invalid (`HH:MM`, date required, end after start).
+    InvalidHora(String),
 }
 
 impl BundleError {
@@ -147,6 +168,7 @@ impl BundleError {
             Self::RevisionInUse(_) => "bundle.revision.in_use",
             Self::InvalidRevisionText(_) => "bundle.revision.text.invalid",
             Self::RevisionCycle(_) => "bundle.revision.cycle",
+            Self::InvalidHora(_) => "setlist.time.invalid",
         }
     }
 }
@@ -174,6 +196,7 @@ impl fmt::Display for BundleError {
                 write!(f, "revision text is not valid ChordPro: {message}")
             }
             Self::RevisionCycle(rev) => write!(f, "revision is its own ancestor: {rev}"),
+            Self::InvalidHora(message) => write!(f, "invalid event time: {message}"),
         }
     }
 }
@@ -1261,6 +1284,8 @@ pub struct Setlist {
     name: String,
     data: Option<String>,
     tipo: Option<String>,
+    hora_inicio: Option<String>,
+    hora_fim: Option<String>,
     entries: Vec<Execucao>,
     participantes: Vec<Participante>,
 }
@@ -1277,6 +1302,8 @@ impl Setlist {
             name: name.trim().to_owned(),
             data: None,
             tipo: None,
+            hora_inicio: None,
+            hora_fim: None,
             entries: Vec::new(),
             participantes: Vec::new(),
         })
@@ -1302,6 +1329,76 @@ impl Setlist {
             self.tipo = Some(tipo.to_owned());
         }
         self
+    }
+
+    /// Declares the event start and optional end time (`HH:MM`, local wall time).
+    ///
+    /// Both are additive: an empty value clears the field. A time requires a
+    /// declared date, an end requires a start, and an explicit end must be
+    /// later than the start on the same day.
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::InvalidHora`] when the time is malformed, a time has no
+    /// date, an end has no start, or the end is not after the start.
+    pub fn com_horario(
+        mut self,
+        hora_inicio: Option<&str>,
+        hora_fim: Option<&str>,
+    ) -> Result<Self, BundleError> {
+        let limpar = |valor: Option<&str>| {
+            valor
+                .map(str::trim)
+                .filter(|valor| !valor.is_empty())
+                .map(str::to_owned)
+        };
+        let inicio = limpar(hora_inicio);
+        let fim = limpar(hora_fim);
+        if inicio.is_none() && fim.is_none() {
+            self.hora_inicio = None;
+            self.hora_fim = None;
+            return Ok(self);
+        }
+        if self.data.is_none() {
+            return Err(BundleError::InvalidHora("time requires a date".to_owned()));
+        }
+        let Some(inicio) = inicio else {
+            return Err(BundleError::InvalidHora(
+                "end time requires a start time".to_owned(),
+            ));
+        };
+        let Some(inicio_min) = minutos_de_hora(&inicio) else {
+            return Err(BundleError::InvalidHora(format!(
+                "invalid start time: {inicio:?}"
+            )));
+        };
+        if let Some(fim) = &fim {
+            let Some(fim_min) = minutos_de_hora(fim) else {
+                return Err(BundleError::InvalidHora(format!(
+                    "invalid end time: {fim:?}"
+                )));
+            };
+            if fim_min <= inicio_min {
+                return Err(BundleError::InvalidHora(
+                    "end time must be after start time".to_owned(),
+                ));
+            }
+        }
+        self.hora_inicio = Some(inicio);
+        self.hora_fim = fim;
+        Ok(self)
+    }
+
+    /// Event start time (`HH:MM`), when declared.
+    #[must_use]
+    pub fn hora_inicio(&self) -> Option<&str> {
+        self.hora_inicio.as_deref()
+    }
+
+    /// Event end time (`HH:MM`), when declared.
+    #[must_use]
+    pub fn hora_fim(&self) -> Option<&str> {
+        self.hora_fim.as_deref()
     }
 
     /// Borrows the setlist identifier.
@@ -1739,5 +1836,48 @@ mod tests {
                 .musicxml(),
             Some("<score-partwise/>")
         );
+    }
+
+    #[test]
+    fn setlist_horario_exige_formato_data_e_ordem() {
+        let base = Setlist::new(SetlistId::new("culto").expect("id"), "Culto").expect("setlist");
+        // Hora sem data é recusada; data + hora válidas entram e são lidas de volta.
+        assert!(matches!(
+            base.clone().com_horario(Some("17:00"), None),
+            Err(BundleError::InvalidHora(_))
+        ));
+        let com_data = base.com_data("2026-12-27");
+        for (inicio, fim) in [
+            (Some("7:00"), None),
+            (Some("24:00"), None),
+            (Some("17:60"), None),
+            (Some("10:0"), None),
+            (None, Some("18:00")),
+            (Some("18:00"), Some("18:00")),
+            (Some("18:00"), Some("17:00")),
+        ] {
+            assert!(
+                matches!(
+                    com_data.clone().com_horario(inicio, fim),
+                    Err(BundleError::InvalidHora(_))
+                ),
+                "deveria recusar {inicio:?}/{fim:?}"
+            );
+        }
+        let ok = com_data
+            .clone()
+            .com_horario(Some(" 17:00 "), Some("18:30"))
+            .expect("hora válida");
+        assert_eq!(ok.hora_inicio(), Some("17:00"));
+        assert_eq!(ok.hora_fim(), Some("18:30"));
+        let sem_fim = com_data
+            .clone()
+            .com_horario(Some("17:00"), None)
+            .expect("sem fim é válido");
+        assert_eq!(sem_fim.hora_inicio(), Some("17:00"));
+        assert_eq!(sem_fim.hora_fim(), None);
+        let limpo = sem_fim.com_horario(None, None).expect("limpar horário");
+        assert_eq!(limpo.hora_inicio(), None);
+        assert_eq!(limpo.hora_fim(), None);
     }
 }

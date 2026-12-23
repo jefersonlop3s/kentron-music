@@ -985,6 +985,8 @@ Future<EventoAgenda> salvarEventoAgenda({
   required String nome,
   String? data,
   String? tipo,
+  String? horaInicio,
+  String? horaFim,
   required List<EntradaAgenda> execucoes,
   required List<ParticipanteAgenda> participantes,
 }) => RustLib.instance.api.crateBridgeSalvarEventoAgenda(
@@ -993,6 +995,8 @@ Future<EventoAgenda> salvarEventoAgenda({
   nome: nome,
   data: data,
   tipo: tipo,
+  horaInicio: horaInicio,
+  horaFim: horaFim,
   execucoes: execucoes,
   participantes: participantes,
 );
@@ -2087,6 +2091,12 @@ class EventoAgenda {
   /// Tipo do evento (`culto`, `ensaio`, `evento`), quando declarado.
   final String? tipo;
 
+  /// Hora de início declarada (`HH:MM`, hora local), quando houver.
+  final String? horaInicio;
+
+  /// Hora de encerramento declarada (`HH:MM`, hora local), quando houver.
+  final String? horaFim;
+
   /// As execuções na ordem da agenda. O **número de músicas é
   /// `execucoes.len()`** — a contagem não é um campo à parte para não poder
   /// divergir da lista que a tela desenha.
@@ -2103,6 +2113,8 @@ class EventoAgenda {
     required this.nome,
     this.data,
     this.tipo,
+    this.horaInicio,
+    this.horaFim,
     required this.execucoes,
     required this.participantes,
     required this.core,
@@ -2114,6 +2126,8 @@ class EventoAgenda {
       nome.hashCode ^
       data.hashCode ^
       tipo.hashCode ^
+      horaInicio.hashCode ^
+      horaFim.hashCode ^
       execucoes.hashCode ^
       participantes.hashCode ^
       core.hashCode;
@@ -2127,6 +2141,8 @@ class EventoAgenda {
           nome == other.nome &&
           data == other.data &&
           tipo == other.tipo &&
+          horaInicio == other.horaInicio &&
+          horaFim == other.horaFim &&
           execucoes == other.execucoes &&
           participantes == other.participantes &&
           core == other.core;
@@ -3341,6 +3357,8 @@ class PreviaDoPacoteAgenda {
   final String eventoNome;
   final String? eventoData;
   final String? eventoTipo;
+  final String? eventoHoraInicio;
+  final String? eventoHoraFim;
   final EstadoDoEventoAgenda eventoEstado;
   final List<String> obrasNovas;
   final List<String> obrasIguais;
@@ -3365,6 +3383,8 @@ class PreviaDoPacoteAgenda {
     required this.eventoNome,
     this.eventoData,
     this.eventoTipo,
+    this.eventoHoraInicio,
+    this.eventoHoraFim,
     required this.eventoEstado,
     required this.obrasNovas,
     required this.obrasIguais,
@@ -3382,6 +3402,8 @@ class PreviaDoPacoteAgenda {
       eventoNome.hashCode ^
       eventoData.hashCode ^
       eventoTipo.hashCode ^
+      eventoHoraInicio.hashCode ^
+      eventoHoraFim.hashCode ^
       eventoEstado.hashCode ^
       obrasNovas.hashCode ^
       obrasIguais.hashCode ^
@@ -3401,6 +3423,8 @@ class PreviaDoPacoteAgenda {
           eventoNome == other.eventoNome &&
           eventoData == other.eventoData &&
           eventoTipo == other.eventoTipo &&
+          eventoHoraInicio == other.eventoHoraInicio &&
+          eventoHoraFim == other.eventoHoraFim &&
           eventoEstado == other.eventoEstado &&
           obrasNovas == other.obrasNovas &&
           obrasIguais == other.obrasIguais &&

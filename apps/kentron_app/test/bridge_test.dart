@@ -676,6 +676,73 @@ void main() {
     expect(await listarAgenda(baseDir: dir.path), isEmpty);
   });
 
+  test(
+    'hora do evento vai e volta pela ponte e o .ics aplica o corte',
+    () async {
+      final dir = diretorioDeTeste();
+      await salvarNaBiblioteca(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraCurta,
+      );
+
+      final ensaio = await salvarEventoAgenda(
+        baseDir: dir.path,
+        id: 'ensaio-hora',
+        nome: 'Ensaio',
+        data: '2026-12-27',
+        tipo: 'ensaio',
+        horaInicio: '17:00',
+        execucoes: const <EntradaAgenda>[
+          EntradaAgenda(songId: 'santo', atribuicoes: <AtribuicaoAgenda>[]),
+        ],
+        participantes: const <ParticipanteAgenda>[],
+      );
+      expect(ensaio.horaInicio, '17:00');
+      expect(ensaio.horaFim, isNull);
+
+      final culto = await salvarEventoAgenda(
+        baseDir: dir.path,
+        id: 'culto-hora',
+        nome: 'Culto',
+        data: '2026-12-27',
+        tipo: 'culto',
+        horaInicio: '18:00',
+        execucoes: const <EntradaAgenda>[
+          EntradaAgenda(songId: 'santo', atribuicoes: <AtribuicaoAgenda>[]),
+        ],
+        participantes: const <ParticipanteAgenda>[],
+      );
+      expect(culto.horaInicio, '18:00');
+
+      final eventos = await listarAgenda(baseDir: dir.path);
+      expect(eventos.map((EventoAgenda e) => e.horaInicio).toSet(), <String?>{
+        '17:00',
+        '18:00',
+      });
+
+      final ics = await agendaIcs(baseDir: dir.path);
+      expect(ics, contains('DTSTART:20261227T170000'));
+      expect(ics, contains('DTEND:20261227T180000'));
+      expect(ics, contains('DTSTART:20261227T180000'));
+      expect(ics, contains('DTEND:20261227T220000'));
+
+      await expectLater(
+        salvarEventoAgenda(
+          baseDir: dir.path,
+          id: 'hora-invalida',
+          nome: 'Invalido',
+          data: '2026-12-27',
+          tipo: 'culto',
+          horaInicio: '25:00',
+          execucoes: const <EntradaAgenda>[],
+          participantes: const <ParticipanteAgenda>[],
+        ),
+        throwsA(predicate((Object e) => '$e'.contains('horário inválido'))),
+      );
+    },
+  );
+
   // ── Repetir a agenda anterior ───────────────────────────────────────────
 
   test('repetir a agenda anterior traz o tom atual da biblioteca', () async {

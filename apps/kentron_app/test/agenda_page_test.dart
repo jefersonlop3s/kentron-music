@@ -65,6 +65,28 @@ const _semMusica = EventoAgenda(
   participantes: <ParticipanteAgenda>[],
 );
 
+const _ensaioComHora = EventoAgenda(
+  id: 'ensaio-hora',
+  nome: 'Ensaio',
+  data: '2026-12-27',
+  tipo: 'ensaio',
+  horaInicio: '17:00',
+  execucoes: <ExecucaoAgenda>[],
+  participantes: <ParticipanteAgenda>[],
+  core: 'falso 0.0.0',
+);
+
+const _cultoComHora = EventoAgenda(
+  id: 'culto-hora',
+  nome: 'Culto',
+  data: '2026-12-27',
+  tipo: 'culto',
+  horaInicio: '18:00',
+  execucoes: <ExecucaoAgenda>[],
+  participantes: <ParticipanteAgenda>[],
+  core: 'falso 0.0.0',
+);
+
 Future<List<EventoAgenda>> _agenda(List<EventoAgenda> eventos) async => eventos;
 
 /// A tabela que o núcleo devolveria para [evento] — o teste da agenda não toca
@@ -758,4 +780,23 @@ void main() {
     expect(find.byType(ImportarAgendaPage), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
   });
-}
+
+  testWidgets('cartão mostra intervalo efetivo e motivo do corte', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) =>
+              _agenda(const <EventoAgenda>[_ensaioComHora, _cultoComHora]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('17:00–18:00'), findsOneWidget);
+    expect(find.text('Ends at 18:00 — start of Culto'), findsOneWidget);
+    expect(find.text('18:00–22:00'), findsOneWidget);
+    expect(find.text('Ends at 22:00 (4 h after start)'), findsOneWidget);
+  });}

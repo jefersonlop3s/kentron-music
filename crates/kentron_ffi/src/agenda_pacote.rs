@@ -57,6 +57,11 @@ pub struct EventoDoPacote {
     pub data: Option<String>,
     #[serde(default)]
     pub tipo: Option<String>,
+    /// Horários opcionais (ADR-0066); manifesto antigo lê como dia inteiro.
+    #[serde(default)]
+    pub hora_inicio: Option<String>,
+    #[serde(default)]
+    pub hora_fim: Option<String>,
     pub execucoes: Vec<ExecucaoDoPacote>,
     #[serde(default)]
     pub participantes: Vec<ParticipanteDoPacote>,
@@ -146,6 +151,8 @@ pub struct PreviaDaAgenda {
     pub evento_nome: String,
     pub evento_data: Option<String>,
     pub evento_tipo: Option<String>,
+    pub evento_hora_inicio: Option<String>,
+    pub evento_hora_fim: Option<String>,
     pub evento_estado: EstadoDoEvento,
     pub obras_novas: Vec<String>,
     pub obras_iguais: Vec<String>,
@@ -227,6 +234,8 @@ fn manifesto_do_setlist(agenda: &Setlist) -> EventoDoPacote {
         nome: agenda.name().to_owned(),
         data: agenda.data().map(str::to_owned),
         tipo: agenda.tipo().map(str::to_owned),
+        hora_inicio: agenda.hora_inicio().map(str::to_owned),
+        hora_fim: agenda.hora_fim().map(str::to_owned),
         execucoes: agenda
             .entries()
             .iter()
@@ -517,6 +526,14 @@ fn construir_setlist(manifesto: &ManifestoDaAgenda, library: &Library) -> Result
     if let Some(tipo) = &evento.tipo {
         setlist = setlist.com_tipo(tipo);
     }
+    setlist = setlist
+        .com_horario(evento.hora_inicio.as_deref(), evento.hora_fim.as_deref())
+        .map_err(|erro| {
+            format!(
+                "horário do evento inválido: {erro} ({})",
+                erro.message_key()
+            )
+        })?;
     let mut participantes = Vec::new();
     for pessoa in &evento.participantes {
         let mut participante = Participante::novo(&pessoa.nome)
@@ -600,6 +617,8 @@ fn setlists_iguais(a: &Setlist, b: &Setlist) -> bool {
         && a.name() == b.name()
         && a.data() == b.data()
         && a.tipo() == b.tipo()
+        && a.hora_inicio() == b.hora_inicio()
+        && a.hora_fim() == b.hora_fim()
         && a.entries().len() == b.entries().len()
         && a.entries().iter().zip(b.entries()).all(|(x, y)| {
             x.song() == y.song()
@@ -661,6 +680,8 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaAgenda, Strin
         evento_nome: manifesto.evento.nome.clone(),
         evento_data: manifesto.evento.data.clone(),
         evento_tipo: manifesto.evento.tipo.clone(),
+        evento_hora_inicio: manifesto.evento.hora_inicio.clone(),
+        evento_hora_fim: manifesto.evento.hora_fim.clone(),
         evento_estado: EstadoDoEvento::Novo,
         obras_novas: Vec::new(),
         obras_iguais: Vec::new(),
@@ -1714,5 +1735,95 @@ mod tests {
         versao = versao.sem_gravacao();
         assert!(versao.gravacao().is_none());
         assert_eq!(versao.tom(), Some("G"));
+    }
+
+    #[test]
+    fn pacote_leva_horarios_e_importa_em_biblioteca_nova() {
+        let s = Scratch::novo("horarios");
+        let origem = s.biblioteca();
+        biblioteca_com_duas_obras(&origem);
+        let library = bundle_store::load_library(&origem).expect("lib");
+        let mut setlist = Setlist::new(SetlistId::new("culto-hora").expect("id"), "Culto com hora")
+            .expect("setlist")
+            .com_data("2026-12-27")
+            .com_tipo("culto")
+            .com_horario(Some("17:00"), Some("18:30"))
+            .expect("horário válido");
+        setlist
+            .push_execucao(
+                &library,
+                Execucao::new(SongId::new("santo").expect("id")).com_tom("G"),
+            )
+            .expect("execução");
+        let dir = origem.join("setlists");
+        std::fs::create_dir_all(&dir).expect("setlists");
+        bundle_store::save_setlist(&dir.join("culto-hora.json"), &setlist).expect("salva agenda");
+
+        let pacote = s.0.join("agenda.zip");
+        let manifesto = criar(&origem, "culto-hora", &pacote).expect("cria");
+        assert_eq!(manifesto.evento.hora_inicio.as_deref(), Some("17:00"));
+        assert_eq!(manifesto.evento.hora_fim.as_deref(), Some("18:30"));
+
+        let destino = s.0.join("novo");
+        std::fs::create_dir_all(&destino).expect("novo");
+        bundle_store::save_library(&destino, &Library::new()).expect("índice vazio");
+        let previa = conferir(&destino, &pacote).expect("confere");
+        assert_eq!(previa.evento_hora_inicio.as_deref(), Some("17:00"));
+        assert_eq!(previa.evento_hora_fim.as_deref(), Some("18:30"));
+        assert!(previa.pode_aplicar(), "{previa:?}");
+        aplicar(&destino, &pacote, &[]).expect("aplica");
+        let library = bundle_store::load_library(&destino).expect("lib nova");
+        let agenda = bundle_store::load_setlists(&destino, &library).expect("agenda");
+        assert_eq!(agenda.len(), 1);
+        assert_eq!(agenda[0].hora_inicio(), Some("17:00"));
+        assert_eq!(agenda[0].hora_fim(), Some("18:30"));
+    }
+
+    #[test]
+    fn importar_manifesto_com_horario_invalido_falha_sem_gravar() {
+        let s = Scratch::novo("horario-invalido");
+        let origem = s.biblioteca();
+        biblioteca_com_duas_obras(&origem);
+        evento(&origem, "culto-1");
+        let pacote = s.0.join("agenda.zip");
+        let mut manifesto = criar(&origem, "culto-1", &pacote).expect("cria");
+        manifesto.evento.hora_inicio = Some("25:00".to_owned());
+        let quebrado = s.0.join("invalido.zip");
+        let f = std::fs::File::open(&pacote).expect("abre");
+        let mut zip = ZipArchive::new(f).expect("zip");
+        let out = std::fs::File::create(&quebrado).expect("cria");
+        let mut writer = ZipWriter::new(out);
+        writer
+            .start_file(MANIFESTO_FILE, SimpleFileOptions::default())
+            .expect("inicia");
+        writer
+            .write_all(serde_json::to_string(&manifesto).expect("json").as_bytes())
+            .expect("escreve");
+        for i in 0..zip.len() {
+            let mut entrada = zip.by_index(i).expect("entrada");
+            let nome = entrada.name().expect("nome").into_owned();
+            if nome == MANIFESTO_FILE {
+                continue;
+            }
+            let mut bytes = Vec::new();
+            entrada.read_to_end(&mut bytes).expect("lê");
+            writer
+                .start_file(nome.as_str(), SimpleFileOptions::default())
+                .expect("inicia");
+            writer.write_all(&bytes).expect("escreve");
+        }
+        writer.finish().expect("fecha");
+
+        let destino = s.0.join("novo");
+        std::fs::create_dir_all(&destino).expect("novo");
+        bundle_store::save_library(&destino, &Library::new()).expect("índice vazio");
+        let erro = aplicar(&destino, &quebrado, &[]).expect_err("horário inválido recusa");
+        assert!(erro.contains("horário do evento inválido"), "{erro}");
+        assert!(
+            bundle_store::load_library(&destino)
+                .expect("lib")
+                .is_empty(),
+            "nada importado"
+        );
     }
 }

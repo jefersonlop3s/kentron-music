@@ -298,6 +298,11 @@ struct SetlistFile {
     data: Option<String>,
     #[serde(default)]
     tipo: Option<String>,
+    /// Aditivos da ADR-0066: agenda antiga (sem o campo) lê como dia inteiro.
+    #[serde(default)]
+    hora_inicio: Option<String>,
+    #[serde(default)]
+    hora_fim: Option<String>,
     entries: Vec<ExecucaoFile>,
     /// Aditivo desde 2026-12-11: agenda antiga (sem o campo) lê como sem escala.
     #[serde(default)]
@@ -1161,6 +1166,8 @@ pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), StoreError> {
         name: setlist.name().to_owned(),
         data: setlist.data().map(str::to_owned),
         tipo: setlist.tipo().map(str::to_owned),
+        hora_inicio: setlist.hora_inicio().map(str::to_owned),
+        hora_fim: setlist.hora_fim().map(str::to_owned),
         entries: setlist
             .entries()
             .iter()
@@ -1209,6 +1216,7 @@ pub fn load_setlist(path: &Path, library: &Library) -> Result<Setlist, StoreErro
     if let Some(tipo) = file.tipo {
         setlist = setlist.com_tipo(tipo);
     }
+    setlist = setlist.com_horario(file.hora_inicio.as_deref(), file.hora_fim.as_deref())?;
     for entrada in file.entries {
         let mut execucao = Execucao::new(SongId::new(entrada.song)?);
         if let Some(versao) = entrada.versao {

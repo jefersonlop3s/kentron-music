@@ -8,6 +8,7 @@ import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
+import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
@@ -225,6 +226,7 @@ class _AgendaPageState extends State<AgendaPage> {
       MaterialPageRoute<void>(
         builder: (_) => EventoDaAgendaPage(
           evento: evento,
+          todosOsEventos: _eventos,
           diretorioBase: _diretorio,
           carregarTabela: widget.carregarTabela,
           abrirSetlist: widget.abrirSetlist,
@@ -464,6 +466,7 @@ class _AgendaPageState extends State<AgendaPage> {
           final evento = _eventos[faixa.inicio + posicao];
           return _EventoDaAgenda(
             evento: evento,
+            todos: _eventos,
             l10n: l10n,
             onAbrir: _abrirEvento,
             onEditar: () => _abrirEditor(evento),
@@ -518,12 +521,14 @@ class _BlocoDeData extends StatelessWidget {
 class _EventoDaAgenda extends StatelessWidget {
   const _EventoDaAgenda({
     required this.evento,
+    required this.todos,
     required this.l10n,
     required this.onAbrir,
     required this.onEditar,
   });
 
   final EventoAgenda evento;
+  final List<EventoAgenda> todos;
   final CoreL10n l10n;
   final void Function(EventoAgenda) onAbrir;
   final VoidCallback onEditar;
@@ -531,6 +536,8 @@ class _EventoDaAgenda extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = evento.execucoes.length;
+    final horario = horarioEfetivoDoEvento(evento, todos);
+    final motivo = horario == null ? null : motivoDoFimEfetivo(l10n, horario);
     // A **data** é o que o músico procura primeiro ("quando é?"), e estava no
     // subtítulo, em quarto lugar. Vira bloco à esquerda, em mono — o mesmo peso
     // que a cifra dá ao compasso.
@@ -564,9 +571,20 @@ class _EventoDaAgenda extends StatelessWidget {
                       children: <Widget>[
                         if ((evento.tipo ?? '').isNotEmpty)
                           KentronTag(evento.tipo!),
+                        if (horario != null) KentronTag(horario.intervalo),
                         KentronTag(l10n.setlistSongCount(total)),
                       ],
                     ),
+                    if (motivo != null) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        motivo,
+                        style: KentronType.labelSm.copyWith(
+                          fontSize: 10,
+                          color: KentronColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                     if (evento.participantes.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(

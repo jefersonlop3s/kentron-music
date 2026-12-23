@@ -6,6 +6,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:material_ui/material_ui.dart';
@@ -427,6 +428,7 @@ class _SecaoDaAgenda extends StatelessWidget {
                   const Divider(height: 1, color: KentronColors.borderSubtle),
                 _EventoNaHome(
                   evento: mostrados[i],
+                  todos: eventos,
                   l10n: l10n,
                   aoTocar: aoAbrir,
                 ),
@@ -451,11 +453,13 @@ class _SecaoDaAgenda extends StatelessWidget {
 class _EventoNaHome extends StatelessWidget {
   const _EventoNaHome({
     required this.evento,
+    required this.todos,
     required this.l10n,
     required this.aoTocar,
   });
 
   final EventoAgenda evento;
+  final List<EventoAgenda> todos;
   final CoreL10n l10n;
   final VoidCallback aoTocar;
 
@@ -463,6 +467,8 @@ class _EventoNaHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     final total = evento.execucoes.length;
+    final horario = horarioEfetivoDoEvento(evento, todos);
+    final motivo = horario == null ? null : motivoDoFimEfetivo(l10n, horario);
     return InkWell(
       key: ValueKey<String>('home-evento-${evento.id}'),
       onTap: aoTocar,
@@ -503,9 +509,20 @@ class _EventoNaHome extends StatelessWidget {
                     children: <Widget>[
                       if ((evento.tipo ?? '').isNotEmpty)
                         KentronTag(evento.tipo!),
+                      if (horario != null) KentronTag(horario.intervalo),
                       KentronTag(l10n.setlistSongCount(total)),
                     ],
                   ),
+                  if (motivo != null) ...<Widget>[
+                    const SizedBox(height: 2),
+                    Text(
+                      motivo,
+                      style: KentronType.labelSm.copyWith(
+                        fontSize: 10,
+                        color: cores.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   if (evento.participantes.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 4),
                     Text(

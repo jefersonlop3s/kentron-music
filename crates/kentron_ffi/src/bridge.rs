@@ -4241,6 +4241,10 @@ pub struct EventoAgenda {
     pub data: Option<String>,
     /// Tipo do evento (`culto`, `ensaio`, `evento`), quando declarado.
     pub tipo: Option<String>,
+    /// Hora de início declarada (`HH:MM`, hora local), quando houver.
+    pub hora_inicio: Option<String>,
+    /// Hora de encerramento declarada (`HH:MM`, hora local), quando houver.
+    pub hora_fim: Option<String>,
     /// As execuções na ordem da agenda. O **número de músicas é
     /// `execucoes.len()`** — a contagem não é um campo à parte para não poder
     /// divergir da lista que a tela desenha.
@@ -4359,6 +4363,8 @@ fn evento(agenda: &Setlist, library: &Library) -> Result<EventoAgenda, String> {
         nome: agenda.name().to_owned(),
         data: agenda.data().map(str::to_owned),
         tipo: agenda.tipo().map(str::to_owned),
+        hora_inicio: agenda.hora_inicio().map(str::to_owned),
+        hora_fim: agenda.hora_fim().map(str::to_owned),
         execucoes,
         participantes,
         core: format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")),
@@ -4411,12 +4417,15 @@ pub struct EntradaAgenda {
 /// evento é vazio, quando a biblioteca não pode ser lida, quando uma execução
 /// aponta para obra fora da biblioteca ou repete obra já no evento, e quando o
 /// arquivo não pode ser escrito.
+#[allow(clippy::too_many_arguments)]
 pub fn salvar_evento_agenda(
     base_dir: String,
     id: String,
     nome: String,
     data: Option<String>,
     tipo: Option<String>,
+    hora_inicio: Option<String>,
+    hora_fim: Option<String>,
     execucoes: Vec<EntradaAgenda>,
     participantes: Vec<ParticipanteAgenda>,
 ) -> Result<EventoAgenda, String> {
@@ -4435,6 +4444,9 @@ pub fn salvar_evento_agenda(
     if let Some(tipo) = tipo {
         agenda = agenda.com_tipo(tipo);
     }
+    agenda = agenda
+        .com_horario(hora_inicio.as_deref(), hora_fim.as_deref())
+        .map_err(|erro| format!("horário inválido: {erro} ({})", erro.message_key()))?;
     let mut lista = Vec::with_capacity(participantes.len());
     for pessoa in participantes {
         let mut participante = notation_bundle::bundle::Participante::novo(pessoa.nome)
@@ -4546,6 +4558,11 @@ pub fn repetir_ultimo_evento(
     }
     if let Some(data) = data {
         nova = nova.com_data(data);
+    }
+    if nova.data().is_some() {
+        nova = nova
+            .com_horario(anterior.hora_inicio(), anterior.hora_fim())
+            .map_err(|erro| format!("horário inválido: {erro} ({})", erro.message_key()))?;
     }
     // A escala do evento anterior vem junto: é o mesmo grupo, no mesmo tipo de
     // evento. O líder ajusta o que mudou no editor.
@@ -5162,6 +5179,8 @@ pub struct PreviaDoPacoteAgenda {
     pub evento_nome: String,
     pub evento_data: Option<String>,
     pub evento_tipo: Option<String>,
+    pub evento_hora_inicio: Option<String>,
+    pub evento_hora_fim: Option<String>,
     pub evento_estado: EstadoDoEventoAgenda,
     pub obras_novas: Vec<String>,
     pub obras_iguais: Vec<String>,
@@ -5248,6 +5267,8 @@ pub fn agenda_pacote_conferir(
         evento_nome: previa.evento_nome,
         evento_data: previa.evento_data,
         evento_tipo: previa.evento_tipo,
+        evento_hora_inicio: previa.evento_hora_inicio,
+        evento_hora_fim: previa.evento_hora_fim,
         evento_estado: match previa.evento_estado {
             crate::agenda_pacote::EstadoDoEvento::Novo => EstadoDoEventoAgenda::Novo,
             crate::agenda_pacote::EstadoDoEvento::Igual => EstadoDoEventoAgenda::Igual,
@@ -7243,6 +7264,8 @@ mod tests {
             "Culto da noite".to_owned(),
             Some("2026-11-29".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![
                 entrada("santo", None, None),
                 entrada("arranjo-coral", Some("versão do coral"), Some("D")),
@@ -7299,6 +7322,8 @@ mod tests {
             "Culto F1.1".to_owned(),
             Some("2026-12-21".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![exec, entrada("arranjo-coral", None, None)],
             vec![],
         )
@@ -7358,6 +7383,8 @@ mod tests {
             "A".to_owned(),
             None,
             None,
+            None,
+            None,
             vec![capo],
             vec![],
         )
@@ -7372,6 +7399,8 @@ mod tests {
             "B".to_owned(),
             None,
             None,
+            None,
+            None,
             vec![bpm],
             vec![],
         )
@@ -7384,6 +7413,8 @@ mod tests {
             scratch.base_dir(),
             "c".to_owned(),
             "C".to_owned(),
+            None,
+            None,
             None,
             None,
             vec![compasso],
@@ -7405,6 +7436,8 @@ mod tests {
             "Culto da noite".to_owned(),
             Some("2026-11-29".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![entrada("santo", None, None)],
             vec![],
         )
@@ -7415,6 +7448,8 @@ mod tests {
             "Culto da noite".to_owned(),
             Some("2026-11-30".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![entrada("santo", None, None), entrada("hino-3", None, None)],
             vec![],
         )
@@ -7814,6 +7849,8 @@ mod tests {
             "Culto".to_owned(),
             Some("2026-12-13".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![entrada("santo", None, None)],
             vec![ParticipanteAgenda {
                 nome: "Jeferson".to_owned(),
@@ -7849,6 +7886,8 @@ mod tests {
             "Culto".to_owned(),
             None,
             Some("culto".to_owned()),
+            None,
+            None,
             vec![com_escala],
             vec![
                 ParticipanteAgenda {
@@ -7881,6 +7920,8 @@ mod tests {
             "Culto 2".to_owned(),
             None,
             None,
+            None,
+            None,
             vec![fora],
             vec![ParticipanteAgenda {
                 nome: "Ana".to_owned(),
@@ -7900,6 +7941,8 @@ mod tests {
             scratch.base_dir(),
             "culto-2".to_owned(),
             "Culto da noite".to_owned(),
+            None,
+            None,
             None,
             None,
             vec![entrada("fantasma", None, None)],
@@ -7932,6 +7975,8 @@ mod tests {
             "Culto da noite".to_owned(),
             None,
             None,
+            None,
+            None,
             vec![entrada("santo", None, None), entrada("santo", None, None)],
             vec![],
         )
@@ -7951,6 +7996,8 @@ mod tests {
             "   ".to_owned(),
             None,
             None,
+            None,
+            None,
             Vec::new(),
             vec![],
         )
@@ -7968,6 +8015,8 @@ mod tests {
                 scratch.base_dir(),
                 id.to_owned(),
                 "Culto da noite".to_owned(),
+                None,
+                None,
                 None,
                 None,
                 Vec::new(),
@@ -7995,6 +8044,8 @@ mod tests {
             scratch.base_dir(),
             "culto-2".to_owned(),
             "Culto da noite".to_owned(),
+            None,
+            None,
             None,
             None,
             Vec::new(),
@@ -8058,6 +8109,8 @@ mod tests {
             "Culto da manhã".to_owned(),
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![
                 entrada("santo", Some("versão do coral"), Some("D")),
                 entrada("sem-tom", None, Some("G")),
@@ -8151,6 +8204,8 @@ mod tests {
             "Culto da manhã".to_owned(),
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![entrada("santo", None, None)],
             vec![],
         )
@@ -8188,6 +8243,8 @@ mod tests {
             "Culto da manhã".to_owned(),
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![entrada("santo", None, None), entrada("hino-3", None, None)],
             vec![],
         )
@@ -8198,6 +8255,8 @@ mod tests {
             "Culto da noite".to_owned(),
             Some("2026-11-29".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             vec![
                 entrada("santo", Some("versão do coral"), None),
                 entrada("sem-ficha", None, None),
@@ -8272,6 +8331,8 @@ mod tests {
             "Culto sem música".to_owned(),
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
             Vec::new(),
             vec![],
         )
@@ -10523,5 +10584,132 @@ mod tests {
             resumo.compassos.len(),
             resumo.notas_baixa_confianca
         );
+    }
+
+    #[test]
+    fn saving_an_event_accepts_and_roundtrips_optional_times() {
+        let scratch = Scratch::new("agenda-hora");
+        biblioteca(scratch.path());
+        let gravado = salvar_evento_agenda(
+            scratch.base_dir(),
+            "culto-hora".to_owned(),
+            "Culto com hora".to_owned(),
+            Some("2026-12-27".to_owned()),
+            Some("culto".to_owned()),
+            Some("17:00".to_owned()),
+            Some("18:30".to_owned()),
+            vec![entrada("santo", None, None)],
+            vec![],
+        )
+        .expect("gravar com hora");
+        assert_eq!(gravado.hora_inicio.as_deref(), Some("17:00"));
+        assert_eq!(gravado.hora_fim.as_deref(), Some("18:30"));
+        let lido = listar_agenda(scratch.base_dir()).expect("ler");
+        assert_eq!(lido[0].hora_inicio.as_deref(), Some("17:00"));
+        assert_eq!(lido[0].hora_fim.as_deref(), Some("18:30"));
+    }
+
+    #[test]
+    fn saving_an_event_rejects_invalid_times_without_writing() {
+        let scratch = Scratch::new("agenda-hora-invalida");
+        biblioteca(scratch.path());
+        let casos = [
+            (Some("2026-12-27"), Some("7:00"), None),
+            (Some("2026-12-27"), Some("24:00"), None),
+            (Some("2026-12-27"), Some("17:60"), None),
+            (Some("2026-12-27"), None, Some("18:00")),
+            (Some("2026-12-27"), Some("18:00"), Some("18:00")),
+            (Some("2026-12-27"), Some("18:00"), Some("17:00")),
+            (None, Some("18:00"), None),
+        ];
+        for (indice, (data, inicio, fim)) in casos.into_iter().enumerate() {
+            let id = format!("invalido-{indice}");
+            let erro = salvar_evento_agenda(
+                scratch.base_dir(),
+                id.clone(),
+                "Invalido".to_owned(),
+                data.map(str::to_owned),
+                Some("culto".to_owned()),
+                inicio.map(str::to_owned),
+                fim.map(str::to_owned),
+                vec![entrada("santo", None, None)],
+                vec![],
+            )
+            .expect_err("horário inválido não grava");
+            assert!(erro.contains("horário inválido"), "{erro}");
+            assert!(
+                !scratch
+                    .path()
+                    .join("setlists")
+                    .join(format!("{id}.json"))
+                    .exists(),
+                "nada gravado para {id}"
+            );
+        }
+    }
+
+    #[test]
+    fn repeating_an_event_copies_times_only_when_the_new_event_has_a_date() {
+        let scratch = Scratch::new("agenda-hora-repetir");
+        biblioteca(scratch.path());
+        salvar_evento_agenda(
+            scratch.base_dir(),
+            "culto-origem".to_owned(),
+            "Culto origem".to_owned(),
+            Some("2026-12-27".to_owned()),
+            Some("culto".to_owned()),
+            Some("17:00".to_owned()),
+            None,
+            vec![entrada("santo", None, None)],
+            vec![],
+        )
+        .expect("origem");
+        let com_data = repetir_ultimo_evento(
+            scratch.base_dir(),
+            "culto-repetido-data".to_owned(),
+            "Culto repetido".to_owned(),
+            Some("2026-12-28".to_owned()),
+        )
+        .expect("repetir com data");
+        assert_eq!(com_data.hora_inicio.as_deref(), Some("17:00"));
+        assert_eq!(com_data.hora_fim, None);
+        let sem_data = repetir_ultimo_evento(
+            scratch.base_dir(),
+            "culto-repetido-sem-data".to_owned(),
+            "Culto repetido sem data".to_owned(),
+            None,
+        )
+        .expect("repetir sem data");
+        assert_eq!(sem_data.data, None);
+        assert_eq!(sem_data.hora_inicio, None);
+        assert_eq!(sem_data.hora_fim, None);
+    }
+
+    #[test]
+    fn agenda_ics_exporta_hora_e_corte_pela_ponte() {
+        let scratch = Scratch::new("agenda-ics-hora");
+        biblioteca(scratch.path());
+        for (id, nome, tipo, inicio) in [
+            ("ensaio-h", "Ensaio", "ensaio", "17:00"),
+            ("culto-h", "Culto", "culto", "18:00"),
+        ] {
+            salvar_evento_agenda(
+                scratch.base_dir(),
+                id.to_owned(),
+                nome.to_owned(),
+                Some("2026-12-27".to_owned()),
+                Some(tipo.to_owned()),
+                Some(inicio.to_owned()),
+                None,
+                vec![entrada("santo", None, None)],
+                vec![],
+            )
+            .expect("agenda com hora");
+        }
+        let ics = agenda_ics(scratch.base_dir()).expect("ics");
+        assert!(ics.contains("DTSTART:20261227T170000"), "{ics}");
+        assert!(ics.contains("DTEND:20261227T180000"), "{ics}");
+        assert!(ics.contains("DTSTART:20261227T180000"), "{ics}");
+        assert!(ics.contains("DTEND:20261227T220000"), "{ics}");
     }
 }

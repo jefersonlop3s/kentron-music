@@ -102,6 +102,32 @@
   "@agendaEventDate": {
     "description": "Label of the date field in the event editor."
   },
+  "agendaEventStartTime": "Start",
+  "agendaEventEndTime": "End",
+  "agendaTimeHint": "HH:MM",
+  "agendaTimeInvalid": "Invalid time — use HH:MM.",
+  "agendaTimeNeedsDate": "Enter the date before the time.",
+  "agendaEndNeedsStart": "Enter the start before the end.",
+  "agendaEndAfterStart": "End must be after start.",
+  "agendaEndsDefault": "Ends at {hora} (4 h after start)",
+  "@agendaEndsDefault": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaEndsByNext": "Ends at {hora} — start of {evento}",
+  "@agendaEndsByNext": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      },
+      "evento": {
+        "type": "String"
+      }
+    }
+  },
   "agendaDateHint": "YYYY-MM-DD",
   "@agendaDateHint": {
     "description": "Format the date field expects. Not prose: the same token shape in every locale, with the year/month/day letters of the language."

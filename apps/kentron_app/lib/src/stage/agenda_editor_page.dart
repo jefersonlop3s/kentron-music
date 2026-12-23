@@ -6,6 +6,7 @@ import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,8 @@ typedef SalvarEvento =
       required String nome,
       String? data,
       String? tipo,
+      String? horaInicio,
+      String? horaFim,
       required List<EntradaAgenda> execucoes,
       required List<ParticipanteAgenda> participantes,
     });
@@ -34,6 +37,8 @@ Future<EventoAgenda> salvarEventoNoNucleo({
   required String nome,
   String? data,
   String? tipo,
+  String? horaInicio,
+  String? horaFim,
   required List<EntradaAgenda> execucoes,
   required List<ParticipanteAgenda> participantes,
 }) => salvarEventoAgenda(
@@ -42,6 +47,8 @@ Future<EventoAgenda> salvarEventoNoNucleo({
   nome: nome,
   data: data,
   tipo: tipo,
+  horaInicio: horaInicio,
+  horaFim: horaFim,
   execucoes: execucoes,
   participantes: participantes,
 );
@@ -112,6 +119,8 @@ class AgendaEditorPage extends StatefulWidget {
 class _AgendaEditorPageState extends State<AgendaEditorPage> {
   late final TextEditingController _nome;
   late final TextEditingController _data;
+  late final TextEditingController _horaInicio;
+  late final TextEditingController _horaFim;
   String? _tipo;
   final List<_ExecucaoEditavel> _execucoes = <_ExecucaoEditavel>[];
   final List<_ParticipanteEditavel> _participantes = <_ParticipanteEditavel>[];
@@ -129,6 +138,8 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     final EventoAgenda? evento = widget.evento;
     _nome = TextEditingController(text: evento?.nome ?? '');
     _data = TextEditingController(text: evento?.data ?? '');
+    _horaInicio = TextEditingController(text: evento?.horaInicio ?? '');
+    _horaFim = TextEditingController(text: evento?.horaFim ?? '');
     _tipo = evento?.tipo;
     for (final ExecucaoAgenda execucao
         in evento?.execucoes ?? const <ExecucaoAgenda>[]) {
@@ -166,6 +177,8 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   void dispose() {
     _nome.dispose();
     _data.dispose();
+    _horaInicio.dispose();
+    _horaFim.dispose();
     for (final _ExecucaoEditavel execucao in _execucoes) {
       execucao.dispose();
     }
@@ -200,6 +213,21 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     );
     if (escolhida == null || !mounted) return;
     setState(() => _data.text = _formatarData(escolhida));
+  }
+
+  Future<void> _escolherHora(TextEditingController controller) async {
+    final minutos = minutosDeHora(controller.text.trim());
+    final inicial = minutos == null
+        ? const TimeOfDay(hour: 19, minute: 0)
+        : TimeOfDay(hour: minutos ~/ 60, minute: minutos % 60);
+    final escolhida = await showTimePicker(
+      context: context,
+      initialTime: inicial,
+    );
+    if (escolhida == null || !mounted) return;
+    final hora = escolhida.hour.toString().padLeft(2, '0');
+    final minuto = escolhida.minute.toString().padLeft(2, '0');
+    setState(() => controller.text = '$hora:$minuto');
   }
 
   /// Abre o seletor de obra e acrescenta a execução escolhida.
@@ -450,6 +478,34 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       setState(() => _erro = l10n.agendaDateInvalid);
       return;
     }
+    final String horaInicio = _horaInicio.text.trim();
+    final String horaFim = _horaFim.text.trim();
+    if (horaInicio.isEmpty && horaFim.isNotEmpty) {
+      setState(() => _erro = l10n.agendaEndNeedsStart);
+      return;
+    }
+    if (horaInicio.isNotEmpty) {
+      if (data.isEmpty) {
+        setState(() => _erro = l10n.agendaTimeNeedsDate);
+        return;
+      }
+      final int? inicio = minutosDeHora(horaInicio);
+      if (inicio == null) {
+        setState(() => _erro = l10n.agendaTimeInvalid);
+        return;
+      }
+      if (horaFim.isNotEmpty) {
+        final int? fim = minutosDeHora(horaFim);
+        if (fim == null) {
+          setState(() => _erro = l10n.agendaTimeInvalid);
+          return;
+        }
+        if (fim <= inicio) {
+          setState(() => _erro = l10n.agendaEndAfterStart);
+          return;
+        }
+      }
+    }
     for (final _ExecucaoEditavel execucao in _execucoes) {
       final String bpmTexto = execucao.bpm.text.trim();
       if (bpmTexto.isNotEmpty) {
@@ -479,6 +535,8 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         nome: nome,
         data: data.isEmpty ? null : data,
         tipo: _tipo,
+        horaInicio: horaInicio.isEmpty ? null : horaInicio,
+        horaFim: horaFim.isEmpty ? null : horaFim,
         execucoes: _execucoes
             .map(
               (_ExecucaoEditavel execucao) => EntradaAgenda(
@@ -602,6 +660,48 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                 tooltip: l10n.agendaEventDate,
                 onPressed: _escolherData,
                 icon: const Icon(Icons.calendar_month),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: TextField(
+                  key: const Key('agenda-hora-inicio'),
+                  controller: _horaInicio,
+                  keyboardType: TextInputType.datetime,
+                  decoration: InputDecoration(
+                    labelText: l10n.agendaEventStartTime,
+                    hintText: l10n.agendaTimeHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('agenda-escolher-hora-inicio'),
+                tooltip: l10n.agendaEventStartTime,
+                onPressed: () => _escolherHora(_horaInicio),
+                icon: const Icon(Icons.schedule),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  key: const Key('agenda-hora-fim'),
+                  controller: _horaFim,
+                  keyboardType: TextInputType.datetime,
+                  decoration: InputDecoration(
+                    labelText: l10n.agendaEventEndTime,
+                    hintText: l10n.agendaTimeHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('agenda-escolher-hora-fim'),
+                tooltip: l10n.agendaEventEndTime,
+                onPressed: () => _escolherHora(_horaFim),
+                icon: const Icon(Icons.schedule),
               ),
             ],
           ),
