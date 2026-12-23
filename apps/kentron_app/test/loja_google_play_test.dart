@@ -28,9 +28,13 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
+import 'package:kentron_app/src/stage/home_page.dart';
+import 'package:kentron_app/src/stage/idioma.dart';
+import 'package:kentron_app/src/stage/onboarding_page.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
@@ -45,9 +49,12 @@ const bool _rodar = bool.fromEnvironment('CAPTURAS_LOJA');
 const String _dirMarca = 'assets/brand';
 const String _dirLoja = '../../store/google-play';
 const String _dirTelas = '$_dirLoja/screenshots';
+const String _dirTelasPc = '$_dirLoja/screenshots-pc';
 
 const Size _telaLogica = Size(360, 640);
 const double _escalaDaTela = 3; // 1080×1920
+const Size _telaPcLogica = Size(1280, 720);
+const double _escalaPc = 1.5; // 1920×1080
 
 Future<void> _fontes() async {
   final sans = FontLoader('IBMPlexSans')
@@ -126,6 +133,20 @@ void _tamanhoDaTela(WidgetTester tester, Size logico, double escala) {
   tester.view.physicalSize = logico * escala;
   tester.view.devicePixelRatio = escala;
   addTearDown(tester.view.reset);
+}
+
+Future<void> _capturarTela(
+  WidgetTester tester,
+  Widget tela,
+  String caminho, {
+  required Size logica,
+  required double escala,
+}) async {
+  _tamanhoDaTela(tester, logica, escala);
+  final chave = GlobalKey();
+  await tester.pumpWidget(RepaintBoundary(key: chave, child: _montar(tela)));
+  await tester.pumpAndSettle();
+  await _salvarImagem(tester, chave, caminho, pixelRatio: escala);
 }
 
 /// A marca do app: caixa esmeralda com o glifo de onda (`KentronLogo`).
@@ -573,6 +594,167 @@ BandaFalsa _bandaDaAmostra() => BandaFalsa()
     membroDe('teclado', 'Carla · teclado'),
   ];
 
+List<SongSummary> _obrasDeAmostra() => <SongSummary>[
+  _obra(
+    '1',
+    'Manhã de Luz',
+    'Comunidade Viva',
+    audio: true,
+    acordes: const <String>['G', 'D/F#', 'Em', 'C'],
+  ),
+  _obra(
+    '2',
+    'Águas Vivas',
+    'Comunidade Viva',
+    audio: true,
+    acordes: const <String>['C', 'G', 'Am', 'F'],
+  ),
+  _obra(
+    '3',
+    'Canção do Caminho',
+    'Coral Esperança',
+    acordes: const <String>['D', 'A', 'Bm', 'G'],
+  ),
+  _obra(
+    '4',
+    'Teu Nome É Santo',
+    'Banda Aurora',
+    audio: true,
+    acordes: const <String>['E', 'B', 'C#m', 'A'],
+  ),
+  _obra(
+    '5',
+    'Coração Firmado',
+    'Coral Esperança',
+    acordes: const <String>['Am', 'F', 'C', 'G'],
+  ),
+  _obra(
+    '6',
+    'Novo Dia',
+    'Banda Aurora',
+    acordes: const <String>['G', 'C', 'D'],
+  ),
+];
+
+List<EventoAgenda> _eventosDeAmostra() => <EventoAgenda>[
+  const EventoAgenda(
+    id: 'culto-comunidade',
+    nome: 'Culto da comunidade',
+    data: '2026-12-27',
+    tipo: 'culto',
+    execucoes: <ExecucaoAgenda>[
+      ExecucaoAgenda(
+        songId: '1',
+        titulo: 'Manhã de Luz',
+        tom: 'G',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
+      ExecucaoAgenda(
+        songId: '2',
+        titulo: 'Águas Vivas',
+        tom: 'C',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
+      ExecucaoAgenda(
+        songId: '4',
+        titulo: 'Teu Nome É Santo',
+        tom: 'E',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
+    ],
+    participantes: <ParticipanteAgenda>[
+      ParticipanteAgenda(nome: 'Ana', papeis: <String>['voz']),
+      ParticipanteAgenda(nome: 'Bruno', papeis: <String>['violão']),
+      ParticipanteAgenda(nome: 'Carla', papeis: <String>['teclado']),
+    ],
+    core: 'kentron_ffi',
+  ),
+  const EventoAgenda(
+    id: 'ensaio-semana',
+    nome: 'Ensaio da semana',
+    data: '2026-12-30',
+    tipo: 'ensaio',
+    execucoes: <ExecucaoAgenda>[
+      ExecucaoAgenda(
+        songId: '3',
+        titulo: 'Canção do Caminho',
+        tom: 'D',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
+      ExecucaoAgenda(
+        songId: '5',
+        titulo: 'Coração Firmado',
+        tom: 'Am',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
+    ],
+    participantes: <ParticipanteAgenda>[],
+    core: 'kentron_ffi',
+  ),
+  const EventoAgenda(
+    id: 'proximo-domingo',
+    nome: 'Culto do próximo domingo',
+    data: '2027-01-03',
+    tipo: 'culto',
+    execucoes: <ExecucaoAgenda>[
+      ExecucaoAgenda(
+        songId: '6',
+        titulo: 'Novo Dia',
+        tom: 'G',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
+    ],
+    participantes: <ParticipanteAgenda>[],
+    core: 'kentron_ffi',
+  ),
+];
+
+Widget _estudoDaAmostra(Directory raiz) => StudyPage(
+  raiz: raiz.path,
+  titulo: 'Manhã de Luz',
+  mix: '/tmp/mix.wav',
+  bpm: 96,
+  cifra: _cifra(),
+  acordes: <TrechoAcorde>[
+    _trecho(0, 4, 'G'),
+    _trecho(4, 8, 'D/F#'),
+    _trecho(8, 12, 'Em'),
+    _trecho(12, 16, 'C'),
+  ],
+  cliquePlayer: _CliqueFalso(),
+  criarEngine: (_) => _MotorFalso(),
+  desenhar: _desenharFalso,
+);
+
+Widget _leitorDaAmostra() => SongReaderPage(
+  input: 'ignorado',
+  ler: (String _) async => _cifra(),
+  transpor: (String _, String _) async => _cifra(),
+  tons: () async => const <String>['G', 'A', 'F'],
+  carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+);
+
+Widget _bandaDaTelaDeAmostra() => BandaPage(
+  banda: _bandaDaAmostra(),
+  lerQr: (_) async => null,
+  cameraDisponivel: false,
+  nomeDoAparelhoPadrao: 'Tablet do louvor',
+);
+
+Widget _agendaDaAmostra() => AgendaPage(
+  carregarAgenda: (_) async => _eventosDeAmostra(),
+  diretorioBase: '/tmp',
+);
+
+Widget _bibliotecaDaAmostra() =>
+    LibraryPage(listar: ({required String baseDir}) async => _obrasDeAmostra());
+
+Widget _inicioDaAmostra() => HomePage(
+  diretorioBase: '/tmp',
+  carregarBiblioteca: ({required String baseDir}) async => _obrasDeAmostra(),
+  carregarAgenda: ({required String baseDir}) async => _eventosDeAmostra(),
+);
+
 void main() {
   if (!_rodar) {
     test(
@@ -955,6 +1137,152 @@ void main() {
         chave,
         '$_dirTelas/06-dicionario-de-acordes.png',
         pixelRatio: _escalaDaTela,
+      );
+    });
+
+    testWidgets('07 onboarding', (tester) async {
+      _tamanhoDaTela(tester, _telaLogica, _escalaDaTela);
+      final raiz = Directory.systemTemp.createTempSync('kentron-loja-onboard-');
+      addTearDown(() => raiz.deleteSync(recursive: true));
+      final chave = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: chave,
+          child: _montar(
+            OnboardingPage(
+              raiz: raiz.path,
+              diretorioBase: '/tmp/kentron-onboarding-loja',
+              carregarSistemaInicial: () async => SistemaDeNotacao.common,
+              salvarSistemaEscolhido: (_) async {},
+              carregarLicencaInicial: () async => false,
+              salvarLicenca: (_) async {},
+              salvarConcluido: () async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Passo 2 (importar repertório) mostra os caminhos reais de entrada e
+      // evita o corte do cartão de dica do passo 1 em 360×640.
+      await tester.tap(find.byKey(const Key('onboarding-primario')));
+      await tester.pumpAndSettle();
+      await _salvarImagem(
+        tester,
+        chave,
+        '$_dirTelas/07-onboarding.png',
+        pixelRatio: _escalaDaTela,
+      );
+    });
+
+    testWidgets('08 ajustes', (tester) async {
+      final raiz = Directory.systemTemp.createTempSync('kentron-loja-ajustes-');
+      addTearDown(() => raiz.deleteSync(recursive: true));
+      final controle = ControleDeIdioma(
+        const Locale('pt'),
+        salvar: (_) async {},
+      );
+      await _capturarTela(
+        tester,
+        IdiomaScope(
+          controle: controle,
+          child: AjustesPage(raiz: raiz.path),
+        ),
+        '$_dirTelas/08-ajustes.png',
+        logica: _telaLogica,
+        escala: _escalaDaTela,
+      );
+    });
+
+    testWidgets('09 início', (tester) async {
+      await _capturarTela(
+        tester,
+        _inicioDaAmostra(),
+        '$_dirTelas/09-inicio.png',
+        logica: _telaLogica,
+        escala: _escalaDaTela,
+      );
+    });
+  });
+
+  group('capturas para PC / telas grandes 1920×1080 (16:9)', () {
+    testWidgets('01 biblioteca', (tester) async {
+      await _capturarTela(
+        tester,
+        _bibliotecaDaAmostra(),
+        '$_dirTelasPc/01-biblioteca.png',
+        logica: _telaPcLogica,
+        escala: _escalaPc,
+      );
+    });
+
+    testWidgets('02 leitor de cifra', (tester) async {
+      await _capturarTela(
+        tester,
+        _leitorDaAmostra(),
+        '$_dirTelasPc/02-leitor-de-cifra.png',
+        logica: _telaPcLogica,
+        escala: _escalaPc,
+      );
+    });
+
+    testWidgets('03 estudo', (tester) async {
+      final raiz = Directory.systemTemp.createTempSync('kentron-pc-estudo-');
+      addTearDown(() => raiz.deleteSync(recursive: true));
+      await _capturarTela(
+        tester,
+        _estudoDaAmostra(raiz),
+        '$_dirTelasPc/03-estudo.png',
+        logica: _telaPcLogica,
+        escala: _escalaPc,
+      );
+    });
+
+    testWidgets('04 agenda', (tester) async {
+      await _capturarTela(
+        tester,
+        _agendaDaAmostra(),
+        '$_dirTelasPc/04-agenda.png',
+        logica: _telaPcLogica,
+        escala: _escalaPc,
+      );
+    });
+
+    testWidgets('05 banda', (tester) async {
+      await _capturarTela(
+        tester,
+        _bandaDaTelaDeAmostra(),
+        '$_dirTelasPc/05-banda.png',
+        logica: _telaPcLogica,
+        escala: _escalaPc,
+      );
+    });
+
+    testWidgets('06 início', (tester) async {
+      await _capturarTela(
+        tester,
+        _inicioDaAmostra(),
+        '$_dirTelasPc/06-inicio.png',
+        logica: _telaPcLogica,
+        escala: _escalaPc,
+      );
+    });
+
+    testWidgets('07 ajustes', (tester) async {
+      final raiz = Directory.systemTemp.createTempSync('kentron-pc-ajustes-');
+      addTearDown(() => raiz.deleteSync(recursive: true));
+      final controle = ControleDeIdioma(
+        const Locale('pt'),
+        salvar: (_) async {},
+      );
+      await _capturarTela(
+        tester,
+        IdiomaScope(
+          controle: controle,
+          child: AjustesPage(raiz: raiz.path),
+        ),
+        '$_dirTelasPc/07-ajustes.png',
+        logica: _telaPcLogica,
+        escala: _escalaPc,
       );
     });
   });
