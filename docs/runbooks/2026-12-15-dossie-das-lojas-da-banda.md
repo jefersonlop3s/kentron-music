@@ -95,7 +95,7 @@ jurídica são do dono.
 
 - [x] Dono aceita a ADR-0039 (feito em 2026-12-15: "ADR-0039 aceita").
 - [ ] Decisão D2: quais aparelhos entram (define se a Apple entra no alpha).
-- [ ] Política de Privacidade escrita e publicada em endereço estável.
+- [x] Política de Privacidade escrita em `docs/legal/politica-de-privacidade.md` (v1.0, 2026-12-22); endereço estável: `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md` — público após o push da `main` (ato do dono).
 - [ ] Classificação de criptografia decidida (Apple) e respondida.
 - [ ] Data safety e rótulos de privacidade respondidos pelo dono, lendo a fonte
       oficial do dia.

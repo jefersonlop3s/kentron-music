@@ -109,7 +109,7 @@
 
 ## 12. Privacidade e dados
 
-12.1. Tratamos dados pessoais conforme a **LGPD (Lei 13.709/2018)** e a nossa <Política de Privacidade — a criar, com a mesma disciplina desta minuta>.
+12.1. Tratamos dados pessoais conforme a **LGPD (Lei 13.709/2018)** e a nossa [Política de Privacidade](politica-de-privacidade.md).
 
 12.2. **O áudio é processado localmente** <quando a função for local: transcrição no dispositivo, análise no dispositivo>. Não recebemos, transmitimos nem armazenamos o áudio do usuário quando o processamento é local.
 

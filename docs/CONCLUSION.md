@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## R5 / E-014 P3 — Política de Privacidade publicável no repositório (2026-12-22)
+
+**Status:** 🟢 **texto entregue no repositório local**; link público fica ativo após o push da `main` (ato do dono).
+
+**Entrega.** `docs/legal/politica-de-privacidade.md` v1.0 (vigência 2026-12-22) cobre os fatos verificáveis do app: sem conta/servidor do desenvolvedor/telemetria; dados locais e backup; função Banda em rede local cifrada (nome da banda/aparelho, chaves públicas, sessão, cifras/eventos, com chaves privadas no cofre do sistema); downloads opcionais de modelos (huggingface.co, raw.githubusercontent.com; IP exposto ao host), links de escuta e compartilhamento por terceiros; permissões atuais; limites de segurança; direitos LGPD; retenção e alterações. Link da ficha documentado em `store/google-play/README.md`: `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md` (raw equivalente). Termo de uso §12.1, README legal, dossiê, PENDING e ROADMAP atualizados.
+
+**Provas.** `python3 .harness/verificar_refs.py` verde; links markdown relativos resolvidos; conferência do texto contra manifesto/manifesto de permissões, código da banda e catálogo de modelos. **Limites:** não é parecer jurídico; revisão do dono/jurídico e respostas do Data safety e classificação de conteúdo seguem manuais; o link ainda não foi verificado publicamente porque o push está retido ao dono.
+
 ## R5 / E-014 P3 — recursos gráficos da Google Play e ícones de marca (2026-12-22)
 
 **Status:** 🟢 **entregue**; falta o dono enviar os arquivos no Play Console.

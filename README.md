@@ -20,6 +20,7 @@ Este projeto é distribuído "como está" (*as-is*), sem garantias de qualquer t
 - [Plano de execução v2.6](docs/plans/plano-mestre-v2.6.md): decisões vigentes, estado real e marcos da R1.
 - [Plano mestre v2.5](docs/plano-mestre-v2.5.html): arquitetura, auditoria da v2.4 e histórico.
 - [Roadmap](docs/ROADMAP.md) · [Pendências](docs/PENDING.md) · [Conclusões](docs/CONCLUSION.md) · [Changelog](CHANGELOG.md).
+- [Política de Privacidade](docs/legal/politica-de-privacidade.md) · [Termo de uso (minuta)](docs/legal/termo-de-uso.md).
 - [Arquitetura](docs/architecture/README.md) · [Design System](docs/design-system/README.md).
 - [ADR-0001](docs/adr/0001-licenca-apache-2-0.md) licença · [ADR-0002](docs/adr/0002-primeira-release-cifra-e-projecao.md) primeira release · [ADR-0003](docs/adr/0003-nome-de-trabalho.md) nome · [ADR-0004](docs/adr/0004-ci-local-first.md) CI local-first.
 

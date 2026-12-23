@@ -25,6 +25,16 @@ Ordem sugerida: `01-biblioteca` → `02-leitor-de-cifra` → `03-estudo` → `04
 
 A descrição breve e a descrição completa estão em [`descricao-pt-br.md`](descricao-pt-br.md).
 
+## Política de Privacidade (link da ficha)
+
+No Play Console, em **App content → Privacy policy**, use:
+
+```text
+https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md
+```
+
+O arquivo-fonte é `docs/legal/politica-de-privacidade.md`. O endereço só responde publicamente depois que o commit da política estiver na `main` do `origin` (o repositório é público; o push é ato do dono). A versão em texto puro equivalente é `https://raw.githubusercontent.com/jefersonlop3s/kentron-music/main/docs/legal/politica-de-privacidade.md`.
+
 ## Marca e ícones do app
 
 O ícone do app é a própria marca do produto — a caixa esmeralda (`#10694E`) com o glifo de onda (`Icons.graphic_eq`, `#87D6B5`) do `KentronLogo` em `apps/kentron_app/lib/src/design/kentron_widgets.dart`; antes, os ícones das plataformas ainda eram o logo padrão do Flutter. Os arquivos-fonte ficam em `apps/kentron_app/assets/brand/`:

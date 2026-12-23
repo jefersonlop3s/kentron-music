@@ -1,5 +1,11 @@
 # Changelog
 
+## [docs] R5/E-014 P3 — Política de Privacidade no repositório para a Google Play (2026-12-22)
+
+- **Política:** `docs/legal/politica-de-privacidade.md` (v1.0, vigência 2026-12-22) com controlador/contato (Jeferson Lopes; e-mail e issues), resumo local-first, dados que ficam no aparelho, função Banda na rede local (dados que circulam, cifra Noise XK/AEAD, cofre do sistema, sair/remover), comunicações iniciadas pelo usuário (downloads opcionais de modelos em `huggingface.co`/`raw.githubusercontent.com` com exposição de IP ao host, links YouTube/Deezer/Spotify, compartilhamento pelo sistema, loja), permissões (INTERNET, câmera opcional, rede local iOS, seletor de arquivos; sem microfone/localização/contatos/Bluetooth na versão atual), segurança e limites (inclusive link de projeção com cifra embutida), direitos LGPD, crianças, retenção, alterações e lei aplicável.
+- **Link para o Play Console:** `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md` (e raw equivalente), documentado em `store/google-play/README.md`; o repositório é público, mas o link só responde depois que a `main` local for empurrada ao `origin` (push é ato do dono; a `main` local estava 4 commits à frente).
+- **Vínculos:** `docs/legal/README.md` ganhou a linha da política; `docs/legal/termo-de-uso.md` §12.1 passou a linkar a política; `README.md` lista os documentos legais; dossiê das lojas (checklist) e PENDING/ROADMAP atualizados. **Limite:** a política é texto técnico para o dono/publicação; revisão jurídica e respostas do Data safety/classificação seguem com o dono.
+
 ## [feat] R5/E-014 P3 — recursos gráficos da Google Play e ícones de marca do app (2026-12-22)
 
 - **Ficha da Google Play (`store/google-play/`):** `icone-512.png` (512×512 PNG RGBA, 2,6 KB), `grafico-de-recursos-1024x500.png` (1024×500 PNG 24-bit sem alfa) e 6 capturas de tela `screenshots/*.png` (1080×1920, 9:16, RGB 24-bit, sem a faixa DEBUG) — telas reais de Biblioteca, Leitor de cifra, Estudo, Agenda, Banda e Dicionário de acordes com dados e letras fictícios; ordem sugerida e alt texts (≤140 caracteres) em `store/google-play/README.md`; descrição breve (64/80) e completa (3.913/4.000) em `store/google-play/descricao-pt-br.md`.

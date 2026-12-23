@@ -4,6 +4,7 @@ Textos contratuais que acompanham o produto — **minutas**, não pareceres.
 
 | Documento | O que é |
 |---|---|
+| [politica-de-privacidade](politica-de-privacidade.md) | Política de Privacidade v1.0 publicável (Google Play), com o que fica no aparelho, a banda em rede local, downloads opcionais, permissões e direitos LGPD |
 | [termo-de-uso](termo-de-uso.md) | Minuta do termo de aceite do usuário (e da instituição), com declarações, escopo, isenções e canal de notificação |
 
 ## Regras desta pasta
