@@ -1,6 +1,6 @@
 # ADR-0068: `.ics` Kentron — marcador próprio, metadados na descrição, calendário do aparelho e compartilhamento manual sem OAuth
 
-**Status**: **Proposto** em 2026-12-23 (aguardando aceite do dono). As respostas vieram do caderno/chat do dono de 2026-12-23; a redação da ADR ainda não foi aceita.
+**Status**: **ACEITA** pelo dono em 2026-12-23 (chat: *"deixe isso claro nas ADRs e sigo com a aprovação"*). Proposta no mesmo dia a partir das respostas do caderno/chat do dono de 2026-12-23. O aceite registra que a ausência de OAuth agora não fecha a porta a Google/Apple/Microsoft no futuro (ver "Extensibilidade futura").
 **Data**: 2026-12-23
 **Repositório(s) afetado(s)**: kentron-music (`crates/kentron_ffi`, `apps/kentron_app`, `packages/core_l10n`)
 **Épico**: [E-012 — Banda: membros, funções, liderança e compartilhamento de agenda](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md)
@@ -35,6 +35,10 @@ O dono decidiu em 2026-12-23:
 4. **Calendário do aparelho:** ação explícita "Adicionar ao calendário do aparelho" grava o evento no calendário nativo (Android `CalendarContract` com `READ_CALENDAR`/`WRITE_CALENDAR`; iOS EventKit com `NSCalendarsUsageDescription`), com título, data/hora + fim efetivo, descrição/notas com a marca e os links. A permissão é pedida no momento da ação; recusa/falha mostra erro e mantém a exportação `.ics` disponível. O app guarda localmente o vínculo evento ↔ id do calendário para atualização/remoção explícitas e evitar duplicata; não há sync em segundo plano. Sem OAuth e sem APIs Google/Apple/Microsoft/Zoom.
 5. **Leitura de `.ics` ("abrir no Kentron"):** o app se registra como handler de `.ics` no Android (intent filter `text/calendar`) e iOS (tipo de documento). Ao abrir, verifica o marcador; sem marcador/versão desconhecida recusa dizendo o motivo; com marcador, mostra prévia e adiciona o evento à agenda Kentron (conflito por id/`UID` pergunta, não sobrescreve), reconcilia os metadados de contatos/formações da ADR-0067 sem apagar locais. O parser lê um `VEVENT` por arquivo (formato que o Kentron gera), com `DTSTART`/`DTEND`/dia inteiro, `SUMMARY`, `DESCRIPTION`, `URL`/`CONFERENCE`, `CATEGORIES`, `UID`; recorrência (`RRULE`) e `.ics` de terceiros não são suportados nesta entrega (recusa explícita).
 6. **Distribuição manual:** a distribuição é sempre pela folha de compartilhamento do sistema (`share_plus`) com o `.ics` ou o `.zip`; o usuário escolhe e-mail, WhatsApp, grupo/chat etc. e envia. Sem servidor, sem envio automático pelo app, sem OAuth, sem RSVP/roster vivo e sem atualização automática — cada arquivo é uma **foto** do estado; reenviar é o meio de atualizar (como já registrado no insight de banda/convites). "Grupos do Kentron" (formações) escolhem quem está na agenda e quais contatos entram no bloco, não são destino de mensagem.
+
+## Extensibilidade futura (OAuth Google/Apple/Microsoft)
+
+A ausência de OAuth agora é decisão de escopo e não fecha a porta a Google/Apple/Microsoft no futuro. O `.ics` Kentron, o marcador, os campos de hora/corte, `links_reuniao`, o footprint e a marca foram desenhados neutros de provedor: um adaptador OAuth futuro (Google Calendar/Meet, Apple Calendar, Microsoft Graph/Outlook/Teams) pode ler/escrever o mesmo evento e convidar contatos por APIs externas mantendo o modelo local e o `.ics` como fonte/interoperabilidade; o compartilhamento manual continua funcionando sem conta. Nada na estrada exige migrar dados quando o provedor for adotado.
 
 ## Alternativas rejeitadas
 

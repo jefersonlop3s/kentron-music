@@ -1,6 +1,6 @@
 # ADR-0067: Identidade local — pessoas, dispositivos, formações e administração
 
-**Status**: **Proposto** em 2026-12-23 (aguardando aceite do dono). O modelo veio das respostas do dono no caderno/chat de 2026-12-23; a redação da ADR ainda não foi aceita.
+**Status**: **ACEITA** pelo dono em 2026-12-23 (chat: *"deixe isso claro nas ADRs e sigo com a aprovação"*). Proposta no mesmo dia a partir das respostas do dono no caderno/chat de 2026-12-23. O aceite registra que a ausência de OAuth agora não fecha a porta a Google/Apple/Microsoft no futuro (ver "Extensibilidade futura").
 **Data**: 2026-12-23
 **Repositório(s) afetado(s)**: kentron-music (`crates/notation_bundle`, `crates/kentron_ffi`, `crates/band_link`, `apps/kentron_app`)
 **Épicos**: [E-012 — Banda: membros, funções, liderança e compartilhamento de agenda](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) · [E-006 — Palco conectado](../epics/E-006-palco-conectado.md)
@@ -31,6 +31,10 @@ O dono decidiu em 2026-12-23 (caderno e chat):
    - **Administrador** = permissão de gestão da banda (integrantes, contatos, designação de âncora/substitutos, permitir entrada/saída). Pode haver mais de um; é transferível ("passar o bastão") e **nunca pode ficar zero**: o último admin designa outro antes de sair/transferir; a mudança é registrada localmente (quem/quando).
    - **Âncora** = papel técnico do aparelho que hospeda a sessão (ADR-0037). Para um evento/agenda, o líder ou administrador designa o âncora ao criar a agenda e até **2 substitutos**, em ordem. Preferência: um dos integrantes presentes na formação do evento; se houver líder ou diretor musical escalado, ele (podendo ou não tocar). Se no início do evento o âncora designado e os substitutos não estiverem disponíveis, o app abre **votação** entre os integrantes/dispositivos presentes na formação para eleger outro âncora; a votação vale só para aquele evento, não altera administrador, líder nem o vínculo. A implementação segura da votação (votos autenticados pela chave do par, quórum/maioria, empate, prazo e falha explícita sem quórum) é fatia da autoridade/sessão da E-006 (ADR-0037 emenda 2) e precisa de prova negativa antes de entrar; nada de queda silenciosa de autoridade.
 7. **Persistência e privacidade**: pessoas, contatos e formações são dados locais do usuário, entram no Backup como o restante da biblioteca e **não são enviados** a servidor. A sincronização compartilhada (`sync`) é sempre um arquivo `.ics`/pacote gerado e compartilhado manualmente pelo usuário, com metadados de contatos selecionados e opt-in (ADR-0068); nunca leva chaves de aparelho, credenciais ou tokens. Contatos de terceiros só saem por ação explícita e com aviso de que ficam visíveis no arquivo.
+
+## Extensibilidade futura (OAuth Google/Apple/Microsoft)
+
+"Sem OAuth" é escopo desta fase, não decisão permanente: o dono quer a estrada pavimentada para Google/Apple/Microsoft no futuro. O modelo local de Pessoa, meios de contato, dispositivos, formações e papéis é a fonte offline e não tem dependência de provedor; um provedor futuro entra como **adaptador opcional** (OAuth/People API/Calendar API) que importa ou associa contatos/calendário e mantém o modelo local autoritativo. Nada aqui impede adicionar um provedor externo e a credencial no cofre no momento certo; nada disso é requisito para o app funcionar sem rede.
 
 ## Alternativas rejeitadas
 

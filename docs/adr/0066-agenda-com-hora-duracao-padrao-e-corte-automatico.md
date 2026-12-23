@@ -1,6 +1,6 @@
 # ADR-0066: Agenda com hora, duração padrão e corte automático
 
-**Status**: **Proposto** em 2026-12-23 (aguardando aceite do dono). As regras de produto vieram das respostas do dono no chat e do caderno de 2026-12-23; a redação da ADR ainda não foi aceita.
+**Status**: **ACEITA** pelo dono em 2026-12-23 (chat: *"deixe isso claro nas ADRs e sigo com a aprovação"*). Proposta no mesmo dia a partir das respostas do dono no chat e no caderno de 2026-12-23. O aceite registra que a ausência de OAuth agora não fecha a porta a Google/Apple/Microsoft no futuro (ver "Extensibilidade futura").
 **Data**: 2026-12-23
 **Repositório(s) afetado(s)**: kentron-music (`crates/notation_bundle`, `crates/kentron_ffi`, `apps/kentron_app`)
 **Épico**: [E-012 — Banda: membros, funções, liderança e compartilhamento de agenda](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md)
@@ -37,6 +37,10 @@ E detalhou o uso real da banda:
 4. **Validação fail-loud:** a ponte recusa `hora_inicio`/`hora_fim` em formato inválido, `hora_fim` sem início, `hora_fim <= hora_inicio`, ou hora sem data; a tela oferece campos opcionais de hora (seleção de horário) e não grava inválido. Evento sem hora continua válido.
 5. **Propagação nas telas e formatos:** editor (hora de início/fim opcionais; "fim padrão/automático" visível), cartão e detalhe da agenda (`HH:MM–HH:MM` ou "dia inteiro"), Ensaio, Início, `agenda_pacote` (`.zip`), Backup (o JSON já entra inteiro) e `.ics` (ADR-0068): com hora, `DTSTART:AAAAMMDDTHHMMSS` local (floating, sem `TZID`) e `DTEND:AAAAMMDDTHHMMSS` com o fim efetivo; sem hora, `VALUE=DATE`. Intervalos inválidos/idem para a data continuam fora do `.ics` como hoje.
 6. **Emenda à ADR-0034:** a decisão 7 passa a ler: sem hora, dia inteiro (`VALUE=DATE`); com hora, `DTSTART`/`DTEND` com hora local e fim efetivo. A alternativa rejeitada "`.ics` com hora" cai para "hora inventada/inferida sem o músico declarar" — o `.ics` só ganha hora quando o evento tem hora.
+
+## Extensibilidade futura (OAuth Google/Apple/Microsoft)
+
+A decisão desta ADR não fecha a porta a OAuth Google/Apple/Microsoft no futuro: ela apenas não é necessária agora. Hora e corte são dados e regras locais, neutros de provedor; um provedor externo que venha a ser adotado no momento certo (por exemplo, para calendário na nuvem) espelha os mesmos campos por uma borda de adaptador (ADR-0068), sem mudar o armazenamento local, o `.ics` nem o funcionamento offline.
 
 ## Alternativas rejeitadas
 
