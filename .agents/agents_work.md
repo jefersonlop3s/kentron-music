@@ -44,6 +44,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/stems-etapas-marcador — separação de stems: reamostragem polifásica/paralela, progresso por etapas e marcador de interrupção
+- **Início**: 2026-12-23 13:05 (UTC) · **Última atualização**: 2026-12-23 13:51 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-etapas-marcador` (rebaseada sobre `7c5c8ccd`, integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono (2026-12-23): *"prossiga com estes 2 itens"* — após o spike NNAPI/GPU negativo, otimizar o resampler e implementar progresso por etapas + marcador persistente para avisar na próxima abertura se o Android matar o processo (LMK).
+- **Paths sob edição**: `crates/mir_engine/src/{resample.rs,stems_onnx.rs}`, `crates/kentron_ffi/src/{bridge.rs,frb_generated.rs}`, bindings FRB em `apps/kentron_app/lib/src/rust/`, `apps/kentron_app/lib/src/stage/{audio_import_page,study_page,pesos_do_separador,separacao_de_stems}.dart`, ARBs pt/en/es, testes de widget/bridge/pesos, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-stems-reamostragem-etapas-e-marcador.{py,pdf}`, `docs/audit/README.md`.
+- **Status**: entregue e integrado na `main` em `0c111f16`; `ci-local.sh` rc=0 (Flutter 1252 verdes/7 pulados, workspace Rust 1065 verdes/4 ignorados, auditoria sem achados); aparelho Motorola edge 50 neo físico (Android 16/API 36, WAV 20 s/4 chunks): total 70,8 s → 53,1 s, 1º chunk 39,3 s → 21,7 s, resamostragem ~0,21 s, modelo ~10,7 s; etapas reais emitidas e marcador presente durante/ausente ao fim; APK debug regular reinstalado com `firstInstallTime` preservado, WAV/cache de teste removidos, `screen_off_timeout` restaurado para 30000 ms. · **PRs**: nenhum.
+- **Aberto:** A/B de qualidade do resampler em áudio real 48 kHz e medição em faixa longa; próximo alvo de desempenho é o carregamento/compilação do ORT (~10,7 s).
+
 ### claude/e006-workstation — tela dividida do maestro no leitor (telas largas)
 - **Início**: 2026-12-23 13:32 (UTC) · **Última atualização**: 2026-12-23 13:32 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/e006-workstation` · **Worktrees**: nenhum (removida)
