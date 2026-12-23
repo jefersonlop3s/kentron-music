@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
+- **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
+- **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
+- **Demanda**: dono (2026-12-23): *"prossiga nessa validação (1), como também 2 e 3"* — (1) A/B de qualidade do resampler em áudio real 48 kHz e faixa longa; (2) perfil de `with_intra_threads` do ORT (o gargalo restante é o modelo/carga e os chunks); (3) retomar a fila/registrar o próximo passo. **Não alterar `screen_off_timeout`** (o dono está testando a separação no aparelho e fará ajustes manuais) e **não empurrar** enquanto o Claude Code estiver publicando. Não tocar no palco/workstation (`song_reader_page.dart`, `painel_do_maestro.dart`, `docs/epics/E-006*`).
+- **Paths sob edição**: `crates/mir_engine/src/{resample.rs,stems_onnx.rs}`, exemplo/benchmark temporário em `crates/mir_engine/examples/` (se ficar), `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-stems-reamostragem-etapas-e-marcador.{py,pdf}` se houver atualização de limites.
+- **Status**: em andamento — validação local (Mac) primeiro; nada instalado ou alterado no telefone enquanto o teste do dono estiver rodando. · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
