@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Backup: título e artista no lugar de id/hash em obras, áudio e stems (2026-12-23)
+
+- **Catálogo do Backup:** `ItemDeBackup.nome` passa a mostrar **título — artista**. Obras e cifras usam o metadado do bundle (ChordPro/meta) com apoio de ID3/MP4; Áudio Original usa ID3v2/MP4 do próprio arquivo com fallback da obra; Stems resolvem o hash pela obra que usa a gravação e, nos stems órfãos, pelo `caminho_audio` de `analises/<hash>.json` (tags ou título limpo do arquivo). Sem metadado, mantém id/hash.
+- **Sem mudança de contrato:** `caminho_relativo` (chave da seleção), `origem` e o ZIP/restauração não mudaram; a tela só exibe o nome novo.
+- **Provas:** `cargo test -p kentron_ffi --lib backup` **45 verdes**; `flutter analyze` limpo; `backup_page_test.dart` **11 verdes**; listagem real no Mac com 7 obras/10 stems legíveis; auditoria `docs/audit/2026-12-23-backup-nomes-humanos.pdf` (0 achados).
+
 ## [feat] Ajustes: diagnóstico do aparelho e refazer o primeiro uso (2026-12-23)
 
 - **Diagnóstico:** memória livre × recomendada para separar stems e se os modelos de separação e de polifonia estão instalados. Fora do web.

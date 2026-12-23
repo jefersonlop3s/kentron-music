@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## E-005 / ADR-0034 — Backup: nomes legíveis de obra, áudio original e stems (2026-12-23)
+
+**Status:** 🟢 **entregue e coberto no núcleo e na tela**; sem mudança de formato, seleção ou restauração.
+
+**Entrega.** `crates/kentron_ffi/src/backup.rs::selecionar` passa a preencher `ItemDeBackup.nome` com título e artista: **Obras e cifras** usa o bundle (`load_bundle`, `SongBundle::title/artist`, `versao().interprete()`), com ID3/MP4 de apoio quando falta; **Áudio Original** prefere as tags do arquivo (`id3::ler_tags`/`ler_tags_mp4`), com fallback para o metadado da obra; **Stems** usa o mapa `hash_da_gravação → rótulo da obra` e, para cache órfão, o `caminho_audio` de `analises/<hash>.json` (tags do áudio se existir, ou título limpo do arquivo). A regra `rotulo_humano` não repete artista contido no título e devolve o id/hash quando não há metadado. A tela `BackupPage` já exibe `item.nome`; `caminho_relativo` (chave da seleção), `origem` e o manifesto do ZIP ficaram intactos.
+
+**Provas.** `cargo test -p kentron_ffi --lib backup` **45 verdes**; `flutter analyze` limpo; `flutter test test/backup_page_test.dart` **11 verdes**; catálogo da biblioteca real do Mac com 7 obras e 10 stems legíveis (3 órfãos via análise); auditoria `docs/audit/2026-12-23-backup-nomes-humanos.pdf` (0 achados). **Limite:** ID3 lido do arquivo inteiro (P2 se a biblioteca crescer).
+
 ## E-005 — separação de stems: reamostragem polifásica, progresso por etapas e marcador de interrupção (2026-12-23)
 
 **Status:** 🟢 **entregue e validado em testes e no Motorola edge 50 neo físico**; CPU EP mantido.

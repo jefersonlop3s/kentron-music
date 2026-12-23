@@ -44,6 +44,12 @@ void main() {
     'o backup leva o histórico e a restauração o devolve num aparelho novo',
     () async {
       final origem = await obraComHistorico('${temp.path}/origem');
+      final catalogo = await backupSelecionar(baseDir: origem);
+      expect(
+        catalogo.any((i) => i.categoria == 'texto' && i.nome == 'Santo'),
+        isTrue,
+        reason: 'o catálogo usa o título da obra, não o id técnico',
+      );
       final zip = '${temp.path}/backup.zip';
       await backupCriar(
         baseDir: origem,

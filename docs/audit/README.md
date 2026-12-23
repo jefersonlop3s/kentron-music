@@ -41,6 +41,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-23-stems-reamostragem-etapas-e-marcador.pdf` (E-005 — reamostragem polifásica/paralela em `f32`, progresso por etapas `EventoProgresso`/`EtapaSeparacao` e marcador `<biblioteca>/.separacao_em_andamento` para avisar na próxima abertura após o Android matar o processo; 0 achados; testes de equivalência do resampler (&lt; 2e-4), etapas/diálogo em importação e Estudo, consumo único e marcador em sucesso/falha; no **Motorola edge 50 neo físico** com WAV de 20 s/4 chunks: total 70,8 s → 53,1 s, 1º chunk 39,3 s → 21,7 s, etapas reais e marcador presente durante/ausente ao fim; aparelho restaurado com `firstInstallTime` preservado e timeout em 30000 ms).
 
+`2026-12-23-backup-nomes-humanos.pdf` (E-005 / ADR-0034 — catálogo do Backup com título e artista em obras, áudio original e stems via metadado/ID3/análise local; 0 achados; só leitura de metadados locais, `caminho_relativo` e escrita/restauração inalterados; provas Rust 45, Flutter 11 e catálogo real do Mac).
+
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
 

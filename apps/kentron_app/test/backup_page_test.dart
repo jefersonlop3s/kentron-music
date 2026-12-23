@@ -9,13 +9,17 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:material_ui/material_ui.dart';
 
-ItemDeBackupVisto _item(String categoria, String caminho, int bytes) =>
-    ItemDeBackupVisto(
-      categoria: categoria,
-      nome: caminho,
-      caminho: caminho,
-      bytes: BigInt.from(bytes),
-    );
+ItemDeBackupVisto _item(
+  String categoria,
+  String caminho,
+  int bytes, {
+  String? nome,
+}) => ItemDeBackupVisto(
+  categoria: categoria,
+  nome: nome ?? caminho,
+  caminho: caminho,
+  bytes: BigInt.from(bytes),
+);
 
 PreviaDaRestauracaoVista _previa({
   List<String> novos = const <String>[],
@@ -134,6 +138,37 @@ void main() {
     expect(find.text('Obras e cifras'), findsOneWidget);
     expect(find.text('Stems'), findsOneWidget);
     expect(find.text('Total estimado: 300 B'), findsOneWidget);
+  });
+
+  testWidgets('mostra título e artista no lugar de id e hash', (tester) async {
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item(
+          'texto',
+          'faz-chover-7997077e',
+          100,
+          nome: 'Faz Chover — Fernandinho',
+        ),
+        _item(
+          'audio',
+          'audio/faz-chover-7997077e/faixachover.mp3',
+          200,
+          nome: 'Faz Chover (Ao Vivo) — Fernandinho',
+        ),
+        _item(
+          'stem',
+          'stems/h1',
+          300,
+          nome: 'Faz Chover — Fernandinho',
+        ),
+      ],
+    );
+
+    expect(find.text('Faz Chover — Fernandinho'), findsNWidgets(2));
+    expect(find.text('Faz Chover (Ao Vivo) — Fernandinho'), findsOneWidget);
+    expect(find.text('stems/h1'), findsNothing);
+    expect(find.text('faz-chover-7997077e'), findsNothing);
   });
 
   testWidgets('marcar o stem atualiza o total estimado', (tester) async {

@@ -15,6 +15,7 @@
 //!
 //! **Não** entram modelo ONNX nem caches — não são dado do usuário.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -24,7 +25,9 @@ use serde::Serialize;
 pub struct ItemDeBackup {
     /// `texto` · `agenda` · `stem` · `audio` — a categoria que a tela agrupa.
     pub categoria: String,
-    /// Nome exibido (título da obra, nome do evento, hash do stem).
+    /// Nome exibido para o usuário: título — artista para obras, áudio
+    /// original e stems ligados a uma obra; o nome do arquivo para agenda; o
+    /// hash só quando o stem não tem obra correspondente.
     pub nome: String,
     /// Caminho relativo à biblioteca — é o que o manifesto registra.
     pub caminho_relativo: String,
@@ -61,6 +64,75 @@ fn relativo(base: &Path, caminho: &Path) -> String {
         .into_owned()
 }
 
+fn nao_vazio(valor: Option<&str>) -> Option<&str> {
+    valor.map(str::trim).filter(|v| !v.is_empty())
+}
+
+/// Monta o rótulo exibido no Backup a partir de título e artista, sem inventar:
+/// se o título já contém o artista (`Artista - Título` no ID3), não repete; sem
+/// os dois, cai no nome técnico (`id`/hash) para não mentir.
+fn rotulo_humano(titulo: Option<&str>, artista: Option<&str>, fallback: &str) -> String {
+    match (nao_vazio(titulo), nao_vazio(artista)) {
+        (Some(t), Some(a)) if !t.eq_ignore_ascii_case(a) => {
+            if t.to_lowercase().contains(&a.to_lowercase()) {
+                t.to_owned()
+            } else {
+                format!("{t} — {a}")
+            }
+        }
+        (Some(t), _) => t.to_owned(),
+        (None, Some(a)) => a.to_owned(),
+        (None, None) => fallback.to_owned(),
+    }
+}
+
+/// Título e artista das tags que o app lê: ID3v2 nos MP3 e as tags equivalentes
+/// nos MP4/M4A. WAV/FLAC/OGG ficam para o metadado da obra.
+fn tags_do_audio(caminho: &Path) -> (Option<String>, Option<String>) {
+    let ext = caminho
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    let tags = match ext.as_deref() {
+        Some("mp3") => crate::id3::ler_tags(caminho).ok(),
+        Some("m4a" | "mp4") => crate::id3::ler_tags_mp4(caminho).ok(),
+        _ => None,
+    };
+    let Some(tags) = tags else {
+        return (None, None);
+    };
+    (
+        nao_vazio(tags.titulo.as_deref()).map(str::to_owned),
+        nao_vazio(tags.artista.as_deref()).map(str::to_owned),
+    )
+}
+
+/// Quando o stem não tem obra na biblioteca (cache antigo/órfão), o
+/// `analises/<hash>.json` ainda guarda o caminho do áudio que o originou: usa
+/// as tags do arquivo se ele existir e, senão, o título limpo do nome.
+fn nome_do_audio_da_analise(base_dir: &Path, hash: &str) -> Option<String> {
+    let texto =
+        std::fs::read_to_string(base_dir.join("analises").join(format!("{hash}.json"))).ok()?;
+    let json: serde_json::Value = serde_json::from_str(&texto).ok()?;
+    let caminho = Path::new(json.get("caminho_audio")?.as_str()?);
+    let fallback = caminho
+        .file_stem()
+        .and_then(|n| n.to_str())
+        .map(crate::titulo::titulo_do_arquivo)
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| hash.to_owned());
+    if caminho.is_file() {
+        let (tag_titulo, tag_artista) = tags_do_audio(caminho);
+        Some(rotulo_humano(
+            tag_titulo.as_deref().or(Some(fallback.as_str())),
+            tag_artista.as_deref(),
+            &fallback,
+        ))
+    } else {
+        Some(rotulo_humano(Some(&fallback), None, &fallback))
+    }
+}
+
 /// Lê o catálogo do diretório da biblioteca.
 ///
 /// Diretório inexistente devolve **erro** (não catálogo vazio): um backup de nada
@@ -80,6 +152,9 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
     let mut itens = Vec::new();
 
     // Texto de cada obra: o bundle inteiro (meta, cho, musicxml, tabs).
+    // Ordena as pastas para os rótulos de hash e a ordem serem determinísticos.
+    let mut rotulos_por_hash: HashMap<String, String> = HashMap::new();
+    let mut obras: Vec<(String, PathBuf)> = Vec::new();
     if let Ok(entradas) = std::fs::read_dir(base_dir) {
         for entrada in entradas.filter_map(Result::ok) {
             let caminho = entrada.path();
@@ -93,43 +168,83 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
             if !caminho.join("meta.json").is_file() && !caminho.join("song.cho").is_file() {
                 continue;
             }
-            itens.push(ItemDeBackup {
-                categoria: "texto".to_owned(),
-                nome: nome_dir.clone(),
-                caminho_relativo: relativo(base_dir, &caminho),
-                origem: None,
-                bytes: tamanho(&caminho),
-            });
-            // A gravação (áudio) é **referenciada** pelo meta.json e vive fora da
-            // biblioteca (ADR-0025). No backup ela passa a ter lugar próprio:
-            // `audio/<obra>/<arquivo>`, e a origem fica registrada para copiar.
-            if let Ok(bundle) = notation_bundle::bundle_store::load_bundle(&caminho) {
-                if let Some(gravacao) = bundle.versao().gravacao() {
-                    let origem = Path::new(gravacao.caminho());
-                    if origem.is_file() {
-                        let (rel, fonte) = match origem.strip_prefix(base_dir) {
-                            Ok(dentro) => (dentro.to_string_lossy().replace('\\', "/"), None),
-                            Err(_) => {
-                                let arquivo = origem
-                                    .file_name()
-                                    .map(|n| n.to_string_lossy().into_owned())
-                                    .unwrap_or_else(|| format!("{nome_dir}.audio"));
-                                (
-                                    format!("audio/{nome_dir}/{arquivo}"),
-                                    Some(gravacao.caminho().to_owned()),
-                                )
-                            }
-                        };
-                        itens.push(ItemDeBackup {
-                            categoria: "audio".to_owned(),
-                            nome: nome_dir.clone(),
-                            caminho_relativo: rel,
-                            origem: fonte,
-                            bytes: std::fs::metadata(origem).map(|m| m.len()).unwrap_or(0),
-                        });
-                    }
+            obras.push((nome_dir, caminho));
+        }
+    }
+    obras.sort_by(|a, b| a.0.cmp(&b.0));
+    for (nome_dir, caminho) in obras {
+        let bundle = notation_bundle::bundle_store::load_bundle(&caminho).ok();
+        let gravacao = bundle.as_ref().and_then(|b| b.versao().gravacao());
+        let origem = gravacao
+            .map(|g| Path::new(g.caminho()))
+            .filter(|p| p.is_file());
+        let (tag_titulo, tag_artista) = origem.map(tags_do_audio).unwrap_or((None, None));
+        let titulo_obra = bundle
+            .as_ref()
+            .and_then(|b| nao_vazio(Some(b.title())))
+            .map(str::to_owned)
+            .or_else(|| tag_titulo.clone());
+        let artista_obra = bundle
+            .as_ref()
+            .and_then(|b| nao_vazio(b.artist()))
+            .map(str::to_owned)
+            .or_else(|| {
+                bundle
+                    .as_ref()
+                    .and_then(|b| nao_vazio(b.versao().interprete()))
+                    .map(str::to_owned)
+            })
+            .or_else(|| tag_artista.clone());
+        let rotulo_obra = rotulo_humano(titulo_obra.as_deref(), artista_obra.as_deref(), &nome_dir);
+        itens.push(ItemDeBackup {
+            categoria: "texto".to_owned(),
+            nome: rotulo_obra.clone(),
+            caminho_relativo: relativo(base_dir, &caminho),
+            origem: None,
+            bytes: tamanho(&caminho),
+        });
+        // A gravação (áudio) é **referenciada** pelo meta.json e vive fora da
+        // biblioteca (ADR-0025). No backup ela passa a ter lugar próprio:
+        // `audio/<obra>/<arquivo>`, e a origem fica registrada para copiar.
+        if let Some(gravacao) = gravacao {
+            rotulos_por_hash
+                .entry(gravacao.hash().to_owned())
+                .or_insert_with(|| rotulo_obra.clone());
+        }
+        if let (Some(gravacao), Some(origem)) = (gravacao, origem) {
+            let fallback_audio = origem
+                .file_stem()
+                .and_then(|n| n.to_str())
+                .map(crate::titulo::titulo_do_arquivo)
+                .filter(|n| !n.trim().is_empty())
+                .unwrap_or_else(|| nome_dir.clone());
+            // Para o áudio original, a tag do próprio arquivo vem primeiro; o
+            // metadado da obra só cobre o que o arquivo não declara.
+            let rotulo_audio = rotulo_humano(
+                tag_titulo.as_deref().or(titulo_obra.as_deref()),
+                tag_artista.as_deref().or(artista_obra.as_deref()),
+                &fallback_audio,
+            );
+            let (rel, fonte) = match origem.strip_prefix(base_dir) {
+                Ok(dentro) => (dentro.to_string_lossy().replace('\\', "/"), None),
+                Err(_) => {
+                    let arquivo = origem
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| format!("{nome_dir}.audio"));
+                    (
+                        format!("audio/{nome_dir}/{arquivo}"),
+                        Some(gravacao.caminho().to_owned()),
+                    )
                 }
-            }
+            };
+            itens.push(ItemDeBackup {
+                categoria: "audio".to_owned(),
+                nome: rotulo_audio,
+                caminho_relativo: rel,
+                origem: fonte,
+                bytes: std::fs::metadata(origem).map(|m| m.len()).unwrap_or(0),
+            });
         }
     }
 
@@ -170,9 +285,15 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
             if !caminho.is_dir() {
                 continue;
             }
+            let hash = entrada.file_name().to_string_lossy().into_owned();
+            let nome = rotulos_por_hash
+                .get(&hash)
+                .cloned()
+                .or_else(|| nome_do_audio_da_analise(base_dir, &hash))
+                .unwrap_or_else(|| hash.clone());
             itens.push(ItemDeBackup {
                 categoria: "stem".to_owned(),
-                nome: entrada.file_name().to_string_lossy().into_owned(),
+                nome,
                 caminho_relativo: relativo(base_dir, &caminho),
                 origem: None,
                 bytes: tamanho(&caminho),
@@ -2127,6 +2248,135 @@ mod testes_do_audio_no_backup {
             .com_versao(versao);
         notation_bundle::bundle_store::save_bundle(&base.join(id), &bundle, None)
             .expect("salvar obra");
+    }
+
+    fn id3_v23_texto(quadros: &[(&str, &str)]) -> Vec<u8> {
+        let mut corpo = Vec::new();
+        for (id, texto) in quadros {
+            let mut dados = vec![3u8]; // UTF-8
+            dados.extend_from_slice(texto.as_bytes());
+            corpo.extend_from_slice(id.as_bytes());
+            corpo.extend_from_slice(&(dados.len() as u32).to_be_bytes());
+            corpo.extend_from_slice(&[0, 0]);
+            corpo.extend_from_slice(&dados);
+        }
+        let mut bytes = b"ID3\x03\x00\x00".to_vec();
+        let mut tamanho = corpo.len();
+        let mut sync = [0u8; 4];
+        for slot in sync.iter_mut().rev() {
+            *slot = (tamanho & 0x7F) as u8;
+            tamanho >>= 7;
+        }
+        bytes.extend_from_slice(&sync);
+        bytes.extend_from_slice(&corpo);
+        bytes
+    }
+
+    fn obra_com_meta_e_gravacao(
+        base: &Path,
+        id: &str,
+        titulo: &str,
+        artista: Option<&str>,
+        audio: &Path,
+    ) {
+        use notation_bundle::bundle::{Gravacao, SongBundle, SongId, Versao};
+        let mut fonte = format!("{{title: {titulo}}}\n");
+        if let Some(artista) = artista {
+            fonte.push_str(&format!("{{artist: {artista}}}\n"));
+        }
+        fonte.push_str("[G]San[Em]to\n");
+        let song = notation_bundle::chordpro::ChordProParser::parse(&fonte).expect("cifra");
+        let hash = mir_engine::hash::hash_arquivo(audio).expect("hash do áudio");
+        let versao = Versao::nova().com_gravacao(Gravacao::nova(hash, audio.to_string_lossy()));
+        let bundle = SongBundle::new(SongId::new(id).expect("id"), song)
+            .expect("bundle")
+            .com_versao(versao);
+        notation_bundle::bundle_store::save_bundle(&base.join(id), &bundle, None)
+            .expect("salvar obra");
+    }
+
+    #[test]
+    fn catalogo_usa_titulo_e_artista_em_obra_audio_e_stem() {
+        let s = Scratch::novo("catalogo-nomes");
+        let base = s.0.join("lib");
+        let audio = s.0.join("fora").join("santo.mp3");
+        std::fs::create_dir_all(audio.parent().expect("pai")).expect("dir");
+        std::fs::write(
+            &audio,
+            id3_v23_texto(&[("TIT2", "Santo Ao Vivo"), ("TPE1", "Artista X")]),
+        )
+        .expect("mp3 com ID3");
+        obra_com_meta_e_gravacao(&base, "santo-1234abcd", "Santo", Some("Banda Y"), &audio);
+        let hash = mir_engine::hash::hash_arquivo(&audio).expect("hash");
+        escrever(
+            &base.join("stems").join(&hash).join("drums.wav"),
+            &[7u8; 100],
+        );
+
+        let itens = selecionar(&base).expect("catálogo");
+        let por = |categoria: &str| {
+            itens
+                .iter()
+                .find(|i| i.categoria == categoria)
+                .unwrap_or_else(|| panic!("faltou {categoria}: {itens:?}"))
+        };
+        assert_eq!(por("texto").nome, "Santo — Banda Y");
+        assert_eq!(por("audio").nome, "Santo Ao Vivo — Artista X");
+        assert_eq!(por("stem").nome, "Santo — Banda Y");
+        assert_eq!(por("stem").caminho_relativo, format!("stems/{hash}"));
+    }
+
+    #[test]
+    fn audio_sem_id3_usa_titulo_e_artista_da_obra() {
+        let s = Scratch::novo("catalogo-sem-id3");
+        let base = s.0.join("lib");
+        let audio = s.0.join("fora").join("santo.wav");
+        escrever(&audio, &[9u8; 300]);
+        obra_com_meta_e_gravacao(&base, "santo-1234abcd", "Santo", Some("Banda Y"), &audio);
+
+        let itens = selecionar(&base).expect("catálogo");
+        let audio_item = itens
+            .iter()
+            .find(|i| i.categoria == "audio")
+            .unwrap_or_else(|| panic!("faltou o áudio: {itens:?}"));
+        assert_eq!(audio_item.nome, "Santo — Banda Y");
+    }
+
+    #[test]
+    fn stem_orfao_usa_caminho_da_analise_quando_nao_ha_obra() {
+        let s = Scratch::novo("stem-orfao-nome");
+        let base = s.0.join("lib");
+        std::fs::create_dir_all(base.join("analises")).expect("dir");
+        std::fs::write(
+            base.join("analises").join("abcd1234.json"),
+            r#"{"caminho_audio":"/musicas/Agnus Dei - David Quinlan | DVD-(134k).mp3"}"#,
+        )
+        .expect("analise");
+        escrever(
+            &base.join("stems").join("abcd1234").join("drums.wav"),
+            &[1u8; 10],
+        );
+
+        let itens = selecionar(&base).expect("catálogo");
+        let stem = itens
+            .iter()
+            .find(|i| i.categoria == "stem")
+            .unwrap_or_else(|| panic!("faltou o stem: {itens:?}"));
+        assert_eq!(stem.nome, "Agnus Dei - David Quinlan | DVD");
+        assert_eq!(stem.caminho_relativo, "stems/abcd1234");
+    }
+
+    #[test]
+    fn rotulo_humano_nao_repete_artista_e_cai_no_tecnico() {
+        assert_eq!(
+            rotulo_humano(Some("Santo"), Some("Banda"), "id"),
+            "Santo — Banda"
+        );
+        assert_eq!(
+            rotulo_humano(Some("Banda - Santo"), Some("Banda"), "id"),
+            "Banda - Santo"
+        );
+        assert_eq!(rotulo_humano(None, None, "orbit-hash"), "orbit-hash");
     }
 
     #[test]
