@@ -1,6 +1,6 @@
 # Política de Privacidade — Kentron Music Hub
 
-**Versão:** 1.0 · **Vigência:** 22 de dezembro de 2026
+**Versão:** 1.1 · **Vigência:** 23 de dezembro de 2026
 
 Esta Política de Privacidade descreve como o aplicativo **Kentron Music Hub** ("Kentron", "app") trata dados e informações. O Kentron é um aplicativo local-first para músicos, bandas, corais e equipes de louvor: biblioteca de cifras, estudo, agenda, modo palco e conexão da banda na rede local.
 
@@ -8,7 +8,7 @@ Esta Política de Privacidade descreve como o aplicativo **Kentron Music Hub** (
 
 O responsável pelo projeto e pelo tratamento descrito nesta política é **Jeferson Lopes**, mantenedor do Kentron Music Hub.
 
-- **E-mail de privacidade:** [jefersonlopes.br@gmail.com](mailto:jefersonlopes.br@gmail.com)
+- **E-mail de privacidade:** [kentronapp@proton.me](mailto:kentronapp@proton.me)
 - **Repositório público e canal de issues:** [github.com/jefersonlop3s/kentron-music](https://github.com/jefersonlop3s/kentron-music/issues)
 - **Código-fonte:** [github.com/jefersonlop3s/kentron-music](https://github.com/jefersonlop3s/kentron-music)
 
@@ -90,7 +90,7 @@ Como o desenvolvedor não mantém dados pessoais em servidores próprios, a maio
 - **Informação sobre compartilhamento:** não há compartilhamento pelo desenvolvedor; as comunicações a terceiros são apenas as descritas na seção 5.
 - **Oposição/revogação:** desative ou não use as funções opcionais (como downloads de modelos e links externos) e desinstale o app se não concordar com esta política.
 
-Você também pode solicitar esclarecimentos ou exercer seus direitos pelo e-mail [jefersonlopes.br@gmail.com](mailto:jefersonlopes.br@gmail.com). Responderemos no prazo legal aplicável. Se você estiver no Brasil, também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
+Você também pode solicitar esclarecimentos ou exercer seus direitos pelo e-mail [kentronapp@proton.me](mailto:kentronapp@proton.me). Responderemos no prazo legal aplicável. Se você estiver no Brasil, também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
 
 ## 9. Crianças e adolescentes
 
