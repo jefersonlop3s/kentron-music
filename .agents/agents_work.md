@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/e006-bloco-do-palco — cue, contagem e próxima no topo do leitor
+- **Início**: 2026-12-23 14:13 (UTC) · **Última atualização**: 2026-12-23 14:13 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/e006-bloco-do-palco` · **Worktrees**: `.claude/worktrees/e006-bloco`
+- **Demanda**: dono: seguir com o item destravado do Palco (bloco único da revisão F8.1).
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/song_reader_page.dart`, teste novo, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
