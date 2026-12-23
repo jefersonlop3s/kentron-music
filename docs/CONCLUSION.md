@@ -22,7 +22,9 @@ Mock de Banda removido; a tela real é `stage/banda_page.dart`. Teste da prévia
 
 `integration_test/memoria_android_test.dart` passou nos três; AVD encerrado ao final (`adb devices` vazio).
 
-**Limites.** O aparelho físico do dono não estava disponível; a separação real com os 136 MB do modelo no emulador não foi rodada nesta entrega (a medição existente de pico ~4,1 GiB continua a referência); a otimização do working set (buffers/streaming, quantização, SCNet/modo leve) e o alerta de tentativa interrompida após o Android matar o processo ficam como próximos passos.
+**Aparelho físico (Motorola edge 50 neo, Android 16/API 36, USB, 2026-12-23):** `integration_test/memoria_android_test.dart` passou com o aparelho desbloqueado e `--no-uninstall`: `MemTotal=7.608.176 kB` (~7,26 GiB), `MemAvailable` do sistema ≈2,7 GiB, `ActivityManager.MemoryInfo.availMem=2.699.235.328 B` (**2,51 GiB**), `requisito=4 GiB`, **`pode=false`** e o motivo com os números; `MemTotal`/swap zram (5,7 GB totais, 888 MB físicos para 2,8 GB lógicos) mostram que o Android já comprime/swap e ainda assim sobram ~2,5 GiB para o processo. O `screen_off_timeout` foi restaurado para 30000 ms; o APK debug regular (`0.1.0-alpha.2`) foi reinstalado preservando `firstInstallTime` e os dados da biblioteca. A separação real com o modelo não foi rodada no aparelho (2,5 GiB < 4 GiB; risco de OOM/LMK).
+
+**Limites.** A separação real com os 136 MB do modelo não foi rodada no aparelho físico nem no emulador nesta entrega (a medição existente de pico ~4,1 GiB continua a referência); a otimização do working set (buffers/streaming, quantização, SCNet/modo leve) e o alerta de tentativa interrompida após o Android matar o processo ficam como próximos passos.
 
 ## R5 / E-014 — versão 0.1.0-alpha.2 e rebuild desktop com ícones novos (2026-12-23)
 

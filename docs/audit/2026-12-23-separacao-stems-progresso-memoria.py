@@ -121,9 +121,10 @@ CATEGORIAS = [
 ]
 
 RECOMENDACOES = [
-    ("P1", "—", "Provar em aparelho físico quando ele voltar: separação real com "
-     "os 136 MB do modelo, observar pico de PSS/LMK e a porcentagem de chunks; "
-     "o emulador cobre a leitura de memória e a UI, não a pressão real do OEM."),
+    ("P1", "—", "A leitura de memória já foi medida no aparelho físico (2,51 GiB "
+     "disponíveis, pode=false); falta provar nele a separação real com os 136 MB "
+     "do modelo, observando pico de PSS/LMK e a porcentagem de chunks — o "
+     "aparelho tem 2,5 GiB livres, abaixo dos 4 GiB recomendados."),
     ("P2", "—", "Se o Android matar o processo durante a separação, o app não "
      "consegue mostrar o alerta naquela execução; avaliar um marcador local "
      "(por hash) para avisar na próxima abertura que a tentativa anterior foi "
@@ -329,10 +330,15 @@ def build():
             "verdes; <code>integration_test/memoria_android_test.dart</code> "
             "passou em AVD Android 16 arm64 com 2048 MB (avail 0,90 GiB, "
             "pode=false), 4096 MB (1,81 GiB, pode=false) e 8192 MB (5,78 GiB, "
-            "pode=true); AVD encerrado ao final (<code>adb devices</code> "
-            "vazio). <b>Limites declarados:</b> aparelho físico indisponível; "
-            "a prova física com o modelo e a otimização do working set não "
-            "foram feitas."
+            "pode=true), e no Motorola edge 50 neo físico (Android 16/API 36, "
+            "USB): <code>availMem=2.699.235.328 B</code> (2,51 GiB), "
+            "<code>pode=false</code>, com motivo e números; "
+            "<code>screen_off_timeout</code> restaurado para 30000 ms e APK "
+            "debug regular reinstalado preservando <code>firstInstallTime</code> "
+            "e dados. AVD encerrado (<code>adb devices</code> sem emulador). "
+            "<b>Limites declarados:</b> a separação real com o modelo não foi "
+            "rodada no aparelho físico (2,5 GiB &lt; 4 GiB) nem no emulador; "
+            "a otimização do working set não foi feita."
         ),
         PageBreak() if ISSUES else Spacer(1, 22),
         Paragraph("ISSUES PARA O GITHUB", SECAO),
