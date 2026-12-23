@@ -122,6 +122,7 @@ Widget _app(
   Future<Stems> Function(String)? separarStems,
   Stream<ProgressoStems> Function(String)? separarStemsComProgresso,
   Future<bool> Function(String)? excluirStems,
+  Future<bool> Function()? consumirSeparacaoInterrompida,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: StudyPage(
@@ -137,8 +138,14 @@ Widget _app(
         separarStemsComProgresso ??
         (caminho) async* {
           final stems = await (separarStems ?? (_) async => _stemsFalsos())(caminho);
-          yield ProgressoStems(fracao: 1, stems: stems);
+          yield ProgressoStems(
+            fracao: 1,
+            etapa: EtapaSeparacao.concluida,
+            stems: stems,
+          );
         },
+    consumirSeparacaoInterrompida:
+        consumirSeparacaoInterrompida ?? () async => false,
     excluirStems: excluirStems ?? (_) async => false,
     criarEngine: (_) {
       final motor = MotorDuble();
@@ -432,6 +439,33 @@ void main() {
     expect(pedidos, <String>['/tmp/mix.wav']);
     expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
     expect(find.byKey(const Key('estudo-separar-stems')), findsNothing);
+  });
+
+  testWidgets('separação interrompida avisa ao abrir o Estudo', (tester) async {
+    var pendente = true;
+    await tester.pumpWidget(
+      _app(
+        <MotorDuble>[],
+        consumirSeparacaoInterrompida: () async {
+          final valor = pendente;
+          pendente = false;
+          return valor;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('separacao-interrompida-dialogo')),
+      findsOneWidget,
+    );
+    expect(find.text('A separação anterior foi interrompida'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('separacao-interrompida-dialogo')),
+      findsNothing,
+    );
+    expect(pendente, isFalse);
   });
 
   testWidgets('exclui stems e separa novamente pelo Estudo, voltando à mix', (

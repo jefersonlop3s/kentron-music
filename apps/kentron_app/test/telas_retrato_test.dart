@@ -368,6 +368,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         AudioImportPage(
+          consumirSeparacaoInterrompida: () async => false,
           ehDesktop: () => true,
           // Sem a ponte não há salvamento; o retrato é da tela, não do erro.
           salvar: (_, _) async {},

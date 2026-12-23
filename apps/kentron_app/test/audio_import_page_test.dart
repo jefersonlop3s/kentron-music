@@ -137,6 +137,7 @@ Widget _app({
   Future<void> Function(String versaoId, String caminho)? anexar,
   Future<Stems> Function(String)? separar,
   Stream<ProgressoStems> Function(String)? separarComProgresso,
+  Future<bool> Function()? consumirSeparacaoInterrompida,
   Future<bool> Function(String)? excluirStems,
   Future<String> Function(String, double, int, double)? gerarClick,
   OuvirPrevia? ouvirPrevia,
@@ -258,8 +259,14 @@ Widget _app({
         (caminho) async* {
           final stems = await (separar ??
               (_) async => throw StateError('separar não injetado'))(caminho);
-          yield ProgressoStems(fracao: 1, stems: stems);
+          yield ProgressoStems(
+            fracao: 1,
+            etapa: EtapaSeparacao.concluida,
+            stems: stems,
+          );
         },
+    consumirSeparacaoInterrompida:
+        consumirSeparacaoInterrompida ?? () async => false,
     excluirStems: excluirStems ?? (_) async => false,
     avaliarVoz:
         avaliarVoz ??
@@ -1667,9 +1674,40 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Separar stems'));
     await tester.pump();
-    expect(find.text('Separando stems… 0%'), findsOneWidget);
+    expect(find.text('Preparando a separação…'), findsOneWidget);
+    final barraInicial = tester.widget<LinearProgressIndicator>(
+      find.byKey(const Key('audio-import-separacao-progresso')),
+    );
+    expect(barraInicial.value, isNull);
 
-    controlador.add(const ProgressoStems(fracao: 0.42));
+    controlador.add(const ProgressoStems(
+      fracao: 0,
+      etapa: EtapaSeparacao.decodificando,
+    ));
+    await tester.pump();
+    expect(find.text('Lendo o áudio…'), findsOneWidget);
+
+    controlador.add(const ProgressoStems(
+      fracao: 0,
+      etapa: EtapaSeparacao.reamostrando,
+    ));
+    await tester.pump();
+    expect(
+      find.text('Reamostrando o áudio para 44,1 kHz…'),
+      findsOneWidget,
+    );
+
+    controlador.add(const ProgressoStems(
+      fracao: 0,
+      etapa: EtapaSeparacao.carregandoModelo,
+    ));
+    await tester.pump();
+    expect(find.text('Carregando o modelo…'), findsOneWidget);
+
+    controlador.add(const ProgressoStems(
+      fracao: 0.42,
+      etapa: EtapaSeparacao.separando,
+    ));
     await tester.pump();
     expect(find.text('Separando stems… 42%'), findsOneWidget);
     final barra = tester.widget<LinearProgressIndicator>(
@@ -1677,13 +1715,51 @@ void main() {
     );
     expect(barra.value, closeTo(0.42, 0.001));
 
-    controlador.add(const ProgressoStems(fracao: 0.84));
+    controlador.add(const ProgressoStems(
+      fracao: 0.84,
+      etapa: EtapaSeparacao.separando,
+    ));
     await tester.pump();
     expect(find.text('Separando stems… 84%'), findsOneWidget);
 
-    controlador.add(ProgressoStems(fracao: 1, stems: stemsFalsos()));
+    controlador.add(ProgressoStems(
+      fracao: 1,
+      etapa: EtapaSeparacao.concluida,
+      stems: stemsFalsos(),
+    ));
     await tester.pumpAndSettle();
     expect(find.textContaining('Stems prontos'), findsOneWidget);
+  });
+
+  testWidgets('separação interrompida avisa ao abrir a tela', (tester) async {
+    var pendente = true;
+    var consultas = 0;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => null,
+        analisar: (_) => const Stream<ProgressoAnalise>.empty(),
+        consumirSeparacaoInterrompida: () async {
+          consultas += 1;
+          final valor = pendente;
+          pendente = false;
+          return valor;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(consultas, 1);
+    expect(
+      find.byKey(const Key('separacao-interrompida-dialogo')),
+      findsOneWidget,
+    );
+    expect(find.text('A separação anterior foi interrompida'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('separacao-interrompida-dialogo')),
+      findsNothing,
+    );
+    expect(pendente, isFalse);
   });
 
   testWidgets('falha relatada pelo stream abre o alerta e o erro inline', (
@@ -1697,8 +1773,12 @@ void main() {
         ),
         separarComProgresso: (_) => Stream<ProgressoStems>.fromIterable(
           const <ProgressoStems>[
-            ProgressoStems(fracao: 0.5),
-            ProgressoStems(fracao: 1, erro: 'sem memória para alocar o modelo'),
+            ProgressoStems(fracao: 0.5, etapa: EtapaSeparacao.separando),
+            ProgressoStems(
+              fracao: 1,
+              etapa: EtapaSeparacao.concluida,
+              erro: 'sem memória para alocar o modelo',
+            ),
           ],
         ),
       ),

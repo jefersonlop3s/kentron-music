@@ -9,7 +9,7 @@ import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -2033,6 +2033,27 @@ enum EtapaAnalise {
   concluida,
 }
 
+/// A etapa real da separação de stems, para a tela explicar o 0% inicial.
+enum EtapaSeparacao {
+  /// Conferindo pesos/entrada e preparando o trabalho.
+  preparando,
+
+  /// Abrindo/decodificando o áudio.
+  decodificando,
+
+  /// Reamostrando a entrada para 44,1 kHz (quando a taxa difere).
+  reamostrando,
+
+  /// Carregando/compilando o modelo ONNX.
+  carregandoModelo,
+
+  /// Inferência dos chunks; `fracao` é `chunks concluídos / total`.
+  separando,
+
+  /// Evento final (sucesso com `stems` ou falha com `erro`).
+  concluida,
+}
+
 /// Um evento da agenda: a playlist do culto, do ensaio ou do evento.
 class EventoAgenda {
   /// Identificador do evento, como declarado na agenda.
@@ -3411,11 +3432,12 @@ class ProgressoAnalise {
 
 /// Um evento da separação de stems por streaming.
 ///
-/// `fracao` é o progresso **real** por chunk concluído (`0.0` a `1.0`). O
-/// último evento traz `stems` (sucesso) ou `erro` (falha); a tela mostra a
-/// porcentagem e, ao final, o resultado ou o alerta de falha.
+/// `fracao` é o progresso **real** por chunk concluído (`0.0` a `1.0`); nas
+/// etapas de preparação ela é 0 e a tela mostra a barra indeterminada com o
+/// nome da etapa. O último evento traz `stems` (sucesso) ou `erro` (falha).
 class ProgressoStems {
   final double fracao;
+  final EtapaSeparacao etapa;
 
   /// Preenchido só no evento final de sucesso (inclusive cache hit).
   final Stems? stems;
@@ -3423,10 +3445,16 @@ class ProgressoStems {
   /// Preenchido só no evento final de falha.
   final String? erro;
 
-  const ProgressoStems({required this.fracao, this.stems, this.erro});
+  const ProgressoStems({
+    required this.fracao,
+    required this.etapa,
+    this.stems,
+    this.erro,
+  });
 
   @override
-  int get hashCode => fracao.hashCode ^ stems.hashCode ^ erro.hashCode;
+  int get hashCode =>
+      fracao.hashCode ^ etapa.hashCode ^ stems.hashCode ^ erro.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3434,6 +3462,7 @@ class ProgressoStems {
       other is ProgressoStems &&
           runtimeType == other.runtimeType &&
           fracao == other.fracao &&
+          etapa == other.etapa &&
           stems == other.stems &&
           erro == other.erro;
 }

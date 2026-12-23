@@ -100,8 +100,15 @@ fn preparar_audio(audio: &Audio, estereo: Option<&[f32]>) -> Result<Vec<Vec<f32>
             if audio.taxa == TAXA_MODELO {
                 return Ok(vec![l, r]);
             }
-            let l = crate::resample::reamostrar(&l, audio.taxa, TAXA_MODELO);
-            let r = crate::resample::reamostrar(&r, audio.taxa, TAXA_MODELO);
+            // Os dois canais são independentes: reamostrar em paralelo usa
+            // dois núcleos e corta a preparação pela metade em aparelho multi-core.
+            let (l, r) = std::thread::scope(|escopo| {
+                let tl = escopo.spawn(|| crate::resample::reamostrar(&l, audio.taxa, TAXA_MODELO));
+                let tr = escopo.spawn(|| crate::resample::reamostrar(&r, audio.taxa, TAXA_MODELO));
+                (tl.join(), tr.join())
+            });
+            let l = l.map_err(|_| "falha ao reamostrar o canal esquerdo".to_owned())?;
+            let r = r.map_err(|_| "falha ao reamostrar o canal direito".to_owned())?;
             if l.len() != amostras.len() || r.len() != amostras.len() {
                 return Err(format!(
                     "reamostragem estéreo inconsistente: mono {} amostras, canais {} e {}",
@@ -168,28 +175,34 @@ pub fn separar_para_diretorio_estereo(
     model_path: &Path,
     diretorio: &Path,
 ) -> Result<Vec<String>, String> {
-    separar_para_diretorio_estereo_com_progresso(
-        audio,
-        estereo,
-        model_path,
-        diretorio,
-        &mut |_, _| {},
-    )
+    separar_para_diretorio_estereo_com_progresso(audio, estereo, model_path, diretorio, &mut |_| {})
+}
+
+/// O acontecimento de progresso do separador, com a etapa real corrente.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EventoProgresso {
+    /// A entrada vai passar pela reamostragem (só quando a taxa difere de 44,1 kHz).
+    Reamostrando,
+    /// O modelo ONNX está sendo carregado/compilado.
+    CarregandoModelo,
+    /// Um chunk terminou (`atual` de `total`), inclusive `atual = 0` ao iniciar.
+    Chunk { atual: usize, total: usize },
 }
 
 /// Como [`separar_para_diretorio_estereo`], avisando o progresso **real** por
-/// chunk concluído: `progresso(atual, total)` é chamado uma vez com
-/// `(0, total)` depois de a janela ser preparada e, a cada iteração, com
-/// `(chunk_idx + 1, total)`. A tela usa a fração exata de trabalho do modelo,
-/// não um cronômetro.
+/// etapa e por chunk concluído. A tela usa a etapa para explicar a preparação
+/// e a fração exata de trabalho do modelo, não um cronômetro.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn separar_para_diretorio_estereo_com_progresso(
     audio: &Audio,
     estereo: Option<&[f32]>,
     model_path: &Path,
     diretorio: &Path,
-    progresso: &mut dyn FnMut(usize, usize),
+    progresso: &mut dyn FnMut(EventoProgresso),
 ) -> Result<Vec<String>, String> {
+    if audio.taxa != TAXA_MODELO {
+        progresso(EventoProgresso::Reamostrando);
+    }
     let canais = preparar_audio(audio, estereo)?;
     let total = canais[0].len();
     if total == 0 {
@@ -197,6 +210,7 @@ pub fn separar_para_diretorio_estereo_com_progresso(
     }
 
     // Carrega o modelo ONNX
+    progresso(EventoProgresso::CarregandoModelo);
     let env = crate::onnx::ambiente()?;
     use ort::session::{Session, builder::AutoDevicePolicy};
     // `PreferCPU` **não é só determinismo**: medido em 2026-12-01, sem ele o
@@ -222,7 +236,10 @@ pub fn separar_para_diretorio_estereo_com_progresso(
     let overlap = N_AMOSTRAS / 4;
     let stride = N_AMOSTRAS - overlap;
     let n_chunks = total.div_ceil(stride);
-    progresso(0, n_chunks);
+    progresso(EventoProgresso::Chunk {
+        atual: 0,
+        total: n_chunks,
+    });
     let janela = criar_janela(overlap);
 
     std::fs::create_dir_all(diretorio)
@@ -304,7 +321,10 @@ pub fn separar_para_diretorio_estereo_com_progresso(
         pesos.copy_within(deslocamento.., 0);
         pesos[n - deslocamento..].fill(0.0);
         escritos += n_flush;
-        progresso(chunk_idx + 1, n_chunks);
+        progresso(EventoProgresso::Chunk {
+            atual: chunk_idx + 1,
+            total: n_chunks,
+        });
     }
 
     if escritos != total {
@@ -327,13 +347,7 @@ pub fn separar_para_diretorio_estereo(
     model_path: &Path,
     diretorio: &Path,
 ) -> Result<Vec<String>, String> {
-    separar_para_diretorio_estereo_com_progresso(
-        audio,
-        estereo,
-        model_path,
-        diretorio,
-        &mut |_, _| {},
-    )
+    separar_para_diretorio_estereo_com_progresso(audio, estereo, model_path, diretorio, &mut |_| {})
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -342,7 +356,7 @@ pub fn separar_para_diretorio_estereo_com_progresso(
     _estereo: Option<&[f32]>,
     _model_path: &Path,
     _diretorio: &Path,
-    _progresso: &mut dyn FnMut(usize, usize),
+    _progresso: &mut dyn FnMut(EventoProgresso),
 ) -> Result<Vec<String>, String> {
     Err("separação de stems por ONNX indisponível no alvo web".to_owned())
 }

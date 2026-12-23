@@ -7111,6 +7111,22 @@ impl SseDecode for crate::bridge::EtapaAnalise {
     }
 }
 
+impl SseDecode for crate::bridge::EtapaSeparacao {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::bridge::EtapaSeparacao::Preparando,
+            1 => crate::bridge::EtapaSeparacao::Decodificando,
+            2 => crate::bridge::EtapaSeparacao::Reamostrando,
+            3 => crate::bridge::EtapaSeparacao::CarregandoModelo,
+            4 => crate::bridge::EtapaSeparacao::Separando,
+            5 => crate::bridge::EtapaSeparacao::Concluida,
+            _ => unreachable!("Invalid variant for EtapaSeparacao: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::EventoAgenda {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8665,10 +8681,12 @@ impl SseDecode for crate::bridge::ProgressoStems {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_fracao = <f32>::sse_decode(deserializer);
+        let mut var_etapa = <crate::bridge::EtapaSeparacao>::sse_decode(deserializer);
         let mut var_stems = <Option<crate::bridge::Stems>>::sse_decode(deserializer);
         let mut var_erro = <Option<String>>::sse_decode(deserializer);
         return crate::bridge::ProgressoStems {
             fracao: var_fracao,
+            etapa: var_etapa,
             stems: var_stems,
             erro: var_erro,
         };
@@ -10369,6 +10387,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::EtapaAnalise>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::EtapaSeparacao {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Preparando => 0.into_dart(),
+            Self::Decodificando => 1.into_dart(),
+            Self::Reamostrando => 2.into_dart(),
+            Self::CarregandoModelo => 3.into_dart(),
+            Self::Separando => 4.into_dart(),
+            Self::Concluida => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::EtapaSeparacao {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::EtapaSeparacao>
+    for crate::bridge::EtapaSeparacao
+{
+    fn into_into_dart(self) -> crate::bridge::EtapaSeparacao {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::EventoAgenda {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -11236,6 +11276,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ProgressoStems {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.fracao.into_into_dart().into_dart(),
+            self.etapa.into_into_dart().into_dart(),
             self.stems.into_into_dart().into_dart(),
             self.erro.into_into_dart().into_dart(),
         ]
@@ -12490,6 +12531,26 @@ impl SseEncode for crate::bridge::EtapaAnalise {
     }
 }
 
+impl SseEncode for crate::bridge::EtapaSeparacao {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::bridge::EtapaSeparacao::Preparando => 0,
+                crate::bridge::EtapaSeparacao::Decodificando => 1,
+                crate::bridge::EtapaSeparacao::Reamostrando => 2,
+                crate::bridge::EtapaSeparacao::CarregandoModelo => 3,
+                crate::bridge::EtapaSeparacao::Separando => 4,
+                crate::bridge::EtapaSeparacao::Concluida => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::bridge::EventoAgenda {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -13684,6 +13745,7 @@ impl SseEncode for crate::bridge::ProgressoStems {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <f32>::sse_encode(self.fracao, serializer);
+        <crate::bridge::EtapaSeparacao>::sse_encode(self.etapa, serializer);
         <Option<crate::bridge::Stems>>::sse_encode(self.stems, serializer);
         <Option<String>>::sse_encode(self.erro, serializer);
     }

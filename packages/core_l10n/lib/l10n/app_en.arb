@@ -656,6 +656,12 @@
     }
   },
   "separacaoFalhouSemMotivo": "separation finished without a result",
+  "separacaoEtapaPreparando": "Preparing separation…",
+  "separacaoEtapaDecodificando": "Reading the audio…",
+  "separacaoEtapaReamostrando": "Resampling audio to 44.1 kHz…",
+  "separacaoEtapaCarregandoModelo": "Loading the model…",
+  "separacaoInterrompidaTitulo": "The previous separation was interrupted",
+  "separacaoInterrompidaMensagem": "The system stopped the app during stem separation — probably for lack of memory. The attempt did not finish; close other apps and try again, or import stems made on the computer.",
   "stemsImportar": "Import stems made on the computer…",
   "stemsImportarDica": "Pick the six WAVs and manifest.json — the check refuses stems from another recording.",
   "stemsImportarFalhou": "Could not import the stems",

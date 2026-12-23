@@ -287,6 +287,12 @@
     }
   },
   "separacaoFalhouSemMotivo": "a separação terminou sem resultado",
+  "separacaoEtapaPreparando": "Preparando a separação…",
+  "separacaoEtapaDecodificando": "Lendo o áudio…",
+  "separacaoEtapaReamostrando": "Reamostrando o áudio para 44,1 kHz…",
+  "separacaoEtapaCarregandoModelo": "Carregando o modelo…",
+  "separacaoInterrompidaTitulo": "A separação anterior foi interrompida",
+  "separacaoInterrompidaMensagem": "O sistema encerrou o app durante a separação de stems — provavelmente por falta de memória. A tentativa não terminou; feche outros apps e tente de novo, ou importe stems feitos no computador.",
   "stemsImportar": "Importar stems feitos no computador…",
   "stemsImportarDica": "Escolha os seis WAV e o manifest.json — a verificação recusa stems de outra gravação.",
   "stemsImportarFalhou": "Não foi possível importar os stems",

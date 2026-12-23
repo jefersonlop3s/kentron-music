@@ -83,30 +83,68 @@ Future<void> alertarFalhaSeparacao(
   );
 }
 
-/// Barra + porcentagem real da separação (`fracao` vem dos chunks do motor).
+/// Explica que a tentativa anterior foi interrompida pelo Android (LMK/OOM)
+/// antes de terminar; o marcador foi consumido ao abrir a tela.
+Future<void> alertarSeparacaoInterrompida(
+  BuildContext context,
+  CoreL10n l10n,
+) async {
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      key: const Key('separacao-interrompida-dialogo'),
+      title: Text(l10n.separacaoInterrompidaTitulo),
+      content: SingleChildScrollView(
+        child: Text(l10n.separacaoInterrompidaMensagem),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(l10n.separacaoInfoEntendi),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Barra + rótulo da etapa/porcentagem real da separação (`fracao` vem dos
+/// chunks do motor; nas etapas de preparação a barra é indeterminada).
 class ProgressoDaSeparacao extends StatelessWidget {
   const ProgressoDaSeparacao({
     super.key,
+    required this.etapa,
     required this.fracao,
     required this.l10n,
   });
 
+  final EtapaSeparacao etapa;
   final double fracao;
   final CoreL10n l10n;
 
   @override
   Widget build(BuildContext context) {
     final f = fracao.clamp(0.0, 1.0).toDouble();
+    final determinada =
+        etapa == EtapaSeparacao.separando ||
+        etapa == EtapaSeparacao.concluida;
+    final texto = switch (etapa) {
+      EtapaSeparacao.preparando => l10n.separacaoEtapaPreparando,
+      EtapaSeparacao.decodificando => l10n.separacaoEtapaDecodificando,
+      EtapaSeparacao.reamostrando => l10n.separacaoEtapaReamostrando,
+      EtapaSeparacao.carregandoModelo => l10n.separacaoEtapaCarregandoModelo,
+      EtapaSeparacao.separando => l10n.separacaoProgresso((f * 100).round()),
+      EtapaSeparacao.concluida => l10n.separacaoProgresso(100),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         LinearProgressIndicator(
           key: const Key('audio-import-separacao-progresso'),
-          value: f,
+          value: determinada ? f : null,
         ),
         const SizedBox(height: 4),
         Text(
-          l10n.separacaoProgresso((f * 100).round()),
+          texto,
           key: const Key('audio-import-separacao-percentual'),
         ),
       ],

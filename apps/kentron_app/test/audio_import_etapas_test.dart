@@ -158,8 +158,13 @@ Widget _app({
         separarComProgresso ??
         (caminho) async* {
           final stems = await (separar ?? (_) async => _stems())(caminho);
-          yield ProgressoStems(fracao: 1, stems: stems);
+          yield ProgressoStems(
+            fracao: 1,
+            etapa: EtapaSeparacao.concluida,
+            stems: stems,
+          );
         },
+    consumirSeparacaoInterrompida: () async => false,
     agrupar: (_) async => _grupos(),
     informacoesPesos: () async => PesosInfo(
       url: 'https://exemplo/peso.onnx',
@@ -384,6 +389,7 @@ void main() {
       KentronApp(
         locale: const Locale('pt'),
         home: AudioImportPage(
+          consumirSeparacaoInterrompida: () async => false,
           escolher: () async => '/tmp/musica.wav',
           analisar: (_) =>
               Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[

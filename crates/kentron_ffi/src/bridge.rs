@@ -410,14 +410,32 @@ pub struct ProgressoAnalise {
     pub erro: Option<String>,
 }
 
+/// A etapa real da separação de stems, para a tela explicar o 0% inicial.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EtapaSeparacao {
+    /// Conferindo pesos/entrada e preparando o trabalho.
+    Preparando,
+    /// Abrindo/decodificando o áudio.
+    Decodificando,
+    /// Reamostrando a entrada para 44,1 kHz (quando a taxa difere).
+    Reamostrando,
+    /// Carregando/compilando o modelo ONNX.
+    CarregandoModelo,
+    /// Inferência dos chunks; `fracao` é `chunks concluídos / total`.
+    Separando,
+    /// Evento final (sucesso com `stems` ou falha com `erro`).
+    Concluida,
+}
+
 /// Um evento da separação de stems por streaming.
 ///
-/// `fracao` é o progresso **real** por chunk concluído (`0.0` a `1.0`). O
-/// último evento traz `stems` (sucesso) ou `erro` (falha); a tela mostra a
-/// porcentagem e, ao final, o resultado ou o alerta de falha.
+/// `fracao` é o progresso **real** por chunk concluído (`0.0` a `1.0`); nas
+/// etapas de preparação ela é 0 e a tela mostra a barra indeterminada com o
+/// nome da etapa. O último evento traz `stems` (sucesso) ou `erro` (falha).
 #[derive(Debug, Clone)]
 pub struct ProgressoStems {
     pub fracao: f32,
+    pub etapa: EtapaSeparacao,
     /// Preenchido só no evento final de sucesso (inclusive cache hit).
     pub stems: Option<Stems>,
     /// Preenchido só no evento final de falha.
@@ -2961,7 +2979,7 @@ where
         base_dir,
         caminho,
         |caminho_audio, destino, _progresso| separar(caminho_audio, destino),
-        &mut |_, _| {},
+        &mut |_| {},
     )
 }
 
@@ -2973,8 +2991,12 @@ fn separar_com_separador_com_progresso<F, P>(
     progresso: &mut P,
 ) -> Result<Stems, String>
 where
-    F: FnOnce(&str, &std::path::Path, &mut dyn FnMut(usize, usize)) -> Result<Vec<String>, String>,
-    P: FnMut(usize, usize),
+    F: FnOnce(
+        &str,
+        &std::path::Path,
+        &mut dyn FnMut(mir_engine::stems_onnx::EventoProgresso),
+    ) -> Result<Vec<String>, String>,
+    P: FnMut(mir_engine::stems_onnx::EventoProgresso),
 {
     let hash = hash_do_arquivo(caminho)?;
     let diretorio = std::path::Path::new(base_dir).join("stems").join(&hash);
@@ -3004,9 +3026,29 @@ where
             )
         })?;
     }
-    separar(caminho, &diretorio, &mut |atual, total| {
-        progresso(atual, total)
-    })?;
+    // Marcador de tentativa em andamento: se o Android matar o processo (LMK)
+    // durante a preparação/inferência, o arquivo fica e a próxima abertura da
+    // tela avisa que a separação anterior foi interrompida. Em sucesso ou erro
+    // capturado, é removido no mesmo caminho.
+    let marcador = std::path::Path::new(base_dir).join(".separacao_em_andamento");
+    if let Err(erro) = std::fs::write(&marcador, b"separacao em andamento\n") {
+        eprintln!(
+            "aviso: não gravou o marcador de separação em andamento {}: {erro}",
+            marcador.display()
+        );
+    }
+    let resultado = separar(caminho, &diretorio, &mut |evento| progresso(evento));
+    if let Err(erro) = resultado {
+        if let Err(erro_rm) = std::fs::remove_file(&marcador) {
+            if erro_rm.kind() != std::io::ErrorKind::NotFound {
+                eprintln!(
+                    "aviso: não removeu o marcador de separação {}: {erro_rm}",
+                    marcador.display()
+                );
+            }
+        }
+        return Err(erro);
+    }
     let manifesto_conteudo = ManifestStems {
         schema_version: 1,
         revisao: mir_engine::stems_onnx::REVISAO_PIPELINE,
@@ -3018,6 +3060,14 @@ where
         .map_err(|erro| format!("erro ao serializar o manifesto: {erro}"))?;
     std::fs::write(&manifesto, json)
         .map_err(|erro| format!("erro ao gravar {}: {erro}", manifesto.display()))?;
+    if let Err(erro) = std::fs::remove_file(&marcador) {
+        if erro.kind() != std::io::ErrorKind::NotFound {
+            eprintln!(
+                "aviso: não removeu o marcador de separação {}: {erro}",
+                marcador.display()
+            );
+        }
+    }
     Ok(stems_do_diretorio(&diretorio, &hash, false))
 }
 
@@ -3278,20 +3328,23 @@ pub fn separar_stems_com_progresso(
     caminho: String,
     sink: StreamSink<ProgressoStems>,
 ) {
-    let emitir = |fracao: f32, stems: Option<Stems>, erro: Option<String>| {
-        let _ = sink.add(ProgressoStems {
-            fracao,
-            stems,
-            erro,
-        });
-    };
-    emitir(0.0, None, None);
+    let emitir =
+        |etapa: EtapaSeparacao, fracao: f32, stems: Option<Stems>, erro: Option<String>| {
+            let _ = sink.add(ProgressoStems {
+                fracao,
+                etapa,
+                stems,
+                erro,
+            });
+        };
+    emitir(EtapaSeparacao::Preparando, 0.0, None, None);
     let pesos = caminho_dos_pesos(&base_dir);
     let resultado = separar_com_separador_com_progresso(
         &base_dir,
         &caminho,
-        |caminho_audio, destino, progresso| {
+        |caminho_audio, destino, _progresso| {
             conferir_pesos(&pesos)?;
+            emitir(EtapaSeparacao::Decodificando, 0.0, None, None);
             let (audio, estereo) =
                 mir_engine::decode::abrir_estereo(std::path::Path::new(caminho_audio))?;
             mir_engine::stems_onnx::separar_para_diretorio_estereo_com_progresso(
@@ -3299,19 +3352,29 @@ pub fn separar_stems_com_progresso(
                 estereo.as_deref(),
                 &pesos,
                 destino,
-                progresso,
+                &mut |evento| match evento {
+                    mir_engine::stems_onnx::EventoProgresso::Reamostrando => {
+                        emitir(EtapaSeparacao::Reamostrando, 0.0, None, None);
+                    }
+                    mir_engine::stems_onnx::EventoProgresso::CarregandoModelo => {
+                        emitir(EtapaSeparacao::CarregandoModelo, 0.0, None, None);
+                    }
+                    mir_engine::stems_onnx::EventoProgresso::Chunk { atual, total } => {
+                        let fracao = if total > 0 {
+                            (atual as f32 / total as f32).clamp(0.0, 1.0)
+                        } else {
+                            0.0
+                        };
+                        emitir(EtapaSeparacao::Separando, fracao, None, None);
+                    }
+                },
             )
         },
-        &mut |atual, total| {
-            if total > 0 {
-                let fracao = (atual as f32 / total as f32).clamp(0.0, 1.0);
-                emitir(fracao, None, None);
-            }
-        },
+        &mut |_| {},
     );
     match resultado {
-        Ok(stems) => emitir(1.0, Some(stems), None),
-        Err(erro) => emitir(1.0, None, Some(erro)),
+        Ok(stems) => emitir(EtapaSeparacao::Concluida, 1.0, Some(stems), None),
+        Err(erro) => emitir(EtapaSeparacao::Concluida, 1.0, None, Some(erro)),
     }
 }
 
@@ -8598,26 +8661,76 @@ mod tests {
 
     #[test]
     fn separacao_com_progresso_encaminha_fracoes_dos_chunks() {
+        use mir_engine::stems_onnx::EventoProgresso;
         let scratch = Scratch::new("stems-progresso");
         let audio = scratch.path().join("musica.wav");
         wav_em(&audio, 44_100);
         let caminho = audio.to_string_lossy().into_owned();
-        let mut eventos: Vec<(usize, usize)> = Vec::new();
+        let mut eventos: Vec<EventoProgresso> = Vec::new();
         let stems = separar_com_separador_com_progresso(
             &scratch.base_dir(),
             &caminho,
             |_, destino, progresso| {
-                progresso(0, 3);
-                progresso(1, 3);
-                progresso(2, 3);
-                progresso(3, 3);
+                progresso(EventoProgresso::Reamostrando);
+                progresso(EventoProgresso::CarregandoModelo);
+                progresso(EventoProgresso::Chunk { atual: 0, total: 3 });
+                progresso(EventoProgresso::Chunk { atual: 1, total: 3 });
+                progresso(EventoProgresso::Chunk { atual: 2, total: 3 });
+                progresso(EventoProgresso::Chunk { atual: 3, total: 3 });
                 separar_falso(destino)
             },
-            &mut |atual, total| eventos.push((atual, total)),
+            &mut |evento| eventos.push(evento),
         )
         .expect("separar");
         assert!(!stems.cacheado);
-        assert_eq!(eventos, vec![(0, 3), (1, 3), (2, 3), (3, 3)]);
+        assert_eq!(
+            eventos,
+            vec![
+                EventoProgresso::Reamostrando,
+                EventoProgresso::CarregandoModelo,
+                EventoProgresso::Chunk { atual: 0, total: 3 },
+                EventoProgresso::Chunk { atual: 1, total: 3 },
+                EventoProgresso::Chunk { atual: 2, total: 3 },
+                EventoProgresso::Chunk { atual: 3, total: 3 },
+            ]
+        );
+    }
+
+    #[test]
+    fn separacao_cria_marcador_e_remove_ao_terminar_ou_falhar() {
+        use mir_engine::stems_onnx::EventoProgresso;
+        let scratch = Scratch::new("stems-marcador");
+        let base = scratch.base_dir();
+        let marcador = std::path::Path::new(&base).join(".separacao_em_andamento");
+        let audio = scratch.path().join("ok.wav");
+        wav_em(&audio, 44_100);
+        let caminho = audio.to_string_lossy().into_owned();
+        let mut visto = false;
+        separar_com_separador_com_progresso(
+            &base,
+            &caminho,
+            |_, destino, _| {
+                visto = marcador.is_file();
+                separar_falso(destino)
+            },
+            &mut |_: EventoProgresso| {},
+        )
+        .expect("separar");
+        assert!(visto, "marcador deve existir durante a separação");
+        assert!(!marcador.exists(), "marcador removido no sucesso");
+
+        let falha = scratch.path().join("falha.wav");
+        wav_em(&falha, 48_000);
+        let caminho_falha = falha.to_string_lossy().into_owned();
+        let erro = separar_com_separador_com_progresso(
+            &base,
+            &caminho_falha,
+            |_, _, _| Err("falha simulada".to_owned()),
+            &mut |_: EventoProgresso| {},
+        )
+        .expect_err("deve falhar");
+        assert!(erro.contains("falha simulada"));
+        assert!(!marcador.exists(), "marcador removido na falha capturada");
     }
 
     #[test]

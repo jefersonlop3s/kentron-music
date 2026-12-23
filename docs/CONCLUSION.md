@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-005 — separação de stems: reamostragem polifásica, progresso por etapas e marcador de interrupção (2026-12-23)
+
+**Status:** 🟢 **entregue e validado em testes e no Motorola edge 50 neo físico**; CPU EP mantido.
+
+**Entrega.** `resample::reamostrar` pré-calcula a tabela de pesos por fase racional em `f32` (com fallback `reamostrar_direto` acima de 4096 fases) e o estéreo de `preparar_audio` reamostra os dois canais em paralelo; `EventoProgresso` (Reamostrando/CarregandoModelo/Chunk) vira `EtapaSeparacao` e `ProgressoStems.etapa` na ponte; `ProgressoDaSeparacao` mostra barra indeterminada nas etapas de preparação e porcentagem real nos chunks. A ponte grava `<base_dir>/.separacao_em_andamento` durante a separação (removido em sucesso/erro; falha de E/S vira aviso em stderr) e o app consome o marcador uma única vez ao abrir `AudioImportPage`/`StudyPage`, mostrando o diálogo i18n "A separação anterior foi interrompida"; textos novos em pt/en/es.
+
+**Provas.** `flutter analyze` 0 issues; `flutter test` **1252 verdes (7 pulados)**; `cargo test --workspace` **1065 verdes (4 ignorados)**; `resample` **8** (inclui equivalência com referência f64, < 2e-4) e `kentron_ffi` cobre encaminhamento de `EventoProgresso`, marcador em sucesso/falha e regressão "pesos errados não criam cache"; `bridge_test.dart` com `EtapaSeparacao`; `check_arb`/`verificar_l10n --tudo` verdes; auditoria `docs/audit/2026-12-23-stems-reamostragem-etapas-e-marcador.pdf` (0 achados).
+
+**Aparelho físico (Motorola edge 50 neo, Android 16/API 36, USB, WAV sintético de 20 s a 48 kHz/4 chunks, `htdemucs_6s.onnx` já instalado; teste temporário de integração):** CPU EP anterior **70,8 s** totais e 1º chunk em **39,3 s**; nova build **53,1 s** totais (preparação até iniciar o separador **11,6 s**; resamostragem ~**0,21 s**; carregamento do modelo ~**10,7 s**; 1º chunk em **21,7 s**; chunks ~10 s). Etapas observadas: preparando 12 ms, decodificando 731 ms, reamostrando 754 ms, carregandoModelo 962 ms, separando 11,6/21,7/32,6/42,7/52,9 s, concluída 53,0 s; o marcador existiu durante a separação e foi removido ao final. Depois do teste o APK debug regular foi reinstalado preservando `firstInstallTime` (2026-12-22 23:23:44), o WAV e o cache de teste (`b284c60d…`) foram removidos e `screen_off_timeout` foi restaurado para 30000 ms.
+
+**Limites.** A medição física usa WAV sintético de 20 s (não uma música real longa); a qualidade do resampler em áudio real pede A/B espectral/auditivo; o maior custo restante da preparação é o carregamento/compilação do ORT (~10,7 s), próximo alvo. `REVISAO_PIPELINE` permanece 3 (a saída matemática do resampler não mudou).
+
 ## E-006 — tela dividida do maestro no leitor (2026-12-23)
 
 `stage/painel_do_maestro.dart` e a divisão 40/60 em `song_reader_page.dart`, reaproveitando cue, ACK, talkback e condução que já existiam (F3.2–F3.4). Sem mudança de protocolo, ponte ou traduções. Teste novo `painel_do_maestro_test.dart`: 4 casos reprovaram antes da implementação, 7 passam depois; `flutter analyze` limpo; `flutter test` 1249 verdes, 7 pulados. Layout conferido por imagem gerada em teste a 1280×800. **Não provado:** uso em desktop ou tablet real, com a banda conectada.

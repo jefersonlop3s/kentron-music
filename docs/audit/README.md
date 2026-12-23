@@ -39,6 +39,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-23-separacao-stems-progresso-memoria.pdf` (E-005 / ADR-0062 Emenda 1 — separação de stems: progresso real por chunk via `StreamSink`/`ProgressoStems`, porcentagem e barra na tela, ícone `(i)`, confirmação "Tentar mesmo assim" abaixo de 4 GiB, alerta de falha inline + diálogo, e leitura Android por `ActivityManager.MemoryInfo.availMem` via canal `kentron/memoria` com fallback; 0 achados; `flutter test` 1240 verdes, `bridge_test` real, e integração `memoria_android_test.dart` verde em AVD de 2/4/8 GB com `pode=false/false/true` e no **Motorola edge 50 neo físico** (`availMem=2.699.235.328 B` = 2,51 GiB, `pode=false`); separação real com o modelo no aparelho e otimização do working set declaradas como limites).
 
+`2026-12-23-stems-reamostragem-etapas-e-marcador.pdf` (E-005 — reamostragem polifásica/paralela em `f32`, progresso por etapas `EventoProgresso`/`EtapaSeparacao` e marcador `<biblioteca>/.separacao_em_andamento` para avisar na próxima abertura após o Android matar o processo; 0 achados; testes de equivalência do resampler (&lt; 2e-4), etapas/diálogo em importação e Estudo, consumo único e marcador em sucesso/falha; no **Motorola edge 50 neo físico** com WAV de 20 s/4 chunks: total 70,8 s → 53,1 s, 1º chunk 39,3 s → 21,7 s, etapas reais e marcador presente durante/ausente ao fim; aparelho restaurado com `firstInstallTime` preservado e timeout em 30000 ms).
+
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
 

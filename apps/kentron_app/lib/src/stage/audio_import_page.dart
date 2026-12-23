@@ -295,6 +295,8 @@ class AudioImportPage extends StatefulWidget {
     this.editarDados = editarDadosDaObraNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
     this.separarComProgresso = separarStemsComProgressoNaBiblioteca,
+    this.consumirSeparacaoInterrompida =
+        consumirSeparacaoInterrompidaNaBiblioteca,
     this.excluirStems = excluirStemsNaBiblioteca,
     this.agrupar = agruparStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
@@ -379,6 +381,10 @@ class AudioImportPage extends StatefulWidget {
   /// Separa os stems emitindo o progresso real por chunk (`0.0` a `1.0`).
   /// É o caminho da tela; [separar] veio para os dublês antigos.
   final Stream<ProgressoStems> Function(String caminho) separarComProgresso;
+
+  /// Lê e consome o marcador de separação interrompida (LMK/OOM). Injetável
+  /// nos testes; o default lê `<biblioteca>/.separacao_em_andamento`.
+  final Future<bool> Function() consumirSeparacaoInterrompida;
 
   /// Exclui os stems guardados em cache para a gravação (para refazer do zero).
   /// Default: a ponte; os testes injetam um dublê.
@@ -535,6 +541,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   SongSummary? _gravacaoSalva;
   String? _erroGravacao;
   bool _separando = false;
+  EtapaSeparacao _etapaSeparacao = EtapaSeparacao.preparando;
   double _progressoSeparacao = 0;
   Stems? _stems;
   Grupos? _grupos;
@@ -619,6 +626,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
       if (mounted) setState(() => _sistema = valor);
     });
     if (_desktop) unawaited(_carregarModelos());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_verificarSeparacaoInterrompida());
+    });
   }
 
   Future<void> _carregarModelos() async {
@@ -1418,6 +1428,14 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Avisa uma vez, ao abrir a tela, que a tentativa anterior foi interrompida
+  /// pelo sistema (o marcador só existe se o processo morreu no meio).
+  Future<void> _verificarSeparacaoInterrompida() async {
+    final interrompida = await widget.consumirSeparacaoInterrompida();
+    if (!interrompida || !mounted) return;
+    await alertarSeparacaoInterrompida(context, CoreL10n.of(context));
+  }
+
   /// Separa os stems (F2.1) — o motor separa uma vez e serve do cache depois.
   /// O progresso exibido é a fração real de chunks concluídos vinda da ponte.
   Future<void> _separar(String caminho) async {
@@ -1430,6 +1448,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
     if (!mounted) return;
     setState(() {
       _separando = true;
+      _etapaSeparacao = EtapaSeparacao.preparando;
       _progressoSeparacao = 0;
       _stems = null;
       _erroStems = null;
@@ -1443,12 +1462,15 @@ class _AudioImportPageState extends State<AudioImportPage> {
         } else if (evento.stems != null) {
           setState(() {
             _stems = evento.stems;
+            _etapaSeparacao = EtapaSeparacao.concluida;
             _progressoSeparacao = 1;
           });
+        } else {
+          setState(() {
+            _etapaSeparacao = evento.etapa;
+            _progressoSeparacao = evento.fracao.clamp(0.0, 1.0).toDouble();
+          });
         }
-        setState(() {
-          _progressoSeparacao = evento.fracao.clamp(0.0, 1.0).toDouble();
-        });
       }
       if (falha == null && _stems == null) {
         falha = l10n.separacaoFalhouSemMotivo;
@@ -1790,6 +1812,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ProgressoDaSeparacao(
+              etapa: _etapaSeparacao,
               fracao: _progressoSeparacao,
               l10n: l10n,
             ),

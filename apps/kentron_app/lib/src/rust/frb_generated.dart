@@ -6949,6 +6949,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  EtapaSeparacao dco_decode_etapa_separacao(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return EtapaSeparacao.values[raw as int];
+  }
+
+  @protected
   EventoAgenda dco_decode_evento_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -7971,12 +7977,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProgressoStems dco_decode_progresso_stems(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return ProgressoStems(
       fracao: dco_decode_f_32(arr[0]),
-      stems: dco_decode_opt_box_autoadd_stems(arr[1]),
-      erro: dco_decode_opt_String(arr[2]),
+      etapa: dco_decode_etapa_separacao(arr[1]),
+      stems: dco_decode_opt_box_autoadd_stems(arr[2]),
+      erro: dco_decode_opt_String(arr[3]),
     );
   }
 
@@ -9396,6 +9403,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return EtapaAnalise.values[inner];
+  }
+
+  @protected
+  EtapaSeparacao sse_decode_etapa_separacao(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return EtapaSeparacao.values[inner];
   }
 
   @protected
@@ -10949,9 +10963,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProgressoStems sse_decode_progresso_stems(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_fracao = sse_decode_f_32(deserializer);
+    var var_etapa = sse_decode_etapa_separacao(deserializer);
     var var_stems = sse_decode_opt_box_autoadd_stems(deserializer);
     var var_erro = sse_decode_opt_String(deserializer);
-    return ProgressoStems(fracao: var_fracao, stems: var_stems, erro: var_erro);
+    return ProgressoStems(
+      fracao: var_fracao,
+      etapa: var_etapa,
+      stems: var_stems,
+      erro: var_erro,
+    );
   }
 
   @protected
@@ -12429,6 +12449,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_etapa_separacao(
+    EtapaSeparacao self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_evento_agenda(EventoAgenda self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
@@ -13744,6 +13773,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self.fracao, serializer);
+    sse_encode_etapa_separacao(self.etapa, serializer);
     sse_encode_opt_box_autoadd_stems(self.stems, serializer);
     sse_encode_opt_String(self.erro, serializer);
   }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] Separação de stems: reamostragem polifásica/paralela, progresso por etapas e marcador de interrupção (2026-12-23)
+
+- **Desempenho:** `mir_engine::resample::reamostrar` usa tabela de pesos por fase racional em `f32` (147 fases em 48→44,1 kHz; fallback `reamostrar_direto` acima de 4096) e o estéreo reamostra os dois canais em paralelo (`std::thread::scope`). No Motorola edge 50 neo físico (Android 16/API 36, WAV de 20 s/4 chunks): total **70,8 s → 53,1 s** e 1º chunk **39,3 s → 21,7 s**; resamostragem ~0,21 s e carregamento do modelo ~10,7 s agora dominam a preparação.
+- **Progresso por etapas:** `EventoProgresso` (Reamostrando/CarregandoModelo/Chunk) → `EtapaSeparacao`/`ProgressoStems.etapa` na ponte; `ProgressoDaSeparacao` mostra barra indeterminada com rótulos i18n nas etapas de preparação e porcentagem real nos chunks. Bindings FRB 2.13.0 regerados.
+- **Marcador de interrupção:** `<biblioteca>/.separacao_em_andamento` é criado pela ponte durante a separação e removido em sucesso/erro capturado (falha de E/S gera aviso em stderr); `consumirSeparacaoInterrompidaNaBiblioteca` consome uma vez e `AudioImportPage`/`StudyPage` mostram o diálogo "A separação anterior foi interrompida" na próxima abertura após o Android matar o processo (LMK). Textos novos em pt/en/es.
+- **Provas:** `flutter analyze` 0 issues; `flutter test` **1252 verdes (7 pulados)**; `cargo test --workspace` **1065 verdes (4 ignorados)**; `resample` 8 (equivalência com referência f64 < 2e-4); testes de etapas, diálogo nas duas telas, marcador em sucesso/falha e consumo único; `check_arb`/`verificar_l10n --tudo` verdes; auditoria `docs/audit/2026-12-23-stems-reamostragem-etapas-e-marcador.pdf` (0 achados). **Aparelho:** APK debug regular reinstalado preservando dados, WAV/cache do teste removidos, `screen_off_timeout` restaurado para 30000 ms. **Limites:** medição com WAV sintético de 20 s; A/B de qualidade em áudio real e próximo alvo (carga do ORT) declarados.
+
 ## [feat] Tela dividida do maestro no leitor (2026-12-23)
 
 - Em tela de 900 px ou mais, quem publica a sessão vê os cues e o talkback à esquerda (40%) e a cifra à direita (60%).

@@ -366,6 +366,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EtapaAnalise dco_decode_etapa_analise(dynamic raw);
 
   @protected
+  EtapaSeparacao dco_decode_etapa_separacao(dynamic raw);
+
+  @protected
   EventoAgenda dco_decode_evento_agenda(dynamic raw);
 
   @protected
@@ -1169,6 +1172,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EtapaAnalise sse_decode_etapa_analise(SseDeserializer deserializer);
+
+  @protected
+  EtapaSeparacao sse_decode_etapa_separacao(SseDeserializer deserializer);
 
   @protected
   EventoAgenda sse_decode_evento_agenda(SseDeserializer deserializer);
@@ -2174,6 +2180,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_etapa_analise(EtapaAnalise self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_etapa_separacao(
+    EtapaSeparacao self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_evento_agenda(EventoAgenda self, SseSerializer serializer);

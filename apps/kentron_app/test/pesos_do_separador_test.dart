@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 
 /// HTTP de verdade, em processo: o teste sobe um `HttpServer` local e o
@@ -76,6 +77,7 @@ void main() {
   });
 
   tearDown(() async {
+    definirBibliotecaDirParaTeste(null);
     await origem.parar();
     if (temp.existsSync()) await temp.delete(recursive: true);
   });
@@ -204,4 +206,15 @@ void main() {
     expect(info.instalado, isTrue);
     expect(origem.pedidos, isEmpty);
   });
+
+  test('marcador de separação interrompida é consumido uma única vez', () async {
+    definirBibliotecaDirParaTeste(temp.path);
+    final arquivo = File('${temp.path}/$nomeMarcadorSeparacaoEmAndamento');
+    expect(await consumirSeparacaoInterrompidaNaBiblioteca(), isFalse);
+    arquivo.writeAsStringSync('separacao em andamento\n');
+    expect(await consumirSeparacaoInterrompidaNaBiblioteca(), isTrue);
+    expect(arquivo.existsSync(), isFalse);
+    expect(await consumirSeparacaoInterrompidaNaBiblioteca(), isFalse);
+  });
+
 }

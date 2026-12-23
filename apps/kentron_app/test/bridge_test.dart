@@ -960,8 +960,10 @@ void main() {
 
       expect(eventos, isNotEmpty);
       expect(eventos.first.fracao, 0.0);
+      expect(eventos.first.etapa, EtapaSeparacao.preparando);
       final ultimo = eventos.last;
       expect(ultimo.fracao, 1.0);
+      expect(ultimo.etapa, EtapaSeparacao.concluida);
       expect(ultimo.stems, isNull);
       expect(ultimo.erro, isNotNull);
       expect(ultimo.erro, contains('pesos do separador'));

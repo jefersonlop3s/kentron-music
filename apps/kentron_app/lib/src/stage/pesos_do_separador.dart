@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
@@ -86,6 +87,28 @@ Future<MemoriaParaSeparar> diagnosticoDeMemoriaDoAparelho() async {
 }
 
 const MethodChannel _canalMemoriaAndroid = MethodChannel('kentron/memoria');
+
+/// Marcador deixado pelo Rust enquanto a separação real está em andamento
+/// (`<base_dir>/.separacao_em_andamento`). Se o Android matar o processo
+/// (LMK/OOM), o arquivo fica e a próxima abertura avisa que a tentativa foi
+/// interrompida; em sucesso/erro capturado o Rust o remove.
+const nomeMarcadorSeparacaoEmAndamento = '.separacao_em_andamento';
+
+/// Lê e **consome** o marcador de separação interrompida (devolve `true` uma
+/// única vez, se existia). Falha de leitura não derruba a tela.
+Future<bool> consumirSeparacaoInterrompidaNaBiblioteca() async {
+  if (kIsWeb) return false;
+  final arquivo = File(
+    '${bibliotecaDir()}/$nomeMarcadorSeparacaoEmAndamento',
+  );
+  try {
+    if (!await arquivo.exists()) return false;
+    await arquivo.delete();
+    return true;
+  } on Object {
+    return false;
+  }
+}
 
 /// Instala um peso que o usuário já tem em disco (o caminho "sem rede").
 Future<PesosInfo> instalarPesosDoArquivo(String caminho) =>

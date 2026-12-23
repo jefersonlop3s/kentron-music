@@ -59,6 +59,8 @@ class StudyPage extends StatefulWidget {
     this.mixarFoco = _mixarFocoPadrao,
     this.separarStems = separarStemsNaBiblioteca,
     this.separarStemsComProgresso = separarStemsComProgressoNaBiblioteca,
+    this.consumirSeparacaoInterrompida =
+        consumirSeparacaoInterrompidaNaBiblioteca,
     this.excluirStems = excluirStemsNaBiblioteca,
     this.raiz,
   });
@@ -127,6 +129,10 @@ class StudyPage extends StatefulWidget {
   /// Separa os stems emitindo o progresso real por chunk (`0.0` a `1.0`).
   final Stream<ProgressoStems> Function(String caminho) separarStemsComProgresso;
 
+  /// Lê e consome o marcador de separação interrompida (LMK/OOM). Injetável
+  /// nos testes; o default lê `<biblioteca>/.separacao_em_andamento`.
+  final Future<bool> Function() consumirSeparacaoInterrompida;
+
   /// Apaga os stems guardados da gravação (para refazer a separação). Injetável
   /// nos testes; o default chama a ponte.
   final Future<bool> Function(String caminho) excluirStems;
@@ -150,6 +156,7 @@ class _StudyPageState extends State<StudyPage> {
   bool _trocandoFoco = false;
   Stems? _stems;
   bool _separandoStems = false;
+  EtapaSeparacao _etapaSeparacaoStems = EtapaSeparacao.preparando;
   double _progressoSeparacaoStems = 0;
   String? _erroStems;
 
@@ -207,6 +214,17 @@ class _StudyPageState extends State<StudyPage> {
       if (mounted) setState(() => _sistema = valor);
     });
     unawaited(_inicializar());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_verificarSeparacaoInterrompida());
+    });
+  }
+
+  /// Avisa uma vez, ao abrir a obra, que a tentativa anterior de separar
+  /// stems foi interrompida pelo Android (LMK/OOM).
+  Future<void> _verificarSeparacaoInterrompida() async {
+    final interrompida = await widget.consumirSeparacaoInterrompida();
+    if (!interrompida || !mounted) return;
+    await alertarSeparacaoInterrompida(context, CoreL10n.of(context));
   }
 
   @override
@@ -398,6 +416,7 @@ class _StudyPageState extends State<StudyPage> {
     final l10n = CoreL10n.of(context);
     setState(() {
       _separandoStems = true;
+      _etapaSeparacaoStems = EtapaSeparacao.preparando;
       _progressoSeparacaoStems = 0;
       _erroStems = null;
     });
@@ -410,10 +429,12 @@ class _StudyPageState extends State<StudyPage> {
         } else if (evento.stems != null) {
           setState(() {
             _stems = evento.stems;
+            _etapaSeparacaoStems = EtapaSeparacao.concluida;
             _progressoSeparacaoStems = 1;
           });
         } else {
           setState(() {
+            _etapaSeparacaoStems = evento.etapa;
             _progressoSeparacaoStems =
                 evento.fracao.clamp(0.0, 1.0).toDouble();
           });
@@ -885,6 +906,7 @@ class _StudyPageState extends State<StudyPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: ProgressoDaSeparacao(
+                      etapa: _etapaSeparacaoStems,
                       fracao: _progressoSeparacaoStems,
                       l10n: l10n,
                     ),
