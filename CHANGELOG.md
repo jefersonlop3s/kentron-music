@@ -1,5 +1,10 @@
 # Changelog
 
+## [chore] R5/E-014 — versão 0.1.0-alpha.2 para desktop (ícones de marca) e passo a passo SignPath (2026-12-23)
+
+- **Versão `0.1.0-alpha.2`:** bump nos três manifestos (`Cargo.toml`, `apps/kentron_app/pubspec.yaml` com `+2` e constante de Ajustes), em `Cargo.lock`, nas dependências internas dos crates e em `AGENTS.md`; `tools/verificar_versao.py` verde. Tag `v0.1.0-alpha.2` criada para reconstruir **Linux, Windows e macOS** com os ícones de marca atuais; a Play segue no `versionCode 1 (0.1.0-alpha.1)` por decisão do dono.
+- **SignPath (Windows):** `docs/runbooks/2026-12-22-signpath-windows.md` ganhou o passo a passo resumido — publicar release pública, aplicar/aprovar no SignPath Foundation, cadastrar `SIGNPATH_*` (variables/secrets), reassinar a tag com `release.yml` (`platforms=windows`) e conferir `Get-AuthenticodeSignature` = `Valid`. **macOS:** notarização adiada por decisão do dono ("não por agora"); DMG segue ad-hoc.
+
 ## [docs] Política de Privacidade v1.1 — e-mail de contato `kentronapp@proton.me` (2026-12-23)
 
 - **Correção do contato:** `docs/legal/politica-de-privacidade.md` passa a usar `kentronapp@proton.me` (seção 1 e seção 8) no lugar do e-mail anterior; versão sobe para 1.1 com vigência 2026-12-23. PENDING/ROADMAP citam a v1.1. **Pendente:** o link público no `origin/main` continua com a v1.0 até o próximo push (ato do dono).

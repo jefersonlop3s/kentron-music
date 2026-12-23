@@ -4,6 +4,26 @@
 
 **Custo:** zero para projetos aprovados. O certificado é emitido para a **SignPath Foundation**, então o Windows mostrará “SignPath Foundation” como publicador — não “Kentron”/pessoa física. A aprovação é discricionária e cada release exige aprovação manual de um approver antes de assinar.
 
+## Passo a passo resumido (o que o dono faz)
+
+1. **Gerar a release com os ícones novos:** disparar `release.yml` para a tag `v0.1.0-alpha.2` e plataformas `linux,windows,macos`; o workflow cria o rascunho com os instaladores (Windows ainda sem Authenticode).
+2. **Publicar uma release pública:** abrir o rascunho `v0.1.0-alpha.2` no GitHub e clicar em **Publish release** (o SignPath exige uma release pública “Released”; rascunho não conta). O instalador Windows dessa release ainda estará sem assinatura — é o normal antes da aprovação.
+3. **Aplicar no SignPath:** preencher <https://signpath.org/apply> com os dados da seção 1 (projeto, repositório, Apache-2.0, GitHub Actions, artefato `KentronSetup.exe`, URL da política `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/code-signing-policy.md`, privacidade e papéis). Aguardar a análise/aprovação.
+4. **Preparar o SignPath (após aprovação):** habilitar MFA, vincular o Trusted Build System GitHub.com/instalar o SignPath GitHub App, criar o projeto com slug `kentron-music`, colar a artifact configuration XML da seção 2, criar a signing policy `release-signing` com approver `@jefersonlop3s` e criar o CI user *Submitter* + API token.
+5. **Cadastrar no GitHub (Settings → Secrets and variables → Actions):**
+   - Variables: `SIGNPATH_ENABLED=false` (trocar para `true` só depois de tudo pronto), `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG=kentron-music`, `SIGNPATH_SIGNING_POLICY_SLUG=release-signing`;
+   - Secret: `SIGNPATH_API_TOKEN` (token do CI user, cadastrado direto no GitHub; nunca em arquivo/log).
+   Pelo `gh` (sem imprimir valores; os prompts leem do terminal/STDIN):
+   ```bash
+   gh variable set SIGNPATH_ENABLED --repo jefersonlop3s/kentron-music --body false
+   gh variable set SIGNPATH_PROJECT_SLUG --repo jefersonlop3s/kentron-music --body kentron-music
+   gh variable set SIGNPATH_SIGNING_POLICY_SLUG --repo jefersonlop3s/kentron-music --body release-signing
+   gh variable set SIGNPATH_ORGANIZATION_ID --repo jefersonlop3s/kentron-music   # cole o GUID no prompt
+   gh secret set SIGNPATH_API_TOKEN --repo jefersonlop3s/kentron-music           # cole o token no prompt
+   ```
+6. **Assinar e aprovar o primeiro build:** rodar `release.yml` de novo para `tag=v0.1.0-alpha.2` e `platforms=windows`; durante o job, abrir o link do pedido que aparece no resumo e clicar **Approve** (limite de espera 55 min). O workflow confere `Get-AuthenticodeSignature` = `Valid`, gera `.sha256` LF e substitui o asset `Kentron-v0.1.0-alpha.2-windows-x64-setup.exe` no rascunho/Release pela versão assinada.
+7. **Conferir no Windows:** baixar o `.exe` do Release e rodar `Get-AuthenticodeSignature .\Kentron-v0.1.0-alpha.2-windows-x64-setup.exe | Format-List Status, SignerCertificate` — `Status` deve ser `Valid` e o certificado deve citar **SignPath Foundation**. SmartScreen pode levar tempo para ganhar reputação.
+
 ## Antes de aplicar (checklist do dono)
 
 - [ ] O repositório é público e o projeto está sob licença OSI aprovada sem dual-licensing comercial (aqui: Apache-2.0).
