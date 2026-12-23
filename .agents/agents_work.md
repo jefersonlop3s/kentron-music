@@ -49,16 +49,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/email-politica-privacidade` (integrada e removida) · **Worktrees**: nenhum
 - **Demanda**: dono: *"correção sobre o e-mail para a politica de privacidade: kentronapp@proton.me"*.
 - **Paths sob edição**: `docs/legal/politica-de-privacidade.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`, `docs/PENDING.md`, `docs/ROADMAP.md`.
-- **Status**: entregue e integrado na `main` em `47de34cd` · **PRs**: nenhum.
-- **Validação:** `verificar_refs.py` e `documentation.py check` verdes; política v1.1 (vigência 2026-12-23) com `kentronapp@proton.me` nas seções 1 e 8.
-- **Pendente:** push da `main` (ato do dono) para o link público sair da v1.0 e publicar a v1.1, as capturas novas e os gráficos.
+- **Status**: publicado no `origin/main` via cherry-pick em `69a2c311` (2026-12-23; commits reaplicados `f888daf2`/`8bbc5084`/`0b04782e` e quadro); `main` local integrada em `d902475a` · **PRs**: nenhum.
+- **Validação:** `verificar_refs.py` e `documentation.py check` verdes; política v1.1 (vigência 2026-12-23) com `kentronapp@proton.me` nas seções 1 e 8; pre-push gates (gitleaks/trivy/semgrep/seguranca/l10n/test/lint/deny/ARB/flutter) verdes; raw do `origin/main` conferido com o e-mail novo.
 
 ### opencode/loja-capturas-onboarding-pc — mais 3 capturas de telefone (onboarding, ajustes, início) e capturas para PC / telas grandes na Google Play
 - **Início**: 2026-12-23 01:15 (UTC) · **Última atualização**: 2026-12-23 01:18 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/loja-capturas-onboarding-pc` (integrada e removida) · **Worktrees**: nenhum
 - **Demanda**: dono: *"Gere mais 3 telas de smartphone.. exemplo, 'onboard' e 'settings'. Gere também capturas, imagens, para a versão PC. O Google tem essa opção lá para recursos de PC."*
 - **Paths sob edição**: `apps/kentron_app/test/loja_google_play_test.dart`, `store/google-play/screenshots/{07-onboarding,08-ajustes,09-inicio}.png`, `store/google-play/screenshots-pc/**`, `store/google-play/README.md`, `CHANGELOG.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`.
-- **Status**: entregue e integrado na `main` em `74de910d` · **PRs**: nenhum.
+- **Status**: entregue na `main` (`74de910d`) e publicado no `origin/main` via cherry-pick em `69a2c311` (2026-12-23) · **PRs**: nenhum.
 - **Validação:** teste gerador 19 verdes com `--dart-define=CAPTURAS_LOJA=true`; 17 PNGs verificados RGB 24-bit (1080×1920 telefone; 1920×1080 PC); `flutter analyze` limpo; refs/documentation verdes.
 
 ### opencode/politica-de-privacidade — Política de Privacidade publicável no repositório para a Google Play
@@ -68,7 +67,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Paths sob edição**: `docs/legal/politica-de-privacidade.md` (novo), `docs/legal/README.md`, `docs/legal/termo-de-uso.md`, `store/google-play/README.md`, `README.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`, `docs/runbooks/2026-12-15-dossie-das-lojas-da-banda.md`.
 - **Status**: entregue e integrado na `main` em `c1510011` · **PRs**: nenhum.
 - **Validação:** `verificar_refs.py` e `documentation.py check` verdes; `verificar_l10n.py --tudo` verde.
-- **Link (ativo após push da `main`):** `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md`. **Pendente:** push da `main` (5 commits locais; ato do dono); revisão jurídica e Data safety seguem com o dono.
+- **Link (público no `origin/main`):** `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md` (HTTP 200; v1.1 com o e-mail novo após `69a2c311`). Revisão jurídica e Data safety seguem com o dono.
 
 ### opencode/loja-google-play-graficos — recursos gráficos da ficha da Google Play e ícones de marca do app
 - **Início**: 2026-12-23 00:53 (UTC) · **Última atualização**: 2026-12-23 01:02 (UTC)
