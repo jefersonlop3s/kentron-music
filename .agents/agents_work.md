@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/e006-workstation — tela dividida do maestro no leitor (telas largas)
+- **Início**: 2026-12-23 13:32 (UTC) · **Última atualização**: 2026-12-23 13:32 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/e006-workstation` · **Worktrees**: `.claude/worktrees/e006-workstation`
+- **Demanda**: dono: começar a Workstation em tela dividida com o que o app já tem (cues, talkback, condução).
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/song_reader_page.dart`, `apps/kentron_app/lib/src/stage/painel_do_maestro.dart` (novo), `apps/kentron_app/test/painel_do_maestro_test.dart` (novo), `docs/epics/E-004*`, `docs/epics/E-006*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Não toca ARBs, ponte nem importação.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
