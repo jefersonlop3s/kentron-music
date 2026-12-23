@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
@@ -398,7 +399,10 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
                   value: _visao,
                   isDense: true,
                   isExpanded: true,
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontFamily: KentronType.sans,
+                  ),
                   items: <DropdownMenuItem<VisaoDeDiagrama>>[
                     DropdownMenuItem<VisaoDeDiagrama>(
                       value: VisaoDeDiagrama.braco,
@@ -442,7 +446,10 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
                     value: _afinacao,
                     isDense: true,
                     isExpanded: true,
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontFamily: KentronType.sans,
+                    ),
                     items: <DropdownMenuItem<int>>[
                       for (var i = 0; i < kAfinacoes.length; i++)
                         DropdownMenuItem<int>(
@@ -470,7 +477,10 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
                     value: _capo,
                     isDense: true,
                     isExpanded: true,
-                    style: const TextStyle(fontSize: 14),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontFamily: KentronType.sans,
+                    ),
                     items: <DropdownMenuItem<int>>[
                       DropdownMenuItem<int>(
                         value: 0,

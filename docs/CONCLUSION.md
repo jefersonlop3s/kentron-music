@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## R5 / E-014 P3 — recursos gráficos da Google Play e ícones de marca (2026-12-22)
+
+**Status:** 🟢 **entregue**; falta o dono enviar os arquivos no Play Console.
+
+**Entrega.** `store/google-play/` com ícone 512×512 (PNG 32-bit com alfa, 2,6 KB), gráfico de recursos 1024×500 (PNG 24-bit sem alfa), 6 capturas 1080×1920 (9:16, RGB) e `store/google-play/descricao-pt-br.md` (breve 64/80 e completa 3.913/4.000); mapa de envio e alt texts em `store/google-play/README.md`. Os ícones das plataformas ainda eram o logo padrão do Flutter: substituídos por `apps/kentron_app/assets/brand/*` derivados do `KentronLogo` em Android (legado + adaptativo + monocromático), iOS, macOS, web e Windows; `android:label`, `CFBundleDisplayName` e o manifesto web passaram a usar o nome do produto. `DropdownButton` de estudo/dicionário passou a declarar `KentronType.sans`.
+
+**Provas.** `flutter test test/loja_google_play_test.dart --dart-define=CAPTURAS_LOJA=true` verde (ícone <1 MB; gráfico e capturas conferidos com `sips`/`file`: dimensões, RGB sem alfa; ícone RGBA opaco; transparência dos cantos e do fundo adaptativo conferida por pixel); o teste fica pulado sem o define; `flutter analyze` limpo; `flutter test` completo verde (1236 verdes, 7 pulados). **Limites:** capturas herméticas com dados fictícios (não são de build release em aparelho); o envio no Play Console e as declarações de conteúdo/privacidade/termo seguem com o dono; `scripts/gate-apk-debug.sh` (APK debug arm64) e `xmllint` nos XMLs verdes com o novo ícone adaptativo; APK release/AAB não refeitos.
+
 ## R5 / E-014 P3 — workflow manual de envio do AAB à Google Play via WIF (2026-12-22)
 
 **Status:** 🟢 **implementado, testado com API falsa e executado no Play** (rascunho na faixa `internal`); revisão/liberação no Play Console e declarações de conteúdo/privacidade/termo seguem com o dono.

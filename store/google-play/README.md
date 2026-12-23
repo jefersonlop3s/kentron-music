@@ -1,0 +1,56 @@
+# Ficha da Google Play — recursos gráficos
+
+Arquivos prontos para a seção **Grow users → Store presence → Main store listing → Graphics** do Play Console. As especificações foram conferidas na ajuda oficial ([Add preview assets to showcase your app](https://support.google.com/googleplay/android-developer/answer/9866151)) em 2026-12-22.
+
+## O que enviar
+
+| Campo do Play Console | Arquivo | Especificação | Status |
+|---|---|---|---|
+| **App icon** (ícone do aplicativo) | [`icone-512.png`](icone-512.png) | 512 × 512 px · PNG 32-bit com canal alfa · até 1 MB | 2,6 KB · RGBA · quadrado cheio (a Play aplica o canto arredondado) |
+| **Feature graphic** (gráfico de recursos) | [`grafico-de-recursos-1024x500.png`](grafico-de-recursos-1024x500.png) | 1024 × 500 px · PNG 24-bit sem alfa ou JPEG | 24-bit RGB, sem alfa · texto e marca no centro |
+| **Phone screenshots** (capturas de telefone) | [`screenshots/`](screenshots) — 6 arquivos | 2 a 8 · 1080 × 1920 px (9:16) · PNG 24-bit sem alfa · até 8 MB cada | 1080 × 1920 · RGB · ~100–140 KB cada |
+
+Ordem sugerida: `01-biblioteca` → `02-leitor-de-cifra` → `03-estudo` → `04-agenda` → `05-banda` → `06-dicionario-de-acordes`.
+
+### Textos alternativos (alt text, até 140 caracteres)
+
+- **App icon:** Ícone do Kentron: quadrado verde-esmeralda com símbolo de onda sonora em verde-claro.
+- **Feature graphic:** Kentron Music Hub: repertório, estudo e palco para bandas e equipes de louvor. Cifras, setlists, ensaio, palco e banda em rede local.
+- **01-biblioteca:** Tela Biblioteca do Kentron com lista de músicas, artistas e ícones de cifra e áudio.
+- **02-leitor-de-cifra:** Tela do leitor de cifra do Kentron mostrando acordes sobre a letra, tom G e compasso 4/4.
+- **03-estudo:** Tela Estudo do Kentron com player, andamento em BPM, loop A-B, palhetada e diagramas de acordes.
+- **04-agenda:** Tela Agenda do Kentron com culto e ensaio, datas, quantidade de músicas e participantes.
+- **05-banda:** Tela Banda do Kentron com convite por QR Code e músicos conectados à rede local.
+- **06-dicionario-de-acordes:** Tela Dicionário de acordes do Kentron com notas do acorde G e posições no braço do violão.
+
+A descrição breve e a descrição completa estão em [`descricao-pt-br.md`](descricao-pt-br.md).
+
+## Marca e ícones do app
+
+O ícone do app é a própria marca do produto — a caixa esmeralda (`#10694E`) com o glifo de onda (`Icons.graphic_eq`, `#87D6B5`) do `KentronLogo` em `apps/kentron_app/lib/src/design/kentron_widgets.dart`; antes, os ícones das plataformas ainda eram o logo padrão do Flutter. Os arquivos-fonte ficam em `apps/kentron_app/assets/brand/`:
+
+- `icone-mestre-1024.png` — quadrado cheio, opaco (ícone da loja, iOS e web);
+- `icone-arredondado-1024.png` — cantos arredondados com transparência (Android legado, macOS, Windows, favicon);
+- `icone-adaptativo-frente-432.png` — camada de frente do ícone adaptativo Android (fundo transparente, glifo na zona segura);
+- `icone-monocromatico-432.png` — camada monocromática do ícone adaptativo (Android 13+).
+
+A partir deles foram atualizados os ícones de Android (legado + `mipmap-anydpi-v26/ic_launcher.xml` com cor de fundo `#10694E` + camadas frente/monocromática), iOS (sem canal alfa), macOS, web e Windows (`.ico` multi-tamanho).
+
+## Como regerar
+
+As fontes da marca, o ícone da loja, o gráfico de recursos e as capturas são gerados pelo teste de widget (fontes e telas reais do app, sem a faixa DEBUG):
+
+```bash
+cd apps/kentron_app
+flutter test test/loja_google_play_test.dart --dart-define=CAPTURAS_LOJA=true
+```
+
+O teste grava PNGs RGBA em `assets/brand/` e em `store/google-play/`. Para cumprir o “24-bit PNG sem alfa” do gráfico e das capturas, remova o canal alfa depois de regerar:
+
+```bash
+for f in ../../store/google-play/grafico-de-recursos-1024x500.png ../../store/google-play/screenshots/*.png; do
+  ffmpeg -y -loglevel error -i "$f" -pix_fmt rgb24 "$f.rgb.png" && mv "$f.rgb.png" "$f"
+done
+```
+
+Os dados das capturas são fictícios (títulos, artistas, pessoas e letras inventados); nenhum áudio toca e nenhuma cifra real de terceiro é exibida. As capturas mostram as telas reais do app em 360 × 640 dp a 3×.

@@ -1,11 +1,11 @@
 {
-    "name": "kentron_app",
-    "short_name": "kentron_app",
+    "name": "Kentron Music Hub",
+    "short_name": "Kentron",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#101419",
+    "theme_color": "#101419",
+    "description": "Repertório, estudo e palco para bandas e equipes de louvor — cifras, setlists, ensaio, palco e banda em rede local.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
