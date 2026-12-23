@@ -19,10 +19,23 @@ Triagem de 2026-12-19: itens 73, 97, 99, 100, 101, 102, 103, 104, 105, 106, 109,
 
 | Fase | Entrega | Dependência | Estado |
 |---|---|---|---|
-| **F0 · Decisão e spike de modelo** | decisão de provedor/modelo (manifesto com licença/fonte/hash), onde roda (medium/turbo, custo), spike de timestamp de palavra em voz cantada real contra referência anotada | decisão do dono sobre licença/modelo e termo; gabarito anotado (item 138, E-001) | aberto |
-| **F1 · Idioma, léxico e parâmetros** | medir `--prompt` em voz cantada real; gramática `GBNF`/dicionário; licença do léxico; default de parâmetro (`-tp 0.4` como candidato) com validação em conjunto maior; gate vocal/instrumental | F0; sem armazenar conteúdo de terceiro | aberto |
-| **F2 · Ordem cantada e repetição** | `--letra` aceita ordem cantada com repetições (ou detecta repetição); métrica de fala/interlocutor/idioma fora da letra | F0/F1; consumido por E-001 F3/F4 | aberto |
-| **F3 · Integração experimental** | manter o botão/recurso marcado experimental com aviso do termo, tempo declarado e conferência humana; provas por plataforma | E-005 F4.3 (entregue) e E-011 (termo) | aberto |
+| **F0 · Decisão e spike de modelo** | decisão de provedor/modelo (manifesto com licença/fonte/hash), onde roda (medium/turbo, custo), spike de timestamp de palavra em voz cantada real contra referência anotada | decisão do dono sobre licença/modelo e termo; gabarito anotado (item 138, E-001) | em parte (auditado 2026-12-23) |
+| **F1 · Idioma, léxico e parâmetros** | medir `--prompt` em voz cantada real; gramática `GBNF`/dicionário; licença do léxico; default de parâmetro (`-tp 0.4` como candidato) com validação em conjunto maior; gate vocal/instrumental | F0; sem armazenar conteúdo de terceiro | em parte (auditado 2026-12-23) |
+| **F2 · Ordem cantada e repetição** | `--letra` aceita ordem cantada com repetições (ou detecta repetição); métrica de fala/interlocutor/idioma fora da letra | F0/F1; consumido por E-001 F3/F4 | em parte (auditado 2026-12-23) |
+| **F3 · Integração experimental** | manter o botão/recurso marcado experimental com aviso do termo, tempo declarado e conferência humana; provas por plataforma | E-005 F4.3 (entregue) e E-011 (termo) | em parte (auditado 2026-12-23) |
+
+## Auditoria por fase (2026-12-23)
+
+Conferida no código e nos registros de medição. Nenhuma fase fecha.
+
+| Fase | O que existe | O que falta |
+|---|---|---|
+| **F0** | Catálogo de quatro modelos com licença, fonte, hash e tamanho ([`whisper.rs`](../../crates/mir_engine/src/whisper.rs) e [`MANIFEST.toml`](../../models/MANIFEST.toml)), modelo escolhível na tela, transcrição restrita ao desktop. Tempo de palavra medido em voz cantada **contra a grade rítmica** ([letra na batida](../insights/2026-12-21-letra-na-batida-medida.md)). | Aceite (a): erro mediano e p90 contra referência **anotada à mão**. Depende do gabarito (item 138, E-001). |
+| **F1** | `--prompt` medido em voz cantada, 9 trechos, e **não adotado** ([spike](../insights/2026-12-18-item-4-f4-e-spikes-dos-tres-papers.md)); `-tp 0.4` medido; gate vocal por trecho e janela variável no app. | Gramática `GBNF` sem medição; licença de léxico sem registro; o default de `-tp` não foi decidido (o app não passa o parâmetro). |
+| **F2** | Ordem cantada com repetições (`{bloco}`/`{canta}`, `lyrics.rs`, com teste) e métrica de cobertura, fora-da-letra e repetições (`aderencia.rs`). | A métrica não separa fala, interlocutor e outro idioma (o classificador segue proposto na E-001 F1). |
+| **F3** | Botão "Transcrever (experimental)" com aviso, tempo declarado e conferência humana; só desktop; aviso de voz sem texto com minuto e segundo. | Prova registrada em Windows e Linux; registro do aceite do termo pelo usuário (E-011 C3). |
+
+Aceites: (a) aberto; (b) atendido no manifesto (a versão vai no `id`); (c) atendido; (d) atendido.
 
 ## Aceites
 

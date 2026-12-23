@@ -1,5 +1,10 @@
 # Changelog
 
+## [chore] E-004 F8.2 — a Banda sai da prévia; auditoria do E-008 (2026-12-23)
+
+- **Prévia:** removido o mock de Banda (já é produto em `banda_page.dart`); galeria com 4 famílias; deltas do desenho no PENDING.
+- **E-008:** auditoria fase por fase; F0 a F3 passam de "aberto" para "em parte".
+
 ## [chore] R5/E-014 — versão 0.1.0-alpha.2 para desktop (ícones de marca) e passo a passo SignPath (2026-12-23)
 
 - **Versão `0.1.0-alpha.2`:** bump nos três manifestos (`Cargo.toml`, `apps/kentron_app/pubspec.yaml` com `+2` e constante de Ajustes), em `Cargo.lock`, nas dependências internas dos crates e em `AGENTS.md`; `tools/verificar_versao.py` verde. Tag `v0.1.0-alpha.2` criada para reconstruir **Linux, Windows e macOS** com os ícones de marca atuais; a Play segue no `versionCode 1 (0.1.0-alpha.1)` por decisão do dono.

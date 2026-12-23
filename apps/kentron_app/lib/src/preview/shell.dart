@@ -1,7 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/band_screen.dart';
 import 'screens/gallery_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stage_screen.dart';
@@ -56,9 +55,7 @@ class PreviewShellState extends State<PreviewShell> {
                 : null,
             palco: _aba == 4,
             onGallery: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => GalleryScreen(irParaAba: irParaAba),
-              ),
+              MaterialPageRoute<void>(builder: (_) => const GalleryScreen()),
             ),
             onSettings: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
@@ -70,7 +67,7 @@ class PreviewShellState extends State<PreviewShell> {
               children: <Widget>[
                 TelaNoAppReal(familia: CoreL10n.of(context).navLibrary),
                 TelaNoAppReal(familia: CoreL10n.of(context).navStudy),
-                const BandScreen(),
+                TelaNoAppReal(familia: CoreL10n.of(context).navBand),
                 TelaNoAppReal(familia: CoreL10n.of(context).galleryPillAgenda),
                 const StageScreen(),
               ],

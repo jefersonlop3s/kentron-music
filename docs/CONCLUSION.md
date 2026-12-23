@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## E-004 F8.2 — Banda fora da prévia (2026-12-23)
+
+Mock de Banda removido; a tela real é `stage/banda_page.dart`. Teste da prévia mudado primeiro (reprovou em 2 casos no código antigo) e depois verde; `flutter analyze` limpo; `flutter test` 1236 verdes, 7 pulados. A F8.2 **continua aberta** (palco, workstation, projeção & FOH, Ajustes parciais). Restam as 29 chaves órfãs nos ARBs.
+
 ## R5 / E-014 — versão 0.1.0-alpha.2 e rebuild desktop com ícones novos (2026-12-23)
 
 **Status:** 🟢 **build desktop concluído no run `51235558521` (2026-12-23)**; rascunho `v0.1.0-alpha.2` com Linux, Windows e macOS + `.sha256` (ícones novos). Assinatura Windows depende da aprovação do SignPath; macOS sem notarização por decisão do dono.

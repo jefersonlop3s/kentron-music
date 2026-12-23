@@ -13,9 +13,7 @@ import 'workstation_screen.dart';
 /// Cada família sai daqui quando o dado real chega (ADR-0024 §4) — a importação
 /// de áudio saiu com a E-005 F1.2.
 class GalleryScreen extends StatelessWidget {
-  const GalleryScreen({super.key, required this.irParaAba});
-
-  final void Function(int aba) irParaAba;
+  const GalleryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +109,7 @@ class GalleryScreen extends StatelessWidget {
                         color: KentronColors.outline,
                       ),
                       Pill(t.galleryPillAgenda, color: KentronColors.outline),
+                      Pill(t.navBand, color: KentronColors.outline),
                       Pill(t.galleryPillReader, color: KentronColors.outline),
                       Pill(
                         t.galleryPillAudioImport,
@@ -136,19 +135,9 @@ class GalleryScreen extends StatelessWidget {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => tela));
     }
 
-    void paraAba(int aba) {
-      irParaAba(aba);
-      Navigator.of(context).pop();
-    }
-
     return <(String, String, List<_AtalhoDeTela>)>[
       (
-        '1 · ${t.familyBand}',
-        t.familyBandDetail,
-        <_AtalhoDeTela>[_AtalhoDeTela(t.shortcutBandTab, () => paraAba(2))],
-      ),
-      (
-        '2 · ${t.familyStage}',
+        '1 · ${t.familyStage}',
         t.familyStageDetail,
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -178,7 +167,7 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '3 · ${t.familyWorkstation}',
+        '2 · ${t.familyWorkstation}',
         t.familyWorkstationDetail,
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -200,14 +189,14 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '4 · ${t.familyProjection}',
+        '3 · ${t.familyProjection}',
         t.familyProjectionDetail,
         <_AtalhoDeTela>[
           _AtalhoDeTela(t.shortcutProjection, () => push(const FohScreen())),
         ],
       ),
       (
-        '5 · ${t.familySettings}',
+        '4 · ${t.familySettings}',
         t.familySettingsDetail,
         <_AtalhoDeTela>[
           _AtalhoDeTela(t.shortcutSettings, () => push(const SettingsScreen())),

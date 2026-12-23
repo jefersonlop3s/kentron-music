@@ -117,9 +117,12 @@ void main() {
     expect(find.text('Esta tela saiu da prévia'), findsOneWidget);
     expect(find.textContaining('"Estudo"'), findsOneWidget);
 
+    // E-006 ligou a Banda ao dado real (`stage/banda_page.dart`): o mock saiu.
     await tester.tap(find.text('Banda'));
     await tester.pumpAndSettle();
-    expect(find.text('Rede local P2P ativa'), findsOneWidget);
+    expect(find.text('Esta tela saiu da prévia'), findsOneWidget);
+    expect(find.textContaining('"Banda"'), findsOneWidget);
+    expect(find.text('Rede local P2P ativa'), findsNothing);
 
     await tester.tap(find.text('Agenda'));
     await tester.pumpAndSettle();
@@ -147,11 +150,10 @@ void main() {
     // estudo, dicionário, agenda e o leitor clássico. O índice lista as que
     // restam e nomeia as que já viraram produto.
     for (final familia in <String>[
-      '1 · Banda (P2P)',
-      '2 · Palco ao vivo',
-      '3 · Workstation (desktop)',
-      '4 · Projeção & FOH',
-      '5 · Ajustes & Diagnóstico',
+      '1 · Palco ao vivo',
+      '2 · Workstation (desktop)',
+      '3 · Projeção & FOH',
+      '4 · Ajustes & Diagnóstico',
     ]) {
       expect(
         find.text(familia),
@@ -162,6 +164,8 @@ void main() {
     expect(find.textContaining('Prévia navegável (ADR-0024)'), findsOneWidget);
     expect(find.text('Já no app, com dado real'), findsOneWidget);
     expect(_rotulo('Onboarding'), findsOneWidget);
+    expect(_rotulo('Banda'), findsWidgets);
+    expect(find.textContaining('Banda (P2P)'), findsNothing);
   });
 
   testWidgets('cada tela da prévia abre sem exceção (fumaça)', (tester) async {
