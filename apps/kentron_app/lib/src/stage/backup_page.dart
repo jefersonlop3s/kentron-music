@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:core_l10n/core_l10n.dart';
@@ -72,6 +73,9 @@ class _BackupPageState extends State<BackupPage> {
   PreviaDaRestauracaoVista? _previa;
   final Set<String> _substituir = <String>{};
   bool _aplicando = false;
+  bool _conferindo = false;
+  String? _conferindoArquivo;
+  final GlobalKey _chavePrevia = GlobalKey();
 
   String get _pastaDeBackups =>
       widget.pastaDeBackups ?? '${raizDoApp()}/backups';
@@ -166,9 +170,35 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
+  /// Rola até o cartão da prévia quando ele aparece — no aparelho o cartão
+  /// nasce depois da lista de backups e sem isto o toque parecia não ter efeito.
+  void _revelarPrevia() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _chavePrevia.currentContext;
+      if (ctx == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.05,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        ),
+      );
+    });
+  }
+
   Future<void> _conferir(File arquivo) async {
+    if (_conferindo || _aplicando) return;
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
+    setState(() {
+      _conferindo = true;
+      _conferindoArquivo = arquivo.path;
+      _previa = null;
+      _arquivoEscolhido = null;
+      _substituir.clear();
+    });
     try {
       final previa = await widget.conferir(
         baseDir: _dirDaBiblioteca,
@@ -180,6 +210,7 @@ class _BackupPageState extends State<BackupPage> {
         _previa = previa;
         _substituir.clear();
       });
+      _revelarPrevia();
     } on Object catch (erro) {
       if (!mounted) return;
       mensageiro.showSnackBar(
@@ -188,6 +219,13 @@ class _BackupPageState extends State<BackupPage> {
           backgroundColor: KentronColors.errorContainer,
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _conferindo = false;
+          _conferindoArquivo = null;
+        });
+      }
     }
   }
 
@@ -333,14 +371,33 @@ class _BackupPageState extends State<BackupPage> {
                                 style: KentronType.notationMd,
                               ),
                               subtitle: Text(
-                                formatarBytes(
-                                  BigInt.from(arquivo.lengthSync()),
-                                ),
+                                _conferindo && _conferindoArquivo == arquivo.path
+                                    ? l10n.backupConferindo
+                                    : formatarBytes(
+                                        BigInt.from(arquivo.lengthSync()),
+                                      ),
                               ),
-                              trailing: TextButton(
-                                onPressed: () => _conferir(arquivo),
-                                child: Text(l10n.backupConferir),
-                              ),
+                              trailing:
+                                  _conferindo &&
+                                      _conferindoArquivo == arquivo.path
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : TextButton(
+                                      onPressed: _conferindo || _aplicando
+                                          ? null
+                                          : () => _conferir(arquivo),
+                                      child: Text(l10n.backupConferir),
+                                    ),
+                            ),
+                          if (_conferindo)
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
+                              child: LinearProgressIndicator(),
                             ),
                         ],
                       ),
@@ -440,6 +497,7 @@ class _BackupPageState extends State<BackupPage> {
     final widgets = <Widget>[
       const SizedBox(height: 16),
       KentronCard(
+        key: _chavePrevia,
         destaque: previa.podeAplicar,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

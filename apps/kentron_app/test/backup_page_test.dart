@@ -1,6 +1,7 @@
 //! A tela de Backup/Restaurar, hermética: as quatro operações do núcleo são
 //! injetadas (a ponte de verdade é provada no `bridge_test`) e o disco é um
 //! diretório temporário. O que se prova aqui é o que o usuário vê e decide.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +66,7 @@ void main() {
 
   Future<void> montar(
     WidgetTester tester, {
+    Size tamanho = const Size(1000, 2000),
     required Future<List<ItemDeBackupVisto>> Function({required String baseDir})
     selecionar,
     Future<ResumoDoBackupVisto> Function({
@@ -85,7 +87,7 @@ void main() {
     })?
     aplicar,
   }) async {
-    tester.view.physicalSize = const Size(1000, 2000);
+    tester.view.physicalSize = tamanho;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -425,4 +427,50 @@ void main() {
     );
     expect(botao.onPressed, isNull);
   });
+
+  testWidgets('Conferir mostra progresso e rola até a prévia no aparelho', (
+    tester,
+  ) async {
+    final zip = File('${temp.path}/backup-2026.zip')..writeAsStringSync('zip');
+    final controlador = Completer<PreviaDaRestauracaoVista>();
+    var chamadas = 0;
+    final itens = <ItemDeBackupVisto>[
+      for (var i = 0; i < 14; i++)
+        _item('texto', 'obra-$i', 100, nome: 'Obra $i — Artista'),
+    ];
+    await montar(
+      tester,
+      tamanho: const Size(390, 844),
+      selecionar: ({required String baseDir}) async => itens,
+      conferir: ({required String baseDir, required String arquivo}) {
+        chamadas++;
+        return controlador.future;
+      },
+    );
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextButton, 'Conferir'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
+    await tester.pump();
+    expect(find.text('Conferindo…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(chamadas, 1);
+    // Toque duplicado durante a conferência não dispara outra leitura.
+    await tester.tap(find.byType(CircularProgressIndicator));
+    await tester.pump();
+    expect(chamadas, 1);
+
+    controlador.complete(_previa(novos: const <String>['obra-0/meta.json']));
+    await tester.pumpAndSettle();
+    expect(find.text('1 novos · 0 iguais · 0 conflitos'), findsOneWidget);
+    expect(
+      find.text('1 novos · 0 iguais · 0 conflitos').hitTestable(),
+      findsOneWidget,
+    );
+    expect(zip.existsSync(), isTrue);
+  });
+
 }

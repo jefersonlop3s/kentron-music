@@ -734,6 +734,7 @@
   "backupRestaurarAjuda": "Elige una copia de esta carpeta. En un dispositivo nuevo, copia el archivo aquí antes.",
   "backupSemArquivos": "Todavía no hay copias en esta carpeta.",
   "backupConferir": "Comprobar",
+  "backupConferindo": "Comprobando…",
   "backupPrevResumo": "{novos} nuevos · {iguais} idénticos · {conflitos} conflictos",
   "backupCorrompido": "Copia dañada: {n} archivo(s) no coinciden. No se restaurará nada.",
   "backupConflitoManter": "Mantener local",

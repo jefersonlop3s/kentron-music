@@ -734,6 +734,7 @@
   "backupRestaurarAjuda": "Escolha um backup desta pasta. Num aparelho novo, copie o arquivo para cá antes.",
   "backupSemArquivos": "Nenhum backup nesta pasta ainda.",
   "backupConferir": "Conferir",
+  "backupConferindo": "Conferindo…",
   "backupPrevResumo": "{novos} novos · {iguais} iguais · {conflitos} conflitos",
   "backupCorrompido": "Backup danificado: {n} arquivo(s) não conferem. Nada será restaurado.",
   "backupConflitoManter": "Manter local",

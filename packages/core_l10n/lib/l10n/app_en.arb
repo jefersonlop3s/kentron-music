@@ -1372,6 +1372,7 @@
   "backupRestaurarAjuda": "Pick a backup from this folder. On a new device, copy the file here first.",
   "backupSemArquivos": "No backups in this folder yet.",
   "backupConferir": "Check",
+  "backupConferindo": "Checking…",
   "backupPrevResumo": "{novos} new · {iguais} identical · {conflitos} conflicts",
   "@backupPrevResumo": {
     "placeholders": {
