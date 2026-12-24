@@ -53,8 +53,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let (_dims, _dados) = saida["stems"].try_extract_tensor::<f32>()?;
         tempos.push(t.elapsed().as_secs_f64() * 1000.0);
     }
+    let (pss_kb, hwm_kb) = memoria_do_processo();
     println!(
-        "THREADS={threads} load_ms={sess_ms:.1} chunks_ms={:?} soma_ms={:.1}",
+        "THREADS={threads} load_ms={sess_ms:.1} chunks_ms={:?} soma_ms={:.1} pss_kb={pss_kb:?} hwm_kb={hwm_kb:?}",
         tempos
             .iter()
             .map(|v| (*v * 10.0).round() / 10.0)
@@ -62,4 +63,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         tempos.iter().sum::<f64>()
     );
     Ok(())
+}
+
+/// PSS e pico de RSS do processo (Linux/Android, via `/proc`): diagnóstico de
+/// memória do benchmark no aparelho; no macOS devolve `None` sem falhar.
+fn memoria_do_processo() -> (Option<u64>, Option<u64>) {
+    let pss_kb = std::fs::read_to_string("/proc/self/smaps_rollup")
+        .ok()
+        .and_then(|texto| {
+            texto.lines().find_map(|linha| {
+                let resto = linha.strip_prefix("Pss:")?;
+                resto.split_whitespace().next()?.parse().ok()
+            })
+        });
+    let hwm_kb = std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|texto| {
+            texto.lines().find_map(|linha| {
+                let resto = linha.strip_prefix("VmHWM:")?;
+                resto.split_whitespace().next()?.parse().ok()
+            })
+        });
+    (pss_kb, hwm_kb)
 }

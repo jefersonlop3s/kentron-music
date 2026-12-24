@@ -1,5 +1,14 @@
 # Changelog
 
+## [test] Provas no Motorola via adb: cofre de 96 membros, threads do ORT, votação Dart em LAN, digitação de horário e mesh (2026-12-24)
+
+- **ADR-0063 — cofre do sistema:** `integration_test/cofre_96_membros_plataforma_test.dart` no Motorola edge 50 neo (Keystore real): estado de 96 membros (10.428 B) gravar mediana **4,03 ms** / ler **4,32 ms** (primeira operação fria ~16 ms); credencial 7.300 B gravar 3,91 ms / ler 2,90 ms; controle 64 B ~2 ms; ida e volta byte a byte em 5 rodadas. Resta a prova de duas bandas reais na LAN (segundo aparelho/host).
+- **`with_intra_threads` do ORT (2/4/6/8):** `crates/mir_engine/examples/medir_threads_ort.rs` compilado para aarch64-linux-android e rodado no Motorola (WAV 20 s estéreo 44,1 kHz, 4 chunks, `htdemucs_6s.onnx`, duas rodadas em ordens opostas): chunks **2 threads 45,9/51,2 s**, **4 36,5/37,5 s**, **6 35,0/34,1 s**, **8 37,1/36,1 s**; pico `VmHWM` 4,05–4,10 GB (2) × 4,44–4,54 GB (4–8). 6 threads ganha ~22–25% nos chunks contra 2 mas sobe o pico em ~0,4–0,5 GB; critério de memória/LMK não atendido — **separador mantido em 2 threads**. O exemplo passa a imprimir `pss_kb`/`hwm_kb`.
+- **Votação do âncora — controlador Dart em LAN real:** `integration_test/votacao_lan_plataforma_test.dart` no Motorola (`192.168.6.115:40488`) × macOS (2 nós em `192.168.6.130:40489/40490`), 3 chaves X25519, Noise XX par a par, votos 2×1: os três apuraram `eleito=84d9d9af… votos=3 quorum=2 presentes=3 candidatos=2` (destinos explícitos por IP da LAN, sem broadcast).
+- **Agenda — digitação de horário no aparelho físico:** `integration_test/agenda_editor_hora_plataforma_test.dart` digita `25:00` (recusa), `21:00`/`21:00` (recusa fim não posterior) e `19:30`–`21:00` (grava pelo núcleo real em diretório temporário e relê `Culto Hora Fisica` com `horaInicio=19:30`/`horaFim=21:00`).
+- **E-006 F5.7 — sessão ao vivo com o app nas duas pontas:** `mesh_duas_pontas_test` no Motorola líder × macOS seguidor, `VIA=unicast`, `JANELA=5`: próxima 34,4 ms, pausa 116,4 ms, retomada 107,4 ms (p95 116,4 ms), RTT mediano 6,5 ms, 5/5 periódicos, seguidor viu 11 estados com próxima/pausa/retomada. Seguem abertos dois celulares e Wi-Fi com isolamento.
+- **Higiene:** snapshot prévio dos dados do app (3,4 GB) em arquivo local temporário; `screen_off_timeout` permaneceu **1800000 ms**; APK debug regular reinstalado (`firstInstallTime` 2026-12-22 23:23:44 preservado) e app aberto; `/data/local/tmp/kentron-bench` e temporários removidos. `PENDING`, `CONCLUSION`, E-006 e ADR-0063 atualizados.
+
 ## [docs] Google Play / registro realizados e E-002 sem pendência de gravação (2026-12-24)
 
 - **Google Play / registro:** confirmados realizados pelo dono em 2026-12-24; `PENDING` (E-014 e item de registro), E-011 (C4), E-014 (P3), ROADMAP e plano mestre sincronizados; restam no R5 o rascunho do GitHub, SignPath/Windows, notarização macOS (adiada) e IPA/TestFlight (adiado), além de E-011 C2/C3.

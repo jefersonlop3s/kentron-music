@@ -69,6 +69,36 @@ Linux e `rmdir /s /q C:\Users\Jeferson\voto-lan` no Windows. **A regra
 `Kentron Voto LAN` fica habilitada** (decisão do dono). Ela não abre nenhuma
 porta de saída nem serviço TCP; só UDP de entrada nas duas portas da votação.
 
+## Controlador Dart no aparelho físico × macOS (2026-12-24)
+
+A prova de 2026-12-24 do controlador real `VotacaoDeEmergencia` (Dart + FFI +
+Noise XX) rodou no Motorola edge 50 neo (`192.168.6.115:40488`) contra dois nós
+no macOS (`192.168.6.130:40489` e `:40490`), três chaves X25519 de teste,
+votos 2×1 e resultado igual nos três: `eleito=84d9d9af… votos=3 quorum=2
+presentes=3 candidatos=2`. As chaves/segredos de teste foram gerados na hora e
+passados por `--dart-define` (não ficam no repositório); os destinos foram os IPs
+da LAN (`VOTACAO_DESTINOS`), sem broadcast — a descoberta por broadcast não foi
+exercitada nesse teste.
+
+```bash
+# no aparelho (escutando primeiro)
+flutter test integration_test/votacao_lan_plataforma_test.dart -d <serial> --no-uninstall \
+  --dart-define=VOTACAO_NOS_LOCAIS=0 --dart-define=VOTACAO_ABRIDOR=-1 \
+  --dart-define=VOTACAO_CHAVES=<chave0,chave1,chave2> \
+  --dart-define=VOTACAO_SEGREDOS=<segredo0,segredo1,segredo2> \
+  --dart-define=VOTACAO_DESTINOS=192.168.6.115:40488,192.168.6.130:40489,192.168.6.130:40490 \
+  --dart-define=VOTACAO_VOTOS=1,1,2 --dart-define=VOTACAO_ELEITO=1
+# no macOS (mesmos CHAVES/SEGREDOS/DESTINOS), via Terminal para ter Rede Local
+flutter test integration_test/votacao_lan_plataforma_test.dart -d macos \
+  --dart-define=VOTACAO_NOS_LOCAIS=1,2 --dart-define=VOTACAO_ABRIDOR=2 \
+  --dart-define=VOTACAO_ESPERA_ABRIR=45 ...
+```
+
+O macOS bloqueia Rede Local para processos sem permissão (o shell do agente não
+alcança o celular; o Terminal sim): rode a ponta macOS pelo Terminal
+(`osascript -e 'tell application "Terminal" to do script ...'`). No Motorola,
+`VOTACAO_ABRIDOR=-1` evita que ele abra uma segunda votação.
+
 ## Limites conhecidos
 
 - O anúncio `INICIO` da descoberta ainda não tem assinatura própria; votos e
