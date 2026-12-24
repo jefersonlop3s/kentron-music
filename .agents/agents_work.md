@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e006-decisoes-alpha — respostas do dono para o alpha da banda (D2/D3/D4, Wi-Fi/QR, líder, primeira abertura) e ADR-0070
-- **Início**: 2026-12-24 18:59 (UTC) · **Última atualização**: 2026-12-24 18:59 (UTC)
-- **Repositórios**: app-music (`main` local `4ee0f238`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e006-decisoes-alpha` · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-24): responder às perguntas da E-006/alpha e documentar as decisões (D2 aparelhos, D4 portão/ensaio, D3 escopo, Wi-Fi/Bluetooth, QR validado, líder, F5.10, segunda prova).
-- **Paths sob edição**: `docs/adr/0070-*.md`, `docs/adr/ADR-INDEX.md`, `docs/adr/{0009,0021,0037,0038}-*.md`, `docs/epics/E-006-*.md`, `docs/epics/E-012-*.md`, `docs/runbooks/2026-12-15-ensaio-do-alpha-da-banda.md`, `docs/{ROADMAP,PENDING,CONCLUSION}.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
@@ -57,6 +50,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/e006-decisoes-alpha — respostas do dono para o alpha da banda (D2/D3/D4, Wi-Fi/QR, líder, primeira abertura) e ADR-0070
+- **Início**: 2026-12-24 18:40 (UTC) · **Última atualização**: 2026-12-24 19:01 (UTC)
+- **Repositórios**: app-music (`main` local em `6c09fe81`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e006-decisoes-alpha` (integrada por ff; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): respondeu às 8 perguntas da E-006/alpha e pediu documentação antes de prosseguir ("O que você precisar de respostas, me questione e eu envio as respostas. Após, você documenta e vemos como prosseguir").
+- **Paths sob edição**: `docs/adr/0070-portao-e-escopo-do-alpha-da-banda.md` (novo), `docs/adr/ADR-INDEX.md`, `docs/adr/{0009,0021,0037,0038}-*.md`, `docs/epics/E-006-palco-conectado.md`, `docs/epics/E-012-*.md`, `docs/runbooks/2026-12-15-ensaio-do-alpha-da-banda.md`, `docs/{ROADMAP,PENDING,CONCLUSION}.md`, `CHANGELOG.md`.
+- **Status**: 🟢 **decisões registradas e publicadas em `6c09fe81`** (docs only; `verificar_refs`/`verificar_adr` verdes; pre-push gates). **ADR-0070 aceita (2026-12-24):** D2 aparelhos (Redmi 9T/Note 10s/Note 11, iPhone 8, Moto Edge 50 Neo, notebook Lenovo Ryzen 5 5500/20 GB Win 11 Pro ou 10 não do dono, MacBook Air M5/M1 do dono) e testers (Redmi Note 14, Blackview Tab 16, Samsung M55); D4 portão aceito = ensaio assistido com a banda em LAN real, em breve, referência ACK < 2 ms e seguidor < 200 ms (dono aceita ~270 ms para ACK e espera 7–35 ms em LAN — experiência); D3 cifra + tom no alpha, projeção Holyrics/OBS fora, Master Clock/cues e FOH desejáveis mas não obrigatórios na V1; Wi‑Fi no pareamento (Bluetooth fora do alpha; iPhone 100% Wi‑Fi quando compatível); QR por câmera validado pelo dono (Mac × Moto Edge); líder presente = líder/administração da formação local (detalhes depois); F5.10 fechada (Onboarding + importar repertório/planilha + Restaurar backup); segundo Android a ver com familiares. Atualizados ADR-INDEX, ADR-0009/0021/0037/0038, E-006, E-012, ROADMAP, PENDING, CONCLUSÃO, CHANGELOG e runbook do ensaio.
+- **Aberto:** iPhone 8 × decisão de 2026-12-19 de iOS só simulador (caminho de distribuição iOS físico sem definição); teto numérico final do ACK no ensaio; agendar ensaio e segundo aparelho; nove pontos da ADR-0038 (detalheter depois). · **PRs**: nenhum.
 
 ### opencode/agenda-importar-excluir — importar agenda visível/com instruções e excluir evento da agenda (ponte + tela)
 - **Início**: 2026-12-24 17:45 (UTC) · **Última atualização**: 2026-12-24 18:00 (UTC)
