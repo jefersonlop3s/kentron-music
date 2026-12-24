@@ -11,6 +11,7 @@ typedef SalvarPacoteAgenda =
     Future<String?> Function({
       required String nome,
       required Future<void> Function(String destino) gerar,
+      String? texto,
     });
 
 /// Tira os acentos das letras portuguesas/espanholas comuns antes do slug: o
@@ -74,6 +75,7 @@ String nomeDoPacoteAgenda(EventoAgenda evento, DateTime quando) {
 Future<String?> salvarPacotePadrao({
   required String nome,
   required Future<void> Function(String destino) gerar,
+  String? texto,
 }) async {
   final temDialogo = Platform.isMacOS || Platform.isLinux || Platform.isWindows;
   if (temDialogo) {
@@ -99,6 +101,7 @@ Future<String?> salvarPacotePadrao({
     ShareParams(
       files: <XFile>[XFile(arquivo.path, mimeType: 'application/zip')],
       subject: nome,
+      text: texto,
     ),
   );
   return arquivo.path;

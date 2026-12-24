@@ -34,5 +34,7 @@
   "linksGravarFalhou": "Não foi possível gravar no ficheiro de áudio",
   "audioImportEtapaArquivo": "Ficheiro",
   "studyFocoCordas": "Viola / Guitarra",
-  "studyNotesCorrupted": "O ficheiro da anotação estava ilegível e foi guardado ao lado. Abre vazia."
+  "studyNotesCorrupted": "O ficheiro da anotação estava ilegível e foi guardado ao lado. Abre vazia.",
+  "agendaEmptyImportHint": "Recebeu uma agenda? Importe o ficheiro .zip ou .ics.",
+  "agendaShareImportHint": "Para importar no Kentron Music Hub: abra a app, toque em Agenda › Importar agenda e escolha este ficheiro."
 }

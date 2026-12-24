@@ -573,6 +573,15 @@ class _AgendaPageState extends State<AgendaPage> {
               const Icon(Icons.event_note, size: 64),
               const SizedBox(height: 16),
               Text(l10n.agendaEmpty, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(l10n.agendaEmptyImportHint, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                key: const Key('agenda-importar-visivel'),
+                onPressed: _importar,
+                icon: const Icon(Icons.file_open_outlined, size: 18),
+                label: Text(l10n.agendaImportPackage),
+              ),
             ],
           ),
         ),
@@ -581,30 +590,48 @@ class _AgendaPageState extends State<AgendaPage> {
 
     final pagina = paginaValida(_pagina, _eventos.length);
     final faixa = faixaDaPagina(pagina, _eventos.length);
-    return RefreshIndicator(
-      onRefresh: _recarregar,
-      child: ListView.builder(
-        itemCount: faixa.fim - faixa.inicio + 1,
-        itemBuilder: (context, posicao) {
-          if (posicao == faixa.fim - faixa.inicio) {
-            return RodapeDePaginas(
-              key: const Key('agenda-paginas'),
-              prefixoDaChave: 'agenda-pagina',
-              pagina: pagina,
-              total: totalDePaginas(_eventos.length),
-              aoMudar: (nova) => setState(() => _pagina = nova),
-            );
-          }
-          final evento = _eventos[faixa.inicio + posicao];
-          return _EventoDaAgenda(
-            evento: evento,
-            todos: _eventos,
-            l10n: l10n,
-            onAbrir: _abrirEvento,
-            onEditar: () => _abrirEditor(evento),
-          );
-        },
-      ),
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('agenda-importar-visivel'),
+              onPressed: _importar,
+              icon: const Icon(Icons.file_open_outlined, size: 18),
+              label: Text(l10n.agendaImportPackage),
+            ),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _recarregar,
+            child: ListView.builder(
+              itemCount: faixa.fim - faixa.inicio + 1,
+              itemBuilder: (context, posicao) {
+                if (posicao == faixa.fim - faixa.inicio) {
+                  return RodapeDePaginas(
+                    key: const Key('agenda-paginas'),
+                    prefixoDaChave: 'agenda-pagina',
+                    pagina: pagina,
+                    total: totalDePaginas(_eventos.length),
+                    aoMudar: (nova) => setState(() => _pagina = nova),
+                  );
+                }
+                final evento = _eventos[faixa.inicio + posicao];
+                return _EventoDaAgenda(
+                  evento: evento,
+                  todos: _eventos,
+                  l10n: l10n,
+                  onAbrir: _abrirEvento,
+                  onEditar: () => _abrirEditor(evento),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

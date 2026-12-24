@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] Agenda: importar para quem recebe e excluir evento criado (2026-12-24)
+
+- **Importar agenda descobrível:** a agenda vazia mostra a dica de importar `.zip`/`.ics` e um botão rotulado **Importar agenda**; com eventos, o mesmo botão aparece acima da lista (o ícone da barra continua). O compartilhamento do `.zip` passa a levar o texto `agendaShareImportHint` (pt/en/es) com o passo a passo para o destinatário (`Agenda › Importar agenda` → escolher o arquivo).
+- **Excluir evento:** nova função de ponte `remover_evento_agenda(base_dir, id)` em `crates/kentron_ffi/src/bridge.rs` (valida `id` com `id_de_arquivo`/`SetlistId`, remove só `<base_dir>/setlists/<id>.json`, devolve erro para id inválido, pasta ausente ou evento não encontrado; obras e outros eventos intocados). Bindings FRB 2.13.0 regenerados. No detalhe do evento, ícone **Excluir evento** com `AlertDialog` de confirmação; em sucesso volta à agenda (que recarrega) e avisa "Evento excluído."; em falha mostra o motivo em SnackBar sem fechar a página.
+- **Textos:** 7 chaves novas nos ARBs pt/en/es (`agendaEmptyImportHint`, `agendaDeleteEvent`, `agendaDeleteConfirmTitle`, `agendaDeleteConfirmBody`, `agendaDeleteFailed`, `agendaDeleted`, `agendaShareImportHint`) e overrides em `app_pt_PT.arb`.
+- **Provas:** `cargo test -p kentron_ffi --lib removing_an_event` 2/2; `flutter test test/agenda_page_test.dart test/evento_da_agenda_page_test.dart test/bridge_test.dart` 70/70 e suíte completa **1302 verdes (7 pulados)**; `flutter analyze` limpo; `check_arb`/`verificar_l10n` verdes; `integration_test/agenda_excluir_plataforma_test.dart` verde no macOS (UI + FFI real). Auditoria `docs/audit/2026-12-24-importar-agenda-e-excluir-evento.pdf` (0 achados; P3 abrir `.zip` direto pelo sistema e lixeira/desfazer declarados). **Limites:** teste físico Android não rodou porque o Motorola estava desconectado (`adb devices` vazio).
+
 ## [test] Provas no Motorola via adb: cofre de 96 membros, threads do ORT, votação Dart em LAN, digitação de horário e mesh (2026-12-24)
 
 - **ADR-0063 — cofre do sistema:** `integration_test/cofre_96_membros_plataforma_test.dart` no Motorola edge 50 neo (Keystore real): estado de 96 membros (10.428 B) gravar mediana **4,03 ms** / ler **4,32 ms** (primeira operação fria ~16 ms); credencial 7.300 B gravar 3,91 ms / ler 2,90 ms; controle 64 B ~2 ms; ida e volta byte a byte em 5 rodadas. Resta a prova de duas bandas reais na LAN (segundo aparelho/host).

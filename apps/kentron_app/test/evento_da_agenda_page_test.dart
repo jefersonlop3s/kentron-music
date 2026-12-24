@@ -175,6 +175,7 @@ void main() {
     tester,
   ) async {
     String? nomePedido;
+    String? textoPedido;
     String? basePedida;
     String? eventoPedido;
     String? destinoPedido;
@@ -191,8 +192,10 @@ void main() {
               ({
                 required String nome,
                 required Future<void> Function(String destino) gerar,
+                String? texto,
               }) async {
                 nomePedido = nome;
+                textoPedido = texto;
                 await gerar('/tmp/pacote.zip');
                 return '/tmp/pacote.zip';
               },
@@ -223,6 +226,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(nomePedido, 'agenda-culto-da-manha-2026-11-22.zip');
+    expect(
+      textoPedido,
+      'To import in Kentron Music Hub: open the app, tap Agenda › Import schedule and choose this file.',
+    );
     expect(basePedida, '/tmp/biblioteca');
     expect(eventoPedido, 'culto-1');
     expect(destinoPedido, '/tmp/pacote.zip');
@@ -243,6 +250,7 @@ void main() {
               ({
                 required String nome,
                 required Future<void> Function(String destino) gerar,
+                String? texto,
               }) async => null,
           gerarPacote:
               ({
@@ -298,6 +306,7 @@ void main() {
               ({
                 required String nome,
                 required Future<void> Function(String destino) gerar,
+                String? texto,
               }) async {
                 await gerar('/tmp/pacote.zip');
                 return '/tmp/pacote.zip';
@@ -319,6 +328,97 @@ void main() {
     expect(find.textContaining('Could not share the schedule.'), findsOneWidget);
     expect(find.textContaining('disco cheio'), findsOneWidget);
     expect(find.text('Santo'), findsOneWidget);
+  });
+
+  testWidgets('excluir evento pede confirmação, chama o núcleo e volta', (
+    tester,
+  ) async {
+    String? basePedida;
+    String? eventoPedido;
+    await tester.pumpWidget(
+      _montar(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                key: const Key('abrir-evento-teste'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => EventoDaAgendaPage(
+                      evento: _evento,
+                      diretorioBase: '/tmp/biblioteca',
+                      carregarTabela:
+                          ({
+                            required String baseDir,
+                            required String eventoId,
+                          }) async => _tabela,
+                      excluirEvento:
+                          ({
+                            required String baseDir,
+                            required String eventoId,
+                          }) async {
+                            basePedida = baseDir;
+                            eventoPedido = eventoId;
+                          },
+                    ),
+                  ),
+                ),
+                child: const Text('abrir-evento-teste'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('abrir-evento-teste')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-excluir-evento')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this event?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('agenda-excluir-cancelar')));
+    await tester.pumpAndSettle();
+    expect(basePedida, isNull);
+    expect(find.byKey(const Key('agenda-excluir-evento')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('agenda-excluir-evento')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-excluir-confirmar')));
+    await tester.pumpAndSettle();
+    expect(basePedida, '/tmp/biblioteca');
+    expect(eventoPedido, 'culto-1');
+    expect(find.byKey(const Key('abrir-evento-teste')), findsOneWidget);
+    expect(find.text('Event deleted.'), findsOneWidget);
+  });
+
+  testWidgets('erro ao excluir mostra o motivo e mantém o evento aberto', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _montar(
+        EventoDaAgendaPage(
+          evento: _evento,
+          diretorioBase: '/tmp/biblioteca',
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async =>
+                  _tabela,
+          excluirEvento:
+              ({required String baseDir, required String eventoId}) async =>
+                  throw StateError('disco travado'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-excluir-evento')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-excluir-confirmar')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not delete the event.'), findsOneWidget);
+    expect(find.textContaining('disco travado'), findsOneWidget);
+    expect(find.text('Culto da manhã'), findsOneWidget);
   });
 
   testWidgets('mostra o que cada pessoa toca e filtra só as músicas dela', (

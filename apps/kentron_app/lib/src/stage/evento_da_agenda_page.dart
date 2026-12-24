@@ -49,6 +49,15 @@ Future<ResumoDoPacoteAgenda> gerarPacoteDaAgendaNoNucleo({
   required String destino,
 }) => agendaPacoteCriar(baseDir: baseDir, eventoId: eventoId, destino: destino);
 
+/// Remove o evento da agenda (o arquivo `setlists/<id>.json` do aparelho).
+typedef ExcluirEventoDaAgenda =
+    Future<void> Function({required String baseDir, required String eventoId});
+
+Future<void> excluirEventoDaAgendaNoNucleo({
+  required String baseDir,
+  required String eventoId,
+}) => removerEventoAgenda(baseDir: baseDir, id: eventoId);
+
 /// A **tabela** de um evento: uma linha por execução, com o tom daquele culto,
 /// a cifra, o áudio e o botão "Ouvir".
 ///
@@ -68,6 +77,7 @@ class EventoDaAgendaPage extends StatefulWidget {
     this.abrirEditor = abrirEditorDoNucleo,
     this.gerarPacote = gerarPacoteDaAgendaNoNucleo,
     this.salvarPacote = salvarPacotePadrao,
+    this.excluirEvento = excluirEventoDaAgendaNoNucleo,
     this.relogio = agora,
   });
 
@@ -82,6 +92,7 @@ class EventoDaAgendaPage extends StatefulWidget {
   final Widget Function(EventoAgenda? evento, String diretorio) abrirEditor;
   final GerarPacoteDaAgenda gerarPacote;
   final SalvarPacoteAgenda salvarPacote;
+  final ExcluirEventoDaAgenda excluirEvento;
   final DateTime Function() relogio;
 
   @override
@@ -94,6 +105,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
   bool _carregando = true;
   String? _erro;
   bool _compartilhando = false;
+  bool _excluindo = false;
   String? _pessoaSelecionada;
   bool _soMinhas = false;
 
@@ -170,6 +182,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     try {
       final caminho = await widget.salvarPacote(
         nome: nomeDoPacoteAgenda(_evento, widget.relogio()),
+        texto: l10n.agendaShareImportHint,
         gerar: (String destino) async {
           await widget.gerarPacote(
             baseDir: _diretorio,
@@ -192,6 +205,48 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
       );
     } finally {
       if (mounted) setState(() => _compartilhando = false);
+    }
+  }
+
+  Future<void> _excluir() async {
+    if (_excluindo) return;
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: Text(l10n.agendaDeleteConfirmTitle),
+        content: Text(l10n.agendaDeleteConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            key: const Key('agenda-excluir-cancelar'),
+            onPressed: () => Navigator.of(dialogo).pop(false),
+            child: Text(l10n.comumCancelar),
+          ),
+          FilledButton(
+            key: const Key('agenda-excluir-confirmar'),
+            onPressed: () => Navigator.of(dialogo).pop(true),
+            child: Text(l10n.comumExcluir),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true || !mounted) return;
+    setState(() => _excluindo = true);
+    try {
+      await widget.excluirEvento(baseDir: _diretorio, eventoId: _evento.id);
+      if (!mounted) return;
+      mensageiro.showSnackBar(SnackBar(content: Text(l10n.agendaDeleted)));
+      Navigator.of(context).pop();
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() => _excluindo = false);
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text('${l10n.agendaDeleteFailed} $erro'),
+          backgroundColor: KentronColors.errorContainer,
+        ),
+      );
     }
   }
 
@@ -287,6 +342,12 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
             tooltip: l10n.agendaEditEvent,
             onPressed: _editar,
             icon: const Icon(Icons.edit_outlined),
+          ),
+          IconButton(
+            key: const Key('agenda-excluir-evento'),
+            tooltip: l10n.agendaDeleteEvent,
+            onPressed: _excluindo ? null : _excluir,
+            icon: const Icon(Icons.delete_outline),
           ),
         ],
       ),

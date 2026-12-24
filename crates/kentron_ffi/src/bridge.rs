@@ -4626,6 +4626,37 @@ pub fn repetir_ultimo_evento(
     evento(&nova, &library)
 }
 
+/// Remove um evento da agenda: apaga exatamente `<base_dir>/setlists/<id>.json`.
+///
+/// O `id` passa pelo mesmo guard de nome de arquivo usado para salvar
+/// (`id_de_arquivo`), então a remoção fica contida em `setlists/`. As obras da
+/// biblioteca e os outros eventos não são tocados: as cifras continuam lá para
+/// o mesmo evento ou outro.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando o diretório
+/// da biblioteca não existe, quando não há evento com esse `id` ou quando o
+/// arquivo não pode ser removido.
+pub fn remover_evento_agenda(base_dir: String, id: String) -> Result<(), String> {
+    let path: &std::path::Path = base_dir.as_ref();
+    let id = id_de_arquivo(&id)?;
+    SetlistId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
+    if !path.is_dir() {
+        return Err(format!(
+            "diretório da biblioteca não existe: {base_dir} — nada para remover"
+        ));
+    }
+    let arquivo = path
+        .join(notation_bundle::bundle_store::SETLISTS_DIR)
+        .join(format!("{id}.json"));
+    if !arquivo.is_file() {
+        return Err(format!("evento não encontrado: {id}"));
+    }
+    std::fs::remove_file(&arquivo)
+        .map_err(|erro| format!("erro ao remover {}: {erro}", arquivo.display()))
+}
+
 /// Valida um `id` que vira **nome de arquivo/diretório** no disco.
 ///
 /// Guard único da ponte — usado pela agenda (`setlists/<id>.json`) **e** pela
@@ -8487,6 +8518,83 @@ mod tests {
         assert_eq!(eventos.len(), 1);
         assert_eq!(eventos[0].nome, "Culto da manhã");
         assert_eq!(eventos[0].data.as_deref(), Some("2026-11-22"));
+    }
+
+    // ── Remover evento da agenda ───────────────────────────────────────────
+
+    #[test]
+    fn removing_an_event_deletes_only_that_file_and_keeps_the_rest() {
+        let scratch = Scratch::new("agenda-remover");
+        biblioteca(scratch.path());
+        agenda(
+            scratch.path(),
+            "culto-1.json",
+            &nova_agenda("culto-1", "Culto da manhã"),
+        );
+        agenda(
+            scratch.path(),
+            "ensaio-0.json",
+            &nova_agenda("ensaio-0", "Ensaio"),
+        );
+
+        remover_evento_agenda(scratch.base_dir(), "culto-1".to_owned())
+            .expect("remover o evento escolhido");
+
+        assert!(
+            !scratch.path().join("setlists/culto-1.json").exists(),
+            "o arquivo do evento foi apagado"
+        );
+        assert!(
+            scratch.path().join("setlists/ensaio-0.json").is_file(),
+            "o outro evento continua no disco"
+        );
+        assert!(
+            scratch.path().join("santo").is_dir() && scratch.path().join("library.json").is_file(),
+            "a biblioteca e as obras não são tocadas"
+        );
+        let restantes = listar_agenda(scratch.base_dir()).expect("listar depois de remover");
+        assert_eq!(restantes.len(), 1);
+        assert_eq!(restantes[0].id, "ensaio-0");
+
+        // Remover de novo falha alto: não finge sucesso com arquivo ausente.
+        let erro = remover_evento_agenda(scratch.base_dir(), "culto-1".to_owned())
+            .expect_err("evento já removido");
+        assert!(erro.contains("não encontrado"), "{erro}");
+    }
+
+    #[test]
+    fn removing_an_event_refuses_ids_that_escape_setlists() {
+        let scratch = Scratch::new("agenda-remover-id");
+        biblioteca(scratch.path());
+        let agenda_dir = scratch.path().join("setlists");
+        std::fs::create_dir_all(&agenda_dir).expect("criar setlists/");
+        std::fs::write(agenda_dir.join("culto-1.json"), "não apagar").expect("gravar agenda");
+        std::fs::write(scratch.path().join("fora.json"), "não apagar")
+            .expect("gravar arquivo fora");
+
+        for ruim in ["", "..", ".", "../fora", "a/b", "a\\b", "a:b"] {
+            let erro = remover_evento_agenda(scratch.base_dir(), ruim.to_owned())
+                .expect_err("id inválido deve ser recusado");
+            assert!(
+                erro.contains("não serve de nome de arquivo") || erro.contains("vazio"),
+                "id {ruim:?}: {erro}"
+            );
+        }
+
+        assert!(
+            agenda_dir.join("culto-1.json").is_file(),
+            "nenhum id inválido apagou o evento existente"
+        );
+        assert!(
+            scratch.path().join("fora.json").is_file(),
+            "nada fora de setlists/ foi apagado"
+        );
+        // A pasta ausente também é erro explícito, não sucesso silencioso.
+        let ausente = scratch.path().join("nao-existe");
+        let erro =
+            remover_evento_agenda(ausente.to_string_lossy().into_owned(), "culto-1".to_owned())
+                .expect_err("pasta ausente deve falhar");
+        assert!(erro.contains("não existe"), "{erro}");
     }
 
     // ── O relatório de uso na tela ───────────────────────────────────────────

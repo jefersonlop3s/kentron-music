@@ -683,6 +683,54 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('vazio orienta quem recebeu a agenda e oferece Importar agenda', (
+    tester,
+  ) async {
+    var abriu = false;
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[]),
+          abrirPacote: () async {
+            abriu = true;
+            return null;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Received a schedule? Import the .zip or .ics file.'),
+      findsOneWidget,
+    );
+    final botao = find.byKey(const Key('agenda-importar-visivel'));
+    expect(botao, findsOneWidget);
+    expect(find.text('Import schedule'), findsOneWidget);
+    await tester.tap(botao);
+    await tester.pumpAndSettle();
+    expect(abriu, isTrue, reason: 'o botão visível abre o seletor de pacote');
+  });
+
+  testWidgets('com eventos, Importar agenda continua visível acima da lista', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('agenda-importar-visivel')), findsOneWidget);
+    expect(find.text('Import schedule'), findsOneWidget);
+    expect(find.text('Culto da manhã'), findsOneWidget);
+  });
+
   // ── Importar agenda: pacote do evento (E-012 B2) ─────────────────────────
 
   testWidgets('importar agenda: escolhe o pacote, confere, aplica e recarrega', (

@@ -816,6 +816,77 @@ void main() {
     expect(await listarAgenda(baseDir: dir.path), isEmpty);
   });
 
+  // ── Remover evento da agenda pela ponte ────────────────────────────────
+
+  test(
+    'remover evento apaga só o evento escolhido e recusa id que escapa',
+    () async {
+      final dir = diretorioDeTeste();
+      await salvarNaBiblioteca(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraCurta,
+      );
+      await salvarEventoAgenda(
+        baseDir: dir.path,
+        id: 'culto-1',
+        nome: 'Culto da manhã',
+        data: '2026-11-22',
+        execucoes: const <EntradaAgenda>[
+          EntradaAgenda(songId: 'santo', atribuicoes: <AtribuicaoAgenda>[]),
+        ],
+        participantes: const <ParticipanteAgenda>[],
+      );
+      await salvarEventoAgenda(
+        baseDir: dir.path,
+        id: 'culto-2',
+        nome: 'Culto da noite',
+        data: '2026-11-29',
+        execucoes: const <EntradaAgenda>[
+          EntradaAgenda(songId: 'santo', atribuicoes: <AtribuicaoAgenda>[]),
+        ],
+        participantes: const <ParticipanteAgenda>[],
+      );
+
+      await removerEventoAgenda(baseDir: dir.path, id: 'culto-1');
+
+      expect(
+        File('${dir.path}/setlists/culto-1.json').existsSync(),
+        isFalse,
+        reason: 'o arquivo do evento removido sai do disco',
+      );
+      final restantes = await listarAgenda(baseDir: dir.path);
+      expect(restantes.map((EventoAgenda e) => e.id), <String>['culto-2']);
+      expect(
+        File('${dir.path}/setlists/culto-2.json').existsSync(),
+        isTrue,
+        reason: 'o outro evento fica intacto',
+      );
+      expect(
+        Directory('${dir.path}/santo').existsSync(),
+        isTrue,
+        reason: 'a obra da biblioteca continua',
+      );
+
+      // Id que tenta escapar de setlists/ é recusado sem apagar nada.
+      await expectLater(
+        removerEventoAgenda(baseDir: dir.path, id: '../culto-2'),
+        throwsA(
+          predicate(
+            (Object e) => '$e'.contains('não serve de nome de arquivo'),
+          ),
+        ),
+      );
+      expect(await listarAgenda(baseDir: dir.path), hasLength(1));
+
+      // Remover de novo o mesmo id vira exceção (não finge sucesso).
+      await expectLater(
+        removerEventoAgenda(baseDir: dir.path, id: 'culto-1'),
+        throwsA(predicate((Object e) => '$e'.contains('não encontrado'))),
+      );
+    },
+  );
+
   // ── O relatório de uso na ponte ─────────────────────────────────────────
 
   test('o relatório de uso chega com o uso e com as obras sem ficha', () async {

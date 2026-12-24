@@ -1045,6 +1045,26 @@ Future<EventoAgenda> repetirUltimoEvento({
   data: data,
 );
 
+/// Remove um evento da agenda: apaga exatamente `<base_dir>/setlists/<id>.json`.
+///
+/// O `id` passa pelo mesmo guard de nome de arquivo usado para salvar
+/// (`id_de_arquivo`), então a remoção fica contida em `setlists/`. As obras da
+/// biblioteca e os outros eventos não são tocados: as cifras continuam lá para
+/// o mesmo evento ou outro.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando o diretório
+/// da biblioteca não existe, quando não há evento com esse `id` ou quando o
+/// arquivo não pode ser removido.
+Future<void> removerEventoAgenda({
+  required String baseDir,
+  required String id,
+}) => RustLib.instance.api.crateBridgeRemoverEventoAgenda(
+  baseDir: baseDir,
+  id: id,
+);
+
 /// Monta o relatório de uso a partir das agendas da biblioteca.
 ///
 /// É o `--relatorio-uso` do motor (`mir_engine::uso`) exposto à tela: a

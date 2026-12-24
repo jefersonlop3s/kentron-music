@@ -2216,6 +2216,13 @@
     }
   },
   "agendaShareFailed": "Could not share the schedule.",
+  "agendaEmptyImportHint": "Received a schedule? Import the .zip or .ics file.",
+  "agendaDeleteEvent": "Delete event",
+  "agendaDeleteConfirmTitle": "Delete this event?",
+  "agendaDeleteConfirmBody": "The event will be removed from this device's schedule. Library songs are not deleted.",
+  "agendaDeleteFailed": "Could not delete the event.",
+  "agendaDeleted": "Event deleted.",
+  "agendaShareImportHint": "To import in Kentron Music Hub: open the app, tap Agenda › Import schedule and choose this file.",
   "agendaTableTitle": "What will be played",
   "agendaTableLoadFailed": "Could not load the event table.",
   "agendaColNumero": "#",
