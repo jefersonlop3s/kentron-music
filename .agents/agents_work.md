@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/pendencias-adb-fisico — documentos (Play/registro, E-002) + provas automatizáveis no Motorola via adb
+- **Início**: 2026-12-24 16:03 (UTC) · **Última atualização**: 2026-12-24 16:03 (UTC)
+- **Repositórios**: app-music (`main` local `5658b58e`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/pendencias-adb-fisico` · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): atualizar docs (Google Play/registro já realizado; esclarecer E-002) e seguir com os 5 itens automatizáveis via adb no Motorola conectado por cabo — ADR-0063 (cofre 96 membros), threads do ORT (2/4/6/8), votação Dart em LAN física, digitação de horário/agenda em aparelho físico e E-006 F5.7 (lado Motorola).
+- **Paths sob edição**: `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `docs/epics/E-{011,014,002,006}-*.md`, `CHANGELOG.md`, `crates/band_link/examples/`, `apps/kentron_app/integration_test/`, `crates/mir_engine/`, `docs/audit/`, `docs/runbooks/`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
