@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/backup-restaurar-local-e-parcial — Backup: restaurar de arquivo local e restaurar parcial (itens selecionados)
+- **Início**: 2026-12-24 21:16 (UTC) · **Última atualização**: 2026-12-24 21:16 (UTC)
+- **Repositórios**: app-music (`main` local `00cccc35`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/backup-restaurar-local-e-parcial` · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): "Backups... Onde restauramos os backups? Em ajustes, só existe opção de fazer o backup, porém não existe opção para restaurar o backup completo ou parcial de algo. Ali lista os que fizemos no aparelho, mas não temos opção de escolher de um dado local." Prioridade máxima.
+- **Paths sob edição**: `crates/kentron_ffi/src/{backup.rs,bridge.rs,frb_generated.rs}`, `apps/kentron_app/lib/src/rust/{bridge.dart,frb_generated*.dart}`, `apps/kentron_app/lib/src/stage/{backup_page.dart,ajustes_page.dart,backup_arquivo.dart}`, `packages/core_l10n/lib/l10n/app_{pt,en,es,pt_PT}.arb`, testes Rust/Dart/ponte/integração, `docs/{PENDING,CONCLUSION}.md`, `docs/insights/2026-12-10-backup-e-restauracao.md`, `CHANGELOG.md`, `docs/audit/2026-12-24-restaurar-backup-local-e-parcial.{py,pdf}`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
