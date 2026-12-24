@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e006-alpha-protocolo — E-006: iPhone 8 sideload/simulador, ACK confirmado + autenticar INICIO, líder presente (B) e descoberta sob perda
+- **Início**: 2026-12-24 19:24 (UTC) · **Última atualização**: 2026-12-24 19:24 (UTC)
+- **Repositórios**: app-music (`main` local `77209f59`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e006-alpha-protocolo` · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): respondeu 1–3 (iPhone 8 via sideload, testes locais no simulador; sem reescrita de compatibilidade iOS; ACK ok; agenda ok) e disse "Prossiga" para o item 1 da E-006 — autenticar o anúncio `INICIO`, mapear o líder presente (pessoa líder/administração na formação local, resposta 6B) e robustez da descoberta sob perda.
+- **Paths sob edição**: `docs/adr/0070-*.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `docs/runbooks/2026-12-15-ensaio-do-alpha-da-banda.md`, `CHANGELOG.md`, `apps/kentron_app/lib/src/stage/{votacao_de_emergencia,banda_no_app,bandas_no_app}.dart`, `apps/kentron_app/test/{votacao_de_emergencia,banda_no_app,bandas_no_app,banda_page}_test.dart`, `docs/audit/` se tocar a ponte.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
