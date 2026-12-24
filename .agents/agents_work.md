@@ -51,6 +51,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/agenda-calendario — entrega ADR-0067/0068: comunidade local, formações, .ics Kentron e calendário Android
+- **Início**: 2026-12-23 22:28 (UTC) · **Última atualização**: 2026-12-23 21:05 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-calendario` (integrada por ff em `d98e79e2`; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-23): *"Prossiga com as implementações .. quando finalizar aí vemos o app"* — ADR-0067 (comunidade local, dispositivos, formações, administração/âncora) e ADR-0068 (`.ics` Kentron, metadados, calendário, links, sem OAuth com estrada para Google/Apple/Microsoft).
+- **Paths sob edição**: `crates/kentron_ffi/src/{comunidade,bridge,agenda_ics,agenda_pacote,lib,frb_generated}.rs`, `crates/notation_bundle/src/{bundle,bundle_store}.rs`, `apps/kentron_app/lib/src/rust/{comunidade,bridge,frb_generated*}.dart`, `apps/kentron_app/lib/src/stage/{comunidade_page,integracao_do_aparelho,agenda_editor_page,agenda_page,agenda_pacote_arquivo,evento_da_agenda_page,ajustes_page}.dart`, `MainActivity.kt`, ARBs pt/en/es, testes Rust/Dart/Ponte, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-comunidade-ics-calendario.{py,pdf}`.
+- **Status**: entregue e integrado na `main` local em `d98e79e2`; sem push. Rust 784 verdes (3 ignorados; `kentron_ffi` 299/1 ignorado + 6 comunidade + 15 `agenda_ics`), clippy/fmt verdes; `flutter analyze` limpo; `flutter test` 1291 verdes (7 pulados); check_arb/verificar_l10n/verificar_adr/verificar_refs e auditoria sem achados. APK debug arm64 compilado em `apps/kentron_app/build/` (Kotlin `kentron/nativo` entrou) e copiado para a pasta do projeto principal; não instalado porque `adb devices` estava vazio. · **PRs**: nenhum.
+- **Aberto:** votação de emergência do âncora (E-006); contatos/calendário nativos no iOS; handler Android `ACTION_VIEW` para abrir `.ics` compartilhado direto; prova manual no aparelho quando o dono conectar. Ver `docs/audit/2026-12-23-comunidade-ics-calendario.pdf`.
+
 ### opencode/agenda-calendario — ADR-0066/0067/0068 propostas: agenda com hora/corte, pessoa × dispositivos/formações e `.ics`/calendário sem OAuth
 - **Início**: 2026-12-23 22:28 (UTC) · **Última atualização**: 2026-12-23 20:02 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-calendario` (rebase + ff na `main` em `c6fe1fc0`; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
