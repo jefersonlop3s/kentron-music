@@ -51,6 +51,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/release-alpha2 — `v0.1.0-alpha.2` nas 5 plataformas e Google Play (faixa internal, versionCode 2)
+- **Início**: 2026-12-24 01:40 (UTC) · **Última atualização**: 2026-12-24 02:15 (UTC)
+- **Repositórios**: app-music (`main` local/remoto em `8b50e7fa`; tag `v0.1.0-alpha.2` realinhada de `317377bb` para `8b50e7fa`, a única ref com force; rascunho antigo desktop-only removido) · **Branches**: `main` · **Worktrees**: `app-music-wt-agenda-calendario` permanece no disco
+- **Demanda**: dono (2026-12-24): *"lance a v2 do alpha e publique na loja do Google. Realize o build release draft para todas os sistemas: Android, iOS, Windows, MacOS, Linux"*.
+- **Paths sob edição**: `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`, `docs/runbooks/publicar-google-play.md`, `.github/workflows/release.yml` (não alterado; dispatch), `.github/workflows/play-publish.yml` (não alterado; dispatch).
+- **Status**: 🟢 **concluído.** Push `main`+tag (`8b50e7fa`) com pre-push verde (test 353s, flutter 122s; flutter test 1292 verdes/7 pulados). `release.yml` run **51485328983** sucesso: rascunho `v0.1.0-alpha.2` com 12 assets (Android APK 60.555.282 B + AAB 53.644.257 B assinados, iOS zip unsigned 21.180.760 B, macOS dmg ad-hoc 25.847.918 B, Windows setup sem Authenticode 19.897.249 B, Linux tar.gz 28.038.399 B + 6 `.sha256`). `play-publish.yml` run **51488610379** sucesso: AAB verificado (`sha256sum -c`/`jarsigner`), WIF sem chave JSON, faixa `internal`, `release_status=completed`, `versionCode 2` (`0.1.0-alpha.2`). · **PRs**: nenhum.
+- **Aberto:** dono publicar o rascunho do GitHub; declarações de conteúdo/privacidade/termo e primeira liberação de produção no Play Console; SignPath (release pública + aplicar + `SIGNPATH_*` + aprovar); notarização macOS adiada; IPA/TestFlight adiado.
+
 ### opencode/agenda-calendario — entrega ADR-0067/0068: comunidade local, formações, .ics Kentron e calendário Android
 - **Início**: 2026-12-23 22:28 (UTC) · **Última atualização**: 2026-12-24 01:25 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-calendario` (integrada por ff em `0a020395`; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
