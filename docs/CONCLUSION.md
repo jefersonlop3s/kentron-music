@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 · Decisões do dono para o alpha da banda: D2/D3/D4, Wi‑Fi/QR, líder e primeira abertura (2026-12-24)
+
+**Status:** 🟢 **decisões registradas na [ADR-0070](adr/0070-portao-e-escopo-do-alpha-da-banda.md)**; nenhum código alterado nesta entrega. As respostas do dono (8 perguntas) destravaram o portão e o escopo do alpha:
+
+- **D2 — aparelhos/testers:** banda com Redmi 9T, Redmi Note 10s, Redmi Note 11, **iPhone 8**, Moto Edge 50 Neo, notebook Lenovo (Ryzen 5 5500, 20 GB, Windows 11 Pro ou 10 — não do dono), MacBook Air M5 e M1 (do dono); testers com Redmi Note 14, Blackview Tab 16, Samsung M55. Pacote Android arm64 e macOS existem; o iPhone 8 ainda não tem caminho de distribuição iOS definido.
+- **D4 — portão aceito:** ensaio assistido com a banda inteira em LAN real, a realizar **em breve** (sem data). Referência inicial **ACK < 2 ms** e **seguidor < 200 ms**; o dono considera 2 ms difícil na rede, aceita **até ~270 ms** para o ACK e espera média de **7–35 ms** em LAN (experiência, não medição atual). O medido no ensaio fecha o teto.
+- **D3 — escopo:** **cifra + tom** são obrigatórios no alpha; **projeção Holyrics/OBS fora** (E-013 pós-V1); **Master Clock/cues (F3) e FOH (F4.4)** podem ser adiantados se possível, **mas não são obrigatórios para a V1**; seção (F5.5) e projeção seguindo o líder (F5.6) ficam para depois.
+- **Pareamento:** **Wi‑Fi** no alpha; Bluetooth (F5.13/S7) fora do alpha (Android pode ter opção Bluetooth depois; iPhone 100% Wi‑Fi quando compatível). O dono **já validou a câmera lendo o QR** entre o Mac (gerando o QR) e o Moto Edge (entrando na banda).
+- **Líder presente:** opção **B** — a pessoa marcada como líder/administração na formação local; detalhes da liderança plural (ADR-0038) ficam para a frente E-012, "no momento apropriado".
+- **F5.10 — primeira abertura:** fechada; mínimo **Onboarding + Importar repertório/planilha + Restaurar backup**, sem outros atalhos por enquanto.
+- **Prova de dois aparelhos:** o dono tem outro Android, mas não acessível no momento; vai ver com **familiares** um aparelho para o teste de dois celulares + Wi‑Fi (e isolamento de clientes).
+
+**Pontos em aberto que a decisão deixa:** (a) **iPhone 8 × "iOS só simulador"** — a decisão de 2026-12-19 restringia iOS ao simulador; o iPhone 8 entrou na lista da banda e o dono disse que "iPhones, quando compatíveis, seguem 100% Wi‑Fi" — falta definir se o alpha cobre o iPhone 8 e por qual caminho de distribuição; (b) teto numérico final do ACK no ensaio; (c) agendar o ensaio e o segundo Android; (d) os nove pontos da ADR-0038. **Documentos atualizados:** ADR-0070, ADR-INDEX, ADR-0009/0021/0037/0038, E-006, E-012, ROADMAP, PENDING, CHANGELOG e runbook do ensaio.
+
 ## Agenda: importar para quem recebe o `.zip` e excluir evento criado (2026-12-24)
 
 **Status:** 🟢 **entregue e provado em testes + integração macOS real**; a prova física Android ficou para quando o aparelho estiver conectado. Responde à dívida apontada pelo dono: *"Ao gerar o zip de export na agenda, onde a pessoa que recebe fará o import? Também não temos o botão pra excluir uma agenda criada."*

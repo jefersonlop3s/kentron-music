@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] Decisões do dono para o alpha da banda (E-006; ADR-0070) (2026-12-24)
+
+- **ADR-0070 (aceita em 2026-12-24):** registra as respostas às 8 perguntas da E-006/alpha: **D2** (aparelhos da banda e testers — Redmi 9T/Note 10s/Note 11, iPhone 8, Moto Edge 50 Neo, notebook Lenovo Ryzen 5 5500/20 GB com Windows 11 Pro ou 10 não do dono, MacBook Air M5/M1; testers Redmi Note 14, Blackview Tab 16, Samsung M55), **D3** (cifra + tom no alpha; projeção Holyrics/OBS fora; Master Clock/cues e FOH desejáveis, não obrigatórios na V1), **D4** (portão aceito = ensaio assistido com a banda em LAN real, a realizar em breve; referência ACK < 2 ms, tolerância prática ~270 ms e expectativa de 7–35 ms em LAN), Wi‑Fi no pareamento (Bluetooth fora do alpha; iPhone 100% Wi‑Fi quando compatível), QR por câmera já validado pelo dono (Mac × Moto Edge), líder presente = líder/administração da formação local (detalhes depois), F5.10 fechada (Onboarding + importar repertório/planilha + Restaurar backup) e segundo Android a ver com familiares.
+- **Documentos:** ADR-INDEX, ADR-0009/0021/0037/0038, E-006, E-012, ROADMAP, PENDING, `CONCLUSION` e runbook do ensaio (`2026-12-15-ensaio-do-alpha-da-banda.md`) atualizados. **Em aberto:** iPhone 8 × decisão anterior de iOS só simulador; teto final do ACK no ensaio; agendar ensaio/segundo aparelho; nove pontos da ADR-0038.
+
 ## [feat] Agenda: importar para quem recebe e excluir evento criado (2026-12-24)
 
 - **Importar agenda descobrível:** a agenda vazia mostra a dica de importar `.zip`/`.ics` e um botão rotulado **Importar agenda**; com eventos, o mesmo botão aparece acima da lista (o ícone da barra continua). O compartilhamento do `.zip` passa a levar o texto `agendaShareImportHint` (pt/en/es) com o passo a passo para o destinatário (`Agenda › Importar agenda` → escolher o arquivo).

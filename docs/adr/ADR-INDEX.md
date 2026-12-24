@@ -101,4 +101,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0069 | Votação de emergência do âncora: só candidatos com cópia, entre presentes, voto autenticado | **ACEITA** pelo dono em 2026-12-23 (*"1. Aceito"*) — emenda parcial à ADR-0037: elegibilidade restrita a quem tem cópia atual do estado; quórum maioria dos presentes; maioria simples; empate só com líder presente; voto via Noise XX com chave da credencial; motor puro em `band_link::votacao` (5 testes); transporte/UI/cópias dos substitutos na fatia E-006 | 2026-12-23 | kentron-music |
 
-**Próximo número livre**: ADR-0070.
+| ADR-0070 | Portão e escopo do alpha da banda: ensaio em LAN real, Wi-Fi no pareamento e decisões D2–D4 | **ACEITA** pelo dono em 2026-12-24 (respostas 1–8) — emenda o portão da ADR-0009/0021 para ensaio com a banda em LAN real; D2 lista aparelhos/testers; D3 cifra+tom (projeção Holyrics/OBS fora; Master Clock/cues/FOH desejáveis, não obrigatórios na V1); Bluetooth fora do alpha (Wi-Fi; iPhone 100% Wi-Fi quando compatível); QR câmera validado Mac × Moto Edge; líder presente = formação/administração (detalhes depois); F5.10 mínimo confirmado | 2026-12-24 | kentron-music |
+
+**Próximo número livre**: ADR-0071.

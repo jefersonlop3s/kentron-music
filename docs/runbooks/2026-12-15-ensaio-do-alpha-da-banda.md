@@ -6,10 +6,24 @@ números de aceite são os que o dono já escreveu (checklist R1-D e
 [ADR-0035](../adr/0035-sessao-ao-vivo-na-lan.md)); este documento não
 cria critério novo, só diz **como** medir cada um.
 
-**Pré-requisito aberto:** a decisão **D2** do [ROADMAP](../ROADMAP.md) (que
-aparelhos a banda tem). Sem ela o pacote do iOS não existe (F5.8) e o roteiro
-vale só para os aparelhos que já têm pacote: Android por
-`scripts/build-android-apk.sh` e macOS.
+**Portão aceito (2026-12-24, [ADR-0070](../adr/0070-portao-e-escopo-do-alpha-da-banda.md)):**
+o ensaio assistido com a banda inteira em LAN real é o portão do alpha, a
+realizar em breve (sem data marcada). **Critério do ACK:** referência inicial
+**< 2 ms** (checklist R1-D) e seguidor em **< 200 ms**; o dono considera
+2 ms difícil na rede, aceita **até ~270 ms** para o ACK e espera média de
+**7–35 ms** em LAN (experiência, não medição atual). Registrar o medido no
+ensaio e fechar o teto.
+
+**D2 respondida (2026-12-24):** aparelhos da banda — Redmi 9T, Redmi Note 10s,
+Redmi Note 11, **iPhone 8**, Moto Edge 50 Neo, notebook Lenovo (Ryzen 5 5500,
+20 GB, Windows 11 Pro ou 10 — não é do dono), MacBook Air M5 e M1 (do dono);
+testers — Redmi Note 14, Blackview Tab 16, Samsung M55. Há pacote Android
+(`arm64-v8a`) e macOS; o **iPhone 8** ainda não tem caminho de distribuição iOS
+definido (conta Apple/TestFlight ou sideload) — ver ADR-0070. O pareamento é
+**Wi-Fi** (Bluetooth fora do alpha; iPhone 100% Wi-Fi quando compatível). A
+câmera lendo o QR já foi validada pelo dono entre o Mac (gerando o QR) e o Moto
+Edge (entrando na banda). O segundo Android para a prova de dois aparelhos
+ficou de ser visto com familiares (não acessível no momento).
 
 ## O que se prova no ensaio
 
@@ -17,16 +31,19 @@ vale só para os aparelhos que já têm pacote: Android por
 |---|---|---|---|
 | 1 | Entrar na banda por QR, com a aprovação do líder | o músico entra com o código de 4 dígitos igual nos dois aparelhos; sem aprovação não entra ([ADR-0037](../adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md)) | a tela Banda dos dois lados; anotar o tempo do QR ao "na banda" |
 | 2 | O líder publica e o músico segue | **o seguidor aplica a mudança em menos de 200 ms** (ADR-0035) | `integration_test/mesh_duas_pontas_test.dart` com o app nos dois nós, ou cronômetro de tela com gravação de vídeo a 60 quadros por segundo |
-| 3 | O ACK volta | **ACK em menos de 2 ms** (checklist R1-D do dono) | o mesmo teste da linha 2; anotar a mediana e o p95 de cada rodada |
+| 3 | O ACK volta | **ACK em menos de 2 ms** (referência do checklist R1-D; o dono aceita até ~270 ms e espera média de 7–35 ms em LAN — ADR-0070) | o mesmo teste da linha 2; anotar a mediana e o p95 de cada rodada |
 | 4 | Quem não tem a música avisa | o seguidor mostra "falta esta música" e o líder vê "N sem a música" (F5.3c) | tirar a obra de um aparelho antes; ver os dois lados |
 | 5 | Enviar à banda | a cifra enviada por um músico aparece na biblioteca dos outros, igual, e **o que o aparelho já tinha de diferente não é trocado** ([ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md)) | enviar uma obra nova, uma igual e uma diferente da de um aparelho; conferir o cartão "Cifras da banda"; **importar uma cifra de arquivo** e ver o botão "Enviar à banda" na barra (sem tocar, nada chega aos outros); com a obra diferente no cartão, tocar **Decidir**, conferir as duas versões e escolher **Usar a da banda** (a sua aparece na biblioteca como "… (a minha)") e, em outra, **Manter a minha** |
 | 6 | Enviar o evento | o evento chega com o tom e a escala de cada música, depois das cifras dele | enviar um evento de duas músicas a um aparelho sem nenhuma delas |
 | 7 | O músico removido sai | volta à tela sem banda em cerca de 10 s (medido em loopback em 2026-12-15) | remover um músico e cronometrar até a tela dele mudar |
 | 8 | O sucessor assume e o líder novo é seguido | o músico designado assume quando a âncora some; o líder novo é seguido **em até 3 s** (o tempo em que o seguidor espera a sessão antiga calar) | desligar o Wi-Fi da âncora, ou passar a condução; cronometrar até o seguidor mudar |
 
-**Fora do alpha** (decisão do dono, E-006): descoberta de banda e a sessão
-escolher a sala entre sessões distintas (o seguidor entra na primeira que ouve; o F5.3 a e b fechou
-em 2026-12-15, e o ensaio mede a **troca de líder**: a linha 8 da tabela).
+**Fora do alpha** (decisão do dono, E-006/ADR-0070): descoberta de banda e a
+sessão escolher a sala entre sessões distintas (o seguidor entra na primeira
+que ouve; o F5.3 a e b fechou em 2026-12-15, e o ensaio mede a **troca de
+líder**: a linha 8 da tabela); projeção Holyrics/OBS; Bluetooth (Wi-Fi no
+pareamento). Master Clock/cues e FOH são desejáveis se possível, mas não são
+obrigatórios para a V1.
 
 ## Antes de começar
 
@@ -72,6 +89,6 @@ passo; **não se arredonda para passar**.
 
 ## O que este ensaio não prova
 
-Bluetooth (spike S7, depende de aparelho), Wi-Fi com isolamento de clientes, mais
-de oito aparelhos, o iOS físico sem o entitlement de rede local e o uso por
-horas seguidas.
+Bluetooth (fora do alpha por ADR-0070), Wi-Fi com isolamento de clientes, mais
+de oito aparelhos, o iOS físico/iPhone 8 enquanto não houver caminho de
+distribuição definido e o uso por horas seguidas.

@@ -1,7 +1,7 @@
 # ADR-0021 · Estágios de entrega: build de desenvolvimento, alpha e release
 
 - **Status:** aceito (2026-11-29)
-- **Decisão do dono:** *"não lançamos nenhuma release até ter o produto funcional em nossos testes"*; o alpha é instalável, mas **não é release**.
+- **Decisão do dono:** *"não lançamos nenhuma release até ter o produto funcional em nossos testes"*; o alpha é instalável, mas **não é release**. **Portão/escopo do alpha da banda:** [ADR-0070](0070-portao-e-escopo-do-alpha-da-banda.md) (2026-12-24) — ensaio assistido com a banda em LAN real; cifra+tom; projeção Holyrics/OBS fora; Bluetooth fora do alpha.
 
 ## Contexto
 

@@ -122,3 +122,7 @@ O que eu recomendo para cada ponto, para o dono responder de uma vez. **Nenhuma 
 - [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md), item 1 da Decisão e pontos P3 e P8; e o [insight da fatia B](../insights/2026-12-14-ponte-e-transporte-do-pareamento.md): a chave do par que autentica o que chega ao membro.
 - [E-006](../epics/E-006-palco-conectado.md): os cues "só teclado/pad", "banda completa" (F3.2) são o primeiro consumidor da função; ficam **fora do alpha proposto**.
 - [E-012 — Banda: membros, funções, liderança e compartilhamento](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) — vínculo criado na triagem do PENDING de 2026-12-19.
+
+## Nota de 2026-12-24
+
+Para o **alpha da banda**, o dono indicou que o **líder presente** é a **pessoa marcada como líder/administração na formação local** ([ADR-0070](0070-portao-e-escopo-do-alpha-da-banda.md), resposta 6); os nove pontos desta ADR continuam em aberto para a frente [E-012](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md).

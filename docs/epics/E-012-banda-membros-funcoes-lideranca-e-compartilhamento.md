@@ -44,6 +44,8 @@ Triagem de 2026-12-19: itens 46, 48 e 49 da lista do [PENDING](../PENDING.md); o
 
 - **2026-12-24 · B2 (evolução) — importar agenda para quem recebe e excluir evento:** botão **Importar agenda** visível na agenda vazia (com a dica de importar `.zip`/`.ics`) e acima da lista com eventos; o `.zip` compartilhado leva `agendaShareImportHint` com o caminho (`Agenda › Importar agenda`). Nova ponte `remover_evento_agenda(base_dir, id)` apaga só `setlists/<id>.json` com `id_de_arquivo`/`SetlistId` e falha alto para id inválido ou evento ausente; `EventoDaAgendaPage` ganhou **Excluir evento** com confirmação e retorno à agenda recarregada; ARBs pt/en/es (+ pt_PT). Provas: Rust 2/2, Flutter 70/70 (agenda/evento/ponte), analyze/ARB verdes, integração macOS real e auditoria sem achados. Limites: abrir `.zip` direto pelo sistema não registrado (usar o botão); sem lixeira/desfazer; físico Android não rodou (aparelho desconectado).
 
+- **2026-12-24 · Decisão para o alpha (ADR-0070):** para o líder presente, o dono indicou a **pessoa marcada como líder/administração na formação local** (resposta 6); o detalhamento dos nove pontos da ADR-0038 fica para a frente E-012 ("no momento apropriado").
+
 ## Encerramento
 
 Fecha quando B0–B3 estiverem entregues ou explicitamente adiados pelo dono; registros em [CONCLUSION](../CONCLUSION.md) e CHANGELOG.

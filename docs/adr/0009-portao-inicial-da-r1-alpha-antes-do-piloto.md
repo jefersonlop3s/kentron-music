@@ -1,6 +1,6 @@
 # ADR-0009 · Portão inicial da R1: alpha assistido antes do piloto de culto
 
-- **Status:** aceito (2026-11-21), **emendado pela [ADR-0010](0010-piloto-automatizado-antes-do-uso-ao-vivo.md)** — o portão R1-D passa a ser piloto automatizado
+- **Status:** aceito (2026-11-21), **emendado pela [ADR-0010](0010-piloto-automatizado-antes-do-uso-ao-vivo.md)** — o portão R1-D passa a ser piloto automatizado. **Portão do alpha da banda:** a [ADR-0070](0070-portao-e-escopo-do-alpha-da-banda.md) (aceita em 2026-12-24) registra o ensaio em LAN real com a banda inteira como portão do alpha, com escopo cifra+tom e Wi-Fi no pareamento.
 - **Decisão do plano:** sequência da R1 (plano v2.6, §3 e §5)
 
 ## Contexto
