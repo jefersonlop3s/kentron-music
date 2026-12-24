@@ -13,6 +13,8 @@
 
 ## Disparar
 
+> **Novidades:** a descrição do Release e o input `notes` da Play seguem a skill `release-com-novidades` — carregue o `CHANGELOG.md` desde a release anterior no corpo do Release (rascunho) e entregue/use o resumo de até 500 caracteres por idioma no campo "Novidades".
+
 ```bash
 # padrão seguro: cria release em RASCUNHO (draft) na faixa de teste interno
 gh workflow run play-publish.yml --repo jefersonlop3s/kentron-music --ref main \
