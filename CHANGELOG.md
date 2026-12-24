@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] Android `.ics` compartilhado, iOS contatos/calendário e regra da votação do âncora (ADR-0069) (2026-12-23)
+
+- **Android:** `ACTION_VIEW`/`ACTION_SEND` para `.ics` no manifesto; `MainActivity` lê o arquivo (limite 8 MiB) em `onCreate`/`onNewIntent`, expõe `consumirIcsRecebido` e o `AgendaPage` importa com `agendaIcsImportar`, mostrando resultado/erro (`.ics` sem marcador recusado).
+- **iOS:** `AppDelegate.swift` publica `kentron/nativo` com `CNContactPickerViewController` (contato escolhido, sem varredura) e EventKit (`requestFullAccessToEvents`/`requestAccess`) para adicionar ao calendário; textos de privacidade de contatos/calendário no `Info.plist`; `swiftc -parse` verde.
+- **Votação (ADR-0069, aceita):** emenda à ADR-0037 — só candidatos presentes com cópia atual do estado, voto autenticado por Noise XX com chave da credencial, quórum maioria dos presentes, empate só com líder presente; motor puro `band_link::votacao` com 5 testes (voto estrito, maioria, sem quórum, recusas, empate/desempate). Transporte/UI/cópia aos substitutos ficam na fatia E-006.
+- **Provas:** `cargo test --workspace --lib` **789 verdes (3 ignorados)**; clippy/fmt verdes; `flutter analyze` limpo; `flutter test` **1291 verdes (7 pulados)**; `check_arb`/`verificar_l10n --tudo`/`verificar_adr`/`verificar_refs` verdes; auditoria `docs/audit/2026-12-23-ics-handler-ios-e-votacao.pdf` (0 achados); APK debug arm64 recompilado. **Limites:** iOS sem build/prova; Android e votação sem prova física; adb vazio.
+
 ## [feat] Comunidade local, formações, `.ics` Kentron, contatos e calendário Android (ADR-0067/0068) (2026-12-23)
 
 - **Comunidade (ADR-0067):** módulo `crates/kentron_ffi/src/comunidade.rs` + FFI (`listarComunidade`, `salvarPessoa`, `excluirPessoa`, `salvarFormacao`, `excluirFormacao`, `vincularDispositivo`, `desvincularDispositivo`): pessoa com vários telefones/e-mails, funções/principal, líder e administrador; formação reutilizável com integrantes existentes; dispositivo (64 hex) ligado a uma única pessoa com N aparelhos por pessoa; administrador nunca zero; JSON local atômico `comunidade.json`, falha alto em corrupção. Tela `ComunidadePage` em Ajustes (`ajustes-comunidade`) com CRUD, picker nativo Android (`escolherContato`), vínculo aos membros da banda ativa e formações; editor da agenda carrega formação, escolhe âncora e até 2 substitutos e aceita links de reunião.

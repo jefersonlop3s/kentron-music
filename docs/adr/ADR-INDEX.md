@@ -99,4 +99,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0067 | Identidade local: pessoas, dispositivos, formações e administração | **ACEITA** pelo dono em 2026-12-23 (*"deixe isso claro nas ADRs e sigo com a aprovação"*) — modelo local como fonte offline; OAuth Google/Apple/Microsoft fica como adaptador opcional futuro | 2026-12-23 | kentron-music |
 | ADR-0068 | `.ics` Kentron: marcador próprio, metadados na descrição, calendário do aparelho e compartilhamento manual sem OAuth | **ACEITA** pelo dono em 2026-12-23 (*"deixe isso claro nas ADRs e sigo com a aprovação"*) — sem OAuth agora, estrada pavimentada para Google/Apple/Microsoft no futuro | 2026-12-23 | kentron-music |
 
-**Próximo número livre**: ADR-0069.
+| ADR-0069 | Votação de emergência do âncora: só candidatos com cópia, entre presentes, voto autenticado | **ACEITA** pelo dono em 2026-12-23 (*"1. Aceito"*) — emenda parcial à ADR-0037: elegibilidade restrita a quem tem cópia atual do estado; quórum maioria dos presentes; maioria simples; empate só com líder presente; voto via Noise XX com chave da credencial; motor puro em `band_link::votacao` (5 testes); transporte/UI/cópias dos substitutos na fatia E-006 | 2026-12-23 | kentron-music |
+
+**Próximo número livre**: ADR-0070.

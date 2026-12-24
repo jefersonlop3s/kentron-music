@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/importar_agenda_page.dart';
+import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
@@ -143,6 +144,7 @@ class AgendaPage extends StatefulWidget {
     this.gerarPacote = gerarPacoteDaAgendaNoNucleo,
     this.salvarPacote = salvarPacotePadrao,
     this.abrirPacote = abrirPacotePadrao,
+    this.consumirIcsRecebido = consumirIcsRecebidoDoAparelho,
     this.conferirPacote = conferirPacoteDaAgendaNoNucleo,
     this.aplicarPacote = aplicarPacoteDaAgendaNoNucleo,
   });
@@ -181,6 +183,7 @@ class AgendaPage extends StatefulWidget {
   final GerarPacoteDaAgenda gerarPacote;
   final SalvarPacoteAgenda salvarPacote;
   final Future<String?> Function() abrirPacote;
+  final Future<String?> Function() consumirIcsRecebido;
   final ConferirPacoteAgenda conferirPacote;
   final AplicarPacoteAgenda aplicarPacote;
 
@@ -203,6 +206,38 @@ class _AgendaPageState extends State<AgendaPage> {
   void initState() {
     super.initState();
     _recarregar();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _consumirIcsRecebido());
+  }
+
+  Future<void> _consumirIcsRecebido() async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      final texto = await widget.consumirIcsRecebido();
+      if (texto == null || !mounted) return;
+      final r = await agendaIcsImportar(baseDir: _diretorio, texto: texto);
+      if (!mounted) return;
+      await _recarregar();
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.agendaImportarIcsOk(
+              '${r.eventosImportados.length}',
+              '${r.contatosImportados}',
+            ),
+          ),
+        ),
+      );
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text('${l10n.agendaImportarIcsFalhou} $erro'),
+          backgroundColor: KentronColors.errorContainer,
+        ),
+      );
+    }
   }
 
   Future<void> _recarregar() async {

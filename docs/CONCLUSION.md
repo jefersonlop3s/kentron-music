@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-006/E-012 — Residuais das ADRs 0067/0068: Android `.ics`, iOS nativo e regra da votação (ADR-0069) (2026-12-23)
+
+**Status:** 🟢 **entregue o que não depende de hardware/rede**: handler Android de `.ics`, canal nativo iOS (código) e motor de regras da votação + ADR-0069 aceita; 🟡 prova em aparelho/simulador e transporte da votação pendentes.
+
+**Android `.ics`.** `AndroidManifest.xml` ganhou `intent-filter` VIEW (`content`/`file`, `text/calendar`, `text/x-vcalendar`, `application/ics`) e SEND; `MainActivity` lê o URI em `onCreate`/`onNewIntent` com limite de 8 MiB, aceita `EXTRA_TEXT` com `BEGIN:VCALENDAR`, guarda o pendente e o devolve pelo canal `kentron/nativo` (`consumirIcsRecebido`). `AgendaPage` consome na abertura (`consumirIcsRecebidoDoAparelho`), chama `agendaIcsImportar` e mostra o resultado/erro. `.ics` de terceiro continua recusado pelo marcador do núcleo.
+
+**iOS nativo.** `AppDelegate.swift` registra `kentron/nativo` no motor implícito (`engineBridge.applicationRegistrar.messenger()`): `escolherContato` usa `CNContactPickerViewController` (só o contato escolhido; nome/telefones/e-mails) e `adicionarAoCalendario` usa EventKit (`requestFullAccessToEvents` iOS 17+/`requestAccess`), com `NSCalendarsUsageDescription`, `NSCalendarsFullAccessUsageDescription` e `NSContactsUsageDescription` no `Info.plist`. `swiftc -parse` passa; build no simulador fica pendente (macOS/iOS toolchain sem prova nesta rodada).
+
+**Votação de emergência (ADR-0069, aceita).** Emenda à ADR-0037: só candidatos **presentes com cópia atual** do estado podem ser eleitos; votam membros presentes, um voto por chave X25519 da credencial, chegado por Noise XX (nunca remetente alegado); quórum maioria estrita dos presentes; maioria simples; empate só com líder presente registrado; sem líder/quórum/prazo não há troca; eleito assume pela geração seguinte. Motor puro `crates/band_link/src/votacao.rs` (voto estrito, elegibilidade, apuração, empate/desempate) com **5 testes**; transporte/UI/cópia aos substitutos ficam para a fatia E-006 (PENDING).
+
+**Provas.** `cargo test --workspace --lib` **789 verdes (3 ignorados)** (`band_link` 81, `kentron_ffi` 299/1 ignorado, `mir_engine` 291/2 ignorados, `notation_bundle` 99, `stage_clock` 19); clippy `band_link`+`kentron_ffi` `-D warnings` e fmt verdes; `flutter analyze` limpo; `flutter test` **1291 verdes (7 pulados)**; `check_arb`/`verificar_l10n --tudo`, `verificar_adr`, `verificar_refs` verdes; APK debug arm64 recompilado com o Kotlin novo (`build/app/outputs/flutter-apk/app-debug.apk`). **Limites:** iOS só verificado por parse Swift; handler Android e votação precisam de prova no aparelho/rede; adb vazio impediu instalação/teste manual.
+
 ## E-012 — ADR-0067/0068: comunidade local, formações, `.ics` Kentron, contatos e calendário Android (2026-12-23)
 
 **Status:** 🟢 **entregue a fatia local/núcleo e a integração Android; residuais declarados** (votação de emergência E-006, iOS nativo, handler Android de abrir `.ics` compartilhado). Sem push.

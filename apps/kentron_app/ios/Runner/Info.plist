@@ -28,6 +28,12 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>A câmera lê o QR de convite da sua banda. Nada que ela vê é gravado nem enviado.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>O app adiciona um evento da sua agenda ao calendário do aparelho, só quando você toca em Adicionar ao calendário.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>O app grava o evento da sua agenda no calendário do aparelho, só quando você pede.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>O picker de contatos lê só o contato que você escolher para preencher o integrante; nada é enviado.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>O app conversa com os aparelhos da sua banda, na mesma rede Wi-Fi, para entrar na banda e sincronizar a cifra. Nada sai da rede local.</string>
 	<key>UIApplicationSceneManifest</key>

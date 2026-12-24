@@ -41,6 +41,8 @@ pub enum Erro {
     Sucessao(&'static str),
     /// A passagem da condução não vale (o condutor não está ausente, ou não há condutor membro).
     Condutor(&'static str),
+    /// A votação de emergência do âncora foi recusada (regra, elegibilidade ou voto).
+    Votacao(&'static str),
 }
 
 impl fmt::Display for Erro {
@@ -64,6 +66,7 @@ impl fmt::Display for Erro {
             Erro::Superado => f.write_str("esta âncora foi substituída por uma geração mais nova"),
             Erro::Sucessao(m) => write!(f, "sucessão recusada: {m}"),
             Erro::Condutor(m) => write!(f, "condução recusada: {m}"),
+            Erro::Votacao(m) => write!(f, "votação de emergência recusada: {m}"),
         }
     }
 }

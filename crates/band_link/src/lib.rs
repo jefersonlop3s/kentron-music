@@ -25,5 +25,6 @@ pub mod identidade;
 pub mod musico;
 mod protocolo;
 pub mod sessao;
+pub mod votacao;
 
 pub use erro::Erro;

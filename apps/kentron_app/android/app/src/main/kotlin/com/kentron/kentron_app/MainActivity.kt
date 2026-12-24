@@ -1,9 +1,11 @@
 package com.kentron.kentron_app
 
 import android.app.Activity
+import android.os.Bundle
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import io.flutter.embedding.android.FlutterActivity
@@ -54,6 +56,11 @@ class MainActivity : FlutterActivity() {
                             result.error("contato", erro.message, null)
                         }
                     }
+                    "consumirIcsRecebido" -> {
+                        val texto = icsPendente
+                        icsPendente = null
+                        result.success(texto)
+                    }
                     "adicionarAoCalendario" -> {
                         try {
                             val titulo = call.argument<String>("titulo") ?: ""
@@ -81,6 +88,57 @@ class MainActivity : FlutterActivity() {
     }
 
     private var contatoPendente: MethodChannel.Result? = null
+    private var icsPendente: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        capturarIcs(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        capturarIcs(intent)
+    }
+
+    private fun capturarIcs(intent: Intent?) {
+        if (intent == null) return
+        val acao = intent.action
+        if (acao != Intent.ACTION_VIEW && acao != Intent.ACTION_SEND) return
+        var texto: String? = null
+        val uri: Uri? = if (acao == Intent.ACTION_VIEW) {
+            intent.data
+        } else {
+            intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+                ?: (intent.extras?.get(Intent.EXTRA_STREAM) as? Uri)
+        }
+        if (uri != null) {
+            try {
+                contentResolver.openInputStream(uri)?.use { entrada ->
+                    val saida = java.io.ByteArrayOutputStream()
+                    val bloco = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val lidos = entrada.read(bloco)
+                        if (lidos < 0) break
+                        total += lidos
+                        if (total > LIMITE_ICS) return@use
+                        saida.write(bloco, 0, lidos)
+                    }
+                    texto = saida.toString(Charsets.UTF_8.name())
+                }
+            } catch (_: Exception) {
+                texto = null
+            }
+        }
+        if (texto == null) {
+            val extra = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            if (extra != null && extra.contains("BEGIN:VCALENDAR")) texto = extra.trim()
+        }
+        if (texto != null && texto.contains("BEGIN:VCALENDAR")) {
+            icsPendente = texto
+        }
+    }
 
     @Deprecated("Activity result do picker de contato (Android)")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -157,5 +215,6 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val PICK_CONTACT = 9001
+        private const val LIMITE_ICS = 8 * 1024 * 1024
     }
 }

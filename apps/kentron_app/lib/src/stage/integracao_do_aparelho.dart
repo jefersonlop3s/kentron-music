@@ -32,9 +32,9 @@ Future<ContatoDoAparelho?> escolherContatoDoAparelho() async {
   if (nome.isEmpty) return null;
   List<String> lista(Object? bruto) => bruto is List
       ? bruto
-          .map((Object? v) => '$v'.trim())
-          .where((String v) => v.isNotEmpty)
-          .toList(growable: false)
+            .map((Object? v) => '$v'.trim())
+            .where((String v) => v.isNotEmpty)
+            .toList(growable: false)
       : const <String>[];
   return ContatoDoAparelho(
     nome: nome,
@@ -55,15 +55,27 @@ Future<bool> adicionarEventoNoCalendario({
   if (!Platform.isAndroid) {
     throw UnsupportedError('calendário do aparelho disponível só no Android');
   }
-  final ok = await canalNativo.invokeMethod<bool>(
-    'adicionarAoCalendario',
-    <String, Object?>{
-      'titulo': titulo,
-      'descricao': descricao,
-      'diaInteiro': diaInteiro,
-      'inicioMs': inicioMs,
-      'fimMs': fimMs,
-    },
-  );
+  final ok = await canalNativo
+      .invokeMethod<bool>('adicionarAoCalendario', <String, Object?>{
+        'titulo': titulo,
+        'descricao': descricao,
+        'diaInteiro': diaInteiro,
+        'inicioMs': inicioMs,
+        'fimMs': fimMs,
+      });
   return ok ?? false;
+}
+
+/// Consome um `.ics` recebido por compartilhamento/abertura no Android
+/// (`ACTION_VIEW`/`ACTION_SEND`), se houver; `null` quando nada chegou. O texto
+/// ainda passa pelo validador de marcador do núcleo.
+Future<String?> consumirIcsRecebidoDoAparelho() async {
+  if (!Platform.isAndroid) return null;
+  try {
+    final texto = await canalNativo.invokeMethod<String>('consumirIcsRecebido');
+    if (texto == null || texto.trim().isEmpty) return null;
+    return texto;
+  } on MissingPluginException {
+    return null;
+  }
 }
