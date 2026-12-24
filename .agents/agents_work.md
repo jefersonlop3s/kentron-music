@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/licao-e2e-emulador — registrar aprendizado: E2E em emulador/simulador é o padrão; físico só para ação humana ou compatibilidade
+- **Início**: 2026-12-24 21:56 (UTC) · **Última atualização**: 2026-12-24 21:56 (UTC)
+- **Repositórios**: app-music (`main` local `19c11036`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/licao-e2e-emulador` · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): *"Este teste de integração pode ser feito tranquilamente em emuladores, nem tudo precisa de uso de dispositivo físico o tempo todo, não é exigência do projeto.. Anote o aprendizado. Dispositivo físico é para quando realmente exige ação humana da qual o projeto dependa ou compatibilidade. Agora uma função tratável e testável e2e não necessariamente obriga ao uso do dispositivo físico, ele não é dispositivo de desenvolvimento, é de meu uso pessoal."* — registrar a lição em `AGENTS.md` e skills, e provar o teste de backup no emulador Android (AVD `kentron`).
+- **Paths sob edição**: `AGENTS.md`, `.agents/skills/{e2e-android-fisico,validacao-real-sem-mock,higiene-de-dispositivos}/SKILL.md`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, eventual atualização dos limites do backup/auditoria.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
