@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### claude/servidor-da-banda-docs — registrar E-015 e ADR-0071 (pós-V1, só documentos)
-- **Início**: 2026-12-24 21:52 (UTC) · **Última atualização**: 2026-12-24 21:52 (UTC)
-- **Repositórios**: kentron-music
-- **Branches**: `claude/servidor-da-banda-docs` · **Worktrees**: `.claude/worktrees/servidor-da-banda`
-- **Demanda**: registrar o servidor próprio da banda como épico e ADR proposta, sem código. Reserva E-015 e ADR-0071.
-- **Paths sob edição**: `docs/epics/`, `docs/adr/`, `docs/PENDING.md`, `CHANGELOG.md`
-- **Status**: em andamento
-
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
@@ -58,6 +50,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/servidor-da-banda-docs — registrar E-015 e ADR-0071 (pós-V1, só documentos)
+- **Início**: 2026-12-24 21:52 (UTC) · **Última atualização**: 2026-12-24 22:00 (UTC)
+- **Branches**: `claude/servidor-da-banda-docs` (integrada por ff e apagada) · **PRs**: nenhum
+- **Status**: 🟢 entregue na `main` local em `575302cd`; sem push. ADR-0071 proposta, aguarda o aceite do dono.
+
 
 ### opencode/backup-restaurar-local-e-parcial — Backup: restaurar de arquivo local e restaurar parcial (itens selecionados)
 - **Início**: 2026-12-24 21:16 (UTC) · **Última atualização**: 2026-12-24 21:28 (UTC)
