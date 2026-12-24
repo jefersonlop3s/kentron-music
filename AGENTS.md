@@ -57,7 +57,7 @@
 ## Testes e validação
 
 1. Executar os testes necessários ao comportamento alterado e os gates obrigatórios do projeto. Validar integrações reais quando disponíveis; doubles não certificam um serviço ou ambiente real.
-2. Escolher ferramenta E2E conforme a interface. Projeto sem interface não precisa de teste de navegador; registrar a razão.
+2. Escolher ferramenta E2E conforme a interface. Projeto sem interface não precisa de teste de navegador; registrar a razão. **Emulador/simulador é o alvo padrão do E2E** — o celular/aparelho físico é do uso pessoal do dono, não é dispositivo de desenvolvimento: só se justifica quando o teste exige **ação humana da qual o projeto dependa** ou **compatibilidade específica de hardware/SO** (decisão do dono, 2026-12-24). Função tratável e testável em E2E não obriga a usar dispositivo físico.
 3. Todo verificador novo é provado no sentido negativo (skill `disciplina-de-validacao`).
 4. Bateria completa antes de qualquer push — aplicada pelo `.githooks/pre-push`.
 5. **Auditoria de segurança por entrega** (skill `auditoria-de-seguranca`): toda entrega de épico — e mudança que toque a ponte FFI, exportação/projeção ou segredos — roda a auditoria, e o relatório vai para `docs/audit/`. O gate `tools/auditoria_seguranca.py` (`--entrega` exige o relatório em `docs/audit/`) roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); a prova nos dois sentidos é `scripts/prova-auditoria-seguranca.sh`.
@@ -100,7 +100,7 @@ Transversais (carregar sempre): `vies-de-plausibilidade`, `disciplina-de-validac
 |---|---|
 | `empacotamento-rust-flutter` | ao mexer em `crate-type`, toolchain, `hook/build.dart`, ao regerar bindings, ou quando o build falhar com "Unable to find bundle for dynamic library" |
 | `higiene-de-dispositivos` | ao terminar prova em emulador/simulador/celular físico (desconectar adb Wi‑Fi/proxy, restaurar tela, APK regular) e ao liberar máquina |
-| `e2e-android-fisico` | ao instalar, transferir Backup/stems/áudio ou rodar `integration_test` no celular Android físico (proxy Wi‑Fi, tela/moto_freezer, `--no-uninstall`, `just_audio.play()` que não se aguarda) |
+| `e2e-android-fisico` | ao rodar `integration_test` no **emulador** Android (AVD `kentron`, padrão) ou, só quando exige ação humana/compatibilidade, no celular Android físico (proxy Wi‑Fi, tela/moto_freezer, `--no-uninstall`, `just_audio.play()` que não se aguarda) |
 | `lote-nao-e-sequencia` | antes de agrupar comandos dependentes num mesmo lote |
 | `toolchain-unica` | ao ver aviso de duplicata no doctor ou gate que reprova só num contexto |
 | `hinario-e-dominio-publico` | ao ingerir ficha de hinário, ao decidir se um hino pode ter letra no app e ao avaliar a camada de tradução brasileira |

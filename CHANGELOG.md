@@ -1,5 +1,11 @@
 # Changelog
 
+## [docs] Aprendizado: E2E em emulador/simulador é o padrão; aparelho físico só para ação humana ou compatibilidade (2026-12-24)
+
+- **Regra registrada em `AGENTS.md` e skills:** emulador/simulador é o alvo padrão do E2E; o aparelho físico é de uso pessoal do dono, não dispositivo de desenvolvimento, e só se justifica quando exige ação humana da qual o projeto dependa ou compatibilidade específica. Função tratável e testável em E2E não obriga dispositivo físico.
+- **Skills:** `e2e-android-fisico` ganhou a seção 0 "Emulador primeiro" (AVD `kentron`, simulador iOS, limpeza de `build/app/generated/jniLibs` + `merged_jni_libs` na duplicata de `libkentron_ffi.so`); `validacao-real-sem-mock` registra que emulador/simulador é validação real e que "falta prova física" não é pendência padrão.
+- **Prova:** `integration_test/backup_restauracao_plataforma_test.dart` **2/2** no emulador Android `kentron` e **2/2** no simulador iOS iPhone 18 Pro (`BACKUP_LOCAL_PARCIAL_OK obra=santo outra=fora`); dispositivos encerrados por `scripts/encerrar-dispositivos.sh`. Limites do Backup atualizados em `PENDING`/`CONCLUSION`/auditoria.
+
 ## [docs] E-015 e ADR-0071: servidor próprio da banda, pós-V1 (2026-12-24)
 
 - Registro da ideia de um serviço opcional em Docker para separar stems e transcrever voz: épico [E-015](docs/epics/E-015-servidor-proprio-da-banda.md) e [ADR-0071](docs/adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md) **proposta**. Sem código.

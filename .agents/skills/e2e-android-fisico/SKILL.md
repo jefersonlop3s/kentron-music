@@ -3,14 +3,44 @@ name: e2e-android-fisico
 description: Como validar, instalar e testar o app em Android físico (Motorola) por adb Wi‑Fi — proxy Perl local quando o macOS bloqueia a LAN, mDNS/porta rançosa, tela desbloqueada e moto_freezer, flutter test integration_test com --no-uninstall, merged_jni_libs duplicado, just_audio.play() que só completa ao pausar/terminar (não aguardar em tocar()), transferência de Backup/stems/áudio/analises com run-as, e como fechar (instalar APK regular, desconectar e limpar). Carregar ao planejar ou rodar E2E no celular físico, ao ver "did not complete"/timeout/device offline num integration_test, ao instalar ou transferir biblioteca/stems para o aparelho, e ao investigar "não toca" no Android.
 ---
 
-# E2E no Android físico (Motorola) — a prova que o emulador não dá
+# E2E no Android: emulador por padrão; físico só quando o teste exige
 
-Caso de origem (2026-12-21): o dono relatou que não conseguia ouvir stems no
-smartphone. A inspeção do Motorola edge 50 neo (Android 16, API 36) mostrou o
-dado ausente/antigo; a prova física com 6 obras e foco por stem encontrou dois
-defeitos reais (`backup.rs` não religava ao reaplicar; `JustAudioEngine.tocar()`
-aguardava `just_audio.play()` e prendia o seletor de foco). O teste que passou
-em emulador não pegou nenhum dos dois. Ver [insight](../../../docs/insights/2026-12-21-stems-em-tempo-real-foco-android-e-prova-fisica.md).
+**Regra do dono (2026-12-24):** E2E roda em **emulador/simulador** por padrão —
+o celular físico é de uso pessoal do dono, não é dispositivo de desenvolvimento.
+O físico só se justifica quando o teste exige **ação humana da qual o projeto
+dependa** ou **compatibilidade específica de hardware/SO**. Uma função tratável
+e testável em E2E **não obriga** a usar aparelho físico; não declare "falta prova
+física" quando o emulador/simulador já exercita o fluxo real (UI + ponte + disco).
+
+Caso de origem do que só o físico pegou (2026-12-21): o dono relatou que não
+conseguia ouvir stems no smartphone. A inspeção do Motorola edge 50 neo
+(Android 16, API 36) mostrou o dado ausente/antigo; a prova com 6 obras e foco
+por stem encontrou dois defeitos reais (`backup.rs` não religava ao reaplicar;
+`JustAudioEngine.tocar()` aguardava `just_audio.play()` e prendia o seletor de
+foco). O teste que passou em emulador não pegou nenhum dos dois. Ver
+[insight](../../../docs/insights/2026-12-21-stems-em-tempo-real-foco-android-e-prova-fisica.md).
+Isso justifica o físico para **compatibilidade** (Android real, `just_audio` no
+aparelho, dados reais); não é requisito para todo `integration_test`.
+
+## 0. Emulador primeiro (AVD `kentron`, API 36 arm64)
+
+- Subir sem janela: `emulator -avd kentron -no-window -no-audio -no-boot-anim -no-snapshot-save`
+  (caminho `$HOME/Library/Android/sdk/emulator/emulator`); espere
+  `adb shell getprop sys.boot_completed` = `1` e rode
+  `flutter test integration_test/<teste>.dart -d emulator-5554`.
+- **Duplicata `libkentron_ffi.so` no build Android:** além de
+  `build/app/intermediates/merged_jni_libs`, apague `build/app/generated/jniLibs`
+  quando sobrou build release/de outra ABI (medido em 2026-12-24: o Gradle
+  juntou `copyJniLibsflutterBuildRelease` antigo com o debug novo). Resolve sem
+  `flutter clean`, preservando o cache do Rust.
+- iOS: `xcrun simctl boot <UDID>` + `xcrun simctl bootstatus <UDID> -b` +
+  `flutter test integration_test/<teste>.dart -d <UDID>`.
+- Fechar tudo com `scripts/encerrar-dispositivos.sh` e conferir `adb devices` /
+  `xcrun simctl list devices booted` vazios (skill `higiene-de-dispositivos`).
+- Prova de 2026-12-24: `integration_test/backup_restauracao_plataforma_test.dart`
+  passou **2/2** no emulador Android `kentron` **e** 2/2 no simulador iOS
+  (iPhone 18 Pro, iOS 27.2), com `BACKUP_LOCAL_PARCIAL_OK obra=santo outra=fora`
+  — sem aparelho físico.
 
 ## 1. Conectar (macOS bloqueia a LAN para shells)
 
@@ -69,7 +99,9 @@ em emulador não pegou nenhum dos dois. Ver [insight](../../../docs/insights/202
   `SEIS_OBRAS=true`) para não exigir o acervo do dono no CI.
 - **Gradle "2 files found ... libkentron_ffi.so":** o caminho do `flutter test`
   não limpa `build/app/intermediates/merged_jni_libs` como
-  `scripts/gate-apk-debug.sh`; remova essa pasta antes do build/test.
+  `scripts/gate-apk-debug.sh`; remova essa pasta e também
+  `build/app/generated/jniLibs` (resto de build release/ABI antiga) antes do
+  build/test — foi o que resolveu no emulador em 2026-12-24.
 - **Não `await` o `play()` do `just_audio`.** O contrato do `just_audio` diz que
   `play()` só completa ao **pausar/terminar/interromper**; num WAV de 400 s isso
   vira timeout de 15 min. `JustAudioEngine.tocar()` deve iniciar o play e tratar

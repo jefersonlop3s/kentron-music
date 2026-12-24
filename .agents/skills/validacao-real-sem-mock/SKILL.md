@@ -19,6 +19,17 @@ Regra do método: **nunca mocke o que pode ser executado de verdade.** Mock de H
 8. **App empacotado, não só o frontend.** O WebView do app pode divergir do browser de teste; valide o artefato que o usuário instala quando o comportamento depende dele, conferindo antes que o binário em execução é o da release.
 9. **O estado real do aparelho é parte do diagnóstico (2026-12-21).** Antes de reproduzir um "não é possível" no celular, leia o disco e os dados do app no aparelho (`run-as`): biblioteca, manifestos de cache, `ajustes.json`. O relato "não ouço stems no smartphone" era cache sem revisão/obra sem gravação; e o teste físico com dados reais achou depois dois defeitos que nenhum teste hermético via (relink de restauração reaplicada e `play()` que não retorna). Ver `e2e-android-fisico`.
 
+## E2E em emulador/simulador é validação real (decisão do dono, 2026-12-24)
+
+Emulador Android e simulador iOS rodam o **app real** (UI + ponte + disco) e são
+o alvo padrão de E2E; não são "menos reais" que o celular. O aparelho físico é
+do uso pessoal do dono, não dispositivo de desenvolvimento: só se justifica
+quando o teste exige **ação humana da qual o projeto dependa** (ex.: toque em
+diálogo nativo, desbloqueio) ou **compatibilidade específica** (hardware, som,
+`just_audio`, fabricante). Função tratável e testável em E2E não obriga físico.
+Validação feita: `backup_restauracao_plataforma_test` 2/2 no AVD `kentron` e no
+simulador iPhone 18 Pro em 2026-12-24. Ver `e2e-android-fisico`.
+
 ## Stream "funciona mas não faz nada"
 
 Status 2xx, sem erro, e o consumidor não recebe nada: suspeite de falta de buffer entre chunks (fronteira TCP ≠ fronteira de linha SSE/NDJSON). Só aparece com payload grande — "testei texto curto" não cobre tool-calling do mesmo provedor. Stream pode terminar limpo e vazio ao mesmo tempo.
@@ -36,3 +47,4 @@ Cobertura de tradução pura (montagem de payload + parsing de eventos), com cad
 - Testar a obediência do MODELO num teste do PROVIDER (flaky por natureza).
 - Conferir estado com uma ferramenta de banco enquanto o serviço está vivo (pode corromper).
 - Declarar "validado" com base em código lido, não executado. Distinga sempre "verificado ao vivo" de "escrito a partir da documentação".
+- Declarar "falta prova física" quando emulador/simulador já exercita o fluxo real; dispositivo físico é para ação humana ou compatibilidade, não exigência do projeto (2026-12-24).
