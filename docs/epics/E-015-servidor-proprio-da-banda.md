@@ -12,6 +12,8 @@
 
 **Inclusões:** serviço em contêiner sobre o núcleo Rust; fila de trabalhos (enviar, acompanhar, baixar, apagar); pareamento e autenticação pela credencial da banda; opção "Servidor da banda" em Ajustes; guia de instalação e texto de privacidade para quem opera o servidor.
 
+**Decidido pelo dono em 2026-12-24:** complementa o Matrix; serviço sob AGPL-3.0 ou mais restritiva (app e núcleo seguem Apache-2.0); qualquer membro envia áudio.
+
 **Exclusões:** servidor ou nuvem do desenvolvedor; servidor obrigatório; cobrança; sincronização de repertório (F5, só depois de decisão própria).
 
 ## Fases e dependências
@@ -37,6 +39,7 @@
 - A velocidade em processador ARM de nuvem gratuita **não foi medida**, e o contêiner nunca foi montado.
 - A remoção de membro só vale no servidor depois que a nova lista chega a ele.
 - A regra da Google Play para envio a servidor do próprio usuário **não foi confirmada**.
+- A licença AGPL no serviço exige liberá-la no `deny.toml` para esse programa; uma licença mais restritiva pede conferir os termos do SignPath antes.
 - LGPD e direito autoral pedem revisão jurídica antes da F4.
 
 ## Encerramento

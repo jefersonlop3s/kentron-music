@@ -22,13 +22,13 @@ Alternativas consideradas: manter tudo no aparelho (não atende quem tem pouca m
 6. **O desenvolvedor não recebe dado nem telemetria.** Quem opera o servidor responde por ele; o projeto entrega guia e texto de privacidade.
 7. **Sincronização de repertório fica fora** desta decisão.
 
-### A decidir no aceite
+### Respondido pelo dono em 2026-12-24 (a ADR segue proposta)
 
-| Ponto | Opções | Sugestão |
-|---|---|---|
-| Relação com a ADR-0022 (Matrix) | complementar; substituir | complementar |
-| Licença do serviço | Apache-2.0, como o resto; AGPL só no serviço | decisão do dono |
-| Quem pode enviar áudio | qualquer membro; só o líder | qualquer membro, com cota |
+1. **Matrix:** o serviço **complementa** a ADR-0022.
+2. **Licença do serviço:** *"AGPL ou mais restritiva, de propósito"*. O piso é **AGPL-3.0**, só no serviço; o app e o núcleo seguem Apache-2.0.
+3. **Quem envia áudio:** **qualquer membro da banda**. Os limites de tamanho e frequência por membro continuam valendo.
+
+**Em aberto, antes da F2:** se a licença fica em AGPL-3.0 ou em algo mais restritivo. A AGPL obriga quem modifica e oferece o serviço pela rede a publicar o código, mas permite uso comercial. Proibir o uso comercial exige licença que não é de código aberto, e isso precisa ser conferido contra os termos do SignPath Foundation (ADR-0065) antes de ser escolhido.
 
 ## Consequências
 
