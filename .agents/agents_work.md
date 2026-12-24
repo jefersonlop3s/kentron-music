@@ -27,6 +27,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/adr-0071-respostas — anotar as respostas do dono na ADR-0071
+- **Início**: 2026-12-24 22:03 (UTC)
+- **Branches**: `claude/adr-0071-respostas` · **Paths sob edição**: `docs/adr/0071-*`, `docs/epics/E-015-*`
+- **Status**: em andamento
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
