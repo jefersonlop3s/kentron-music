@@ -22,7 +22,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
+import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/ancora_da_banda.dart';
+import 'package:kentron_app/src/stage/lider_da_formacao.dart';
 import 'package:kentron_app/src/stage/caixa_da_banda_em_disco.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
@@ -750,7 +752,8 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     final host = _host;
     if (host == null || (_papel != PapelNaBanda.ancora && !_assumindo)) return;
     try {
-      final porta = _ancora?.porta ?? (portaDaAncora > 0 ? portaDaAncora : null);
+      final porta =
+          _ancora?.porta ?? (portaDaAncora > 0 ? portaDaAncora : null);
       await _cofre.gravar(
         _chaveDoEstado,
         BandaGuardada.ancora(
@@ -881,20 +884,44 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   });
 
   @override
-  Future<void> abrirVotacaoDeEmergencia({String? lider}) => _exclusivo(() async {
-    var v = _votacao;
-    if (v == null && _papel == PapelNaBanda.membro) {
-      final aparelho = _aparelho;
-      if (aparelho != null) {
-        _iniciarVotacao(aparelho);
-        v = _votacao;
-      }
+  Future<void> abrirVotacaoDeEmergencia({String? lider}) =>
+      _exclusivo(() async {
+        var v = _votacao;
+        if (v == null && _papel == PapelNaBanda.membro) {
+          final aparelho = _aparelho;
+          if (aparelho != null) {
+            _iniciarVotacao(aparelho);
+            v = _votacao;
+          }
+        }
+        if (v == null) {
+          throw const ErroDePareamento(
+            'a votação de emergência não está disponível',
+          );
+        }
+        final liderEfetivo = lider ?? await _liderPresenteNaFormacao();
+        await v.abrir(lider: liderEfetivo);
+      });
+
+  /// O líder presente sai da comunidade local (ADR-0070): pessoa marcada como
+  /// líder/administradora ligada à chave de um membro músico. Sem comunidade
+  /// única (nenhum ou mais de um marcado), não inventa líder (`null`).
+  Future<String?> _liderPresenteNaFormacao() async {
+    final base = diretorioDaBiblioteca;
+    if (base == null) return null;
+    try {
+      final vista = await listarComunidade(baseDir: base());
+      return liderPresenteDaFormacao(
+        membros: _membros,
+        pessoas: vista.pessoas,
+        vinculos: vista.dispositivos,
+      );
+    } on Object catch (erro) {
+      // Comunidade ilegível não pode virar líder silencioso; a abertura falha
+      // alto e a tela mostra o motivo.
+      throw ErroDePareamento('comunidade local ilegível: $erro');
     }
-    if (v == null) {
-      throw const ErroDePareamento('a votação de emergência não está disponível');
-    }
-    await v.abrir(lider: lider);
-  });
+  }
 
   @override
   Future<void> votarNaVotacao(String candidato) async {

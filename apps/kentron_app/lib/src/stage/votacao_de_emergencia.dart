@@ -86,6 +86,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     this.destinos,
     this.janelaDeColeta = const Duration(seconds: 2),
     this.prazoPadrao = const Duration(seconds: 45),
+    this.validadeDoInicio,
   }) : _tenhoCopia = tenhoCopia,
        _membros = membros,
        _porta = porta ?? portaPadraoDaVotacao;
@@ -103,19 +104,34 @@ class VotacaoDeEmergencia extends ChangeNotifier {
   final Duration janelaDeColeta;
   final Duration prazoPadrao;
 
+  /// Quanto tempo um `INICIO` não autenticado fica pendente antes de ser
+  /// descartado (padrão: `janelaDeColeta + 3 s`). Testes reduzem para não
+  /// esperar segundos reais.
+  final Duration? validadeDoInicio;
+
   RawDatagramSocket? _socket;
   bool _fechada = false;
   bool _ouvindo = false;
+  bool _autenticada = false;
+  bool _souAbertor = false;
+  bool _coletaIniciada = false;
+  bool _coletaEncerrada = false;
+  int _tentativa = 0;
+  int _tiquesOi = 0;
   Uint8List? _idBytes;
   String? _idHex;
   int? _prazoEm;
   String? _lider;
+  String? _liderEfetivo;
   String? _meuVoto;
-  bool _coletaIniciada = false;
+  List<int>? _payloadInicio;
+  InternetAddress? _origemInicio;
+  int? _portaInicio;
   EleicaoDaBanda? _eleicao;
   Timer? _timerOi;
   Timer? _timerColeta;
   Timer? _timerApuracao;
+  Timer? _timerExpiracaoInicio;
   int _votos = 0;
   int _quorum = 0;
   String? _eleito;
@@ -125,6 +141,9 @@ class VotacaoDeEmergencia extends ChangeNotifier {
   final Map<String, _ParDeVoto> _pares = <String, _ParDeVoto>{};
   final Set<String> _iniciados = <String>{};
   final List<VotoRecebido> _votosPendentes = <VotoRecebido>[];
+  final Map<String, VotoRecebido> _votosRecebidos = <String, VotoRecebido>{};
+  Set<String> _presentesDaEleicao = <String>{};
+  List<String> _candidatosDaEleicao = const <String>[];
 
   int get porta => _socket?.port ?? _porta;
 
@@ -140,7 +159,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
             p.chave!,
     ]..sort();
     return VotacaoDaBandaVista(
-      aberta: _idBytes != null,
+      aberta: _idBytes != null && _autenticada,
       eleicaoId: _idHex,
       presentes: presentes,
       candidatos: _candidatos,
@@ -150,7 +169,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
       empatados: _empatados,
       prazoEsgotado: _prazoEsgotado,
       meuVoto: _meuVoto,
-      lider: _lider,
+      lider: _liderEfetivo,
       erro: _erro,
     );
   }
@@ -206,6 +225,9 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     _idBytes = id;
     _idHex = _hex(id);
     _lider = lider;
+    _souAbertor = true;
+    _autenticada = true;
+    _tentativa++;
     final segundos = (prazo ?? prazoPadrao).inSeconds.clamp(1, 3600);
     _prazoEm = agora() + segundos;
     final dadosRaiz = ByteData(4)..setUint32(0, segundos);
@@ -216,6 +238,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     } else {
       payload.add(0);
     }
+    _payloadInicio = List<int>.unmodifiable(payload);
     _enviarFrame(_tipoInicio, payload);
     _iniciarColeta();
     _avisar();
@@ -225,16 +248,83 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     if (_coletaIniciada) return;
     _coletaIniciada = true;
     _timerOi?.cancel();
-    _enviarOi();
-    _timerOi = Timer.periodic(
-      const Duration(milliseconds: 180),
-      (_) => _enviarOi(),
-    );
     _timerColeta?.cancel();
-    _timerColeta = Timer(janelaDeColeta, () {
-      Timer(const Duration(milliseconds: 250), _montarEleicao);
+    _pares.clear();
+    _iniciados.clear();
+    _votosPendentes.clear();
+    _votosRecebidos.clear();
+    _presentesDaEleicao = <String>{};
+    _eleicao = null;
+    _candidatos = const <String>[];
+    _liderEfetivo = null;
+    _coletaEncerrada = false;
+    _erro = null;
+    _votos = 0;
+    _quorum = 0;
+    _eleito = null;
+    _empatados = const <String>[];
+    _prazoEsgotado = false;
+    _tiquesOi = 0;
+    final tentativa = _tentativa;
+    _enviarOi();
+    _timerOi = Timer.periodic(const Duration(milliseconds: 180), (_) {
+      if (_fechada || tentativa != _tentativa) return;
+      _tiquesOi++;
+      _enviarOi();
+      // Reanuncia a eleição periodicamente: um INICIO perdido não deixa o
+      // membro de fora só porque o único datagrama sumiu.
+      if (_souAbertor && _tiquesOi % 3 == 0) _enviarInicio();
     });
+    _timerColeta = Timer(
+      janelaDeColeta + const Duration(milliseconds: 250),
+      () {
+        if (_fechada || tentativa != _tentativa || _idBytes == null) return;
+        _coletaEncerrada = true;
+        _montarEleicao();
+      },
+    );
     _avisar();
+  }
+
+  /// Descarta uma tentativa de `INICIO` que não se autenticou como membro
+  /// (sem fechar o soquete: o próximo anúncio legítimo é aceito).
+  void _resetarTentativa() {
+    _timerExpiracaoInicio?.cancel();
+    _timerExpiracaoInicio = null;
+    _timerOi?.cancel();
+    _timerColeta?.cancel();
+    _timerApuracao?.cancel();
+    _timerOi = null;
+    _timerColeta = null;
+    _timerApuracao = null;
+    _tentativa++;
+    _idBytes = null;
+    _idHex = null;
+    _prazoEm = null;
+    _lider = null;
+    _liderEfetivo = null;
+    _meuVoto = null;
+    _payloadInicio = null;
+    _origemInicio = null;
+    _portaInicio = null;
+    _autenticada = false;
+    _souAbertor = false;
+    _coletaIniciada = false;
+    _coletaEncerrada = false;
+    _eleicao = null;
+    _pares.clear();
+    _iniciados.clear();
+    _votosPendentes.clear();
+    _votosRecebidos.clear();
+    _presentesDaEleicao = <String>{};
+    _candidatosDaEleicao = const <String>[];
+    _candidatos = const <String>[];
+    _votos = 0;
+    _quorum = 0;
+    _eleito = null;
+    _empatados = const <String>[];
+    _prazoEsgotado = false;
+    _erro = null;
   }
 
   Future<void> votar(String candidato) async {
@@ -246,19 +336,19 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     await _enviarVoto(candidato);
   }
 
+  Uint8List _votoBytes(String candidato) {
+    final id = _idBytes;
+    if (id == null) throw StateError('votação sem id');
+    return Uint8List.fromList(<int>[0xE1, ...id, ..._deHex(candidato)]);
+  }
+
   Future<void> _enviarVoto(String candidato) async {
     final eleicao = _eleicao;
-    final id = _idBytes;
-    if (eleicao == null || id == null) return;
-    final votoBytes = Uint8List.fromList(<int>[
-      0xE1,
-      ...id,
-      ..._deHex(candidato),
-    ]);
+    if (eleicao == null || _idBytes == null) return;
     try {
       eleicao.votar(
         eleitor: minhaChave,
-        voto: votoBytes,
+        voto: _votoBytes(candidato),
         agora: int64DaPonte(agora()),
       );
     } on Object catch (erro) {
@@ -266,6 +356,11 @@ class VotacaoDeEmergencia extends ChangeNotifier {
       _avisar();
       return;
     }
+    _enviarVotoSeladoATodos(candidato);
+    _apurar();
+  }
+
+  void _enviarVotoSeladoATodos(String candidato) {
     for (final par in _pares.values) {
       if (par.etapa != 'pronta' || par.sessao == null) continue;
       try {
@@ -278,11 +373,14 @@ class VotacaoDeEmergencia extends ChangeNotifier {
         // O par caiu ou não fala mais: o voto segue para os outros.
       }
     }
-    _apurar();
   }
 
   void _montarEleicao() {
-    if (_fechada || _eleicao != null || _idBytes == null || _idHex == null) {
+    if (_fechada ||
+        !_autenticada ||
+        !_coletaEncerrada ||
+        _idBytes == null ||
+        _idHex == null) {
       return;
     }
     final pares = _pares.values
@@ -310,9 +408,23 @@ class VotacaoDeEmergencia extends ChangeNotifier {
       return;
     }
     final lider = _lider != null && presentes.contains(_lider) ? _lider : null;
+    final atual = _eleicao;
+    final mesmosPresentes =
+        _presentesDaEleicao.length == presentes.length &&
+        _presentesDaEleicao.containsAll(presentes);
+    if (atual != null &&
+        mesmosPresentes &&
+        _liderEfetivo == lider &&
+        listEquals(_candidatosDaEleicao, candidatos)) {
+      return;
+    }
+    // Depois de resolvida não se reconstrói a eleição (o eleito/prazo já saiu).
+    if (atual != null && (_eleito != null || _prazoEsgotado)) return;
+    final primeira = atual == null;
     final restante = ((_prazoEm ?? agora()) - agora()).clamp(1, 3600);
+    EleicaoDaBanda eleicao;
     try {
-      _eleicao = EleicaoDaBanda.nova(
+      eleicao = EleicaoDaBanda.nova(
         id: _idHex!,
         presentes: presentes,
         candidatos: candidatos,
@@ -320,7 +432,20 @@ class VotacaoDeEmergencia extends ChangeNotifier {
         agora: int64DaPonte(agora()),
         prazoSegundos: int64DaPonte(restante),
       );
-      _quorum = _eleicao!.quorum();
+      if (_meuVoto != null) {
+        eleicao.votar(
+          eleitor: minhaChave,
+          voto: _votoBytes(_meuVoto!),
+          agora: int64DaPonte(agora()),
+        );
+      }
+      for (final voto in _votosRecebidos.values) {
+        eleicao.votar(
+          eleitor: voto.eleitor,
+          voto: voto.voto,
+          agora: int64DaPonte(agora()),
+        );
+      }
     } on Object catch (erro) {
       _erro = '$erro';
       _avisar();
@@ -329,15 +454,31 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     final pendentes = List<VotoRecebido>.of(_votosPendentes);
     _votosPendentes.clear();
     for (final voto in pendentes) {
-      _contarVoto(voto);
+      try {
+        eleicao.votar(
+          eleitor: voto.eleitor,
+          voto: voto.voto,
+          agora: int64DaPonte(agora()),
+        );
+        _votosRecebidos[voto.eleitor] = voto;
+      } on Object catch (erro) {
+        _erro = '$erro';
+      }
     }
+    _eleicao = eleicao;
+    _presentesDaEleicao = presentes.toSet();
+    _candidatosDaEleicao = candidatos;
+    _liderEfetivo = lider;
+    _quorum = eleicao.quorum();
     _timerApuracao?.cancel();
     _timerApuracao = Timer.periodic(
       const Duration(milliseconds: 250),
       (_) => _apurar(),
     );
     _apurar();
-    if (_meuVoto != null) unawaited(_enviarVoto(_meuVoto!));
+    if (primeira && _meuVoto != null) {
+      _enviarVotoSeladoATodos(_meuVoto!);
+    }
     _avisar();
   }
 
@@ -353,6 +494,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
         voto: voto.voto,
         agora: int64DaPonte(agora()),
       );
+      _votosRecebidos[voto.eleitor] = voto;
     } on Object catch (erro) {
       _erro = '$erro';
     }
@@ -384,11 +526,13 @@ class VotacaoDeEmergencia extends ChangeNotifier {
   /// Desempate explícito de um líder presente (o único que a tela mostra).
   Future<void> desempatar(String escolhido) async {
     final eleicao = _eleicao;
-    if (eleicao == null || _lider == null || _lider != minhaChave) {
+    if (eleicao == null ||
+        _liderEfetivo == null ||
+        _liderEfetivo != minhaChave) {
       throw StateError('só o líder presente desempata');
     }
     final escolhidoFinal = eleicao.desempatar(
-      lider: _lider,
+      lider: _liderEfetivo!,
       empatados: _empatados,
       escolhido: escolhido,
     );
@@ -417,9 +561,11 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     _timerOi?.cancel();
     _timerColeta?.cancel();
     _timerApuracao?.cancel();
+    _timerExpiracaoInicio?.cancel();
     _timerOi = null;
     _timerColeta = null;
     _timerApuracao = null;
+    _timerExpiracaoInicio = null;
     _socket?.close();
     _socket = null;
     _pares.clear();
@@ -437,6 +583,12 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     final id = _idBytes;
     if (id == null) return;
     _enviarFrame(_tipoOi, _deHex(minhaChave));
+  }
+
+  void _enviarInicio() {
+    final payload = _payloadInicio;
+    if (payload == null || !_souAbertor) return;
+    _enviarFrame(_tipoInicio, payload);
   }
 
   void _enviarFrame(
@@ -488,13 +640,14 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     final payload = Uint8List.sublistView(dados, 18);
     if (_idBytes == null) {
       if (tipo != _tipoInicio) return;
-      _aceitarInicio(id, payload);
+      _aceitarInicio(datagrama, id, payload);
       return;
     }
     if (!_mesmoId(id, _idBytes!)) return;
     switch (tipo) {
       case _tipoInicio:
         // Repetição do anúncio: garante presença de quem ainda não respondeu.
+        // O líder/prazo já aceitos não são trocados por uma repetição.
         _enviarOi();
       case _tipoOi:
         _aoOi(datagrama, payload);
@@ -507,15 +660,37 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     }
   }
 
-  void _aceitarInicio(Uint8List id, Uint8List payload) {
-    if (payload.length < 5) return;
+  void _aceitarInicio(Datagram datagrama, Uint8List id, Uint8List payload) {
+    if (_idBytes != null || payload.length < 5) return;
     final segundos = ByteData.sublistView(payload).getUint32(0);
     final temLider = payload[4] == 1 && payload.length >= 37;
     _idBytes = Uint8List.fromList(id);
     _idHex = _hex(id);
     _lider = temLider ? _hex(Uint8List.sublistView(payload, 5, 37)) : null;
+    _liderEfetivo = null;
     _prazoEm = agora() + segundos;
+    _origemInicio = datagrama.address;
+    _portaInicio = datagrama.port;
+    _autenticada = false;
+    _souAbertor = false;
+    final tentativa = ++_tentativa;
+    final idHex = _idHex!;
+    _timerExpiracaoInicio?.cancel();
+    _timerExpiracaoInicio = Timer(
+      validadeDoInicio ?? janelaDeColeta + const Duration(seconds: 3),
+      () {
+        if (_fechada ||
+            _autenticada ||
+            tentativa != _tentativa ||
+            _idHex != idHex) {
+          return;
+        }
+        _resetarTentativa();
+        _avisar();
+      },
+    );
     _iniciarColeta();
+    _avisar();
   }
 
   _ParDeVoto _par(Datagram datagrama) {
@@ -595,6 +770,17 @@ class VotacaoDeEmergencia extends ChangeNotifier {
       return;
     }
     par.chave = remoto;
+    // O anúncio só vale depois de um Noise XX com quem o enviou: o membro
+    // origem do INICIO autentica a eleição (um estranho não promove).
+    if (!_autenticada &&
+        !_souAbertor &&
+        _origemInicio != null &&
+        _portaInicio == par.porta &&
+        _origemInicio!.address == par.endereco.address) {
+      _autenticada = true;
+      _timerExpiracaoInicio?.cancel();
+      _timerExpiracaoInicio = null;
+    }
     final perfil = utf8.encode(
       jsonEncode(<String, Object?>{'t': 'perfil', 'copia': _tenhoCopia()}),
     );
@@ -608,6 +794,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     if (_meuVoto != null && _eleicao != null) {
       unawaited(_enviarVotoPara(par, _meuVoto!));
     }
+    if (_autenticada && _coletaEncerrada) _montarEleicao();
     _avisar();
   }
 
@@ -648,10 +835,11 @@ class VotacaoDeEmergencia extends ChangeNotifier {
       if (json['t'] == 'perfil') {
         par.perfilRecebido = true;
         par.temCopia = json['copia'] == true;
+        if (_autenticada && _coletaEncerrada) _montarEleicao();
         _avisar();
       } else if (json['t'] == 'desempate') {
         final escolhido = json['escolhido'];
-        if (escolhido is! String || par.chave != _lider) return;
+        if (escolhido is! String || par.chave != _liderEfetivo) return;
         final eleicao = _eleicao;
         if (eleicao == null) return;
         _eleito = eleicao.desempatar(

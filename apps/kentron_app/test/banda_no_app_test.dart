@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart'
     show nomeDaBandaMaxBytes, nomeDoAparelhoMaxBytes;
@@ -46,12 +47,24 @@ class _Aparelho {
     Duration esperaDaAprovacao = const Duration(seconds: 8),
     List<(InternetAddress, int)>? destinosDoFarol,
     int Function()? agora,
+    String? diretorioDaBiblioteca,
+    int? portaDaVotacao,
+    Duration janelaDaVotacao = const Duration(seconds: 2),
   }) async {
     final c = cofre ?? CofreEmMemoria();
     final porta = await portaUdpLivreDoAparelho();
     return _Aparelho._(
       c,
-      _banda(c, porta, esperaDaAprovacao, destinosDoFarol, agora),
+      _banda(
+        c,
+        porta,
+        esperaDaAprovacao,
+        destinosDoFarol,
+        agora,
+        diretorioDaBiblioteca,
+        portaDaVotacao,
+        janelaDaVotacao,
+      ),
       porta,
     );
   }
@@ -62,6 +75,9 @@ class _Aparelho {
     Duration esperaDaAprovacao,
     List<(InternetAddress, int)>? destinosDoFarol,
     int Function()? agora,
+    String? diretorioDaBiblioteca,
+    int? portaDaVotacao,
+    Duration janelaDaVotacao,
   ) => BandaNoApp(
     cofre: cofre,
     agora: agora ?? agoraEmSegundos,
@@ -78,12 +94,26 @@ class _Aparelho {
     destinosDoFarol: destinosDoFarol,
     intervaloDoFarol: const Duration(milliseconds: 100),
     duracaoDoFarol: const Duration(seconds: 3),
+    diretorioDaBiblioteca: diretorioDaBiblioteca == null
+        ? null
+        : () => diretorioDaBiblioteca,
+    portaDaVotacao: portaDaVotacao,
+    janelaDaVotacao: janelaDaVotacao,
   );
 
   /// O app fechou e abriu de novo: o mesmo cofre, outro controlador.
   Future<void> reabrir() async {
     await banda.fechar();
-    banda = _banda(cofre, portaDoFarol, const Duration(seconds: 8), null, null);
+    banda = _banda(
+      cofre,
+      portaDoFarol,
+      const Duration(seconds: 8),
+      null,
+      null,
+      null,
+      null,
+      const Duration(seconds: 2),
+    );
     await banda.restaurar();
   }
 
@@ -885,4 +915,61 @@ void main() {
       expect(a.banda.erroDoCofre, isFalse);
     });
   });
+
+  test(
+    'abrir votação resolve o líder presente pela comunidade local',
+    () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'kentron-lider-votacao',
+      );
+      addTearDown(() async {
+        if (dir.existsSync()) await dir.delete(recursive: true);
+      });
+      final lider = await bandaCriada();
+      final m = await _Aparelho.novo(
+        diretorioDaBiblioteca: dir.path,
+        portaDaVotacao: 0,
+        janelaDaVotacao: const Duration(milliseconds: 200),
+      );
+      abertos.add(m);
+      await entrarNaBandaDe(lider, 'Violão', musico: m);
+      await lider.banda.designarSucessor(m.chave);
+      expect(
+        await esperar(
+          () => m.banda.souSucessor,
+          limite: const Duration(seconds: 10),
+        ),
+        isTrue,
+      );
+
+      // A comunidade local liga a chave do membro ao único líder marcado.
+      final pessoa = await salvarPessoa(
+        baseDir: dir.path,
+        nome: 'Líder Local',
+        telefones: const <String>[],
+        emails: const <String>[],
+        funcoes: const <String>[],
+        lider: true,
+        administrador: false,
+      );
+      await vincularDispositivo(
+        baseDir: dir.path,
+        chaveAparelho: m.chave,
+        pessoaId: pessoa.id,
+        nomeAparelho: 'Violão',
+      );
+
+      await m.banda.abrirVotacaoDeEmergencia();
+      expect(
+        await esperar(
+          () =>
+              m.banda.votacao?.aberta == true &&
+              m.banda.votacao?.lider == m.chave,
+          limite: const Duration(seconds: 6),
+        ),
+        isTrue,
+        reason: 'o líder presente sai da comunidade local (ADR-0070, 6B)',
+      );
+    },
+  );
 }

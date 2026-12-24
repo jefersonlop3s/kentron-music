@@ -18,9 +18,10 @@ ensaio e fechar o teto.
 Redmi Note 11, **iPhone 8**, Moto Edge 50 Neo, notebook Lenovo (Ryzen 5 5500,
 20 GB, Windows 11 Pro ou 10 — não é do dono), MacBook Air M5 e M1 (do dono);
 testers — Redmi Note 14, Blackview Tab 16, Samsung M55. Há pacote Android
-(`arm64-v8a`) e macOS; o **iPhone 8** ainda não tem caminho de distribuição iOS
-definido (conta Apple/TestFlight ou sideload) — ver ADR-0070. O pareamento é
-**Wi-Fi** (Bluetooth fora do alpha; iPhone 100% Wi-Fi quando compatível). A
+(`arm64-v8a`) e macOS; o **iPhone 8** é alvo por **sideload**, mas qualquer
+teste de iOS é **local no simulador** e o que o simulador registrar de pronto é
+o aceitável (sem reescrita de compatibilidade iOS) — ver ADR-0070. O pareamento
+é **Wi-Fi** (Bluetooth fora do alpha; iPhone 100% Wi-Fi quando compatível). A
 câmera lendo o QR já foi validada pelo dono entre o Mac (gerando o QR) e o Moto
 Edge (entrando na banda). O segundo Android para a prova de dois aparelhos
 ficou de ser visto com familiares (não acessível no momento).
@@ -90,5 +91,5 @@ passo; **não se arredonda para passar**.
 ## O que este ensaio não prova
 
 Bluetooth (fora do alpha por ADR-0070), Wi-Fi com isolamento de clientes, mais
-de oito aparelhos, o iOS físico/iPhone 8 enquanto não houver caminho de
-distribuição definido e o uso por horas seguidas.
+de oito aparelhos, testes de iOS em aparelho físico (somente simulador; iPhone
+8 por sideload fica fora das provas locais) e o uso por horas seguidas.

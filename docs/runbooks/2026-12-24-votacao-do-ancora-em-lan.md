@@ -101,14 +101,21 @@ alcança o celular; o Terminal sim): rode a ponta macOS pelo Terminal
 
 ## Limites conhecidos
 
-- O anúncio `INICIO` da descoberta ainda não tem assinatura própria; votos e
-  elegibilidade são autenticados pelo Noise XX (um estranho não vota nem
-  consegue ser eleito, mas pode iniciar/reiniciar a coleta ou causar DoS até
-  o timeout).
-- O líder presente ainda não é mapeado automaticamente da formação/administração
-  local; a UI abre com `lider` nulo (empate sem troca).
-- A descoberta usa janela fixa e pode divergir sob perda; confirme na LAN antes
-  de usar em produção.
+- **Anúncio `INICIO` (endurecido em 2026-12-24):** não tem assinatura própria;
+  vale como convite e só abre a eleição quando um Noise XX com o membro no
+  endereço/porta de origem do `INICIO` completa e autentica a chave na
+  credencial. Um `INICIO` forjado de estranho não promove (expira em
+  `validadeDoInicio`, padrão `janelaDeColeta + 3 s`), mas ainda pode causar
+  tentativas transitórias/flood até expirar.
+- **Líder presente (ADR-0070, resposta 6B):** resolvido automaticamente pela
+  comunidade local (`lider_da_formacao.dart`): único membro músico presente
+  cuja pessoa em `comunidade.json` é `lider` ou `administrador`; zero ou mais de
+  um devolve `null` (empate sem troca). Liderança plural completa fica para a
+  ADR-0038.
+- **Descoberta sob perda (2026-12-24):** o abertor reanuncia `INICIO` a cada
+  ~540 ms e quem chega depois entra numa eleição reconstruída com os presentes
+  atuais; perda real de UDP não foi medida com perda injetada e a eleição
+  simultânea/múltipla fica com a primeira autenticada.
 
 Ver [ADR-0069](../adr/0069-votacao-de-emergencia-do-ancora-restrita-a-candidatos-com-copia.md),
 [docs/CONCLUSION.md](../CONCLUSION.md) e

@@ -1,5 +1,16 @@
 # Changelog
 
+## [feat] E-006: anúncio INICIO autenticado por Noise XX, líder presente da comunidade e descoberta resiliente (2026-12-24)
+
+- **`INICIO` autenticado:** `VotacaoDeEmergencia` (`votacao_de_emergencia.dart`) só promove o anúncio a eleição depois de um **Noise XX** com o membro no endereço/porta de origem; candidato não autenticado expira (`validadeDoInicio`, padrão `janelaDeColeta + 3 s`), sem fechar o soquete; `vista.aberta` exige autenticação; repetição de `INICIO` não troca líder/prazo; `vista.lider` só expõe o líder efetivo presente (desempate).
+- **Líder presente (ADR-0070, 6B):** novo `lider_da_formacao.dart` resolve o único membro músico presente cuja pessoa em `comunidade.json` é `lider` ou `administrador` (zero ou múltiplos → `null`); `BandaNoApp.abrirVotacaoDeEmergencia` usa essa resolução automaticamente; comunidade ilegível falha alto.
+- **Descoberta sob perda:** reanúncio periódico de `INICIO` pelo abertor (~540 ms) e reconstrução da eleição quando um membro chega atrasado (replay de votos; resultado resolvido não é desfeito).
+- **Provas:** `votacao_de_emergencia_test` 4/4 (inclui `INICIO` forjado de estrangeiro e membro atrasado), `lider_da_formacao_test` 5/5, `banda_no_app_test` 36/36 (inclui o caminho real comunidade → líder presente), suíte Flutter completa **1310 verdes (7 pulados)**, `flutter analyze` limpo; auditoria `docs/audit/2026-12-24-autenticacao-inicio-e-lider-presente.pdf` (0 achados). **Limites:** `INICIO` sem assinatura própria (convite; só aceito após handshake), sem injeção real de perda UDP, eleição simultânea fica com a primeira, liderança plural na ADR-0038.
+
+## [docs] Alpha da banda: iPhone 8 por sideload com testes só no simulador e critério do ACK confirmado (2026-12-24)
+
+- **ADR-0070 (complemento):** o dono decidiu que o **iPhone 8** é alvo por **sideload**, que **todo teste de iOS é local no simulador** e que o que o simulador registrar de pronto é o aceitável, **sem reescrita de compatibilidade iOS**; confirmou ("Ok") o critério do **ACK** (referência 2 ms/200 ms, tolerância prática ~270 ms, expectativa de 7–35 ms em LAN, medindo mediana/p95 no ensaio) e a agenda do ensaio/segundo aparelho. `PENDING` (item do iPhone 8 fechado), E-006, `CONCLUSION` e runbook do ensaio atualizados.
+
 ## [docs] Decisões do dono para o alpha da banda (E-006; ADR-0070) (2026-12-24)
 
 - **ADR-0070 (aceita em 2026-12-24):** registra as respostas às 8 perguntas da E-006/alpha: **D2** (aparelhos da banda e testers — Redmi 9T/Note 10s/Note 11, iPhone 8, Moto Edge 50 Neo, notebook Lenovo Ryzen 5 5500/20 GB com Windows 11 Pro ou 10 não do dono, MacBook Air M5/M1; testers Redmi Note 14, Blackview Tab 16, Samsung M55), **D3** (cifra + tom no alpha; projeção Holyrics/OBS fora; Master Clock/cues e FOH desejáveis, não obrigatórios na V1), **D4** (portão aceito = ensaio assistido com a banda em LAN real, a realizar em breve; referência ACK < 2 ms, tolerância prática ~270 ms e expectativa de 7–35 ms em LAN), Wi‑Fi no pareamento (Bluetooth fora do alpha; iPhone 100% Wi‑Fi quando compatível), QR por câmera já validado pelo dono (Mac × Moto Edge), líder presente = líder/administração da formação local (detalhes depois), F5.10 fechada (Onboarding + importar repertório/planilha + Restaurar backup) e segundo Android a ver com familiares.
