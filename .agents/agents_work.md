@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e006-pacotes-prova-fisica — E-006: teste físico do excluir evento, votação LAN endurecida e pacotes Android/macOS/iOS-simulador
+- **Início**: 2026-12-24 20:41 (UTC) · **Última atualização**: 2026-12-24 20:41 (UTC)
+- **Repositórios**: app-music (`main` local `723bc72f`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e006-pacotes-prova-fisica` · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): "Prossiga" após o protocolo do alpha — executar as pendências físicas (Motorola reconectado) e preparar/verificar os pacotes para os aparelhos da banda/testers listados (Android arm64, macOS, iOS só simulador/sideload sem reescrita).
+- **Paths sob edição**: `apps/kentron_app/integration_test/agenda_excluir_plataforma_test.dart`, `docs/runbooks/2026-12-24-pacotes-do-alpha-dispositivos.md` (novo), `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, artefatos de build (não versionados).
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
