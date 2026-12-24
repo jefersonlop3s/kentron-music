@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/licao-e2e-emulador — registrar aprendizado: E2E em emulador/simulador é o padrão; físico só para ação humana ou compatibilidade
-- **Início**: 2026-12-24 21:56 (UTC) · **Última atualização**: 2026-12-24 21:56 (UTC)
-- **Repositórios**: app-music (`main` local `19c11036`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/licao-e2e-emulador` · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-24): *"Este teste de integração pode ser feito tranquilamente em emuladores, nem tudo precisa de uso de dispositivo físico o tempo todo, não é exigência do projeto.. Anote o aprendizado. Dispositivo físico é para quando realmente exige ação humana da qual o projeto dependa ou compatibilidade. Agora uma função tratável e testável e2e não necessariamente obriga ao uso do dispositivo físico, ele não é dispositivo de desenvolvimento, é de meu uso pessoal."* — registrar a lição em `AGENTS.md` e skills, e provar o teste de backup no emulador Android (AVD `kentron`).
-- **Paths sob edição**: `AGENTS.md`, `.agents/skills/{e2e-android-fisico,validacao-real-sem-mock,higiene-de-dispositivos}/SKILL.md`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, eventual atualização dos limites do backup/auditoria.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
@@ -57,6 +50,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/licao-e2e-emulador — registrar aprendizado: E2E em emulador/simulador é o padrão; físico só para ação humana ou compatibilidade
+- **Início**: 2026-12-24 21:58 (UTC) · **Última atualização**: 2026-12-24 22:02 (UTC)
+- **Repositórios**: app-music (`main` local em `e86295b8`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/licao-e2e-emulador` (integrada por ff; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): "Este teste de integração pode ser feito tranquilamente em emuladores, nem tudo precisa de uso de dispositivo físico o tempo todo, não é exigência do projeto.. Anote o aprendizado. Dispositivo físico é para quando realmente exige ação humana da qual o projeto dependa ou compatibilidade. Agora uma função tratável e testável e2e não necessariamente obriga ao uso do dispositivo físico, ele não é dispositivo de desenvolvimento, é de meu uso pessoal." — registrar a lição e provar o teste de backup em emulador/simulador.
+- **Paths sob edição**: `AGENTS.md`, `.agents/skills/{e2e-android-fisico,validacao-real-sem-mock}/SKILL.md`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-24-restaurar-backup-local-e-parcial.{py,pdf}`, `docs/audit/README.md`.
+- **Status**: 🟢 entregue e integrado na `main` local em `e86295b8` (sem push). **Feito:** `AGENTS.md` (Testes e validação item 2 + descrição da skill) fixa: emulador/simulador é o alvo padrão do E2E; aparelho físico é de uso pessoal do dono, não dispositivo de desenvolvimento, e só se justifica quando exige ação humana da qual o projeto dependa ou compatibilidade específica de hardware/SO; função tratável/testável em E2E não obriga físico. Skill `e2e-android-fisico` ganhou seção 0 "Emulador primeiro" (AVD `kentron` `-no-window -no-audio -no-boot-anim -no-snapshot-save`; simulador iOS; duplicata `libkentron_ffi.so` resolvida apagando `build/app/generated/jniLibs` + `build/app/intermediates/merged_jni_libs`) e distingue o que só o físico pegou (compatibilidade: `just_audio`/dados reais do aparelho). Skill `validacao-real-sem-mock` registra que emulador/simulador é validação real e "falta prova física" não é pendência padrão; `PENDING`/`CONCLUSION`/`CHANGELOG` e auditoria do backup atualizados. **Provas:** `integration_test/backup_restauracao_plataforma_test.dart` **2/2 no emulador Android `kentron` (API 36/arm64)** e **2/2 no simulador iOS iPhone 18 Pro (iOS 27.2)**, com `BACKUP_LOCAL_PARCIAL_OK obra=santo outra=fora`; dispositivos encerrados por `scripts/encerrar-dispositivos.sh` ("OK: nenhum emulador/simulador rodando"; `adb devices` e `simctl list devices booted` vazios). `verificar_refs`/`verificar_adr`/`auditoria_seguranca --entrega`/`check_arb`/`verificar_l10n --tudo` verdes. Nenhum código de produção alterado.
+- **Aberto (limites):** o toque humano no seletor nativo/folha do sistema não é requisito de E2E; fica para quando houver ação humana dependente ou compatibilidade específica (ex.: toque em diálogo nativo, `just_audio` em aparelho real). · **PRs**: nenhum.
 
 ### claude/servidor-da-banda-docs — registrar E-015 e ADR-0071 (pós-V1, só documentos)
 - **Início**: 2026-12-24 21:52 (UTC) · **Última atualização**: 2026-12-24 22:00 (UTC)
