@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/votacao-ancora — E-006/ADR-0069: votação de emergência do âncora (transporte Noise XX, cópia aos 2 substitutos, prazo/quórum, FFI/tela) + provas em simulador/emulador
+- **Início**: 2026-12-24 03:05 (UTC) · **Última atualização**: 2026-12-24 03:05 (UTC)
+- **Repositórios**: app-music (`main` local/remoto em `4339744e`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/votacao-ancora` (a criar de `origin/main`) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): *"1 e 2 feitos. siga com o 3"* — implementar o transporte da votação do âncora (Noise XX entre membros, prazo/quórum, cópia do estado aos 2 substitutos, tela/FFI) e provar em simuladores/emuladores o canal nativo iOS e a sessão.
+- **Paths sob edição**: `crates/band_link/src/{votacao,host,erro,lib,banda,musico,autoridade}.rs`, `crates/band_link/tests/`, `crates/kentron_ffi/src/{banda,frb_generated}.rs`, `apps/kentron_app/lib/src/rust/{banda,frb_generated*}.dart`, `apps/kentron_app/lib/src/stage/{banda_no_app,bandas_no_app,banda_page,transporte_da_votacao}.dart`, `apps/kentron_app/test/{banda_*,transporte_da_votacao_test}.dart`, `apps/kentron_app/integration_test/`, ARBs pt/en/es, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/`.
+- **Status**: em andamento — Rust primeiro (regra/prazo/Noise XX/multi-sucessor), depois FFI/Dart/tela e provas em simulador iOS/emulador Android. · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
