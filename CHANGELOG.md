@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] Regra de firewall `Kentron Voto LAN` habilitada e documentada (2026-12-24)
+
+- **Windows 11 (`windows11`, 192.168.6.240):** regra de entrada `Kentron Voto LAN` habilitada em todos os perfis, UDP `localport=40488,40777` (40488 = `portaPadraoDaVotacao` do app; 40777 = harness de prova). Decisão do dono: a regra fica habilitada (não é mais temporária). Os Linux `workspace`/`playwright` não precisaram de regra.
+- **Documentação:** novo runbook `docs/runbooks/2026-12-24-votacao-do-ancora-em-lan.md` com a regra (conferir/recriar), uso do harness `votacao_lan`, resultados de 2026-12-24, limpeza dos diretórios e os limites de anúncio/líder/descoberta. `CONCLUSION` atualizado.
+
 ## [test] Votação do âncora provada em LAN real (Linux × Linux × Windows 11) (2026-12-24)
 
 - **Harness:** `crates/band_link/examples/votacao_lan.rs` — processo autônomo por máquina com chave X25519 própria, descoberta UDP por OI, **Noise XX** entre cada par (chave menor inicia), voto selado e apuração pela `Eleicao` do núcleo; compilado com o código atual (`band_link`) em cada host.

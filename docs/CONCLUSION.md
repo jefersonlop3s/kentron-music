@@ -8,7 +8,7 @@
 
 **Cenário 2 (2×1).** workspace vota índice 0, playwright índice 0, Windows índice 2 (líder índice 0); os três hosts imprimiram `eleito=0d988340…` (workspace) com 2 votos para o vencedor e `presentes=3 votantes=3`.
 
-**Provas e higiene.** Os binários foram compilados do código atual em cada host (`cargo build --release -p band_link --example votacao_lan`) via `ssh`/`scp`; na VM Windows foi aberta temporariamente a regra de firewall UDP 40777 (`Kentron Voto LAN Temp`), removida ao fim; `~/voto-lan` e `C:\Users\Jeferson\voto-lan` foram apagados; nenhum processo remoto ficou. **Limites que permanecem:** anúncio `INICIO` sem autenticação própria, mapeamento automático do líder da formação/administração e robustez de descoberta sob perda (a prova real LAN usou o harness Rust do núcleo; o controlador Dart/UI foi provado em loopback + simulador/emulador).
+**Provas e higiene.** Os binários foram compilados do código atual em cada host (`cargo build --release -p band_link --example votacao_lan`) via `ssh`/`scp`; na VM Windows a regra de firewall **`Kentron Voto LAN`** (entrada UDP 40488,40777, todos os perfis) ficou **habilitada por decisão do dono** em 2026-12-24 e está documentada no runbook `docs/runbooks/2026-12-24-votacao-do-ancora-em-lan.md`; `~/voto-lan` e `C:\Users\Jeferson\voto-lan` foram apagados; nenhum processo remoto ficou. **Limites que permanecem:** anúncio `INICIO` sem autenticação própria, mapeamento automático do líder da formação/administração e robustez de descoberta sob perda (a prova real LAN usou o harness Rust do núcleo; o controlador Dart/UI foi provado em loopback + simulador/emulador).
 
 ## E-006 / ADR-0069 — Votação de emergência do âncora, dois substitutos e provas em simulador/emulador (2026-12-24)
 

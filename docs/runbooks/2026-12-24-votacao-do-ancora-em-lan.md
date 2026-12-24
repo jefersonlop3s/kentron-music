@@ -1,0 +1,85 @@
+# Runbook — votação de emergência do âncora em LAN real (ADR-0069)
+
+**Estado (2026-12-24).** Prova real feita com três hosts distintos na LAN
+`192.168.6.0/24`: `workspace` Linux `192.168.6.207` (Rust 1.97.1),
+`playwright` Linux `192.168.6.221` (Rust 1.99.0) e `windows11` Windows 11
+`192.168.6.240` (cargo em `C:\rustup\cargo`). O transporte da votação é UDP:
+o app usa `portaPadraoDaVotacao = 40488` (`apps/kentron_app/lib/src/stage/votacao_de_emergencia.dart`)
+e o harness de prova usou `40777`.
+
+## Firewall do Windows (decisão do dono: regra habilitada)
+
+O Windows bloqueia UDP de entrada por padrão. Por decisão do dono em
+2026-12-24, o Firewall do Windows na VM `windows11` mantém a regra
+**`Kentron Voto LAN`** habilitada para todos os perfis:
+
+- **Entrada**, ação **Permitir**, protocolo **UDP**;
+- **Portas locais:** `40488,40777` (40488 = app; 40777 = harness da prova);
+- **Remota:** qualquer (membros da banda na mesma LAN); IP local: qualquer.
+
+Conferir/recriar (PowerShell ou cmd como administrador; a sessão SSH do dono
+na VM já tem privilégio elevado):
+
+```bat
+netsh advfirewall firewall show rule name="Kentron Voto LAN"
+netsh advfirewall firewall add rule name="Kentron Voto LAN" dir=in action=allow protocol=UDP localport=40488,40777 profile=any
+```
+
+Os Linux `workspace` e `playwright` não precisaram de regra de firewall (a
+prova passou com o padrão deles). Sem a regra, o Windows envia o OI, mas não
+recebe as respostas nem os votos dos outros hosts; a votação em LAN no
+Windows depende dela. A regra deve continuar habilitada.
+
+## Harness (`crates/band_link/examples/votacao_lan.rs`)
+
+Cada processo gera a própria chave X25519 (`ChaveDoAparelho`), anuncia-a por
+UDP (OI), faz **Noise XX** com cada par (a chave menor inicia), sela o
+`VotoDeEmergencia` e apura na `Eleicao` do núcleo (`com_prazo`).
+
+Uso: `votacao_lan <porta> <votar_indice> <lider_indice|-> <ip:porta,ip:porta,...>`
+— o índice é sobre as chaves públicas ordenadas.
+
+Copiar o mínimo para cada host (sem `target`), compilar com o Rust do host e
+rodar os três ao mesmo tempo na mesma porta:
+
+```bash
+tar --no-xattrs -cf - Cargo.toml Cargo.lock crates/band_link | ssh workspace 'mkdir -p ~/voto-lan && tar -C ~/voto-lan -xf - && cd ~/voto-lan && ~/.cargo/bin/cargo build --release -p band_link --example votacao_lan'
+# (idem para playwright e windows11; no Windows: tar -xf - -C C:\Users\Jeferson\voto-lan)
+```
+
+Exemplo de execução na porta 40777 (peers = os outros dois; três hosts):
+
+```bash
+ssh workspace '~/voto-lan/target/release/examples/votacao_lan 40777 1 0 192.168.6.221:40777,192.168.6.240:40777'
+ssh playwright '~/voto-lan/target/release/examples/votacao_lan 40777 1 0 192.168.6.207:40777,192.168.6.240:40777'
+ssh -J workspace windows11 'C:\Users\Jeferson\voto-lan\target\release\examples\votacao_lan.exe 40777 1 0 192.168.6.207:40777,192.168.6.221:40777'
+```
+
+Resultados registrados na prova de 2026-12-24:
+
+- **Unânime (todos votam índice 1):** os três hosts apuraram o mesmo
+  `eleito=bf9b06b9… votos=3 presentes=3 votantes=3`.
+- **2×1 (workspace+playwright votam índice 0; Windows índice 2; líder 0):**
+  os três apuraram `eleito=0d988340…` (workspace) com 2 votos e 3 votantes.
+
+## Limpeza
+
+Depois da prova, apagar só o diretório de build criado: `rm -rf ~/voto-lan` nos
+Linux e `rmdir /s /q C:\Users\Jeferson\voto-lan` no Windows. **A regra
+`Kentron Voto LAN` fica habilitada** (decisão do dono). Ela não abre nenhuma
+porta de saída nem serviço TCP; só UDP de entrada nas duas portas da votação.
+
+## Limites conhecidos
+
+- O anúncio `INICIO` da descoberta ainda não tem assinatura própria; votos e
+  elegibilidade são autenticados pelo Noise XX (um estranho não vota nem
+  consegue ser eleito, mas pode iniciar/reiniciar a coleta ou causar DoS até
+  o timeout).
+- O líder presente ainda não é mapeado automaticamente da formação/administração
+  local; a UI abre com `lider` nulo (empate sem troca).
+- A descoberta usa janela fixa e pode divergir sob perda; confirme na LAN antes
+  de usar em produção.
+
+Ver [ADR-0069](../adr/0069-votacao-de-emergencia-do-ancora-restrita-a-candidatos-com-copia.md),
+[docs/CONCLUSION.md](../CONCLUSION.md) e
+[auditoria](../audit/2026-12-24-votacao-ancora-e-provas-simulador.pdf).
