@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1180418338;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -810348286;
 
 // Section: executor
 
@@ -367,6 +367,391 @@ fn wire__crate__banda__CopiaDaAncora_para_o_cofre_impl(
                 let api_that_guard = api_that_guard.unwrap();
                 let output_ok =
                     Ok::<_, ()>(crate::banda::CopiaDaAncora::para_o_cofre(&*api_that_guard))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__EleicaoDaBanda_apurar_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EleicaoDaBanda_apurar",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            let api_agora = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::EleicaoDaBanda::apurar(&*api_that_guard, api_agora)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__EleicaoDaBanda_candidato_elegivel_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EleicaoDaBanda_candidato_elegivel",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            let api_chave = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::banda::EleicaoDaBanda::candidato_elegivel(&*api_that_guard, api_chave)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__EleicaoDaBanda_desempatar_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EleicaoDaBanda_desempatar",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            let api_lider = <Option<String>>::sse_decode(&mut deserializer);
+            let api_empatados = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_escolhido = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::EleicaoDaBanda::desempatar(
+                    &*api_that_guard,
+                    api_lider,
+                    api_empatados,
+                    api_escolhido,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__EleicaoDaBanda_expirada_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EleicaoDaBanda_expirada",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            let api_agora = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::banda::EleicaoDaBanda::expirada(&*api_that_guard, api_agora)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__EleicaoDaBanda_nova_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EleicaoDaBanda_nova",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_presentes = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_candidatos = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_lider = <Option<String>>::sse_decode(&mut deserializer);
+            let api_agora = <i64>::sse_decode(&mut deserializer);
+            let api_prazo_segundos = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::banda::EleicaoDaBanda::nova(
+                    api_id,
+                    api_presentes,
+                    api_candidatos,
+                    api_lider,
+                    api_agora,
+                    api_prazo_segundos,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__EleicaoDaBanda_quorum_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EleicaoDaBanda_quorum",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::EleicaoDaBanda::quorum(&*api_that_guard)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__EleicaoDaBanda_votar_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EleicaoDaBanda_votar",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            let api_eleitor = <String>::sse_decode(&mut deserializer);
+            let api_voto = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_agora = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::EleicaoDaBanda::votar(
+                    &*api_that_guard,
+                    api_eleitor,
+                    api_voto,
+                    api_agora,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__EleicaoDaBanda_votos_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "EleicaoDaBanda_votos",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::EleicaoDaBanda::votos(&*api_that_guard)?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -1576,6 +1961,54 @@ fn wire__crate__banda__HostDaBanda_designar_sucessor_impl(
         },
     )
 }
+fn wire__crate__banda__HostDaBanda_designar_sucessores_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "HostDaBanda_designar_sucessores",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<HostDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            let api_membros = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::banda::HostDaBanda::designar_sucessores(&*api_that_guard, api_membros)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__banda__HostDaBanda_do_cofre_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -2610,6 +3043,52 @@ fn wire__crate__banda__HostDaBanda_sucessor_impl(
         },
     )
 }
+fn wire__crate__banda__HostDaBanda_sucessores_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "HostDaBanda_sucessores",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<HostDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::HostDaBanda::sucessores(&*api_that_guard)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__banda__MusicoEmEntrada_filiacao_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -3072,6 +3551,500 @@ fn wire__crate__banda__ReceptorDaSessao_abrir_copia_impl(
                 let api_that_guard = api_that_guard.unwrap();
                 let output_ok =
                     crate::banda::ReceptorDaSessao::abrir_copia(&*api_that_guard, api_datagrama)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_abrir_controle_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_abrir_controle",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+            >>::sse_decode(&mut deserializer);
+            let api_bytes = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::banda::SessaoDeVoto::abrir_controle(&*api_that_guard, api_bytes)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_abrir_voto_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_abrir_voto",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+            >>::sse_decode(&mut deserializer);
+            let api_bytes = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::banda::SessaoDeVoto::abrir_voto(&*api_that_guard, api_bytes)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_iniciar_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_iniciar",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_aparelho = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AparelhoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            let api_banda_id = <String>::sse_decode(&mut deserializer);
+            let api_eleicao = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_aparelho_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_aparelho,
+                            0,
+                            false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_aparelho_guard = Some(api_aparelho.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_aparelho_guard = api_aparelho_guard.unwrap();
+                let output_ok = crate::banda::SessaoDeVoto::iniciar(
+                    &*api_aparelho_guard,
+                    api_banda_id,
+                    api_eleicao,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_mensagem_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_mensagem",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::SessaoDeVoto::mensagem(&*api_that_guard)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_receber_mensagem2_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_receber_mensagem2",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+            >>::sse_decode(&mut deserializer);
+            let api_msg2 = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::banda::SessaoDeVoto::receber_mensagem2(&*api_that_guard, api_msg2)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_receber_mensagem3_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_receber_mensagem3",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+            >>::sse_decode(&mut deserializer);
+            let api_msg3 = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::banda::SessaoDeVoto::receber_mensagem3(&*api_that_guard, api_msg3)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_remoto_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_remoto",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::SessaoDeVoto::remoto(&*api_that_guard)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_responder_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_responder",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_aparelho = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AparelhoDaBanda>,
+            >>::sse_decode(&mut deserializer);
+            let api_banda_id = <String>::sse_decode(&mut deserializer);
+            let api_eleicao = <String>::sse_decode(&mut deserializer);
+            let api_msg1 = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_aparelho_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_aparelho,
+                            0,
+                            false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_aparelho_guard = Some(api_aparelho.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_aparelho_guard = api_aparelho_guard.unwrap();
+                let output_ok = crate::banda::SessaoDeVoto::responder(
+                    &*api_aparelho_guard,
+                    api_banda_id,
+                    api_eleicao,
+                    api_msg1,
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_selar_controle_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_selar_controle",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+            >>::sse_decode(&mut deserializer);
+            let api_claro = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::banda::SessaoDeVoto::selar_controle(&*api_that_guard, api_claro)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__banda__SessaoDeVoto_selar_voto_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "SessaoDeVoto_selar_voto",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+            >>::sse_decode(&mut deserializer);
+            let api_eleicao = <String>::sse_decode(&mut deserializer);
+            let api_candidato = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::banda::SessaoDeVoto::selar_voto(
+                    &*api_that_guard,
+                    api_eleicao,
+                    api_candidato,
+                )?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -6821,6 +7794,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CopiaDaAncora>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FiliacaoDaBanda>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
@@ -6831,6 +7807,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ReceptorDaSessao>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>
 );
 
 // Section: dart2rust
@@ -6868,6 +7847,16 @@ impl SseDecode for CopiaDaAncora {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CopiaDaAncora>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for EleicaoDaBanda {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -6913,6 +7902,16 @@ impl SseDecode for ReceptorDaSessao {
     }
 }
 
+impl SseDecode for SessaoDeVoto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
 impl SseDecode for std::collections::HashMap<String, String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6943,6 +7942,16 @@ impl SseDecode
 
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CopiaDaAncora>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6983,6 +7992,16 @@ impl SseDecode
 
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ReceptorDaSessao>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9433,6 +10452,24 @@ impl SseDecode for crate::bridge::ResultadoDaRestauracaoVisto {
     }
 }
 
+impl SseDecode for crate::banda::ResultadoDaVotacaoVisto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_eleito = <Option<String>>::sse_decode(deserializer);
+        let mut var_empatados = <Vec<String>>::sse_decode(deserializer);
+        let mut var_votos = <u32>::sse_decode(deserializer);
+        let mut var_quorum = <u32>::sse_decode(deserializer);
+        let mut var_prazoEsgotado = <bool>::sse_decode(deserializer);
+        return crate::banda::ResultadoDaVotacaoVisto {
+            eleito: var_eleito,
+            empatados: var_empatados,
+            votos: var_votos,
+            quorum: var_quorum,
+            prazo_esgotado: var_prazoEsgotado,
+        };
+    }
+}
+
 impl SseDecode for crate::banda::ResultadoDoComando {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9969,6 +11006,18 @@ impl SseDecode for crate::comunidade::VinculoDispositivo {
     }
 }
 
+impl SseDecode for crate::banda::VotoRecebido {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_eleitor = <String>::sse_decode(deserializer);
+        let mut var_voto = <Vec<u8>>::sse_decode(deserializer);
+        return crate::banda::VotoRecebido {
+            eleitor: var_eleitor,
+            voto: var_voto,
+        };
+    }
+}
+
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -9978,159 +11027,159 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        65 => wire__crate__bridge__agenda_ics_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__bridge__agenda_ics_com_opcoes_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__bridge__agenda_ics_importar_impl(port, ptr, rust_vec_len, data_len),
-        68 => wire__crate__bridge__agenda_pacote_conferir_impl(port, ptr, rust_vec_len, data_len),
-        69 => wire__crate__bridge__agenda_pacote_criar_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__bridge__agenda_pacote_importar_impl(port, ptr, rust_vec_len, data_len),
-        71 => wire__crate__bridge__agrupar_stems_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__bridge__analisar_audio_impl(port, ptr, rust_vec_len, data_len),
-        73 => {
+        85 => wire__crate__bridge__agenda_ics_impl(port, ptr, rust_vec_len, data_len),
+        86 => wire__crate__bridge__agenda_ics_com_opcoes_impl(port, ptr, rust_vec_len, data_len),
+        87 => wire__crate__bridge__agenda_ics_importar_impl(port, ptr, rust_vec_len, data_len),
+        88 => wire__crate__bridge__agenda_pacote_conferir_impl(port, ptr, rust_vec_len, data_len),
+        89 => wire__crate__bridge__agenda_pacote_criar_impl(port, ptr, rust_vec_len, data_len),
+        90 => wire__crate__bridge__agenda_pacote_importar_impl(port, ptr, rust_vec_len, data_len),
+        91 => wire__crate__bridge__agrupar_stems_impl(port, ptr, rust_vec_len, data_len),
+        92 => wire__crate__bridge__analisar_audio_impl(port, ptr, rust_vec_len, data_len),
+        93 => {
             wire__crate__bridge__analisar_audio_com_grafia_impl(port, ptr, rust_vec_len, data_len)
         }
-        74 => wire__crate__bridge__analisar_audio_com_progresso_impl(
+        94 => wire__crate__bridge__analisar_audio_com_progresso_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        75 => wire__crate__bridge__analisar_audio_com_progresso_com_grafia_impl(
+        95 => wire__crate__bridge__analisar_audio_com_progresso_com_grafia_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        76 => wire__crate__bridge__anexar_gravacao_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__acervo__anexar_lote_casado_impl(port, ptr, rust_vec_len, data_len),
-        78 => {
+        96 => wire__crate__bridge__anexar_gravacao_impl(port, ptr, rust_vec_len, data_len),
+        97 => wire__crate__acervo__anexar_lote_casado_impl(port, ptr, rust_vec_len, data_len),
+        98 => {
             wire__crate__revisoes__apagar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len)
         }
-        79 => wire__crate__bridge__aplicar_presenca_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__bridge__avaliar_memoria_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__bridge__backup_aplicar_impl(port, ptr, rust_vec_len, data_len),
-        82 => wire__crate__bridge__backup_conferir_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__bridge__backup_criar_impl(port, ptr, rust_vec_len, data_len),
-        84 => wire__crate__bridge__backup_selecionar_impl(port, ptr, rust_vec_len, data_len),
-        85 => wire__crate__bridge__carregar_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        86 => wire__crate__acervo__casar_lote_de_audio_impl(port, ptr, rust_vec_len, data_len),
-        87 => wire__crate__bridge__cifra_com_grade_impl(port, ptr, rust_vec_len, data_len),
-        88 => wire__crate__bridge__classificar_material_impl(port, ptr, rust_vec_len, data_len),
-        89 => wire__crate__comunidade__comunidade_vista_default_impl(
+        99 => wire__crate__bridge__aplicar_presenca_impl(port, ptr, rust_vec_len, data_len),
+        100 => wire__crate__bridge__avaliar_memoria_impl(port, ptr, rust_vec_len, data_len),
+        101 => wire__crate__bridge__backup_aplicar_impl(port, ptr, rust_vec_len, data_len),
+        102 => wire__crate__bridge__backup_conferir_impl(port, ptr, rust_vec_len, data_len),
+        103 => wire__crate__bridge__backup_criar_impl(port, ptr, rust_vec_len, data_len),
+        104 => wire__crate__bridge__backup_selecionar_impl(port, ptr, rust_vec_len, data_len),
+        105 => wire__crate__bridge__carregar_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        106 => wire__crate__acervo__casar_lote_de_audio_impl(port, ptr, rust_vec_len, data_len),
+        107 => wire__crate__bridge__cifra_com_grade_impl(port, ptr, rust_vec_len, data_len),
+        108 => wire__crate__bridge__classificar_material_impl(port, ptr, rust_vec_len, data_len),
+        109 => wire__crate__comunidade__comunidade_vista_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        90 => wire__crate__bridge__dados_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        91 => wire__crate__comunidade__dados_default_impl(port, ptr, rust_vec_len, data_len),
-        92 => wire__crate__bridge__definir_campos_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        93 => wire__crate__bridge__definir_links_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        94 => {
+        110 => wire__crate__bridge__dados_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        111 => wire__crate__comunidade__dados_default_impl(port, ptr, rust_vec_len, data_len),
+        112 => wire__crate__bridge__definir_campos_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        113 => wire__crate__bridge__definir_links_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        114 => {
             wire__crate__comunidade__desvincular_dispositivo_impl(port, ptr, rust_vec_len, data_len)
         }
-        95 => wire__crate__bridge__diagnostico_de_memoria_impl(port, ptr, rust_vec_len, data_len),
-        96 => wire__crate__bridge__dicionario_de_acordes_impl(port, ptr, rust_vec_len, data_len),
-        97 => wire__crate__bridge__editar_obra_impl(port, ptr, rust_vec_len, data_len),
-        98 => wire__crate__bridge__escrever_links_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        99 => wire__crate__comunidade__excluir_formacao_impl(port, ptr, rust_vec_len, data_len),
-        100 => wire__crate__comunidade__excluir_pessoa_impl(port, ptr, rust_vec_len, data_len),
-        101 => wire__crate__bridge__excluir_stem_impl(port, ptr, rust_vec_len, data_len),
-        102 => wire__crate__bridge__excluir_stems_impl(port, ptr, rust_vec_len, data_len),
-        103 => {
+        115 => wire__crate__bridge__diagnostico_de_memoria_impl(port, ptr, rust_vec_len, data_len),
+        116 => wire__crate__bridge__dicionario_de_acordes_impl(port, ptr, rust_vec_len, data_len),
+        117 => wire__crate__bridge__editar_obra_impl(port, ptr, rust_vec_len, data_len),
+        118 => wire__crate__bridge__escrever_links_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        119 => wire__crate__comunidade__excluir_formacao_impl(port, ptr, rust_vec_len, data_len),
+        120 => wire__crate__comunidade__excluir_pessoa_impl(port, ptr, rust_vec_len, data_len),
+        121 => wire__crate__bridge__excluir_stem_impl(port, ptr, rust_vec_len, data_len),
+        122 => wire__crate__bridge__excluir_stems_impl(port, ptr, rust_vec_len, data_len),
+        123 => {
             wire__crate__revisoes__fixar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len)
         }
-        104 => wire__crate__bridge__garantir_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        105 => wire__crate__bridge__gerar_click_impl(port, ptr, rust_vec_len, data_len),
-        106 => wire__crate__bridge__gravacao_da_versao_impl(port, ptr, rust_vec_len, data_len),
-        107 => {
+        124 => wire__crate__bridge__garantir_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        125 => wire__crate__bridge__gerar_click_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__crate__bridge__gravacao_da_versao_impl(port, ptr, rust_vec_len, data_len),
+        127 => {
             wire__crate__acervo__importar_pasta_de_audios_impl(port, ptr, rust_vec_len, data_len)
         }
-        108 => wire__crate__bridge__importar_stems_impl(port, ptr, rust_vec_len, data_len),
-        109 => wire__crate__bridge__informacoes_dos_pesos_impl(port, ptr, rust_vec_len, data_len),
-        110 => {
+        128 => wire__crate__bridge__importar_stems_impl(port, ptr, rust_vec_len, data_len),
+        129 => wire__crate__bridge__informacoes_dos_pesos_impl(port, ptr, rust_vec_len, data_len),
+        130 => {
             wire__crate__bridge__informacoes_peso_polifonico_impl(port, ptr, rust_vec_len, data_len)
         }
-        111 => wire__crate__bridge__instalar_modelo_whisper_impl(port, ptr, rust_vec_len, data_len),
-        112 => {
+        131 => wire__crate__bridge__instalar_modelo_whisper_impl(port, ptr, rust_vec_len, data_len),
+        132 => {
             wire__crate__bridge__instalar_peso_polifonico_impl(port, ptr, rust_vec_len, data_len)
         }
-        113 => wire__crate__bridge__instalar_pesos_impl(port, ptr, rust_vec_len, data_len),
-        114 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
-        115 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
-        116 => wire__crate__anotacao__ler_anotacao_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        119 => wire__crate__revisoes__ler_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
-        120 => wire__crate__bridge__links_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        121 => wire__crate__bridge__links_da_obra_default_impl(port, ptr, rust_vec_len, data_len),
-        122 => wire__crate__bridge__links_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        123 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
-        124 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        125 => wire__crate__comunidade__listar_comunidade_impl(port, ptr, rust_vec_len, data_len),
-        126 => {
+        133 => wire__crate__bridge__instalar_pesos_impl(port, ptr, rust_vec_len, data_len),
+        134 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
+        135 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
+        136 => wire__crate__anotacao__ler_anotacao_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        139 => wire__crate__revisoes__ler_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
+        140 => wire__crate__bridge__links_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        141 => wire__crate__bridge__links_da_obra_default_impl(port, ptr, rust_vec_len, data_len),
+        142 => wire__crate__bridge__links_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        143 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
+        144 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        145 => wire__crate__comunidade__listar_comunidade_impl(port, ptr, rust_vec_len, data_len),
+        146 => {
             wire__crate__revisoes__listar_revisoes_da_cifra_impl(port, ptr, rust_vec_len, data_len)
         }
-        127 => {
+        147 => {
             wire__crate__revisoes__manter_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len)
         }
-        128 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
-        129 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
-        130 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
-        131 => wire__crate__bridge__mixar_stems_impl(port, ptr, rust_vec_len, data_len),
-        132 => wire__crate__bridge__modelos_whisper_impl(port, ptr, rust_vec_len, data_len),
-        134 => wire__crate__bridge__notacao_da_analise_impl(port, ptr, rust_vec_len, data_len),
-        135 => wire__crate__bridge__notacao_polifonica_da_analise_impl(
+        148 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
+        149 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
+        150 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
+        151 => wire__crate__bridge__mixar_stems_impl(port, ptr, rust_vec_len, data_len),
+        152 => wire__crate__bridge__modelos_whisper_impl(port, ptr, rust_vec_len, data_len),
+        154 => wire__crate__bridge__notacao_da_analise_impl(port, ptr, rust_vec_len, data_len),
+        155 => wire__crate__bridge__notacao_polifonica_da_analise_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        137 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        138 => wire__crate__acervo__pasta_padrao_do_acervo_impl(port, ptr, rust_vec_len, data_len),
-        139 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        140 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        141 => wire__crate__bridge__previa_de_compasso_impl(port, ptr, rust_vec_len, data_len),
-        142 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        143 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        144 => {
+        156 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        157 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        158 => wire__crate__acervo__pasta_padrao_do_acervo_impl(port, ptr, rust_vec_len, data_len),
+        159 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        160 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        161 => wire__crate__bridge__previa_de_compasso_impl(port, ptr, rust_vec_len, data_len),
+        162 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        163 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        164 => {
             wire__crate__revisoes__receber_cifra_da_banda_impl(port, ptr, rust_vec_len, data_len)
         }
-        145 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        146 => wire__crate__bridge__relocalizar_gravacao_impl(port, ptr, rust_vec_len, data_len),
-        147 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        148 => wire__crate__bridge__renomear_obra_impl(port, ptr, rust_vec_len, data_len),
-        149 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
-        150 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
-        151 => {
+        165 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        166 => wire__crate__bridge__relocalizar_gravacao_impl(port, ptr, rust_vec_len, data_len),
+        167 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        168 => wire__crate__bridge__renomear_obra_impl(port, ptr, rust_vec_len, data_len),
+        169 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
+        170 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
+        171 => {
             wire__crate__anotacao__salvar_anotacao_da_obra_impl(port, ptr, rust_vec_len, data_len)
         }
-        152 => wire__crate__bridge__salvar_cifra_da_analise_impl(port, ptr, rust_vec_len, data_len),
-        153 => wire__crate__bridge__salvar_cifra_texto_impl(port, ptr, rust_vec_len, data_len),
-        154 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        155 => wire__crate__comunidade__salvar_formacao_impl(port, ptr, rust_vec_len, data_len),
-        156 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
+        172 => wire__crate__bridge__salvar_cifra_da_analise_impl(port, ptr, rust_vec_len, data_len),
+        173 => wire__crate__bridge__salvar_cifra_texto_impl(port, ptr, rust_vec_len, data_len),
+        174 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        175 => wire__crate__comunidade__salvar_formacao_impl(port, ptr, rust_vec_len, data_len),
+        176 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        157 => wire__crate__bridge__salvar_musicxml_na_biblioteca_impl(
+        177 => wire__crate__bridge__salvar_musicxml_na_biblioteca_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        158 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        159 => wire__crate__comunidade__salvar_pessoa_impl(port, ptr, rust_vec_len, data_len),
-        160 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        161 => {
+        178 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        179 => wire__crate__comunidade__salvar_pessoa_impl(port, ptr, rust_vec_len, data_len),
+        180 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        181 => {
             wire__crate__bridge__separar_stems_com_progresso_impl(port, ptr, rust_vec_len, data_len)
         }
-        162 => wire__crate__bridge__tabela_da_agenda_impl(port, ptr, rust_vec_len, data_len),
-        163 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
-        164 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
-        165 => wire__crate__revisoes__usar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
-        166 => {
+        182 => wire__crate__bridge__tabela_da_agenda_impl(port, ptr, rust_vec_len, data_len),
+        183 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        184 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
+        185 => wire__crate__revisoes__usar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
+        186 => {
             wire__crate__comunidade__vincular_dispositivo_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -10153,69 +11202,91 @@ fn pde_ffi_dispatcher_sync_impl(
         6 => wire__crate__banda__CifraDaSessao_selar_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__banda__CopiaDaAncora_do_cofre_impl(ptr, rust_vec_len, data_len),
         8 => wire__crate__banda__CopiaDaAncora_para_o_cofre_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__banda__FiliacaoDaBanda_banda_id_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__banda__FiliacaoDaBanda_banda_nome_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__banda__FiliacaoDaBanda_cifra_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__banda__FiliacaoDaBanda_do_cofre_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__banda__FiliacaoDaBanda_geracao_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__banda__FiliacaoDaBanda_host_id_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__banda__FiliacaoDaBanda_host_publica_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__banda__FiliacaoDaBanda_membros_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__banda__FiliacaoDaBanda_para_o_cofre_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__banda__FiliacaoDaBanda_receptor_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__banda__HostDaBanda_abandonar_conexao_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__banda__HostDaBanda_abrir_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__banda__HostDaBanda_aprovar_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__banda__HostDaBanda_assumir_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__banda__HostDaBanda_avisar_condutor_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__banda__HostDaBanda_avisar_condutor_a_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__banda__HostDaBanda_banda_id_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__banda__HostDaBanda_conceder_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__banda__HostDaBanda_condutor_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__banda__HostDaBanda_convidar_impl(ptr, rust_vec_len, data_len),
-        29 => wire__crate__banda__HostDaBanda_convite_ativo_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__banda__HostDaBanda_copia_para_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__banda__HostDaBanda_criar_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__banda__HostDaBanda_definir_condutor_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__banda__HostDaBanda_designar_sucessor_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__banda__HostDaBanda_do_cofre_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__banda__HostDaBanda_encerrar_convite_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__banda__HostDaBanda_falhar_condutor_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__banda__HostDaBanda_geracao_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__banda__HostDaBanda_girar_chaves_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__banda__HostDaBanda_id_impl(ptr, rust_vec_len, data_len),
-        40 => wire__crate__banda__HostDaBanda_membros_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__banda__HostDaBanda_observar_geracao_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__banda__HostDaBanda_para_o_cofre_impl(ptr, rust_vec_len, data_len),
-        43 => wire__crate__banda__HostDaBanda_pedidos_impl(ptr, rust_vec_len, data_len),
-        44 => wire__crate__banda__HostDaBanda_precisa_de_copia_impl(ptr, rust_vec_len, data_len),
-        45 => wire__crate__banda__HostDaBanda_prova_de_geracao_impl(ptr, rust_vec_len, data_len),
-        46 => wire__crate__banda__HostDaBanda_publicar_impl(ptr, rust_vec_len, data_len),
-        47 => wire__crate__banda__HostDaBanda_rebaixado_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__banda__HostDaBanda_receber_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__banda__HostDaBanda_receber_mensagem1_impl(ptr, rust_vec_len, data_len),
-        50 => wire__crate__banda__HostDaBanda_receber_mensagem3_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__banda__HostDaBanda_recusar_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__banda__HostDaBanda_remover_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__banda__HostDaBanda_revogar_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__banda__HostDaBanda_selar_para_impl(ptr, rust_vec_len, data_len),
-        55 => wire__crate__banda__HostDaBanda_sucessor_impl(ptr, rust_vec_len, data_len),
-        56 => wire__crate__banda__MusicoEmEntrada_filiacao_impl(ptr, rust_vec_len, data_len),
-        57 => wire__crate__banda__MusicoEmEntrada_iniciar_impl(ptr, rust_vec_len, data_len),
-        58 => wire__crate__banda__MusicoEmEntrada_mensagem1_impl(ptr, rust_vec_len, data_len),
-        59 => {
+        9 => wire__crate__banda__EleicaoDaBanda_apurar_impl(ptr, rust_vec_len, data_len),
+        10 => {
+            wire__crate__banda__EleicaoDaBanda_candidato_elegivel_impl(ptr, rust_vec_len, data_len)
+        }
+        11 => wire__crate__banda__EleicaoDaBanda_desempatar_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__banda__EleicaoDaBanda_expirada_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__banda__EleicaoDaBanda_nova_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__banda__EleicaoDaBanda_quorum_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__banda__EleicaoDaBanda_votar_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__banda__EleicaoDaBanda_votos_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__banda__FiliacaoDaBanda_banda_id_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__banda__FiliacaoDaBanda_banda_nome_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__banda__FiliacaoDaBanda_cifra_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__banda__FiliacaoDaBanda_do_cofre_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__banda__FiliacaoDaBanda_geracao_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__banda__FiliacaoDaBanda_host_id_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__banda__FiliacaoDaBanda_host_publica_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__banda__FiliacaoDaBanda_membros_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__banda__FiliacaoDaBanda_para_o_cofre_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__banda__FiliacaoDaBanda_receptor_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__banda__HostDaBanda_abandonar_conexao_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__banda__HostDaBanda_abrir_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__banda__HostDaBanda_aprovar_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__banda__HostDaBanda_assumir_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__banda__HostDaBanda_avisar_condutor_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__banda__HostDaBanda_avisar_condutor_a_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__banda__HostDaBanda_banda_id_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__banda__HostDaBanda_conceder_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__banda__HostDaBanda_condutor_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__banda__HostDaBanda_convidar_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__banda__HostDaBanda_convite_ativo_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__banda__HostDaBanda_copia_para_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__banda__HostDaBanda_criar_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__banda__HostDaBanda_definir_condutor_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__banda__HostDaBanda_designar_sucessor_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__banda__HostDaBanda_designar_sucessores_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__banda__HostDaBanda_do_cofre_impl(ptr, rust_vec_len, data_len),
+        44 => wire__crate__banda__HostDaBanda_encerrar_convite_impl(ptr, rust_vec_len, data_len),
+        45 => wire__crate__banda__HostDaBanda_falhar_condutor_impl(ptr, rust_vec_len, data_len),
+        46 => wire__crate__banda__HostDaBanda_geracao_impl(ptr, rust_vec_len, data_len),
+        47 => wire__crate__banda__HostDaBanda_girar_chaves_impl(ptr, rust_vec_len, data_len),
+        48 => wire__crate__banda__HostDaBanda_id_impl(ptr, rust_vec_len, data_len),
+        49 => wire__crate__banda__HostDaBanda_membros_impl(ptr, rust_vec_len, data_len),
+        50 => wire__crate__banda__HostDaBanda_observar_geracao_impl(ptr, rust_vec_len, data_len),
+        51 => wire__crate__banda__HostDaBanda_para_o_cofre_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__banda__HostDaBanda_pedidos_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__banda__HostDaBanda_precisa_de_copia_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__banda__HostDaBanda_prova_de_geracao_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__banda__HostDaBanda_publicar_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__banda__HostDaBanda_rebaixado_impl(ptr, rust_vec_len, data_len),
+        57 => wire__crate__banda__HostDaBanda_receber_impl(ptr, rust_vec_len, data_len),
+        58 => wire__crate__banda__HostDaBanda_receber_mensagem1_impl(ptr, rust_vec_len, data_len),
+        59 => wire__crate__banda__HostDaBanda_receber_mensagem3_impl(ptr, rust_vec_len, data_len),
+        60 => wire__crate__banda__HostDaBanda_recusar_impl(ptr, rust_vec_len, data_len),
+        61 => wire__crate__banda__HostDaBanda_remover_impl(ptr, rust_vec_len, data_len),
+        62 => wire__crate__banda__HostDaBanda_revogar_impl(ptr, rust_vec_len, data_len),
+        63 => wire__crate__banda__HostDaBanda_selar_para_impl(ptr, rust_vec_len, data_len),
+        64 => wire__crate__banda__HostDaBanda_sucessor_impl(ptr, rust_vec_len, data_len),
+        65 => wire__crate__banda__HostDaBanda_sucessores_impl(ptr, rust_vec_len, data_len),
+        66 => wire__crate__banda__MusicoEmEntrada_filiacao_impl(ptr, rust_vec_len, data_len),
+        67 => wire__crate__banda__MusicoEmEntrada_iniciar_impl(ptr, rust_vec_len, data_len),
+        68 => wire__crate__banda__MusicoEmEntrada_mensagem1_impl(ptr, rust_vec_len, data_len),
+        69 => {
             wire__crate__banda__MusicoEmEntrada_receber_mensagem2_impl(ptr, rust_vec_len, data_len)
         }
-        60 => {
+        70 => {
             wire__crate__banda__MusicoEmEntrada_receber_resposta_impl(ptr, rust_vec_len, data_len)
         }
-        61 => wire__crate__banda__MusicoEmEntrada_renovar_impl(ptr, rust_vec_len, data_len),
-        62 => wire__crate__banda__MusicoEmEntrada_sair_impl(ptr, rust_vec_len, data_len),
-        63 => wire__crate__banda__ReceptorDaSessao_abrir_impl(ptr, rust_vec_len, data_len),
-        64 => wire__crate__banda__ReceptorDaSessao_abrir_copia_impl(ptr, rust_vec_len, data_len),
-        117 => wire__crate__banda__ler_controle_impl(ptr, rust_vec_len, data_len),
-        118 => wire__crate__banda__ler_convite_impl(ptr, rust_vec_len, data_len),
-        133 => wire__crate__banda__montar_comando_impl(ptr, rust_vec_len, data_len),
+        71 => wire__crate__banda__MusicoEmEntrada_renovar_impl(ptr, rust_vec_len, data_len),
+        72 => wire__crate__banda__MusicoEmEntrada_sair_impl(ptr, rust_vec_len, data_len),
+        73 => wire__crate__banda__ReceptorDaSessao_abrir_impl(ptr, rust_vec_len, data_len),
+        74 => wire__crate__banda__ReceptorDaSessao_abrir_copia_impl(ptr, rust_vec_len, data_len),
+        75 => wire__crate__banda__SessaoDeVoto_abrir_controle_impl(ptr, rust_vec_len, data_len),
+        76 => wire__crate__banda__SessaoDeVoto_abrir_voto_impl(ptr, rust_vec_len, data_len),
+        77 => wire__crate__banda__SessaoDeVoto_iniciar_impl(ptr, rust_vec_len, data_len),
+        78 => wire__crate__banda__SessaoDeVoto_mensagem_impl(ptr, rust_vec_len, data_len),
+        79 => wire__crate__banda__SessaoDeVoto_receber_mensagem2_impl(ptr, rust_vec_len, data_len),
+        80 => wire__crate__banda__SessaoDeVoto_receber_mensagem3_impl(ptr, rust_vec_len, data_len),
+        81 => wire__crate__banda__SessaoDeVoto_remoto_impl(ptr, rust_vec_len, data_len),
+        82 => wire__crate__banda__SessaoDeVoto_responder_impl(ptr, rust_vec_len, data_len),
+        83 => wire__crate__banda__SessaoDeVoto_selar_controle_impl(ptr, rust_vec_len, data_len),
+        84 => wire__crate__banda__SessaoDeVoto_selar_voto_impl(ptr, rust_vec_len, data_len),
+        137 => wire__crate__banda__ler_controle_impl(ptr, rust_vec_len, data_len),
+        138 => wire__crate__banda__ler_convite_impl(ptr, rust_vec_len, data_len),
+        153 => wire__crate__banda__montar_comando_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -10263,6 +11334,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<CopiaDaAncora>> for CopiaDaAncora {
     fn into_into_dart(self) -> FrbWrapper<CopiaDaAncora> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<EleicaoDaBanda> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<EleicaoDaBanda> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<EleicaoDaBanda>> for EleicaoDaBanda {
+    fn into_into_dart(self) -> FrbWrapper<EleicaoDaBanda> {
         self.into()
     }
 }
@@ -10323,6 +11409,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<ReceptorDaSessao>> for ReceptorDaSessao {
     fn into_into_dart(self) -> FrbWrapper<ReceptorDaSessao> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<SessaoDeVoto> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<SessaoDeVoto> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<SessaoDeVoto>> for SessaoDeVoto {
+    fn into_into_dart(self) -> FrbWrapper<SessaoDeVoto> {
         self.into()
     }
 }
@@ -12195,6 +13296,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ResultadoDaRestauracaoVist
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::banda::ResultadoDaVotacaoVisto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.eleito.into_into_dart().into_dart(),
+            self.empatados.into_into_dart().into_dart(),
+            self.votos.into_into_dart().into_dart(),
+            self.quorum.into_into_dart().into_dart(),
+            self.prazo_esgotado.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::banda::ResultadoDaVotacaoVisto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::banda::ResultadoDaVotacaoVisto>
+    for crate::banda::ResultadoDaVotacaoVisto
+{
+    fn into_into_dart(self) -> crate::banda::ResultadoDaVotacaoVisto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::banda::ResultadoDoComando {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -12752,6 +13877,22 @@ impl flutter_rust_bridge::IntoIntoDart<crate::comunidade::VinculoDispositivo>
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::banda::VotoRecebido {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.eleitor.into_into_dart().into_dart(),
+            self.voto.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::banda::VotoRecebido {}
+impl flutter_rust_bridge::IntoIntoDart<crate::banda::VotoRecebido> for crate::banda::VotoRecebido {
+    fn into_into_dart(self) -> crate::banda::VotoRecebido {
+        self
+    }
+}
 
 impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -12781,6 +13922,13 @@ impl SseEncode for CopiaDaAncora {
     }
 }
 
+impl SseEncode for EleicaoDaBanda {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
 impl SseEncode for FiliacaoDaBanda {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -12806,6 +13954,13 @@ impl SseEncode for ReceptorDaSessao {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ReceptorDaSessao>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
+impl SseEncode for SessaoDeVoto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
     }
 }
 
@@ -12850,6 +14005,17 @@ impl SseEncode
 }
 
 impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FiliacaoDaBanda>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -12884,6 +14050,17 @@ impl SseEncode
 
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ReceptorDaSessao>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -14696,6 +15873,17 @@ impl SseEncode for crate::bridge::ResultadoDaRestauracaoVisto {
     }
 }
 
+impl SseEncode for crate::banda::ResultadoDaVotacaoVisto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.eleito, serializer);
+        <Vec<String>>::sse_encode(self.empatados, serializer);
+        <u32>::sse_encode(self.votos, serializer);
+        <u32>::sse_encode(self.quorum, serializer);
+        <bool>::sse_encode(self.prazo_esgotado, serializer);
+    }
+}
+
 impl SseEncode for crate::banda::ResultadoDoComando {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15072,6 +16260,14 @@ impl SseEncode for crate::comunidade::VinculoDispositivo {
     }
 }
 
+impl SseEncode for crate::banda::VotoRecebido {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.eleitor, serializer);
+        <Vec<u8>>::sse_encode(self.voto, serializer);
+    }
+}
+
 #[cfg(not(target_family = "wasm"))]
 mod io {
     // This file is automatically generated, so please do not edit it.
@@ -15134,6 +16330,20 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEleicaoDaBanda(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_kentron_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEleicaoDaBanda(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
         ptr: *const std::ffi::c_void,
     ) {
@@ -15187,6 +16397,20 @@ mod io {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ReceptorDaSessao>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessaoDeVoto(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_kentron_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessaoDeVoto(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>>::decrement_strong_count(ptr as _);
     }
 }
 #[cfg(not(target_family = "wasm"))]
@@ -15257,6 +16481,20 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEleicaoDaBanda(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>>::increment_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerEleicaoDaBanda(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>>::decrement_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
     pub fn rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
         ptr: *const std::ffi::c_void,
     ) {
@@ -15310,6 +16548,20 @@ mod web {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ReceptorDaSessao>>::decrement_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessaoDeVoto(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>>::increment_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerSessaoDeVoto(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>>::decrement_strong_count(ptr as _);
     }
 }
 #[cfg(target_family = "wasm")]

@@ -165,6 +165,10 @@ class AncoraDaBanda implements TransporteDeSessao {
   Future<void> designarSucessor(String? membro) =>
       transporte.designarSucessor(membro);
 
+  /// Designa até dois substitutos com cópia do estado (ADR-0069).
+  Future<void> designarSucessores(List<String> membros) =>
+      transporte.designarSucessores(membros);
+
   /// Dá capacidades (os bits da ponte) a um membro.
   Future<void> conceder(String membro, int capacidades) =>
       transporte.conceder(membro, capacidades);

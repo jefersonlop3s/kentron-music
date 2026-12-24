@@ -8,6 +8,7 @@ import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
+import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -667,7 +668,7 @@ void main() {
       await _escolher(tester, _teclado, 'banda-acao-sucessor');
       await tester.tap(find.byKey(const Key('banda-confirmar-sucessor')));
       await tester.pumpAndSettle();
-      expect(banda.chamadas, <String>['designarSucessor($_teclado)']);
+      expect(banda.chamadas, <String>['designarSucessores($_teclado)']);
     });
 
     testWidgets('desfazer o sucessor não pede confirmação', (tester) async {
@@ -683,7 +684,7 @@ void main() {
       expect(find.text('Remove successor'), findsOneWidget);
       await tester.tap(find.byKey(const Key('banda-acao-sucessor')));
       await tester.pumpAndSettle();
-      expect(banda.chamadas, <String>['designarSucessor(null)']);
+      expect(banda.chamadas, <String>['designarSucessores()']);
     });
 
     testWidgets('remover pede confirmação e diz quem sai', (tester) async {
@@ -782,6 +783,69 @@ void main() {
       await tester.tap(find.byKey(const Key('banda-confirmar-assumir')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, <String>['assumir']);
+    });
+
+    testWidgets('o substituto abre a votação de emergência', (tester) async {
+      final banda = await _montar(
+        tester,
+        estado: (b) {
+          _comoMembro(b);
+          b.souSucessor = true;
+        },
+      );
+      expect(find.byKey(const Key('banda-votacao-abrir')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('banda-votacao-abrir')));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>['abrirVotacaoDeEmergencia(null)']);
+    });
+
+    testWidgets('votação aberta: vota num candidato e, eleito, assume', (
+      tester,
+    ) async {
+      final banda = await _montar(
+        tester,
+        estado: (b) {
+          _comoMembro(b);
+          b.souSucessor = true;
+          b.votacao = const VotacaoDaBandaVista(
+            aberta: true,
+            eleicaoId: '000102030405060708090a0b0c0d0e0f',
+            presentes: <String>[_minha, _ancora],
+            candidatos: <String>[_minha, _ancora],
+            votos: 1,
+            quorum: 2,
+          );
+        },
+      );
+      expect(find.text('1 of 2 votes'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const Key('banda-votacao-candidato-$_ancora')),
+      );
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>['votarNaVotacao($_ancora)']);
+      banda.mudar(() {
+        banda.votacao = const VotacaoDaBandaVista(
+          aberta: true,
+          eleicaoId: '000102030405060708090a0b0c0d0e0f',
+          presentes: <String>[_minha, _ancora],
+          candidatos: <String>[_minha, _ancora],
+          votos: 2,
+          quorum: 2,
+          eleito: _minha,
+        );
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Elected: Baixo'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('banda-votacao-assumir')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('banda-confirmar-assumir-voto')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        banda.chamadas,
+        <String>['votarNaVotacao($_ancora)', 'assumir'],
+      );
     });
   });
 

@@ -19,6 +19,7 @@ import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/tela_inicial.dart';
 export 'package:kentron_app/src/stage/tela_inicial.dart'
     show telaInicialComRestauracao;
+import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Navegador raiz: o `.ics` recebido com o app já aberto empurra a agenda que
@@ -92,6 +93,7 @@ Future<void> main() async {
   final banda = BandasNoApp(
     cofre: CofreDoSistema(),
     diretorioDaBiblioteca: bibliotecaDir,
+    portaDaVotacao: portaPadraoDaVotacao,
   );
   unawaited(banda.restaurar());
   runApp(KentronApp(home: telaInicial, idiomas: idiomas, banda: banda));

@@ -32,6 +32,7 @@ import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/ponte_int64.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/transporte_da_banda.dart';
+import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 
 /// O que este aparelho é na banda agora.
 enum PapelNaBanda {
@@ -111,6 +112,9 @@ abstract interface class BandaDaTela implements Listenable {
   List<PedidoVisto> get pedidos;
   String? get condutor;
   String? get sucessor;
+
+  /// Até dois substitutos designados (ADR-0069); a âncora é quem os conhece.
+  List<String> get sucessores;
   String? get minhaChave;
   bool get souSucessor;
   bool get possoPublicar;
@@ -141,6 +145,15 @@ abstract interface class BandaDaTela implements Listenable {
   Future<void> remover(String membro);
   Future<void> definirCondutor(String? membro);
   Future<void> designarSucessor(String? membro);
+  Future<void> designarSucessores(List<String> membros);
+
+  /// A votação de emergência do âncora (ADR-0069): `null` quando o aparelho
+  /// não abriu esse canal (ex.: desktop/teste sem porta de votação).
+  VotacaoDaBandaVista? get votacao;
+  Future<void> abrirVotacaoDeEmergencia({String? lider});
+  Future<void> votarNaVotacao(String candidato);
+  Future<void> desempatarVotacao(String escolhido);
+  Future<void> fecharVotacao();
   Future<void> encerrarBanda();
   Future<void> entrar({
     required String convite,
@@ -180,6 +193,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     this.conferirVinculoNovo,
     this.aoPerderVinculo,
     this.aoMudarPapel,
+    this.portaDaVotacao,
+    this.destinosDaVotacao,
+    this.janelaDaVotacao = const Duration(seconds: 2),
+    this.prazoDaVotacao = const Duration(seconds: 45),
   }) : _cofre = cofre,
        _enderecosLocais = enderecosLocais,
        _agora = agora;
@@ -257,6 +274,15 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   final Future<void> Function(String bandaId, PapelGuardado papel)?
   aoMudarPapel;
 
+  /// Porta UDP da votação de emergência (ADR-0069); `null` desliga o canal
+  /// (testes que não o exercitam não abrem soquete à toa).
+  final int? portaDaVotacao;
+  final List<(InternetAddress, int)>? destinosDaVotacao;
+  final Duration janelaDaVotacao;
+  final Duration prazoDaVotacao;
+
+  VotacaoDeEmergencia? _votacao;
+
   PapelNaBanda _papel = PapelNaBanda.nenhum;
   String? _bandaId;
   AparelhoDaBanda? _aparelho;
@@ -277,7 +303,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   List<MembroVisto> _membros = const <MembroVisto>[];
   List<PedidoVisto> _pedidos = const <PedidoVisto>[];
   String? _condutor;
-  String? _sucessor;
+  List<String> _sucessores = const <String>[];
   StreamSubscription<PedidoVisto>? _assinaturaDosPedidos;
   Timer? _painel;
   String _assinaturaDoPainel = '';
@@ -319,9 +345,14 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   @override
   String? get condutor => _condutor;
 
-  /// A chave do sucessor designado (a âncora a conhece; o membro só sabe se é ele).
+  /// A chave do primeiro substituto designado (a âncora os conhece; o membro
+  /// só sabe se é um deles).
   @override
-  String? get sucessor => _sucessor;
+  String? get sucessor => _sucessores.isEmpty ? null : _sucessores.first;
+
+  /// Até dois substitutos que guardam a cópia do estado (ADR-0069).
+  @override
+  List<String> get sucessores => _sucessores;
 
   /// A chave pública deste aparelho (como a lista de membros o identifica).
   @override
@@ -370,6 +401,9 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   @override
   CifrasDaBanda? get cifras => _cifras;
 
+  @override
+  VotacaoDaBandaVista? get votacao => _votacao?.vista;
+
   /// Abre a função de cifras da banda sobre o [canal] (a caixa da âncora, direto,
   /// ou a conversa cifrada do membro) e começa a buscar.
   void _abrirCifras(CanalDaCaixa canal) {
@@ -396,6 +430,40 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     final cifras = _cifras;
     _cifras = null;
     cifras?.dispose();
+  }
+
+  void _aoMudarVotacao() {
+    if (!_fechada) notifyListeners();
+  }
+
+  void _iniciarVotacao(AparelhoDaBanda aparelho) {
+    unawaited(_fecharVotacao());
+    final porta = portaDaVotacao;
+    final id = _bandaId;
+    if (porta == null || id == null) return;
+    final v = VotacaoDeEmergencia(
+      aparelho: aparelho,
+      bandaId: id,
+      minhaChave: aparelho.publica(),
+      tenhoCopia: () => _guardada?.copia != null,
+      membros: () => _membros,
+      agora: _agora,
+      porta: porta,
+      destinos: destinosDaVotacao,
+      janelaDeColeta: janelaDaVotacao,
+      prazoPadrao: prazoDaVotacao,
+    );
+    _votacao = v;
+    v.addListener(_aoMudarVotacao);
+    unawaited(v.ouvir());
+  }
+
+  Future<void> _fecharVotacao() async {
+    final v = _votacao;
+    _votacao = null;
+    if (v == null) return;
+    v.removeListener(_aoMudarVotacao);
+    await v.fechar();
   }
 
   /// O transporte da sessão ao vivo (o que a leitura usa), se há banda.
@@ -806,6 +874,47 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _atualizar(forcar: true);
   });
 
+  @override
+  Future<void> designarSucessores(List<String> membros) => _exclusivo(() async {
+    await _ancoraOuErro().designarSucessores(membros);
+    _atualizar(forcar: true);
+  });
+
+  @override
+  Future<void> abrirVotacaoDeEmergencia({String? lider}) => _exclusivo(() async {
+    var v = _votacao;
+    if (v == null && _papel == PapelNaBanda.membro) {
+      final aparelho = _aparelho;
+      if (aparelho != null) {
+        _iniciarVotacao(aparelho);
+        v = _votacao;
+      }
+    }
+    if (v == null) {
+      throw const ErroDePareamento('a votação de emergência não está disponível');
+    }
+    await v.abrir(lider: lider);
+  });
+
+  @override
+  Future<void> votarNaVotacao(String candidato) async {
+    await _votacao?.votar(candidato);
+  }
+
+  @override
+  Future<void> desempatarVotacao(String escolhido) async {
+    await _votacao?.desempatar(escolhido);
+  }
+
+  @override
+  Future<void> fecharVotacao() => _exclusivo(() async {
+    final v = _votacao;
+    _votacao = null;
+    if (v == null) return;
+    v.removeListener(_aoMudarVotacao);
+    await v.fechar();
+  });
+
   /// Desfaz a banda **neste aparelho** (a âncora para e apaga o que guardava): os
   /// músicos ficam sem âncora e precisam de outra para continuar.
   @override
@@ -938,6 +1047,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _filiacao = filiacao;
     _membro = membro;
     _papel = PapelNaBanda.membro;
+    _iniciarVotacao(aparelho);
     membro.sincronizarCopia(
       aoReceber: _aoReceberCopia,
       aoFalhar: _aoFalharACopia,
@@ -1139,7 +1249,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     List<PedidoVisto> pedidos = const <PedidoVisto>[];
     String nome = '';
     String? condutor;
-    String? sucessor;
+    List<String> sucessores = const <String>[];
     try {
       switch (_papel) {
         case PapelNaBanda.ancora:
@@ -1149,7 +1259,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
           membros = host.membros();
           pedidos = ancora.pedidosVivos();
           condutor = host.condutor();
-          sucessor = host.sucessor();
+          sucessores = host.sucessores();
           nome = _nome;
         case PapelNaBanda.membro:
           final filiacao = _filiacao;
@@ -1169,7 +1279,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       _papel.name,
       nome,
       condutor ?? '',
-      sucessor ?? '',
+      sucessores.join(','),
       _guardada?.copia != null ? 'c' : '-',
       convite != null ? 'q' : '-',
       for (final m in membros) '${m.chave}:${m.nome}:${m.capacidades}',
@@ -1182,7 +1292,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _membros = membros;
     _pedidos = pedidos;
     _condutor = condutor;
-    _sucessor = sucessor;
+    _sucessores = sucessores;
     notifyListeners();
   }
 
@@ -1200,6 +1310,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _painel = null;
     await _assinaturaDosPedidos?.cancel();
     _assinaturaDosPedidos = null;
+    await _fecharVotacao();
     _fecharCifras();
     await _fecharMembro();
     final ancora = _ancora;
@@ -1214,7 +1325,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _membros = const <MembroVisto>[];
     _pedidos = const <PedidoVisto>[];
     _condutor = null;
-    _sucessor = null;
+    _sucessores = const <String>[];
     _assinaturaDoPainel = '';
   }
 

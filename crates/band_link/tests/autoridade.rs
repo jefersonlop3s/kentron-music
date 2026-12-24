@@ -1276,6 +1276,76 @@ fn a_copia_do_ex_sucessor_nao_fala_com_quem_ja_renovou() {
     }
 }
 
+// ------------------------------------------------------------------ dois substitutos (ADR-0069)
+
+#[test]
+fn dois_substitutos_tem_copia_propria_e_o_segundo_pode_assumir() {
+    let (mut host, _ancora, mut ps) = banda(&["Baixo", "Substituto 1", "Substituto 2"]);
+    let s1 = ps[1].chave();
+    let s2 = ps[2].chave();
+    host.designar_sucessores(&[s1, s2]).unwrap();
+    assert_eq!(host.sucessores(), vec![s1, s2]);
+    assert_eq!(host.sucessor(), Some(s1));
+    assert!(host.precisa_de_copia());
+    assert!(host.precisa_de_copia_para(&s1));
+    assert!(host.precisa_de_copia_para(&s2));
+    // mais de dois substitutos, repetido ou a âncora são recusados sem mudar nada
+    let (mut h2, _a2, ps2) = banda(&["A", "B", "C"]);
+    assert!(
+        h2.designar_sucessores(&[ps2[0].chave(), ps2[1].chave(), ps2[2].chave()])
+            .is_err()
+    );
+    assert!(
+        h2.designar_sucessores(&[ps2[0].chave(), ps2[0].chave()])
+            .is_err()
+    );
+    assert!(!h2.precisa_de_copia());
+
+    // a cópia selada para um substituto não abre com o outro nem com um membro comum
+    let dg1 = host.copia_para_sucessor_para(&s1).unwrap();
+    assert!(!host.precisa_de_copia_para(&s1));
+    assert!(host.precisa_de_copia_para(&s2), "o outro ainda não recebeu");
+    assert!(host.precisa_de_copia());
+    let dg2 = host.copia_para_sucessor_para(&s2).unwrap();
+    assert!(!host.precisa_de_copia());
+    assert_eq!(
+        ps[2].r.abrir(&dg1).unwrap_err(),
+        ErroDaSessao::NaoDecifra,
+        "a cópia do Substituto 1 não abre no Substituto 2"
+    );
+    let Some(Controle::Copia(copia1)) = Controle::ler(&ps[1].r.abrir(&dg1).unwrap().claro).unwrap()
+    else {
+        panic!("era para ser a cópia do Substituto 1");
+    };
+    let Some(Controle::Copia(copia2)) = Controle::ler(&ps[2].r.abrir(&dg2).unwrap().claro).unwrap()
+    else {
+        panic!("era para ser a cópia do Substituto 2");
+    };
+    // quem não é substituto não recebe cópia nem assume com os bytes de outro
+    assert!(!host.eh_sucessor(&ps[0].chave()));
+    assert!(host.copia_para_sucessor_para(&ps[0].chave()).is_err());
+    assert!(!host.precisa_de_copia_para(&ps[0].chave()));
+    assert!(Host::assumir(&copia2, &ps[0].a, &ps[0].f).is_err());
+    Host::conferir_copia(&copia1, &ps[1].a, &ps[1].f).unwrap();
+    Host::conferir_copia(&copia2, &ps[2].a, &ps[2].f).unwrap();
+
+    // o segundo substituto assume; a nova âncora não deixa substituto designado
+    let mut nova = Host::assumir(&copia2, &ps[2].a, &ps[2].f).unwrap();
+    assert_eq!(nova.geracao(), 2);
+    assert!(nova.sucessores().is_empty());
+
+    // depois de o Substituto 1 ouvir a geração 2, a cópia dele fica desatualizada e não assume
+    let dg = nova.selar_para(&s1, b"{\"t\":\"ola\"}").unwrap();
+    assert_eq!(ps[1].r.abrir(&dg).unwrap().geracao, 2);
+    assert_eq!(ps[1].f.geracao(), 2);
+    assert!(matches!(
+        Host::assumir(&copia1, &ps[1].a, &ps[1].f),
+        Err(Erro::Sucessao(
+            "a cópia é de uma geração anterior à que já vimos"
+        ))
+    ));
+}
+
 // ------------------------------------------------------------------ o estado no cofre
 
 #[test]

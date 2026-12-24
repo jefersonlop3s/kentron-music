@@ -32,6 +32,9 @@ use band_link::host::{Efeito, Host, PedidoVisivel};
 use band_link::identidade::{ChaveDoAparelho, id_do_aparelho};
 use band_link::musico::{Filiacao, Musico, Resposta};
 use band_link::sessao::{Cifra, Receptor};
+use band_link::votacao::{
+    Eleicao, ResultadoDaVotacao, SessaoDeVoto as SessaoDeVotoRust, VotoDeEmergencia,
+};
 
 // --------------------------------------------------------------------------- utilitários
 
@@ -892,10 +895,31 @@ impl HostDaBanda {
             .map_err(erro)
     }
 
-    /// O membro que guarda a cópia do estado (o sucessor), se houver.
     #[flutter_rust_bridge::frb(sync)]
     pub fn sucessor(&self) -> Result<Option<String>, String> {
         Ok(trava(&self.inner)?.sucessor().map(|k| hex(&k)))
+    }
+
+    /// Os substitutos designados (até dois, ADR-0069), em hexadecimal.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn sucessores(&self) -> Result<Vec<String>, String> {
+        Ok(trava(&self.inner)?
+            .sucessores()
+            .into_iter()
+            .map(|k| hex(&k))
+            .collect())
+    }
+
+    /// Designa até dois substitutos que guardam cópia do estado (ADR-0069).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn designar_sucessores(&self, membros: Vec<String>) -> Result<(), String> {
+        let chaves = membros
+            .iter()
+            .map(|m| de_hex::<32>(m))
+            .collect::<Result<Vec<_>, _>>()?;
+        trava(&self.inner)?
+            .designar_sucessores(&chaves)
+            .map_err(erro)
     }
 
     /// Designa (ou, com `None`, desfaz) o sucessor. Trocar ou desfazer **gira as chaves de todos
@@ -927,14 +951,16 @@ impl HostDaBanda {
     pub fn copia_para(&self, pedido: Vec<u8>) -> Result<Option<Vec<u8>>, String> {
         let mut host = trava(&self.inner)?;
         let r = host.abrir(&pedido).map_err(erro)?;
-        if host.sucessor() != Some(r.membro) {
-            return Err("só o sucessor designado pede a cópia".into());
+        if !host.eh_sucessor(&r.membro) {
+            return Err("só os substitutos designados pedem a cópia".into());
         }
         let forcar = r.aberto.claro.first() == Some(&1);
-        if !forcar && !host.precisa_de_copia() {
+        if !forcar && !host.precisa_de_copia_para(&r.membro) {
             return Ok(None);
         }
-        host.copia_para_sucessor().map(Some).map_err(erro)
+        host.copia_para_sucessor_para(&r.membro)
+            .map(Some)
+            .map_err(erro)
     }
 
     #[flutter_rust_bridge::frb(sync)]
@@ -973,6 +999,288 @@ impl HostDaBanda {
         let host = Host::assumir(&copia.bytes, &aparelho.inner, &filiacao.inner).map_err(erro)?;
         Ok(Self {
             inner: Mutex::new(host),
+        })
+    }
+}
+
+// --------------------------------------------------------------------------- votação de emergência
+
+/// O resultado da apuração de uma [`EleicaoDaBanda`], achatado para a ponte
+/// (um `enum` com dados pediria `freezed`; ver o princípio da fronteira).
+#[derive(Debug, Clone)]
+pub struct ResultadoDaVotacaoVisto {
+    /// Hex da chave eleita, quando houve maioria e quórum.
+    pub eleito: Option<String>,
+    /// Hex dos candidatos empatados (vazio quando não houve empate).
+    pub empatados: Vec<String>,
+    pub votos: u32,
+    pub quorum: u32,
+    /// `true`: o prazo terminou; não há troca.
+    pub prazo_esgotado: bool,
+}
+
+/// Eleição de emergência do âncora (ADR-0069): presentes, candidatos com cópia,
+/// líder presente, prazo e votos já autenticados pelo canal Noise XX.
+#[flutter_rust_bridge::frb(opaque)]
+pub struct EleicaoDaBanda {
+    inner: Mutex<Eleicao>,
+}
+
+impl EleicaoDaBanda {
+    /// Abre a eleição. `id` tem 32 hex (16 bytes); as listas são chaves públicas
+    /// (64 hex); `lider` é `None` ou a chave de um membro presente; `prazo_segundos`
+    /// precisa ser positivo.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn nova(
+        id: String,
+        presentes: Vec<String>,
+        candidatos: Vec<String>,
+        lider: Option<String>,
+        agora: i64,
+        prazo_segundos: i64,
+    ) -> Result<EleicaoDaBanda, String> {
+        let id = de_hex::<16>(&id)?;
+        let presentes = presentes
+            .iter()
+            .map(|k| de_hex::<32>(k))
+            .collect::<Result<Vec<_>, _>>()?;
+        let candidatos = candidatos
+            .iter()
+            .map(|k| de_hex::<32>(k))
+            .collect::<Result<Vec<_>, _>>()?;
+        let lider = lider.as_deref().map(de_hex::<32>).transpose()?;
+        let agora = segundos(agora)?;
+        let prazo = u64::try_from(prazo_segundos).map_err(|_| "prazo inválido")?;
+        let eleicao = Eleicao::nova(id, presentes, candidatos, lider)
+            .and_then(|e| e.com_prazo(agora, prazo))
+            .map_err(erro)?;
+        Ok(Self {
+            inner: Mutex::new(eleicao),
+        })
+    }
+
+    /// O eleitor só pode votar se estava entre os presentes e o voto chegar por
+    /// um canal autenticado (o chamador passa a chave que o Noise XX provou).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn votar(&self, eleitor: String, voto: Vec<u8>, agora: i64) -> Result<(), String> {
+        let eleitor = de_hex::<32>(&eleitor)?;
+        let voto = VotoDeEmergencia::decodificar(&voto).map_err(erro)?;
+        let agora = segundos(agora)?;
+        trava(&self.inner)?
+            .votar_em(&eleitor, &voto, agora)
+            .map_err(erro)
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn candidato_elegivel(&self, chave: String) -> Result<bool, String> {
+        let chave = de_hex::<32>(&chave)?;
+        Ok(trava(&self.inner)?.candidato_elegivel(&chave))
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn votos(&self) -> Result<u32, String> {
+        u32::try_from(trava(&self.inner)?.votos()).map_err(|_| "votos demais".into())
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn quorum(&self) -> Result<u32, String> {
+        Ok(trava(&self.inner)?.quorum())
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn expirada(&self, agora: i64) -> Result<bool, String> {
+        Ok(trava(&self.inner)?.expirada(segundos(agora)?))
+    }
+
+    /// Apura sem alterar o placar. O prazo é considerado: passado ele, o
+    /// resultado é `prazo_esgotado` mesmo com maioria.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn apurar(&self, agora: i64) -> Result<ResultadoDaVotacaoVisto, String> {
+        let resultado = trava(&self.inner)?
+            .apurar_em(segundos(agora)?)
+            .map_err(erro)?;
+        let quorum = trava(&self.inner)?.quorum();
+        let visto = match resultado {
+            ResultadoDaVotacao::Eleito { candidato, votos } => ResultadoDaVotacaoVisto {
+                eleito: Some(hex(&candidato)),
+                empatados: Vec::new(),
+                votos,
+                quorum,
+                prazo_esgotado: false,
+            },
+            ResultadoDaVotacao::SemQuorum { votos, quorum } => ResultadoDaVotacaoVisto {
+                eleito: None,
+                empatados: Vec::new(),
+                votos,
+                quorum,
+                prazo_esgotado: false,
+            },
+            ResultadoDaVotacao::Empate { candidatos, votos } => ResultadoDaVotacaoVisto {
+                eleito: None,
+                empatados: candidatos.iter().map(|c| hex(c)).collect(),
+                votos,
+                quorum,
+                prazo_esgotado: false,
+            },
+            ResultadoDaVotacao::PrazoEsgotado { votos, quorum } => ResultadoDaVotacaoVisto {
+                eleito: None,
+                empatados: Vec::new(),
+                votos,
+                quorum,
+                prazo_esgotado: true,
+            },
+        };
+        Ok(visto)
+    }
+
+    /// Desempate explícito do líder presente; devolve a chave escolhida em hex.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn desempatar(
+        &self,
+        lider: Option<String>,
+        empatados: Vec<String>,
+        escolhido: String,
+    ) -> Result<String, String> {
+        let lider = lider.as_deref().map(de_hex::<32>).transpose()?;
+        let empatados = empatados
+            .iter()
+            .map(|k| de_hex::<32>(k))
+            .collect::<Result<Vec<_>, _>>()?;
+        let escolhido = de_hex::<32>(&escolhido)?;
+        let escolhido = trava(&self.inner)?
+            .desempatar(lider.as_ref(), &empatados, &escolhido)
+            .map_err(erro)?;
+        Ok(hex(&escolhido))
+    }
+}
+
+/// O voto aberto pelo canal: a chave autenticada de quem votou e o voto
+/// decodificado (bytes estritos para entregar a [`EleicaoDaBanda::votar`]).
+#[derive(Debug, Clone)]
+pub struct VotoRecebido {
+    pub eleitor: String,
+    pub voto: Vec<u8>,
+}
+
+/// A sessão Noise XX entre dois membros (ADR-0069). Os bytes das mensagens vão
+/// pelo transporte do app; a chave estática nunca sai desta fronteira.
+#[flutter_rust_bridge::frb(opaque)]
+pub struct SessaoDeVoto {
+    inner: Mutex<EstadoDaSessaoDeVoto>,
+}
+
+struct EstadoDaSessaoDeVoto {
+    sessao: SessaoDeVotoRust,
+    pendente: Vec<u8>,
+}
+
+impl SessaoDeVoto {
+    /// Inicia o handshake XX neste aparelho. A primeira mensagem sai em
+    /// [`SessaoDeVoto::mensagem`] e vai aos outros membros presentes.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn iniciar(
+        aparelho: &AparelhoDaBanda,
+        banda_id: String,
+        eleicao: String,
+    ) -> Result<SessaoDeVoto, String> {
+        let banda = de_hex::<16>(&banda_id)?;
+        let id = de_hex::<16>(&eleicao)?;
+        let (sessao, msg1) = SessaoDeVotoRust::iniciar(&aparelho.inner, banda, id).map_err(erro)?;
+        Ok(Self {
+            inner: Mutex::new(EstadoDaSessaoDeVoto {
+                sessao,
+                pendente: msg1,
+            }),
+        })
+    }
+
+    /// Responde a uma mensagem 1 recebida. A mensagem 2 sai em
+    /// [`SessaoDeVoto::mensagem`].
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn responder(
+        aparelho: &AparelhoDaBanda,
+        banda_id: String,
+        eleicao: String,
+        msg1: Vec<u8>,
+    ) -> Result<SessaoDeVoto, String> {
+        let banda = de_hex::<16>(&banda_id)?;
+        let id = de_hex::<16>(&eleicao)?;
+        let (sessao, msg2) =
+            SessaoDeVotoRust::responder(&aparelho.inner, banda, id, &msg1).map_err(erro)?;
+        Ok(Self {
+            inner: Mutex::new(EstadoDaSessaoDeVoto {
+                sessao,
+                pendente: msg2,
+            }),
+        })
+    }
+
+    /// A última mensagem do handshake pronta para enviar (msg1 no início, msg2
+    /// no respondente e msg3 depois de [`SessaoDeVoto::receber_mensagem2`]).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn mensagem(&self) -> Result<Vec<u8>, String> {
+        Ok(trava(&self.inner)?.pendente.clone())
+    }
+
+    /// O iniciador recebe a mensagem 2; devolve a mensagem 3 (também guardada em
+    /// [`SessaoDeVoto::mensagem`]).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn receber_mensagem2(&self, msg2: Vec<u8>) -> Result<Vec<u8>, String> {
+        let mut estado = trava(&self.inner)?;
+        let msg3 = estado.sessao.receber_mensagem2(&msg2).map_err(erro)?;
+        estado.pendente = msg3.clone();
+        Ok(msg3)
+    }
+
+    /// O respondente recebe a mensagem 3; devolve a chave autenticada de quem
+    /// iniciou (hex).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn receber_mensagem3(&self, msg3: Vec<u8>) -> Result<String, String> {
+        let mut estado = trava(&self.inner)?;
+        let remoto = estado.sessao.receber_mensagem3(&msg3).map_err(erro)?;
+        Ok(hex(&remoto))
+    }
+
+    /// A chave autenticada do outro lado, se o handshake terminou.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn remoto(&self) -> Result<Option<String>, String> {
+        Ok(trava(&self.inner)?.sessao.remoto().map(|k| hex(&k)))
+    }
+
+    /// Sela um voto para o candidato (chaves hex) dentro do canal autenticado.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn selar_voto(&self, eleicao: String, candidato: String) -> Result<Vec<u8>, String> {
+        let eleicao = de_hex::<16>(&eleicao)?;
+        let candidato = de_hex::<32>(&candidato)?;
+        let voto = VotoDeEmergencia { eleicao, candidato };
+        trava(&self.inner)?.sessao.selar(&voto).map_err(erro)
+    }
+
+    /// Sela um controle curto (perfil de presença, desempate) no canal.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn selar_controle(&self, claro: Vec<u8>) -> Result<Vec<u8>, String> {
+        trava(&self.inner)?.sessao.selar_bytes(&claro).map_err(erro)
+    }
+
+    /// Abre um controle curto recebido no canal autenticado.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn abrir_controle(&self, bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+        trava(&self.inner)?.sessao.abrir_bytes(&bytes).map_err(erro)
+    }
+
+    /// Abre um voto recebido: o remetente é a chave autenticada pelo handshake,
+    /// nunca um nome ou bytes declarados no datagrama.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn abrir_voto(&self, bytes: Vec<u8>) -> Result<VotoRecebido, String> {
+        let mut estado = trava(&self.inner)?;
+        let voto = estado.sessao.abrir(&bytes).map_err(erro)?;
+        let eleitor = estado
+            .sessao
+            .remoto()
+            .ok_or("canal de voto sem chave autenticada")?;
+        Ok(VotoRecebido {
+            eleitor: hex(&eleitor),
+            voto: voto.codificar(),
         })
     }
 }

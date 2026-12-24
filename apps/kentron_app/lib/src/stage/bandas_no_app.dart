@@ -18,6 +18,7 @@ import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
+import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 import 'package:kentron_app/src/stage/transporte_da_banda.dart';
 
 /// O que a tela vê de um grupo na lista "Minhas bandas e corais".
@@ -93,6 +94,10 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
     this.diretorioDaBiblioteca,
     this.intervaloDasCifras = const Duration(seconds: 30),
     this.aceitarAtualizacaoDaBanda = carregarAceitaAtualizacao,
+    this.portaDaVotacao,
+    this.destinosDaVotacao,
+    this.janelaDaVotacao = const Duration(seconds: 2),
+    this.prazoDaVotacao = const Duration(seconds: 45),
   }) : _cofre = cofre,
        _enderecosLocais = enderecosLocais,
        _agora = agora;
@@ -118,6 +123,10 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
   final String Function()? diretorioDaBiblioteca;
   final Duration intervaloDasCifras;
   final Future<bool> Function() aceitarAtualizacaoDaBanda;
+  final int? portaDaVotacao;
+  final List<(InternetAddress, int)>? destinosDaVotacao;
+  final Duration janelaDaVotacao;
+  final Duration prazoDaVotacao;
 
   final Map<String, BandaNoApp> _links = <String, BandaNoApp>{};
   IndiceDeBandas _indice = const IndiceDeBandas();
@@ -181,6 +190,8 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
   @override
   String? get sucessor => _ativo?.sucessor;
   @override
+  List<String> get sucessores => _ativo?.sucessores ?? const <String>[];
+  @override
   String? get minhaChave => _ativo?.minhaChave;
   @override
   bool get souSucessor => _ativo?.souSucessor ?? false;
@@ -202,6 +213,8 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
   TransporteDeSessao? get transporte => _ativo?.transporte;
   @override
   CifrasDaBanda? get cifras => _ativo?.cifras;
+  @override
+  VotacaoDaBandaVista? get votacao => _ativo?.votacao;
 
   @override
   CifrasDaBanda? cifrasDoGrupo(String bandaId) => _links[bandaId]?.cifras;
@@ -422,6 +435,10 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
     diretorioDaBiblioteca: diretorioDaBiblioteca,
     intervaloDasCifras: intervaloDasCifras,
     aceitarAtualizacaoDaBanda: aceitarAtualizacaoDaBanda,
+    portaDaVotacao: portaDaVotacao,
+    destinosDaVotacao: destinosDaVotacao,
+    janelaDaVotacao: janelaDaVotacao,
+    prazoDaVotacao: prazoDaVotacao,
     chaveDoEstadoDe: chaveDoEstadoDaBanda,
     bandaIdInicial: bandaIdInicial,
     caixaPorBanda: caixaPorBanda,
@@ -701,6 +718,20 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
   @override
   Future<void> designarSucessor(String? membro) =>
       _exigirAtivo().designarSucessor(membro);
+  @override
+  Future<void> designarSucessores(List<String> membros) =>
+      _exigirAtivo().designarSucessores(membros);
+  @override
+  Future<void> abrirVotacaoDeEmergencia({String? lider}) =>
+      _exigirAtivo().abrirVotacaoDeEmergencia(lider: lider);
+  @override
+  Future<void> votarNaVotacao(String candidato) =>
+      _exigirAtivo().votarNaVotacao(candidato);
+  @override
+  Future<void> desempatarVotacao(String escolhido) =>
+      _exigirAtivo().desempatarVotacao(escolhido);
+  @override
+  Future<void> fecharVotacao() => _exigirAtivo().fecharVotacao();
   @override
   Future<void> encerrarBanda() => _exigirAtivo().encerrarBanda();
   @override

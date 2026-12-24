@@ -7,7 +7,8 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agir_como_ancora`, `de_hex`, `envio`, `erro`, `hex`, `instante`, `membros_vistos`, `novo`, `segundos`, `trava`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `EstadoDaSessaoDeVoto`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Monta o comando como bytes de controle, para o músico **selar** com a `CifraDaSessao`. Cada
 /// tipo exige os seus argumentos (`pedido` para aprovar e recusar; `membro` para remover, conceder
@@ -66,6 +67,55 @@ abstract class CopiaDaAncora implements RustOpaqueInterface {
 
   /// **Segredo em claro** para o cofre do sistema.
   Uint8List paraOCofre();
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<EleicaoDaBanda>>
+abstract class EleicaoDaBanda implements RustOpaqueInterface {
+  /// Apura sem alterar o placar. O prazo é considerado: passado ele, o
+  /// resultado é `prazo_esgotado` mesmo com maioria.
+  ResultadoDaVotacaoVisto apurar({required PlatformInt64 agora});
+
+  bool candidatoElegivel({required String chave});
+
+  /// Desempate explícito do líder presente; devolve a chave escolhida em hex.
+  String desempatar({
+    String? lider,
+    required List<String> empatados,
+    required String escolhido,
+  });
+
+  bool expirada({required PlatformInt64 agora});
+
+  /// Abre a eleição. `id` tem 32 hex (16 bytes); as listas são chaves públicas
+  /// (64 hex); `lider` é `None` ou a chave de um membro presente; `prazo_segundos`
+  /// precisa ser positivo.
+  static EleicaoDaBanda nova({
+    required String id,
+    required List<String> presentes,
+    required List<String> candidatos,
+    String? lider,
+    required PlatformInt64 agora,
+    required PlatformInt64 prazoSegundos,
+  }) => RustLib.instance.api.crateBandaEleicaoDaBandaNova(
+    id: id,
+    presentes: presentes,
+    candidatos: candidatos,
+    lider: lider,
+    agora: agora,
+    prazoSegundos: prazoSegundos,
+  );
+
+  int quorum();
+
+  /// O eleitor só pode votar se estava entre os presentes e o voto chegar por
+  /// um canal autenticado (o chamador passa a chave que o Noise XX provou).
+  void votar({
+    required String eleitor,
+    required List<int> voto,
+    required PlatformInt64 agora,
+  });
+
+  int votos();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FiliacaoDaBanda>>
@@ -183,6 +233,9 @@ abstract class HostDaBanda implements RustOpaqueInterface {
   /// os pares**. Grave `para_o_cofre`.
   void designarSucessor({String? membro});
 
+  /// Designa até dois substitutos que guardam cópia do estado (ADR-0069).
+  void designarSucessores({required List<String> membros});
+
   static HostDaBanda doCofre({required List<int> bytes}) =>
       RustLib.instance.api.crateBandaHostDaBandaDoCofre(bytes: bytes);
 
@@ -268,8 +321,10 @@ abstract class HostDaBanda implements RustOpaqueInterface {
   /// recebe nada: o erro é `NaoEMembro`.
   Uint8List selarPara({required String membro, required List<int> claro});
 
-  /// O membro que guarda a cópia do estado (o sucessor), se houver.
   String? sucessor();
+
+  /// Os substitutos designados (até dois, ADR-0069), em hexadecimal.
+  List<String> sucessores();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MusicoEmEntrada>>
@@ -327,6 +382,63 @@ abstract class ReceptorDaSessao implements RustOpaqueInterface {
   /// e a entrega como objeto opaco. Só aceita o host como remetente e só uma cópia: texto da
   /// sessão ou outro controle é erro.
   CopiaDaAncora abrirCopia({required List<int> datagrama});
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SessaoDeVoto>>
+abstract class SessaoDeVoto implements RustOpaqueInterface {
+  /// Abre um controle curto recebido no canal autenticado.
+  Uint8List abrirControle({required List<int> bytes});
+
+  /// Abre um voto recebido: o remetente é a chave autenticada pelo handshake,
+  /// nunca um nome ou bytes declarados no datagrama.
+  VotoRecebido abrirVoto({required List<int> bytes});
+
+  /// Inicia o handshake XX neste aparelho. A primeira mensagem sai em
+  /// [`SessaoDeVoto::mensagem`] e vai aos outros membros presentes.
+  static SessaoDeVoto iniciar({
+    required AparelhoDaBanda aparelho,
+    required String bandaId,
+    required String eleicao,
+  }) => RustLib.instance.api.crateBandaSessaoDeVotoIniciar(
+    aparelho: aparelho,
+    bandaId: bandaId,
+    eleicao: eleicao,
+  );
+
+  /// A última mensagem do handshake pronta para enviar (msg1 no início, msg2
+  /// no respondente e msg3 depois de [`SessaoDeVoto::receber_mensagem2`]).
+  Uint8List mensagem();
+
+  /// O iniciador recebe a mensagem 2; devolve a mensagem 3 (também guardada em
+  /// [`SessaoDeVoto::mensagem`]).
+  Uint8List receberMensagem2({required List<int> msg2});
+
+  /// O respondente recebe a mensagem 3; devolve a chave autenticada de quem
+  /// iniciou (hex).
+  String receberMensagem3({required List<int> msg3});
+
+  /// A chave autenticada do outro lado, se o handshake terminou.
+  String? remoto();
+
+  /// Responde a uma mensagem 1 recebida. A mensagem 2 sai em
+  /// [`SessaoDeVoto::mensagem`].
+  static SessaoDeVoto responder({
+    required AparelhoDaBanda aparelho,
+    required String bandaId,
+    required String eleicao,
+    required List<int> msg1,
+  }) => RustLib.instance.api.crateBandaSessaoDeVotoResponder(
+    aparelho: aparelho,
+    bandaId: bandaId,
+    eleicao: eleicao,
+    msg1: msg1,
+  );
+
+  /// Sela um controle curto (perfil de presença, desempate) no canal.
+  Uint8List selarControle({required List<int> claro});
+
+  /// Sela um voto para o candidato (chaves hex) dentro do canal autenticado.
+  Uint8List selarVoto({required String eleicao, required String candidato});
 }
 
 /// Um datagrama da sessão que o membro abriu (o remetente é sempre o host).
@@ -753,6 +865,48 @@ class RespostaLida {
           pedidos == other.pedidos;
 }
 
+/// O resultado da apuração de uma [`EleicaoDaBanda`], achatado para a ponte
+/// (um `enum` com dados pediria `freezed`; ver o princípio da fronteira).
+class ResultadoDaVotacaoVisto {
+  /// Hex da chave eleita, quando houve maioria e quórum.
+  final String? eleito;
+
+  /// Hex dos candidatos empatados (vazio quando não houve empate).
+  final List<String> empatados;
+  final int votos;
+  final int quorum;
+
+  /// `true`: o prazo terminou; não há troca.
+  final bool prazoEsgotado;
+
+  const ResultadoDaVotacaoVisto({
+    this.eleito,
+    required this.empatados,
+    required this.votos,
+    required this.quorum,
+    required this.prazoEsgotado,
+  });
+
+  @override
+  int get hashCode =>
+      eleito.hashCode ^
+      empatados.hashCode ^
+      votos.hashCode ^
+      quorum.hashCode ^
+      prazoEsgotado.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResultadoDaVotacaoVisto &&
+          runtimeType == other.runtimeType &&
+          eleito == other.eleito &&
+          empatados == other.empatados &&
+          votos == other.votos &&
+          quorum == other.quorum &&
+          prazoEsgotado == other.prazoEsgotado;
+}
+
 enum ResultadoDoComando { feito, negado, pedidos }
 
 /// Os comandos que um membro manda à âncora (espelho de `band_link::autoridade::Comando`).
@@ -794,4 +948,24 @@ enum TipoDeResposta {
 
   /// O host registrou a saída: apague a filiação.
   saiu,
+}
+
+/// O voto aberto pelo canal: a chave autenticada de quem votou e o voto
+/// decodificado (bytes estritos para entregar a [`EleicaoDaBanda::votar`]).
+class VotoRecebido {
+  final String eleitor;
+  final Uint8List voto;
+
+  const VotoRecebido({required this.eleitor, required this.voto});
+
+  @override
+  int get hashCode => eleitor.hashCode ^ voto.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VotoRecebido &&
+          runtimeType == other.runtimeType &&
+          eleitor == other.eleitor &&
+          voto == other.voto;
 }

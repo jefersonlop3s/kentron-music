@@ -45,8 +45,13 @@ pub const VALIDADE_DO_PEDIDO: u64 = 600;
 const EFEMERAS_LEMBRADAS: usize = 512;
 
 /// A 2 tirou a época e a chave de grupo e passou a guardar a chave de cada par (emenda 1). A 3
-/// guarda a geração da âncora, as capacidades, o condutor e o sucessor (emenda 2).
-const VERSAO_DO_ESTADO: u8 = 3;
+/// guarda a geração da âncora, as capacidades, o condutor e o sucessor (emenda 2). A 4 (ADR-0069)
+/// aceita **dois substitutos** com cópia do estado e controla a cópia de cada um.
+const VERSAO_DO_ESTADO: u8 = 4;
+const VERSAO_DO_ESTADO_ANTERIOR: u8 = 3;
+
+/// Até dois substitutos guardam a cópia do estado (ADR-0067/ADR-0069).
+pub const SUCESSORES_MAX: usize = 2;
 
 struct ConviteAtivo {
     token: [u8; 16],
@@ -123,10 +128,14 @@ pub struct Host {
     capacidades: HashMap<[u8; 32], Capacidades>,
     /// Quem publica a posição da sessão (`None`: a própria âncora). Muda sem tocar nas chaves.
     condutor: Option<[u8; 32]>,
-    /// Quem guarda a cópia do estado para assumir a âncora.
+    /// O primeiro substituto que guarda a cópia do estado para assumir a âncora.
     sucessor: Option<[u8; 32]>,
-    /// Volátil: o estado mudou desde a última cópia entregue ao sucessor.
-    copia_velha: bool,
+    /// O segundo substituto (até dois, ADR-0067/ADR-0069) com a mesma cópia.
+    suplente: Option<[u8; 32]>,
+    /// Revisão volátil do estado que vai na cópia: sobe a cada mudança durável.
+    revisao_copia: u64,
+    /// Para cada substituto, a revisão da última cópia entregue a ele.
+    copias_entregues: HashMap<[u8; 32], u64>,
 }
 
 /// O nome da banda no QR: o mesmo nome quando já passa na regra estrita; se é
@@ -190,7 +199,9 @@ impl Host {
             capacidades: HashMap::new(),
             condutor: None,
             sucessor: None,
-            copia_velha: false,
+            suplente: None,
+            revisao_copia: 0,
+            copias_entregues: HashMap::new(),
         })
     }
 
@@ -555,7 +566,7 @@ impl Host {
         self.chaves.insert(chave, chave_do_par);
         self.emissores.remove(&chave);
         self.receptores.remove(&chave);
-        self.copia_velha = true;
+        self.marcar_copia_velha();
         let resposta = RespostaDoHost::Aprovado(self.entrega(&chave)?);
         selar(&mut p.transporte, &resposta)
     }
@@ -593,7 +604,7 @@ impl Host {
             .ok_or(Erro::Limite("versão da lista esgotada"))?;
         // Quem guardava a cópia do estado tinha **todas** as chaves: se sai o sucessor, giram as
         // dos demais.
-        let novas = if self.sucessor == Some(*chave) {
+        let novas = if self.eh_sucessor(chave) {
             self.novas_chaves(Some(chave))?
         } else {
             Vec::new()
@@ -611,8 +622,12 @@ impl Host {
         if self.sucessor == Some(*chave) {
             self.sucessor = None;
         }
+        if self.suplente == Some(*chave) {
+            self.suplente = None;
+        }
+        self.copias_entregues.remove(chave);
         self.aplicar_chaves(novas);
-        self.copia_velha = true;
+        self.marcar_copia_velha();
         Ok(())
     }
 
@@ -650,13 +665,15 @@ impl Host {
         }
         opcional(&mut e, &self.condutor);
         opcional(&mut e, &self.sucessor);
+        opcional(&mut e, &self.suplente);
         Ok(e.fim())
     }
 
     pub fn decodificar(bytes: &[u8]) -> Result<Self, Erro> {
         let ruim = |_| Erro::EstadoInvalido("estado do host cortado");
         let mut l = Leitor::novo(bytes);
-        if l.u8().map_err(ruim)? != VERSAO_DO_ESTADO {
+        let versao_do_estado = l.u8().map_err(ruim)?;
+        if versao_do_estado != VERSAO_DO_ESTADO && versao_do_estado != VERSAO_DO_ESTADO_ANTERIOR {
             return Err(Erro::EstadoInvalido("versão do estado do host"));
         }
         let aparelho = ChaveDoAparelho::decodificar(l.bytes().map_err(ruim)?)?;
@@ -702,6 +719,11 @@ impl Host {
         }
         let condutor = ler_opcional(&mut l).map_err(ruim)?;
         let sucessor = ler_opcional(&mut l).map_err(ruim)?;
+        let suplente = if versao_do_estado == VERSAO_DO_ESTADO {
+            ler_opcional(&mut l).map_err(ruim)?
+        } else {
+            None
+        };
         l.fim().map_err(ruim)?;
         let host_ok = membros
             .iter()
@@ -727,10 +749,14 @@ impl Host {
         {
             return Err(Erro::EstadoInvalido("o condutor não pode conduzir"));
         }
-        if let Some(s) = sucessor
-            && !musico(&s)
-        {
-            return Err(Erro::EstadoInvalido("o sucessor não é músico da lista"));
+        let mut sucessores_vistos = std::collections::HashSet::new();
+        for substituto in [sucessor, suplente].into_iter().flatten() {
+            if !musico(&substituto) {
+                return Err(Erro::EstadoInvalido("o sucessor não é músico da lista"));
+            }
+            if !sucessores_vistos.insert(substituto) {
+                return Err(Erro::EstadoInvalido("sucessor repetido"));
+            }
         }
         Ok(Self {
             aparelho,
@@ -750,8 +776,10 @@ impl Host {
             capacidades,
             condutor,
             sucessor,
-            // O que o cofre guardou pode estar atrás da cópia que o sucessor tem: manda de novo.
-            copia_velha: sucessor.is_some(),
+            suplente,
+            // O que o cofre guardou pode estar atrás da cópia que os substitutos têm: manda de novo.
+            revisao_copia: 1,
+            copias_entregues: HashMap::new(),
         })
     }
 
@@ -894,10 +922,35 @@ impl Host {
         self.sucessor
     }
 
-    /// Há sucessor e a cópia dele ficou para trás do estado: mande outra
-    /// ([`Host::copia_para_sucessor`]).
+    /// Os substitutos designados (até dois, ADR-0069) que guardam cópia para assumir.
+    pub fn sucessores(&self) -> Vec<[u8; 32]> {
+        [self.sucessor, self.suplente]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+
+    /// `true` se `chave` é um dos substitutos designados.
+    pub fn eh_sucessor(&self, chave: &[u8; 32]) -> bool {
+        self.sucessor == Some(*chave) || self.suplente == Some(*chave)
+    }
+
+    /// Há substituto cuja cópia ficou para trás do estado: mande outra
+    /// ([`Host::copia_para_sucessor_para`]).
     pub fn precisa_de_copia(&self) -> bool {
-        self.sucessor.is_some() && self.copia_velha
+        self.sucessores()
+            .into_iter()
+            .any(|chave| self.precisa_de_copia_para(&chave))
+    }
+
+    /// A cópia de um substituto específico está atrasada (ou nunca foi entregue).
+    pub fn precisa_de_copia_para(&self, chave: &[u8; 32]) -> bool {
+        self.eh_sucessor(chave) && self.copias_entregues.get(chave) != Some(&self.revisao_copia)
+    }
+
+    /// Marca o estado como mudado para as cópias dos substitutos.
+    fn marcar_copia_velha(&mut self) {
+        self.revisao_copia = self.revisao_copia.wrapping_add(1).max(1);
     }
 
     fn exige(&self, de: &[u8; 32], cap: Capacidades, o_que: &'static str) -> Result<(), Erro> {
@@ -934,7 +987,7 @@ impl Host {
         } else {
             self.capacidades.insert(*membro, novas);
         }
-        self.copia_velha = true;
+        self.marcar_copia_velha();
     }
 
     /// Executa o comando de um membro **depois de conferir a tabela**. `de` é a chave do membro
@@ -985,7 +1038,7 @@ impl Host {
                         "só se remove quem tem menos capacidades",
                     ));
                 }
-                if self.sucessor == Some(membro) {
+                if self.eh_sucessor(&membro) {
                     self.exige(de, Capacidades::NOMEAR, "remover o sucessor exige nomear")?;
                 }
                 self.remover(&membro)?;
@@ -1071,7 +1124,7 @@ impl Host {
             }
         }
         self.condutor = membro;
-        self.copia_velha = true;
+        self.marcar_copia_velha();
         Ok(())
     }
 
@@ -1095,7 +1148,7 @@ impl Host {
             .map(|m| m.chave)
             .find(|c| self.capacidades_de(c).contem(Capacidades::CONDUZIR));
         self.condutor = proximo;
-        self.copia_velha = true;
+        self.marcar_copia_velha();
         Ok(proximo)
     }
 
@@ -1111,27 +1164,49 @@ impl Host {
     /// assumir a âncora. **Trocar ou desfazer gira as chaves de todos os pares**: quem deixa de
     /// ser o sucessor ficou com uma cópia que abre todo o tráfego.
     pub fn designar_sucessor(&mut self, membro: Option<[u8; 32]>) -> Result<(), Erro> {
+        let lista: Vec<[u8; 32]> = membro.into_iter().collect();
+        self.definir_sucessores(&lista)
+    }
+
+    /// Designa até dois substitutos (`SUCESSORES_MAX`) que guardam cópia do estado
+    /// (ADR-0069). Trocar a lista com substitutos já designados gira as chaves de
+    /// todos os pares, como no caso de um só.
+    pub fn designar_sucessores(&mut self, membros: &[[u8; 32]]) -> Result<(), Erro> {
+        self.definir_sucessores(membros)
+    }
+
+    fn definir_sucessores(&mut self, membros: &[[u8; 32]]) -> Result<(), Erro> {
         self.vivo()?;
-        if let Some(m) = membro {
-            if self.eh_host(&m) {
+        if membros.len() > SUCESSORES_MAX {
+            return Err(Erro::Sucessao("no máximo dois substitutos"));
+        }
+        let mut vistos = std::collections::HashSet::new();
+        for m in membros {
+            if !vistos.insert(*m) {
+                return Err(Erro::Sucessao("substituto repetido"));
+            }
+            if self.eh_host(m) {
                 return Err(Erro::Sucessao("a âncora não é o próprio sucessor"));
             }
-            if !self.eh_musico(&m) {
+            if !self.eh_musico(m) {
                 return Err(Erro::Sucessao("o sucessor precisa ser membro da banda"));
             }
         }
-        if self.sucessor == membro {
+        let atual = self.sucessores();
+        if atual.as_slice() == membros {
             return Ok(());
         }
         // Tudo o que pode falhar vem antes de qualquer mudança.
-        let novas = if self.sucessor.is_some() {
+        let novas = if !atual.is_empty() {
             self.novas_chaves(None)?
         } else {
             Vec::new()
         };
-        self.sucessor = membro;
+        self.sucessor = membros.first().copied();
+        self.suplente = membros.get(1).copied();
+        self.copias_entregues.clear();
         self.aplicar_chaves(novas);
-        self.copia_velha = true;
+        self.marcar_copia_velha();
         Ok(())
     }
 
@@ -1153,7 +1228,7 @@ impl Host {
             self.emissores.remove(&membro);
             self.receptores.remove(&membro);
         }
-        self.copia_velha = true;
+        self.marcar_copia_velha();
     }
 
     /// Troca a chave de **todos** os pares. O que a chave velha abria deixa de abrir; cada
@@ -1213,13 +1288,22 @@ impl Host {
     /// chave de cada par, a do aparelho da âncora e a semente da banda. Maior que um datagrama
     /// UDP: o transporte a leva por um canal com ordem (TCP).
     pub fn copia_para_sucessor(&mut self) -> Result<Vec<u8>, Erro> {
-        self.vivo()?;
         let sucessor = self
             .sucessor
             .ok_or(Erro::Sucessao("não há sucessor designado"))?;
+        self.copia_para_sucessor_para(&sucessor)
+    }
+
+    /// A cópia para um dos substitutos designados (até dois), selada com a chave
+    /// do par dele. Marca a revisão entregue **àquele** substituto.
+    pub fn copia_para_sucessor_para(&mut self, chave: &[u8; 32]) -> Result<Vec<u8>, Erro> {
+        self.vivo()?;
+        if !self.eh_sucessor(chave) {
+            return Err(Erro::Sucessao("este aparelho não é substituto designado"));
+        }
         let controle = Controle::Copia(self.codificar()?).codificar()?;
-        let selado = self.selar_para(&sucessor, &controle)?;
-        self.copia_velha = false;
+        let selado = self.selar_para(chave, &controle)?;
+        self.copias_entregues.insert(*chave, self.revisao_copia);
         Ok(selado)
     }
 
@@ -1240,6 +1324,10 @@ impl Host {
         if self.sucessor == Some(*chave) {
             self.sucessor = None;
         }
+        if self.suplente == Some(*chave) {
+            self.suplente = None;
+        }
+        self.copias_entregues.remove(chave);
     }
 
     /// O sucessor assume a âncora a partir da cópia. A banda é a mesma (mesmo `band_id`, mesmas
@@ -1263,7 +1351,7 @@ impl Host {
                 "a cópia é de outra banda ou de outra âncora",
             ));
         }
-        if h.sucessor != Some(*aparelho.publica()) {
+        if !h.eh_sucessor(aparelho.publica()) {
             return Err(Erro::Sucessao(
                 "este aparelho não é o sucessor designado na cópia",
             ));
@@ -1297,7 +1385,11 @@ impl Host {
         if let Some(m) = h.membros.iter_mut().find(|m| m.papel == Papel::Host) {
             m.nome = nome;
         }
-        // `expulsar` já tirou a designação (o sucessor era quem assumiu): a nova âncora designa o próximo.
+        // `expulsar` já tirou a designação (o substituto era quem assumiu): a nova âncora
+        // designa os próximos, sem deixar o outro substituto com cópia válida para assumir.
+        h.sucessor = None;
+        h.suplente = None;
+        h.copias_entregues.clear();
         h.versao = h
             .versao
             .checked_add(1)
@@ -1309,7 +1401,7 @@ impl Host {
             .ok_or(Erro::Limite("geração esgotada"))?;
         h.geracao.store(nova, Ordering::Release);
         h.rebaixado = false;
-        h.copia_velha = false;
+        h.revisao_copia = 0;
         Ok(h)
     }
 
@@ -1614,14 +1706,17 @@ mod testes {
     fn condutor_e_sucessor_invalidos_no_estado_sao_recusados() {
         let (host, bytes) = estado_fabricado();
         assert_eq!(
-            &bytes[bytes.len() - 2..],
-            &[0, 0],
-            "sem condutor e sem sucessor"
+            &bytes[bytes.len() - 3..],
+            &[0, 0, 0],
+            "sem condutor, sem sucessor e sem suplente"
         );
-        let corpo = bytes[..bytes.len() - 2].to_vec();
-        let com = |corpo: &[u8], condutor: Option<[u8; 32]>, sucessor: Option<[u8; 32]>| {
+        let corpo = bytes[..bytes.len() - 3].to_vec();
+        let com = |corpo: &[u8],
+                   condutor: Option<[u8; 32]>,
+                   sucessor: Option<[u8; 32]>,
+                   suplente: Option<[u8; 32]>| {
             let mut v = corpo.to_vec();
-            for o in [condutor, sucessor] {
+            for o in [condutor, sucessor, suplente] {
                 match o {
                     None => v.push(0),
                     Some(k) => {
@@ -1635,24 +1730,30 @@ mod testes {
         let ancora = *host.aparelho.publica();
 
         // sanidade do instrumento: um sucessor que é músico da lista passa
-        let h = Host::decodificar(&com(&corpo, None, Some(A))).unwrap();
+        let h = Host::decodificar(&com(&corpo, None, Some(A), None)).unwrap();
         assert_eq!(h.sucessor(), Some(A));
         // sucessor: a âncora, ou alguém que não é da lista
-        assert!(Host::decodificar(&com(&corpo, None, Some(ancora))).is_err());
-        assert!(Host::decodificar(&com(&corpo, None, Some([9; 32]))).is_err());
+        assert!(Host::decodificar(&com(&corpo, None, Some(ancora), None)).is_err());
+        assert!(Host::decodificar(&com(&corpo, None, Some([9; 32]), None)).is_err());
+        // suplente: dois substitutos válidos passam; repetido ou estranho não
+        let h = Host::decodificar(&com(&corpo, None, Some(A), Some(B))).unwrap();
+        assert_eq!(h.sucessores(), vec![A, B]);
+        assert!(Host::decodificar(&com(&corpo, None, Some(A), Some(A))).is_err());
+        assert!(Host::decodificar(&com(&corpo, None, Some(A), Some(ancora))).is_err());
+        assert!(Host::decodificar(&com(&corpo, None, Some(A), Some([9; 32]))).is_err());
         // condutor sem a capacidade de conduzir, a âncora ou um desconhecido
-        assert!(Host::decodificar(&com(&corpo, Some(A), None)).is_err());
-        assert!(Host::decodificar(&com(&corpo, Some(ancora), None)).is_err());
-        assert!(Host::decodificar(&com(&corpo, Some([9; 32]), None)).is_err());
+        assert!(Host::decodificar(&com(&corpo, Some(A), None, None)).is_err());
+        assert!(Host::decodificar(&com(&corpo, Some(ancora), None, None)).is_err());
+        assert!(Host::decodificar(&com(&corpo, Some([9; 32]), None, None)).is_err());
         // com a capacidade, o condutor passa
         let mut com_capacidade = corpo.clone();
         let i = posicao(&com_capacidade, &[0x5A; 32]) + 32;
         com_capacidade[i] = Capacidades::CONDUZIR.bits();
-        let h = Host::decodificar(&com(&com_capacidade, Some(A), None)).unwrap();
+        let h = Host::decodificar(&com(&com_capacidade, Some(A), None, None)).unwrap();
         assert_eq!(h.condutor(), Some(A));
         // marcador de opcional que não é 0 nem 1
         let mut m = corpo.clone();
-        m.extend_from_slice(&[2, 0]);
+        m.extend_from_slice(&[2, 0, 0]);
         assert!(Host::decodificar(&m).is_err());
     }
 

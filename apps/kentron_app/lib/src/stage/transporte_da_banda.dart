@@ -392,6 +392,13 @@ class TransporteDoLider extends _TransporteUdp {
     await _persistir();
   }
 
+  /// A âncora designa até dois substitutos (ADR-0069); trocar a lista gira as
+  /// chaves de todos os pares, como no caso de um só.
+  Future<void> designarSucessores(List<String> membros) async {
+    _host.designarSucessores(membros: membros);
+    await _persistir();
+  }
+
   /// A âncora dá capacidades (os bits da ponte) a um membro.
   Future<void> conceder(String membro, int capacidades) async {
     _host.conceder(

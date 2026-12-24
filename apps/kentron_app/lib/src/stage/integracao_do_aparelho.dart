@@ -19,11 +19,13 @@ class ContatoDoAparelho {
   final List<String> emails;
 }
 
-/// Abre o picker nativo de contato (Android) e devolve o contato escolhido;
+/// Abre o picker nativo de contato (Android/iOS) e devolve o contato escolhido;
 /// `null` = cancelado. Não lê a agenda de contatos inteira.
 Future<ContatoDoAparelho?> escolherContatoDoAparelho() async {
-  if (!Platform.isAndroid) {
-    throw UnsupportedError('contatos do aparelho disponíveis só no Android');
+  if (!Platform.isAndroid && !Platform.isIOS) {
+    throw UnsupportedError(
+      'contatos do aparelho disponíveis só no Android e no iOS',
+    );
   }
   final dados = await canalNativo.invokeMapMethod<String, Object?>(
     'escolherContato',
@@ -45,7 +47,7 @@ Future<ContatoDoAparelho?> escolherContatoDoAparelho() async {
 }
 
 /// Abre o calendário do aparelho já com o evento preenchido (`ACTION_INSERT`
-/// no Android; o usuário salva no app de calendário). Sem OAuth.
+/// no Android; EventKit no iOS). Sem OAuth.
 Future<bool> adicionarEventoNoCalendario({
   required String titulo,
   required String descricao,
@@ -53,8 +55,10 @@ Future<bool> adicionarEventoNoCalendario({
   int? inicioMs,
   int? fimMs,
 }) async {
-  if (!Platform.isAndroid) {
-    throw UnsupportedError('calendário do aparelho disponível só no Android');
+  if (!Platform.isAndroid && !Platform.isIOS) {
+    throw UnsupportedError(
+      'calendário do aparelho disponível só no Android e no iOS',
+    );
   }
   final ok = await canalNativo
       .invokeMethod<bool>('adicionarAoCalendario', <String, Object?>{

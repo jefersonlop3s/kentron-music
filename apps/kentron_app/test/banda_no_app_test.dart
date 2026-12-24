@@ -757,6 +757,33 @@ void main() {
       expect(m.banda.nomeDaBanda, 'Louvor');
     });
 
+    test('dois substitutos guardam a cópia e o segundo assume', () async {
+      final lider = await bandaCriada();
+      final m1 = await entrarNaBandaDe(lider, 'Teclado');
+      final m2 = await entrarNaBandaDe(lider, 'Violão');
+      await lider.banda.designarSucessores(<String>[m1.chave, m2.chave]);
+      expect(lider.banda.sucessores, <String>[m1.chave, m2.chave]);
+      expect(lider.banda.sucessor, m1.chave);
+      expect(
+        await esperar(
+          () => m1.banda.souSucessor && m2.banda.souSucessor,
+          limite: const Duration(seconds: 15),
+        ),
+        isTrue,
+        reason: 'os dois substitutos recebem a própria cópia',
+      );
+      await m2.banda.assumir();
+      expect(m2.banda.papel, PapelNaBanda.ancora);
+      expect(m2.banda.sucessores, isEmpty);
+      expect(
+        await esperar(
+          () => lider.banda.saida == MotivoDaSaida.superada,
+          limite: const Duration(seconds: 10),
+        ),
+        isTrue,
+      );
+    });
+
     test('quem não foi designado não tem cópia e não assume', () async {
       final lider = await bandaCriada();
       final m = await entrarNaBandaDe(lider, 'Teclado');

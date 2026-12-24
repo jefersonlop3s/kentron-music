@@ -1226,5 +1226,12 @@
   "agendaAncora": "Âncora do evento",
   "agendaSubstituto1": "Substituto 1",
   "agendaSubstituto2": "Substituto 2",
-  "agendaSemAncora": "Nenhum"
+  "agendaSemAncora": "Nenhum",
+  "bandaVotacaoTitulo": "Votação de emergência do âncora",
+  "bandaVotacaoAbrir": "Abrir votação de emergência",
+  "bandaVotacaoStatus": "{votos} de {quorum} votos",
+  "bandaVotacaoEmpate": "Empate: o líder presente escolhe",
+  "bandaVotacaoEleito": "Eleito: {nome}",
+  "bandaVotacaoPrazoEsgotado": "O prazo da votação terminou sem troca."
+
 }

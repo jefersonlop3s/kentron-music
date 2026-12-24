@@ -14,6 +14,7 @@ import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/leitor_de_qr.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
+import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -300,6 +301,13 @@ class _Corpo extends StatelessWidget {
             if (banda.souSucessor) ...<Widget>[
               const SizedBox(height: 12),
               _CartaoDoSucessor(banda: banda),
+            ],
+            if (banda.votacao != null && banda.votacao!.aberta) ...<Widget>[
+              const SizedBox(height: 12),
+              _CartaoDeVotacao(banda: banda, vista: banda.votacao!),
+            ] else if (banda.souSucessor) ...<Widget>[
+              const SizedBox(height: 12),
+              _CartaoAbrirVotacao(banda: banda),
             ],
             const SizedBox(height: 12),
             _CartaoDeMembros(banda: banda),
@@ -879,7 +887,7 @@ class _LinhaDoMembro extends StatelessWidget {
         ? banda.condutor == null
         : banda.condutor == membro.chave;
     final sucessor = ehAncora
-        ? banda.sucessor == membro.chave
+        ? banda.sucessores.contains(membro.chave)
         : (souEu && banda.souSucessor);
     final comMenu = ehAncora && !souEu && !membro.ehHost;
     return ListTile(
@@ -950,12 +958,16 @@ class _LinhaDoMembro extends StatelessWidget {
           () => banda.definirCondutor(conduz ? null : membro.chave),
         );
       case _AcaoDoMembro.sucessor:
+        final atuais = banda.sucessores;
         if (sucessor) {
-          await _agir(context, () => banda.designarSucessor(null));
+          final restantes = atuais
+              .where((String c) => c != membro.chave)
+              .toList(growable: false);
+          await _agir(context, () => banda.designarSucessores(restantes));
           return;
         }
-        // Designar leva a confiança da âncora ao sucessor (C-4): a tela diz isso
-        // antes, em vez de deixar o líder descobrir depois.
+        // Designar leva a confiança da âncora ao substituto (C-4): a tela diz
+        // isso antes, em vez de deixar o líder descobrir depois.
         final ok = await _confirmar(
           context,
           titulo: l10n.bandaDesignarSucessor,
@@ -964,7 +976,10 @@ class _LinhaDoMembro extends StatelessWidget {
           chave: 'banda-confirmar-sucessor',
         );
         if (ok && context.mounted) {
-          await _agir(context, () => banda.designarSucessor(membro.chave));
+          await _agir(
+            context,
+            () => banda.designarSucessores(<String>[...atuais, membro.chave]),
+          );
         }
       case _AcaoDoMembro.remover:
         final ok = await _confirmar(
@@ -978,6 +993,139 @@ class _LinhaDoMembro extends StatelessWidget {
           await _agir(context, () => banda.remover(membro.chave));
         }
     }
+  }
+}
+
+class _CartaoAbrirVotacao extends StatelessWidget {
+  const _CartaoAbrirVotacao({required this.banda});
+
+  final BandaDaTela banda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    return KentronCard(
+      destaque: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.bandaVotacaoTitulo, style: KentronType.titleMd),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('banda-votacao-abrir'),
+            onPressed: () => _agir(
+              context,
+              () => banda.abrirVotacaoDeEmergencia(),
+            ),
+            icon: const Icon(Icons.how_to_vote_outlined),
+            label: Text(l10n.bandaVotacaoAbrir),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartaoDeVotacao extends StatelessWidget {
+  const _CartaoDeVotacao({required this.banda, required this.vista});
+
+  final BandaDaTela banda;
+  final VotacaoDaBandaVista vista;
+
+  String _nome(String chave) {
+    for (final m in banda.membros) {
+      if (m.chave == chave) return m.nome;
+    }
+    return chave.length >= 8 ? chave.substring(0, 8) : chave;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final eleito = vista.eleito;
+    return KentronCard(
+      destaque: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.bandaVotacaoTitulo, style: KentronType.titleMd),
+          const SizedBox(height: 8),
+          Text(
+            l10n.bandaVotacaoStatus('${vista.votos}', '${vista.quorum}'),
+            style: KentronType.labelSm,
+          ),
+          if (vista.erro != null) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(l10n.comumErro(vista.erro!), style: KentronType.labelSm),
+          ],
+          if (eleito != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(l10n.bandaVotacaoEleito(_nome(eleito))),
+            if (eleito == banda.minhaChave && banda.souSucessor) ...<Widget>[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('banda-votacao-assumir'),
+                onPressed: () async {
+                  final ok = await _confirmar(
+                    context,
+                    titulo: l10n.bandaAssumir,
+                    corpo: l10n.bandaAssumirCorpo,
+                    confirmar: l10n.bandaAssumirConfirmar,
+                    chave: 'banda-confirmar-assumir-voto',
+                  );
+                  if (ok && context.mounted) {
+                    await _agir(context, banda.assumir);
+                  }
+                },
+                icon: const Icon(Icons.swap_horiz),
+                label: Text(l10n.bandaAssumir),
+              ),
+            ],
+          ] else if (vista.prazoEsgotado) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(l10n.bandaVotacaoPrazoEsgotado),
+          ] else ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: <Widget>[
+                for (final candidato in vista.candidatos)
+                  ChoiceChip(
+                    key: Key('banda-votacao-candidato-$candidato'),
+                    label: Text(_nome(candidato)),
+                    selected: vista.meuVoto == candidato,
+                    onSelected: (_) => _agir(
+                      context,
+                      () => banda.votarNaVotacao(candidato),
+                    ),
+                  ),
+              ],
+            ),
+            if (vista.empatados.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(l10n.bandaVotacaoEmpate),
+              if (vista.lider == banda.minhaChave)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    for (final candidato in vista.empatados)
+                      OutlinedButton(
+                        key: Key('banda-votacao-desempate-$candidato'),
+                        onPressed: () => _agir(
+                          context,
+                          () => banda.desempatarVotacao(candidato),
+                        ),
+                        child: Text(_nome(candidato)),
+                      ),
+                  ],
+                ),
+            ],
+          ],
+        ],
+      ),
+    );
   }
 }
 

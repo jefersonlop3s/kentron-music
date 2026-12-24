@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
+import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 
 class BandaFalsa extends ChangeNotifier implements BandaDaTela {
   BandaFalsa();
@@ -36,7 +37,11 @@ class BandaFalsa extends ChangeNotifier implements BandaDaTela {
   @override
   String? condutor;
   @override
-  String? sucessor;
+  List<String> sucessores = const <String>[];
+  @override
+  String? get sucessor => sucessores.isEmpty ? null : sucessores.first;
+  set sucessor(String? valor) =>
+      sucessores = valor == null ? const <String>[] : <String>[valor];
   @override
   String? minhaChave;
   @override
@@ -123,6 +128,24 @@ class BandaFalsa extends ChangeNotifier implements BandaDaTela {
       _registrar('designarSucessor($membro)');
 
   @override
+  Future<void> designarSucessores(List<String> membros) =>
+      _registrar('designarSucessores(${membros.join(',')})');
+
+  @override
+  VotacaoDaBandaVista? votacao;
+  @override
+  Future<void> abrirVotacaoDeEmergencia({String? lider}) =>
+      _registrar('abrirVotacaoDeEmergencia($lider)');
+  @override
+  Future<void> votarNaVotacao(String candidato) =>
+      _registrar('votarNaVotacao($candidato)');
+  @override
+  Future<void> desempatarVotacao(String escolhido) =>
+      _registrar('desempatarVotacao($escolhido)');
+  @override
+  Future<void> fecharVotacao() => _registrar('fecharVotacao');
+
+  @override
   Future<void> encerrarBanda() => _registrar('encerrarBanda');
 
   @override
@@ -155,7 +178,6 @@ MembroVisto membroDe(
   desde: 0,
   capacidades: capacidades,
 );
-
 
 /// Um gerenciador de grupos falso para o teste de widget (ADR-0063): a lista de
 /// grupos e as cifras por grupo que o teste mandar; as ações entram em [chamadas].

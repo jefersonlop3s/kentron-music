@@ -2329,5 +2329,14 @@
   "agendaAncora": "Event anchor",
   "agendaSubstituto1": "Substitute 1",
   "agendaSubstituto2": "Substitute 2",
-  "agendaSemAncora": "None"
+  "agendaSemAncora": "None",
+  "bandaVotacaoTitulo": "Emergency anchor vote",
+  "bandaVotacaoAbrir": "Open emergency vote",
+  "bandaVotacaoStatus": "{votos} of {quorum} votes",
+  "@bandaVotacaoStatus": {"placeholders": {"votos": {"type": "String"}, "quorum": {"type": "String"}}},
+  "bandaVotacaoEmpate": "Tie: the leader present decides",
+  "bandaVotacaoEleito": "Elected: {nome}",
+  "@bandaVotacaoEleito": {"placeholders": {"nome": {"type": "String"}}},
+  "bandaVotacaoPrazoEsgotado": "The vote deadline ended without a change."
+
 }
