@@ -9,7 +9,7 @@ import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1143,18 +1143,22 @@ Future<PreviaDaRestauracaoVista> backupConferir({
   arquivo: arquivo,
 );
 
-/// Aplica o backup; `substituir` são os conflitos que o usuário decidiu trocar.
+/// Aplica o backup; `selecionar` são as chaves dos itens escolhidos (`None` =
+/// todos) e `substituir` são os conflitos que o usuário decidiu trocar.
 ///
 /// # Errors
 ///
-/// Backup corrompido (nada é escrito), caminho suspeito ou falha de disco.
+/// Backup corrompido (nada é escrito), seleção vazia/desconhecida, caminho
+/// suspeito ou falha de disco.
 Future<ResultadoDaRestauracaoVisto> backupAplicar({
   required String baseDir,
   required String arquivo,
+  List<String>? selecionar,
   required List<String> substituir,
 }) => RustLib.instance.api.crateBridgeBackupAplicar(
   baseDir: baseDir,
   arquivo: arquivo,
+  selecionar: selecionar,
   substituir: substituir,
 );
 
@@ -2627,6 +2631,48 @@ class Grupos {
           ganhos == other.ganhos;
 }
 
+/// Um item restaurável do backup (obra, evento, stem, áudio), como a tela de
+/// restauração parcial mostra e marca.
+class ItemDaRestauracaoVisto {
+  /// `texto` · `agenda` · `stem` · `audio` · `outro`.
+  final String categoria;
+
+  /// Chave estável da seleção (`obra:<id>`, `agenda:<id>`, `stem:<hash>`, `audio:<id>`).
+  final String chave;
+  final String nome;
+
+  /// Todos os caminhos do manifesto que pertencem ao item.
+  final List<String> caminhos;
+  final BigInt bytes;
+
+  const ItemDaRestauracaoVisto({
+    required this.categoria,
+    required this.chave,
+    required this.nome,
+    required this.caminhos,
+    required this.bytes,
+  });
+
+  @override
+  int get hashCode =>
+      categoria.hashCode ^
+      chave.hashCode ^
+      nome.hashCode ^
+      caminhos.hashCode ^
+      bytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ItemDaRestauracaoVisto &&
+          runtimeType == other.runtimeType &&
+          categoria == other.categoria &&
+          chave == other.chave &&
+          nome == other.nome &&
+          caminhos == other.caminhos &&
+          bytes == other.bytes;
+}
+
 /// Uma linha do catálogo do backup, como a tela vê.
 class ItemDeBackupVisto {
   /// `texto` · `agenda` · `stem` · `audio`.
@@ -3377,6 +3423,9 @@ class PosicaoAcorde {
 /// A prévia da restauração — o que a tela mostra **antes** de aplicar.
 class PreviaDaRestauracaoVista {
   final int total;
+
+  /// Itens restauráveis do backup (para a restauração parcial escolher o recorte).
+  final List<ItemDaRestauracaoVisto> itens;
   final List<String> novos;
   final List<String> iguais;
   final List<ConflitoVisto> conflitos;
@@ -3391,6 +3440,7 @@ class PreviaDaRestauracaoVista {
 
   const PreviaDaRestauracaoVista({
     required this.total,
+    required this.itens,
     required this.novos,
     required this.iguais,
     required this.conflitos,
@@ -3402,6 +3452,7 @@ class PreviaDaRestauracaoVista {
   @override
   int get hashCode =>
       total.hashCode ^
+      itens.hashCode ^
       novos.hashCode ^
       iguais.hashCode ^
       conflitos.hashCode ^
@@ -3415,6 +3466,7 @@ class PreviaDaRestauracaoVista {
       other is PreviaDaRestauracaoVista &&
           runtimeType == other.runtimeType &&
           total == other.total &&
+          itens == other.itens &&
           novos == other.novos &&
           iguais == other.iguais &&
           conflitos == other.conflitos &&

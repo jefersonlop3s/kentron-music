@@ -22,14 +22,65 @@ ItemDeBackupVisto _item(
   bytes: BigInt.from(bytes),
 );
 
+/// Agrupa os caminhos da prévia de teste como o núcleo real faz (obra, evento,
+/// stem, áudio): assim os testes existentes ganham os itens sem repetir fixture.
+List<ItemDaRestauracaoVisto> _itensDosCaminhos(Iterable<String> caminhos) {
+  final porChave = <String, List<String>>{};
+  String chaveDe(String caminho) {
+    if (caminho.startsWith('setlists/')) {
+      final nome = caminho.split('/').last;
+      final stem = nome.contains('.')
+          ? nome.substring(0, nome.lastIndexOf('.'))
+          : nome;
+      return 'agenda:$stem';
+    }
+    if (caminho.startsWith('stems/')) {
+      return 'stem:${caminho.split('/')[1]}';
+    }
+    if (caminho.startsWith('audio/')) {
+      return 'audio:${caminho.split('/')[1]}';
+    }
+    return 'obra:${caminho.split('/').first}';
+  }
+
+  String categoriaDe(String chave) {
+    if (chave.startsWith('agenda:')) return 'agenda';
+    if (chave.startsWith('stem:')) return 'stem';
+    if (chave.startsWith('audio:')) return 'audio';
+    return 'texto';
+  }
+
+  for (final caminho in caminhos) {
+    porChave.putIfAbsent(chaveDe(caminho), () => <String>[]).add(caminho);
+  }
+  return <ItemDaRestauracaoVisto>[
+    for (final entry in porChave.entries)
+      ItemDaRestauracaoVisto(
+        categoria: categoriaDe(entry.key),
+        chave: entry.key,
+        nome: entry.key.split(':').last,
+        caminhos: entry.value,
+        bytes: BigInt.from(entry.value.length * 10),
+      ),
+  ];
+}
+
 PreviaDaRestauracaoVista _previa({
   List<String> novos = const <String>[],
   List<String> iguais = const <String>[],
   List<ConflitoVisto> conflitos = const <ConflitoVisto>[],
   List<String> corrompidos = const <String>[],
   List<ObraRecusadaVista> obrasRecusadas = const <ObraRecusadaVista>[],
+  List<ItemDaRestauracaoVisto>? itens,
 }) => PreviaDaRestauracaoVista(
   total: novos.length + iguais.length + conflitos.length,
+  itens:
+      itens ??
+      _itensDosCaminhos(<String>[
+        ...novos,
+        ...iguais,
+        ...conflitos.map((c) => c.caminho),
+      ]),
   novos: novos,
   iguais: iguais,
   conflitos: conflitos,
@@ -83,11 +134,16 @@ void main() {
     Future<ResultadoDaRestauracaoVisto> Function({
       required String baseDir,
       required String arquivo,
+      List<String>? selecionar,
       required List<String> substituir,
     })?
     aplicar,
     Future<bool> Function({required String baseDir, required String caminho})?
     excluir,
+    Future<String?> Function()? escolherArquivo,
+    Future<String?> Function({required String arquivo, required String nome})?
+    salvarCopia,
+    bool focarRestaurar = false,
   }) async {
     tester.view.physicalSize = tamanho;
     tester.view.devicePixelRatio = 1;
@@ -117,14 +173,21 @@ void main() {
               ({
                 required String baseDir,
                 required String arquivo,
+                List<String>? selecionar,
                 required List<String> substituir,
               }) async => _resultado(),
           excluir:
               excluir ??
               ({required String baseDir, required String caminho}) async =>
                   true,
+          escolherArquivo: escolherArquivo ?? () async => null,
+          salvarCopia:
+              salvarCopia ??
+              ({required String arquivo, required String nome}) async =>
+                  arquivo,
           dirDaBiblioteca: temp.path,
           pastaDeBackups: temp.path,
+          focarRestaurar: focarRestaurar,
         ),
       ),
     );
@@ -268,6 +331,7 @@ void main() {
           ({
             required String baseDir,
             required String arquivo,
+            List<String>? selecionar,
             required List<String> substituir,
           }) async {
             substituirEnviado = substituir;
@@ -376,6 +440,7 @@ void main() {
           ({
             required String baseDir,
             required String arquivo,
+            List<String>? selecionar,
             required List<String> substituir,
           }) async => _resultado(
             escritos: const <String>['santo/meta.json'],
@@ -576,5 +641,210 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('sem permissão'), findsOneWidget);
+  });
+  testWidgets('escolher arquivo local confere e restaura só o que veio dele', (
+    tester,
+  ) async {
+    final pasta = Directory('${temp.path}/fora')..createSync();
+    final externo = File('${pasta.path}/backup-do-pc.zip')
+      ..writeAsStringSync('zip');
+    String? conferido;
+    List<String>? selecionarEnviado;
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      escolherArquivo: () async => externo.path,
+      conferir: ({required String baseDir, required String arquivo}) async {
+        conferido = arquivo;
+        return _previa(novos: const <String>['obra-b/meta.json']);
+      },
+      aplicar:
+          ({
+            required String baseDir,
+            required String arquivo,
+            List<String>? selecionar,
+            required List<String> substituir,
+          }) async {
+            selecionarEnviado = selecionar;
+            return _resultado(escritos: const <String>['obra-b/meta.json']);
+          },
+    );
+
+    await tester.tap(find.byKey(const Key('backup-escolher-arquivo')));
+    await tester.pumpAndSettle();
+
+    expect(conferido, externo.path);
+    expect(find.text('backup-do-pc.zip'), findsOneWidget);
+    expect(find.text('O que restaurar deste backup'), findsOneWidget);
+    expect(find.byKey(const Key('backup-restaurar-item-obra:obra-b')), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Restaurar'));
+    await tester.pumpAndSettle();
+
+    expect(selecionarEnviado, <String>['obra:obra-b']);
+    expect(find.textContaining('1 arquivo(s) restaurado(s).'), findsOneWidget);
+  });
+
+  testWidgets('cancelar a escolha do arquivo local não confere nada', (
+    tester,
+  ) async {
+    var chamadas = 0;
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[],
+      escolherArquivo: () async => null,
+      conferir: ({required String baseDir, required String arquivo}) async {
+        chamadas++;
+        return _previa(novos: const <String>['obra-a/meta.json']);
+      },
+    );
+
+    await tester.tap(find.byKey(const Key('backup-escolher-arquivo')));
+    await tester.pumpAndSettle();
+
+    expect(chamadas, 0);
+  });
+
+  testWidgets('desmarcar um item reduz a prévia e o Restaurar envia só o marcado', (
+    tester,
+  ) async {
+    File('${temp.path}/backup-2026.zip').writeAsStringSync('zip');
+    List<String>? selecionarEnviado;
+    List<String>? substituirEnviado;
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      conferir: ({required String baseDir, required String arquivo}) async =>
+          _previa(
+            novos: const <String>['obra-a/meta.json', 'setlists/culto.json'],
+            conflitos: const <ConflitoVisto>[
+              ConflitoVisto(
+                caminho: 'obra-a/song.cho',
+                sha256Local: 'local',
+                sha256Recebido: 'recebido',
+              ),
+            ],
+          ),
+      aplicar:
+          ({
+            required String baseDir,
+            required String arquivo,
+            List<String>? selecionar,
+            required List<String> substituir,
+          }) async {
+            selecionarEnviado = selecionar;
+            substituirEnviado = substituir;
+            return _resultado(escritos: const <String>['obra-a/song.cho']);
+          },
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 novos · 0 iguais · 1 conflitos'), findsOneWidget);
+
+    // Marca o conflito da obra e desmarca a agenda.
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const Key('backup-restaurar-item-agenda:culto')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 novos · 0 iguais · 1 conflitos'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Restaurar'));
+    await tester.pumpAndSettle();
+
+    expect(selecionarEnviado, <String>['obra:obra-a']);
+    expect(substituirEnviado, <String>['obra-a/song.cho']);
+  });
+
+  testWidgets('sem nenhum item marcado o Restaurar fica desabilitado', (
+    tester,
+  ) async {
+    File('${temp.path}/backup-2026.zip').writeAsStringSync('zip');
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      conferir: ({required String baseDir, required String arquivo}) async =>
+          _previa(novos: const <String>['obra-a/meta.json']),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const Key('backup-restaurar-item-obra:obra-a')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Marque ao menos um item para restaurar.'), findsOneWidget);
+    final botao = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Restaurar'),
+    );
+    expect(botao.onPressed, isNull);
+  });
+
+  testWidgets('salvar cópia entrega o arquivo com o nome', (tester) async {
+    final zip = File('${temp.path}/backup-2026.zip')
+      ..writeAsStringSync('zip');
+    String? arquivoEnviado;
+    String? nomeEnviado;
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      salvarCopia: ({required String arquivo, required String nome}) async {
+        arquivoEnviado = arquivo;
+        nomeEnviado = nome;
+        return '/destino/$nome';
+      },
+    );
+
+    await tester.tap(
+      find.byKey(const Key('backup-salvar-backup-2026.zip')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(arquivoEnviado, zip.path);
+    expect(nomeEnviado, 'backup-2026.zip');
+  });
+
+  testWidgets('modo Restaurar mostra a restauração antes da lista de inclusão', (
+    tester,
+  ) async {
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      focarRestaurar: true,
+    );
+
+    final yRestaurar = tester.getTopLeft(
+      find.byKey(const Key('backup-escolher-arquivo')),
+    ).dy;
+    final yIncluir = tester.getTopLeft(find.text('Incluir no backup')).dy;
+    expect(yRestaurar, lessThan(yIncluir));
+  });
+  testWidgets('a lista de backups mostra o caminho completo do arquivo', (
+    tester,
+  ) async {
+    final zip = File('${temp.path}/backup-2026.zip')
+      ..writeAsStringSync('zip');
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+    );
+
+    expect(find.text(zip.path), findsOneWidget);
   });
 }

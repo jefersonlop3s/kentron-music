@@ -5,6 +5,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/backup_arquivo.dart';
 import 'package:kentron_app/src/stage/backup_selecao.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
@@ -17,9 +18,10 @@ import 'package:material_ui/material_ui.dart';
 /// como redistribuição.
 ///
 /// O arquivo é gerado em `<raiz do app>/backups/`, com data no nome (não
-/// sobrescreve o anterior). A restauração lista essa pasta: num aparelho novo, o
-/// usuário copia o `.zip` para cá e toca em **Conferir** — a prévia mostra o que
-/// entra, o que já é igual e o que conflita **antes** de escrever.
+/// sobrescreve o anterior). A restauração lista essa pasta **e** deixa escolher
+/// um `.zip` local pelo seletor do sistema; a prévia mostra o que entra, o que
+/// já é igual, o que conflita e **quais itens** restaurar (parcial ou todos)
+/// **antes** de escrever.
 class BackupPage extends StatefulWidget {
   const BackupPage({
     super.key,
@@ -28,8 +30,11 @@ class BackupPage extends StatefulWidget {
     this.conferir = backupConferir,
     this.aplicar = backupAplicar,
     this.excluir = excluirStem,
+    this.escolherArquivo = escolherArquivoDeBackupPadrao,
+    this.salvarCopia = salvarCopiaDeBackupPadrao,
     this.dirDaBiblioteca,
     this.pastaDeBackups,
+    this.focarRestaurar = false,
   });
 
   /// As quatro operações do núcleo — injetáveis para o teste da tela ser
@@ -50,6 +55,7 @@ class BackupPage extends StatefulWidget {
   final Future<ResultadoDaRestauracaoVisto> Function({
     required String baseDir,
     required String arquivo,
+    List<String>? selecionar,
     required List<String> substituir,
   })
   aplicar;
@@ -61,9 +67,19 @@ class BackupPage extends StatefulWidget {
   })
   excluir;
 
+  /// Escolha de um `.zip` local (Downloads, Drive, outro aparelho).
+  final EscolherArquivoDeBackup escolherArquivo;
+
+  /// Salva uma cópia do backup fora da pasta privada do app.
+  final SalvarCopiaDeBackup salvarCopia;
+
   /// Fixos no teste; no app vêm do diretório real.
   final String? dirDaBiblioteca;
   final String? pastaDeBackups;
+
+  /// Abre a tela já na seção **Restaurar** (entrada própria em Ajustes): a
+  /// lista de obras de backup fica abaixo, em vez de esconder a restauração.
+  final bool focarRestaurar;
 
   @override
   State<BackupPage> createState() => _BackupPageState();
@@ -81,6 +97,7 @@ class _BackupPageState extends State<BackupPage> {
   String? _arquivoEscolhido;
   PreviaDaRestauracaoVista? _previa;
   final Set<String> _substituir = <String>{};
+  final Set<String> _itensSelecionados = <String>{};
   bool _aplicando = false;
   bool _conferindo = false;
   String? _conferindoArquivo;
@@ -207,6 +224,7 @@ class _BackupPageState extends State<BackupPage> {
       _previa = null;
       _arquivoEscolhido = null;
       _substituir.clear();
+      _itensSelecionados.clear();
     });
     try {
       final previa = await widget.conferir(
@@ -218,6 +236,9 @@ class _BackupPageState extends State<BackupPage> {
         _arquivoEscolhido = arquivo.path;
         _previa = previa;
         _substituir.clear();
+        _itensSelecionados
+          ..clear()
+          ..addAll(previa.itens.map((item) => item.chave));
       });
       _revelarPrevia();
     } on Object catch (erro) {
@@ -244,17 +265,27 @@ class _BackupPageState extends State<BackupPage> {
     if (_aplicando ||
         previa == null ||
         arquivo == null ||
-        !previa.podeAplicar) {
+        !previa.podeAplicar ||
+        _itensSelecionados.isEmpty) {
       return;
     }
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
+    final selecionar = previa.itens
+        .where((item) => _itensSelecionados.contains(item.chave))
+        .map((item) => item.chave)
+        .toList();
+    final caminhosSelecionados = _caminhosSelecionados(previa);
+    final substituir = _substituir
+        .where(caminhosSelecionados.contains)
+        .toList();
     setState(() => _aplicando = true);
     try {
       final r = await widget.aplicar(
         baseDir: _dirDaBiblioteca,
         arquivo: arquivo,
-        substituir: _substituir.toList(),
+        selecionar: selecionar,
+        substituir: substituir,
       );
       final partes = <String>[l10n.backupRestaurado(r.escritos.length)];
       if (r.religados.isNotEmpty) {
@@ -283,6 +314,7 @@ class _BackupPageState extends State<BackupPage> {
         _previa = null;
         _arquivoEscolhido = null;
         _substituir.clear();
+        _itensSelecionados.clear();
       });
       await _carregar();
     } on Object catch (erro) {
@@ -298,12 +330,61 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
+  /// Todos os caminhos do manifesto cobertos pelos itens marcados na prévia.
+  Set<String> _caminhosSelecionados(PreviaDaRestauracaoVista previa) => <String>{
+    for (final item in previa.itens)
+      if (_itensSelecionados.contains(item.chave)) ...item.caminhos,
+  };
+
+  /// Escolhe um `.zip` local fora da lista interna e o confere como qualquer
+  /// backup: a prévia é obrigatória antes de restaurar.
+  Future<void> _escolherArquivoLocal() async {
+    if (_conferindo || _aplicando) return;
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    String? caminho;
+    try {
+      caminho = await widget.escolherArquivo();
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text('${l10n.backupConferirFalhou} $erro'),
+          backgroundColor: KentronColors.errorContainer,
+        ),
+      );
+      return;
+    }
+    if (caminho == null || caminho.isEmpty || !mounted) return;
+    await _conferir(File(caminho));
+  }
+
+  /// Salva uma cópia do backup fora da pasta privada do app (diálogo no
+  /// desktop, folha do sistema no celular).
+  Future<void> _salvarCopia(File arquivo) async {
+    if (_conferindo || _aplicando) return;
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final nome = arquivo.path.split(Platform.pathSeparator).last;
+    try {
+      await widget.salvarCopia(arquivo: arquivo.path, nome: nome);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text('${l10n.backupSalvarCopiaFalhou} $erro'),
+          backgroundColor: KentronColors.errorContainer,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
       appBar: KentronAppBar(
-        subtitle: l10n.navBackup,
+        subtitle: widget.focarRestaurar ? l10n.backupRestaurar : l10n.navBackup,
         actions: <Widget>[
           IconButton(
             tooltip: l10n.backupConferir,
@@ -324,99 +405,194 @@ class _BackupPageState extends State<BackupPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (_erroAoListar != null)
-                  AreaDeErro(
-                    mensagem: l10n.backupFalhou,
-                    detalheTecnico: _erroAoListar,
-                    onTentarNovamente: _carregar,
-                  )
-                else ...<Widget>[
-                  KentronSectionTitle(l10n.backupIncluir),
-                  if (_itens.isEmpty)
-                    KentronCard(
-                      child: Text(
-                        l10n.backupSemItens,
-                        style: KentronType.bodyMd,
-                      ),
-                    )
-                  else
-                    ..._grupos(l10n),
-                  const SizedBox(height: 16),
-                  _rodapeDoBackup(l10n),
+                if (widget.focarRestaurar) ...<Widget>[
+                  ..._secaoRestaurar(l10n),
+                  const SizedBox(height: 28),
+                  ..._secaoIncluir(l10n),
+                ] else ...<Widget>[
+                  ..._secaoIncluir(l10n),
+                  const SizedBox(height: 28),
+                  ..._secaoRestaurar(l10n),
                 ],
-                const SizedBox(height: 28),
-                KentronSectionTitle(l10n.backupRestaurar),
-                Text(
-                  l10n.backupRestaurarAjuda,
-                  style: KentronType.bodyMd.copyWith(
-                    color: KentronColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (_arquivos.isEmpty)
-                  KentronCard(
-                    child: Text(
-                      l10n.backupSemArquivos,
-                      style: KentronType.bodyMd,
-                    ),
-                  )
-                else
-                  KentronCard(
-                    padding: EdgeInsets.zero,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: Column(
-                        children: <Widget>[
-                          for (final arquivo in _arquivos)
-                            ListTile(
-                              dense: true,
-                              leading: const Icon(
+              ],
+            ),
+    );
+  }
+
+  List<Widget> _secaoIncluir(CoreL10n l10n) {
+    if (_erroAoListar != null) {
+      return <Widget>[
+        AreaDeErro(
+          mensagem: l10n.backupFalhou,
+          detalheTecnico: _erroAoListar,
+          onTentarNovamente: _carregar,
+        ),
+      ];
+    }
+    return <Widget>[
+      KentronSectionTitle(l10n.backupIncluir),
+      if (_itens.isEmpty)
+        KentronCard(
+          child: Text(l10n.backupSemItens, style: KentronType.bodyMd),
+        )
+      else
+        ..._grupos(l10n),
+      const SizedBox(height: 16),
+      _rodapeDoBackup(l10n),
+    ];
+  }
+
+  List<Widget> _secaoRestaurar(CoreL10n l10n) {
+    final conferindoForaDaLista =
+        _conferindo &&
+        _conferindoArquivo != null &&
+        !_arquivos.any((arquivo) => arquivo.path == _conferindoArquivo);
+    return <Widget>[
+      KentronSectionTitle(l10n.backupRestaurar),
+      Text(
+        l10n.backupRestaurarAjuda,
+        style: KentronType.bodyMd.copyWith(
+          color: KentronColors.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const Key('backup-escolher-arquivo'),
+          onPressed: _conferindo || _aplicando ? null : _escolherArquivoLocal,
+          icon: const Icon(Icons.folder_open_outlined, size: 18),
+          label: Text(l10n.backupEscolherArquivo),
+        ),
+      ),
+      const SizedBox(height: 8),
+      if (conferindoForaDaLista) ...<Widget>[
+        Text(
+          l10n.backupConferindo,
+          style: KentronType.labelSm.copyWith(
+            color: KentronColors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const LinearProgressIndicator(),
+        const SizedBox(height: 8),
+      ],
+      if (_arquivos.isEmpty)
+        KentronCard(
+          child: Text(l10n.backupSemArquivos, style: KentronType.bodyMd),
+        )
+      else
+        KentronCard(
+          padding: EdgeInsets.zero,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: <Widget>[
+                for (final arquivo in _arquivos)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Padding(
+                              padding: EdgeInsets.only(top: 2),
+                              child: Icon(
                                 Icons.archive_outlined,
                                 size: 20,
                                 color: KentronColors.primary,
                               ),
-                              title: Text(
-                                arquivo.path.split(Platform.pathSeparator).last,
-                                style: KentronType.notationMd,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    arquivo.path
+                                        .split(Platform.pathSeparator)
+                                        .last,
+                                    style: KentronType.notationMd,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    arquivo.path,
+                                    style: KentronType.labelSm.copyWith(
+                                      color: KentronColors.outline,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _conferindo &&
+                                            _conferindoArquivo ==
+                                                arquivo.path
+                                        ? l10n.backupConferindo
+                                        : formatarBytes(
+                                            BigInt.from(arquivo.lengthSync()),
+                                          ),
+                                  ),
+                                ],
                               ),
-                              subtitle: Text(
-                                _conferindo &&
-                                        _conferindoArquivo == arquivo.path
-                                    ? l10n.backupConferindo
-                                    : formatarBytes(
-                                        BigInt.from(arquivo.lengthSync()),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child:
+                              _conferindo &&
+                                  _conferindoArquivo == arquivo.path
+                              ? const Padding(
+                                  padding: EdgeInsets.only(right: 8),
+                                  child: SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    IconButton(
+                                      key: Key(
+                                        'backup-salvar-${arquivo.path.split(Platform.pathSeparator).last}',
                                       ),
-                              ),
-                              trailing:
-                                  _conferindo &&
-                                      _conferindoArquivo == arquivo.path
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                                      tooltip: l10n.backupSalvarCopia,
+                                      icon: const Icon(
+                                        Icons.save_alt_outlined,
+                                        size: 20,
                                       ),
-                                    )
-                                  : TextButton(
+                                      onPressed: _conferindo || _aplicando
+                                          ? null
+                                          : () => _salvarCopia(arquivo),
+                                    ),
+                                    TextButton(
                                       onPressed: _conferindo || _aplicando
                                           ? null
                                           : () => _conferir(arquivo),
                                       child: Text(l10n.backupConferir),
                                     ),
-                            ),
-                          if (_conferindo)
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
-                              child: LinearProgressIndicator(),
-                            ),
-                        ],
-                      ),
+                                  ],
+                                ),
+                        ),
+                      ],
                     ),
                   ),
-                if (_previa != null) ..._cartaoDaPrevia(l10n),
+                if (_conferindo)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    child: LinearProgressIndicator(),
+                  ),
               ],
             ),
-    );
+          ),
+        ),
+      if (_previa != null) ..._cartaoDaPrevia(l10n),
+    ];
   }
 
   List<Widget> _grupos(CoreL10n l10n) {
@@ -575,6 +751,21 @@ class _BackupPageState extends State<BackupPage> {
 
   List<Widget> _cartaoDaPrevia(CoreL10n l10n) {
     final previa = _previa!;
+    final caminhosSelecionados = _caminhosSelecionados(previa);
+    final novos = previa.novos.where(caminhosSelecionados.contains).length;
+    final iguais = previa.iguais.where(caminhosSelecionados.contains).length;
+    final conflitosVisiveis = previa.conflitos
+        .where((conflito) => caminhosSelecionados.contains(conflito.caminho))
+        .toList();
+    final chavesDosItens = previa.itens.map((item) => item.chave).toSet();
+    final recusadasVisiveis = previa.obrasRecusadas
+        .where((obra) {
+          final chave = 'obra:${obra.obra}';
+          return !chavesDosItens.contains(chave) ||
+              _itensSelecionados.contains(chave);
+        })
+        .toList();
+    final temSelecao = _itensSelecionados.isNotEmpty;
     final widgets = <Widget>[
       const SizedBox(height: 16),
       KentronCard(
@@ -587,12 +778,68 @@ class _BackupPageState extends State<BackupPage> {
               _arquivoEscolhido?.split(Platform.pathSeparator).last ?? '',
               style: KentronType.notationMd,
             ),
+            if ((_arquivoEscolhido ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  _arquivoEscolhido!,
+                  style: KentronType.labelSm.copyWith(
+                    color: KentronColors.outline,
+                  ),
+                ),
+              ),
+            if (previa.itens.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(l10n.backupRestaurarSelecao, style: KentronType.labelMd),
+              Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: <Widget>[
+                    for (final item in previa.itens)
+                      CheckboxListTile(
+                        key: Key('backup-restaurar-item-${item.chave}'),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _itensSelecionados.contains(item.chave),
+                        onChanged: (marcado) {
+                          setState(() {
+                            if (marcado ?? false) {
+                              _itensSelecionados.add(item.chave);
+                            } else {
+                              _itensSelecionados.remove(item.chave);
+                              final caminhos = item.caminhos.toSet();
+                              _substituir.removeWhere(caminhos.contains);
+                            }
+                          });
+                        },
+                        title: Text(item.nome, style: KentronType.bodyMd),
+                        subtitle: Text(
+                          '${_rotuloDaCategoria(l10n, item.categoria)} · ${formatarBytes(item.bytes)}',
+                          style: KentronType.labelSm.copyWith(
+                            color: KentronColors.outline,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (!temSelecao) ...<Widget>[
+                Text(
+                  l10n.backupRestaurarSemSelecao,
+                  style: KentronType.bodyMd.copyWith(
+                    color: KentronColors.error,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ],
             const SizedBox(height: 8),
             Text(
               l10n.backupPrevResumo(
-                previa.novos.length,
-                previa.iguais.length,
-                previa.conflitos.length,
+                novos,
+                iguais,
+                conflitosVisiveis.length,
               ),
               style: KentronType.bodyMd,
             ),
@@ -603,22 +850,22 @@ class _BackupPageState extends State<BackupPage> {
                 style: KentronType.bodyMd.copyWith(color: KentronColors.error),
               ),
             ],
-            if (previa.obrasRecusadas.isNotEmpty) ...<Widget>[
+            if (recusadasVisiveis.isNotEmpty) ...<Widget>[
               const SizedBox(height: 8),
               Text(
                 l10n.backupObrasRecusadas(
-                  previa.obrasRecusadas.map((o) => o.obra).join(', '),
+                  recusadasVisiveis.map((o) => o.obra).join(', '),
                 ),
                 style: KentronType.bodyMd.copyWith(color: KentronColors.error),
               ),
             ],
-            if (previa.conflitos.isNotEmpty) ...<Widget>[
+            if (conflitosVisiveis.isNotEmpty) ...<Widget>[
               const SizedBox(height: 12),
               Material(
                 type: MaterialType.transparency,
                 child: Column(
                   children: <Widget>[
-                    for (final conflito in previa.conflitos)
+                    for (final conflito in conflitosVisiveis)
                       SwitchListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -650,7 +897,13 @@ class _BackupPageState extends State<BackupPage> {
             Align(
               alignment: Alignment.centerRight,
               child: FilledButton.icon(
-                onPressed: _aplicando || !previa.podeAplicar ? null : _aplicar,
+                onPressed:
+                    _aplicando ||
+                        _conferindo ||
+                        !previa.podeAplicar ||
+                        !temSelecao
+                    ? null
+                    : _aplicar,
                 icon: const Icon(Icons.restore, size: 18),
                 label: Text(l10n.backupAplicar),
               ),

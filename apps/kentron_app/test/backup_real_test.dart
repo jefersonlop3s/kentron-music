@@ -117,4 +117,53 @@ void main() {
     final lista = await listarBiblioteca(baseDir: novo);
     expect(lista.map((o) => o.id), <String>['santo']);
   });
+  test(
+    'restauração parcial aplica só o item escolhido e a prévia lista os itens',
+    () async {
+      final origem = '${temp.path}/origem';
+      await salvarNaBiblioteca(
+        baseDir: origem,
+        id: 'santo',
+        chordpro: _primeira,
+        origem: OrigemDaCifra.colada,
+      );
+      await salvarNaBiblioteca(
+        baseDir: origem,
+        id: 'outra',
+        chordpro: '{title: Outra}\n{key: G}\n\n[Verso]\n[G]Outra\n',
+        origem: OrigemDaCifra.digitada,
+      );
+      final zip = '${temp.path}/backup.zip';
+      await backupCriar(
+        baseDir: origem,
+        destino: zip,
+        marcados: const <String>['santo', 'outra'],
+      );
+
+      final novo = '${temp.path}/aparelho-novo';
+      final previa = await backupConferir(baseDir: novo, arquivo: zip);
+      expect(previa.podeAplicar, isTrue);
+      expect(
+        previa.itens.map((i) => i.chave),
+        containsAll(<String>['obra:santo', 'obra:outra']),
+      );
+      expect(
+        previa.itens.map((i) => i.nome),
+        containsAll(<String>['Santo', 'Outra']),
+      );
+
+      final r = await backupAplicar(
+        baseDir: novo,
+        arquivo: zip,
+        selecionar: const <String>['obra:santo'],
+        substituir: const <String>[],
+      );
+      expect(r.escritos.any((c) => c.startsWith('santo/')), isTrue);
+      expect(r.escritos.any((c) => c.startsWith('outra/')), isFalse);
+      expect(Directory('$novo/outra').existsSync(), isFalse);
+
+      final lista = await listarBiblioteca(baseDir: novo);
+      expect(lista.map((o) => o.id), <String>['santo']);
+    },
+  );
 }

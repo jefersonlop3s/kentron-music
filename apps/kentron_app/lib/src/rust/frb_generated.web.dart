@@ -465,6 +465,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  ItemDaRestauracaoVisto dco_decode_item_da_restauracao_visto(dynamic raw);
+
+  @protected
   ItemDeBackupVisto dco_decode_item_de_backup_visto(dynamic raw);
 
   @protected
@@ -532,6 +535,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw);
+
+  @protected
+  List<ItemDaRestauracaoVisto> dco_decode_list_item_da_restauracao_visto(
+    dynamic raw,
+  );
 
   @protected
   List<ItemDeBackupVisto> dco_decode_list_item_de_backup_visto(dynamic raw);
@@ -738,6 +746,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
+
+  @protected
+  List<String>? dco_decode_opt_list_String(dynamic raw);
 
   @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
@@ -1344,6 +1355,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  ItemDaRestauracaoVisto sse_decode_item_da_restauracao_visto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ItemDeBackupVisto sse_decode_item_de_backup_visto(
     SseDeserializer deserializer,
   );
@@ -1441,6 +1457,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GolpePeca> sse_decode_list_golpe_peca(SseDeserializer deserializer);
+
+  @protected
+  List<ItemDaRestauracaoVisto> sse_decode_list_item_da_restauracao_visto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ItemDeBackupVisto> sse_decode_list_item_de_backup_visto(
@@ -1709,6 +1730,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -2454,6 +2478,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_item_da_restauracao_visto(
+    ItemDaRestauracaoVisto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_item_de_backup_visto(
     ItemDeBackupVisto self,
     SseSerializer serializer,
@@ -2579,6 +2609,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_golpe_peca(
     List<GolpePeca> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_item_da_restauracao_visto(
+    List<ItemDaRestauracaoVisto> self,
     SseSerializer serializer,
   );
 
@@ -2933,6 +2969,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_prim_u_8_strict(

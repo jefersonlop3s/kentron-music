@@ -512,6 +512,7 @@ abstract class RustLibApi extends BaseApi {
   Future<ResultadoDaRestauracaoVisto> crateBridgeBackupAplicar({
     required String baseDir,
     required String arquivo,
+    List<String>? selecionar,
     required List<String> substituir,
   });
 
@@ -4310,6 +4311,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<ResultadoDaRestauracaoVisto> crateBridgeBackupAplicar({
     required String baseDir,
     required String arquivo,
+    List<String>? selecionar,
     required List<String> substituir,
   }) {
     return handler.executeNormal(
@@ -4318,6 +4320,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(baseDir, serializer);
           sse_encode_String(arquivo, serializer);
+          sse_encode_opt_list_String(selecionar, serializer);
           sse_encode_list_String(substituir, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
@@ -4331,7 +4334,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateBridgeBackupAplicarConstMeta,
-        argValues: [baseDir, arquivo, substituir],
+        argValues: [baseDir, arquivo, selecionar, substituir],
         apiImpl: this,
       ),
     );
@@ -4339,7 +4342,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateBridgeBackupAplicarConstMeta => const TaskConstMeta(
     debugName: "backup_aplicar",
-    argNames: ["baseDir", "arquivo", "substituir"],
+    argNames: ["baseDir", "arquivo", "selecionar", "substituir"],
   );
 
   @override
@@ -8621,6 +8624,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ItemDaRestauracaoVisto dco_decode_item_da_restauracao_visto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ItemDaRestauracaoVisto(
+      categoria: dco_decode_String(arr[0]),
+      chave: dco_decode_String(arr[1]),
+      nome: dco_decode_String(arr[2]),
+      caminhos: dco_decode_list_String(arr[3]),
+      bytes: dco_decode_u_64(arr[4]),
+    );
+  }
+
+  @protected
   ItemDeBackupVisto dco_decode_item_de_backup_visto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -8786,6 +8804,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_golpe_peca).toList();
+  }
+
+  @protected
+  List<ItemDaRestauracaoVisto> dco_decode_list_item_da_restauracao_visto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_item_da_restauracao_visto)
+        .toList();
   }
 
   @protected
@@ -9313,6 +9341,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<String>? dco_decode_opt_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_String(raw);
+  }
+
+  @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_list_prim_u_8_strict(raw);
@@ -9440,16 +9474,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PreviaDaRestauracaoVista dco_decode_previa_da_restauracao_vista(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return PreviaDaRestauracaoVista(
       total: dco_decode_u_32(arr[0]),
-      novos: dco_decode_list_String(arr[1]),
-      iguais: dco_decode_list_String(arr[2]),
-      conflitos: dco_decode_list_conflito_visto(arr[3]),
-      corrompidos: dco_decode_list_String(arr[4]),
-      obrasRecusadas: dco_decode_list_obra_recusada_vista(arr[5]),
-      podeAplicar: dco_decode_bool(arr[6]),
+      itens: dco_decode_list_item_da_restauracao_visto(arr[1]),
+      novos: dco_decode_list_String(arr[2]),
+      iguais: dco_decode_list_String(arr[3]),
+      conflitos: dco_decode_list_conflito_visto(arr[4]),
+      corrompidos: dco_decode_list_String(arr[5]),
+      obrasRecusadas: dco_decode_list_obra_recusada_vista(arr[6]),
+      podeAplicar: dco_decode_bool(arr[7]),
     );
   }
 
@@ -11324,6 +11359,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ItemDaRestauracaoVisto sse_decode_item_da_restauracao_visto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_categoria = sse_decode_String(deserializer);
+    var var_chave = sse_decode_String(deserializer);
+    var var_nome = sse_decode_String(deserializer);
+    var var_caminhos = sse_decode_list_String(deserializer);
+    var var_bytes = sse_decode_u_64(deserializer);
+    return ItemDaRestauracaoVisto(
+      categoria: var_categoria,
+      chave: var_chave,
+      nome: var_nome,
+      caminhos: var_caminhos,
+      bytes: var_bytes,
+    );
+  }
+
+  @protected
   ItemDeBackupVisto sse_decode_item_de_backup_visto(
     SseDeserializer deserializer,
   ) {
@@ -11646,6 +11700,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <GolpePeca>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_golpe_peca(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ItemDaRestauracaoVisto> sse_decode_list_item_da_restauracao_visto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ItemDaRestauracaoVisto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_item_da_restauracao_visto(deserializer));
     }
     return ans_;
   }
@@ -12515,6 +12583,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -12650,6 +12729,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_total = sse_decode_u_32(deserializer);
+    var var_itens = sse_decode_list_item_da_restauracao_visto(deserializer);
     var var_novos = sse_decode_list_String(deserializer);
     var var_iguais = sse_decode_list_String(deserializer);
     var var_conflitos = sse_decode_list_conflito_visto(deserializer);
@@ -12658,6 +12738,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_podeAplicar = sse_decode_bool(deserializer);
     return PreviaDaRestauracaoVista(
       total: var_total,
+      itens: var_itens,
       novos: var_novos,
       iguais: var_iguais,
       conflitos: var_conflitos,
@@ -14542,6 +14623,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_item_da_restauracao_visto(
+    ItemDaRestauracaoVisto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.categoria, serializer);
+    sse_encode_String(self.chave, serializer);
+    sse_encode_String(self.nome, serializer);
+    sse_encode_list_String(self.caminhos, serializer);
+    sse_encode_u_64(self.bytes, serializer);
+  }
+
+  @protected
   void sse_encode_item_de_backup_visto(
     ItemDeBackupVisto self,
     SseSerializer serializer,
@@ -14811,6 +14905,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_golpe_peca(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_item_da_restauracao_visto(
+    List<ItemDaRestauracaoVisto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_item_da_restauracao_visto(item, serializer);
     }
   }
 
@@ -15599,6 +15705,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_list_String(
+    List<String>? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_String(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_list_prim_u_8_strict(
     Uint8List? self,
     SseSerializer serializer,
@@ -15702,6 +15821,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.total, serializer);
+    sse_encode_list_item_da_restauracao_visto(self.itens, serializer);
     sse_encode_list_String(self.novos, serializer);
     sse_encode_list_String(self.iguais, serializer);
     sse_encode_list_conflito_visto(self.conflitos, serializer);

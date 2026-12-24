@@ -637,6 +637,179 @@ pub struct Conflito {
     pub sha256_recebido: String,
 }
 
+/// Um item restaurável do backup, agrupado como o usuário pensa (obra, evento,
+/// stem, áudio) — a restauração parcial marca por item, não por arquivo solto.
+///
+/// A `chave` é estável e é o que a tela devolve na seleção de `aplicar_selecao`;
+/// `caminhos` são todos os arquivos do manifesto que o item leva (para a tela
+/// mostrar a contagem e filtrar conflitos).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ItemDaRestauracao {
+    /// `texto` · `agenda` · `stem` · `audio` · `outro`.
+    pub categoria: String,
+    pub chave: String,
+    pub nome: String,
+    pub caminhos: Vec<String>,
+    pub bytes: u64,
+}
+
+/// Identidade (categoria, chave, nome técnico de fallback) de um caminho do
+/// manifesto. O nome humano é preenchido depois lendo o ZIP (título da obra,
+/// nome do evento).
+fn identidade_do_item(caminho: &str) -> (String, String, String) {
+    if let Some(obra) = obra_de(caminho) {
+        return ("texto".to_owned(), format!("obra:{obra}"), obra.to_owned());
+    }
+    if let Some(resto) = caminho.strip_prefix("setlists/") {
+        let arquivo = resto.split('/').next().unwrap_or(resto);
+        let evento = arquivo.rsplit_once('.').map_or(arquivo, |(stem, _)| stem);
+        return (
+            "agenda".to_owned(),
+            format!("agenda:{evento}"),
+            evento.to_owned(),
+        );
+    }
+    if let Some(resto) = caminho.strip_prefix("stems/") {
+        let hash = resto.split('/').next().unwrap_or(resto);
+        return ("stem".to_owned(), format!("stem:{hash}"), hash.to_owned());
+    }
+    if let Some(resto) = caminho.strip_prefix("audio/") {
+        let obra = resto.split('/').next().unwrap_or(resto);
+        return ("audio".to_owned(), format!("audio:{obra}"), obra.to_owned());
+    }
+    (
+        "outro".to_owned(),
+        format!("arquivo:{caminho}"),
+        caminho.to_owned(),
+    )
+}
+
+fn ordem_da_categoria(categoria: &str) -> u8 {
+    match categoria {
+        "texto" => 0,
+        "agenda" => 1,
+        "stem" => 2,
+        "audio" => 3,
+        _ => 4,
+    }
+}
+
+/// Lê um texto pequeno de uma entrada do ZIP sem carregar um arquivo enorme:
+/// rótulos (título, nome do evento) nunca precisam de mais que alguns KB.
+fn ler_texto_pequeno_do_zip(
+    zip: &mut ZipArchive<std::fs::File>,
+    nome: &str,
+) -> Result<String, String> {
+    const LIMITE: u64 = 256 * 1024;
+    let entrada = zip.by_name(nome).map_err(|e| format!("{nome}: {e}"))?;
+    let mut bytes = Vec::new();
+    entrada
+        .take(LIMITE)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("{nome}: {e}"))?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// Monta os itens restauráveis do manifesto, com rótulo humano quando o ZIP
+/// permite ler o `song.cho` da obra ou o `setlists/<evento>.json`.
+fn itens_da_previa(
+    zip: &mut ZipArchive<std::fs::File>,
+    manifesto: &Manifesto,
+) -> Vec<ItemDaRestauracao> {
+    use std::collections::BTreeMap;
+
+    let mut por_chave: BTreeMap<String, ItemDaRestauracao> = BTreeMap::new();
+    for entrada in &manifesto.itens {
+        let (categoria, chave, nome) = identidade_do_item(&entrada.caminho);
+        let item = por_chave
+            .entry(chave.clone())
+            .or_insert_with(|| ItemDaRestauracao {
+                categoria,
+                chave,
+                nome,
+                caminhos: Vec::new(),
+                bytes: 0,
+            });
+        item.caminhos.push(entrada.caminho.clone());
+        item.bytes = item.bytes.saturating_add(entrada.bytes);
+    }
+
+    let mut rotulos_de_obra: BTreeMap<String, String> = BTreeMap::new();
+    for (chave, item) in &por_chave {
+        let Some(obra) = chave.strip_prefix("obra:") else {
+            continue;
+        };
+        let alvo = format!("{obra}/song.cho");
+        let Some(caminho) = item.caminhos.iter().find(|c| **c == alvo) else {
+            continue;
+        };
+        let Ok(texto) = ler_texto_pequeno_do_zip(zip, caminho) else {
+            continue;
+        };
+        let Ok(song) = notation_bundle::chordpro::ChordProParser::parse(&texto) else {
+            continue;
+        };
+        let titulo = song
+            .metadata
+            .get("title")
+            .map(String::as_str)
+            .map(str::trim)
+            .filter(|v| !v.is_empty());
+        let artista = song
+            .metadata
+            .get("artist")
+            .map(String::as_str)
+            .map(str::trim)
+            .filter(|v| !v.is_empty());
+        rotulos_de_obra.insert(obra.to_owned(), rotulo_humano(titulo, artista, obra));
+    }
+
+    for (chave, item) in &mut por_chave {
+        if let Some(obra) = chave.strip_prefix("obra:") {
+            if let Some(rotulo) = rotulos_de_obra.get(obra) {
+                item.nome.clone_from(rotulo);
+            }
+            continue;
+        }
+        if let Some(obra) = chave.strip_prefix("audio:") {
+            if let Some(rotulo) = rotulos_de_obra.get(obra) {
+                item.nome.clone_from(rotulo);
+            }
+            continue;
+        }
+        if let Some(evento) = chave.strip_prefix("agenda:") {
+            let alvo = format!("setlists/{evento}.json");
+            let Some(caminho) = item.caminhos.iter().find(|c| **c == alvo) else {
+                continue;
+            };
+            let Ok(texto) = ler_texto_pequeno_do_zip(zip, caminho) else {
+                continue;
+            };
+            let Ok(json) = serde_json::from_str::<serde_json::Value>(&texto) else {
+                continue;
+            };
+            let nome = json
+                .get("name")
+                .or_else(|| json.get("nome"))
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|n| !n.is_empty());
+            if let Some(nome) = nome {
+                item.nome = nome.to_owned();
+            }
+        }
+    }
+
+    let mut itens: Vec<ItemDaRestauracao> = por_chave.into_values().collect();
+    itens.sort_by(|a, b| {
+        ordem_da_categoria(&a.categoria)
+            .cmp(&ordem_da_categoria(&b.categoria))
+            .then_with(|| a.nome.cmp(&b.nome))
+            .then_with(|| a.chave.cmp(&b.chave))
+    });
+    itens
+}
+
 /// O que a restauração faria — a tela mostra isto **antes** de aplicar.
 ///
 /// `corrompidos` são entradas cujo conteúdo não confere com o hash do manifesto:
@@ -645,6 +818,9 @@ pub struct Conflito {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PreviaDaRestauracao {
     pub total: usize,
+    /// Os itens restauráveis do backup (obra, evento, stem, áudio), para a
+    /// restauração parcial escolher o recorte antes de aplicar.
+    pub itens: Vec<ItemDaRestauracao>,
     /// Não existem na biblioteca — entram sem perguntar.
     pub novos: Vec<String>,
     /// Já são idênticos — nem são reescritos.
@@ -790,6 +966,7 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaRestauracao, 
 
     let mut previa = PreviaDaRestauracao {
         total: manifesto.itens.len(),
+        itens: Vec::new(),
         novos: Vec::new(),
         iguais: Vec::new(),
         conflitos: Vec::new(),
@@ -829,6 +1006,7 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaRestauracao, 
             }),
         }
     }
+    previa.itens = itens_da_previa(&mut zip, &manifesto);
     if previa.corrompidos.is_empty() {
         // Sem decisão nenhuma do usuário: só o que entra sozinho (o que o aparelho não tem).
         previa.obras_recusadas =
@@ -1013,6 +1191,25 @@ pub fn aplicar(
     arquivo: &Path,
     substituir: &[String],
 ) -> Result<ResultadoDaRestauracao, String> {
+    aplicar_selecao(base_dir, arquivo, None, substituir)
+}
+
+/// Aplica o backup **do recorte escolhido**: `selecionar` são as chaves de
+/// [`ItemDaRestauracao`] (obra, evento, stem, áudio); `None` restaura todos os
+/// itens do arquivo, como [`aplicar`]. Itens fora da seleção nem são tocados
+/// nem contam no relatório.
+///
+/// # Errors
+///
+/// Backup corrompido (nada é escrito — a conferência é feita antes), seleção
+/// vazia ou com chave desconhecida, caminho suspeito, ou falha de disco ao
+/// escrever.
+pub fn aplicar_selecao(
+    base_dir: &Path,
+    arquivo: &Path,
+    selecionar: Option<&[String]>,
+    substituir: &[String],
+) -> Result<ResultadoDaRestauracao, String> {
     let previa = conferir(base_dir, arquivo)?;
     if !previa.pode_aplicar() {
         return Err(format!(
@@ -1021,6 +1218,39 @@ pub fn aplicar(
             previa.corrompidos.join(", ")
         ));
     }
+
+    let selecao: Option<std::collections::BTreeSet<String>> = match selecionar {
+        None => None,
+        Some(chaves) => {
+            if chaves.is_empty() {
+                return Err("nenhum item do backup foi selecionado para restaurar".to_owned());
+            }
+            let conhecidas: std::collections::BTreeSet<&str> =
+                previa.itens.iter().map(|i| i.chave.as_str()).collect();
+            if let Some(desconhecida) = chaves
+                .iter()
+                .map(String::as_str)
+                .find(|chave| !conhecidas.contains(chave))
+            {
+                return Err(format!("item de restauração desconhecido: {desconhecida}"));
+            }
+            Some(chaves.iter().cloned().collect())
+        }
+    };
+    let caminhos_selecionados: Option<std::collections::BTreeSet<&str>> =
+        selecao.as_ref().map(|chaves| {
+            previa
+                .itens
+                .iter()
+                .filter(|i| chaves.contains(&i.chave))
+                .flat_map(|i| i.caminhos.iter().map(String::as_str))
+                .collect()
+        });
+    let selecionado = |caminho: &str| {
+        caminhos_selecionados
+            .as_ref()
+            .is_none_or(|caminhos| caminhos.contains(caminho))
+    };
 
     let manifesto = ler_manifesto(arquivo)?;
     let f = std::fs::File::open(arquivo).map_err(|e| format!("{}: {e}", arquivo.display()))?;
@@ -1042,9 +1272,10 @@ pub fn aplicar(
         .filter(|obra| com_historico(obra))
         .collect();
     let escrever = |caminho: &str| {
-        previa.novos.iter().any(|n| n == caminho)
-            || substituir.iter().any(|s| s == caminho)
-            || arquivo_do_historico(caminho).is_some_and(|obra| obras_inteiras.contains(obra))
+        selecionado(caminho)
+            && (previa.novos.iter().any(|n| n == caminho)
+                || substituir.iter().any(|s| s == caminho)
+                || arquivo_do_historico(caminho).is_some_and(|obra| obras_inteiras.contains(obra)))
     };
 
     // Antes de escrever qualquer coisa: as obras que o app não abriria ficam de fora.
@@ -1053,7 +1284,7 @@ pub fn aplicar(
     let mut resultado = ResultadoDaRestauracao {
         escritos: Vec::new(),
         mantidos: Vec::new(),
-        iguais: previa.iguais.len(),
+        iguais: 0,
         religados: Vec::new(),
         nao_religados: Vec::new(),
         recusadas,
@@ -1062,7 +1293,11 @@ pub fn aplicar(
     };
 
     for entrada in &manifesto.itens {
+        if !selecionado(&entrada.caminho) {
+            continue;
+        }
         if previa.iguais.iter().any(|i| i == &entrada.caminho) {
+            resultado.iguais += 1;
             continue;
         }
         if obra_de(&entrada.caminho)
@@ -1081,9 +1316,10 @@ pub fn aplicar(
 
     // O áudio restaurado fica em `audio/<obra>/`; se a gravação ainda aponta para
     // um caminho que não existe (aparelho novo), religa pelo hash. Olha **todo**
-    // áudio do manifesto, não só o que foi escrito agora: restaurar o mesmo
-    // backup de novo (áudio já igual, `meta.json` em conflito substituído) tem de
-    // continuar com o caminho local religado, e não voltar ao caminho de origem.
+    // áudio do manifesto do recorte escolhido, não só o que foi escrito agora:
+    // restaurar o mesmo backup de novo (áudio já igual, `meta.json` em conflito
+    // substituído) tem de continuar com o caminho local religado, e não voltar
+    // ao caminho de origem.
     let mut obras: Vec<&str> = manifesto
         .itens
         .iter()
@@ -1093,6 +1329,12 @@ pub fn aplicar(
     obras.sort_unstable();
     obras.dedup();
     for id in obras {
+        let do_recorte = selecao.as_ref().is_none_or(|chaves| {
+            chaves.contains(&format!("obra:{id}")) || chaves.contains(&format!("audio:{id}"))
+        });
+        if !do_recorte {
+            continue;
+        }
         match religar_audio(base_dir, id) {
             Ok(Relink::Feito) => resultado.religados.push(id.to_owned()),
             Ok(Relink::NaoEncontrado) => resultado.nao_religados.push(id.to_owned()),
@@ -2155,7 +2397,7 @@ mod testes_da_restauracao {
         assert_eq!(previa.obras_recusadas[0].obra, "quebrada");
         assert!(!previa.obras_recusadas[0].motivo.is_empty());
 
-        let r = crate::bridge::backup_aplicar(a, z, Vec::new()).expect("aplicar");
+        let r = crate::bridge::backup_aplicar(a, z, None, Vec::new()).expect("aplicar");
         assert_eq!(r.recusadas.len(), 1);
         assert_eq!(r.recusadas[0].obra, "quebrada");
         assert_eq!(r.indexadas, ["santo"]);
@@ -2175,6 +2417,7 @@ mod testes_da_restauracao {
         let r = crate::bridge::backup_aplicar(
             aparelho.to_string_lossy().into_owned(),
             zip.to_string_lossy().into_owned(),
+            None,
             Vec::new(),
         )
         .expect("aplicar");
@@ -2202,6 +2445,172 @@ mod testes_da_restauracao {
             meta_local,
             "antes do histórico os arquivos da obra não dependem uns dos outros"
         );
+    }
+
+    #[test]
+    fn previa_lista_itens_por_obra_evento_e_stem_com_rotulo_humano() {
+        let s = Scratch::novo("previa-itens");
+        let origem = s.0.join("origem");
+        biblioteca(&origem);
+        escrever(
+            &origem.join("setlists/culto.json"),
+            br#"{"id":"culto","name":"Culto de Domingo","entries":[]}"#,
+        );
+        let zip = s.0.join("backup.zip");
+        criar(
+            &origem,
+            &zip,
+            &[
+                "obra-a".to_owned(),
+                "setlists/culto.json".to_owned(),
+                "stems/h1".to_owned(),
+            ],
+        )
+        .expect("criar");
+
+        let previa = conferir(&s.0.join("aparelho"), &zip).expect("conferir");
+        let por_chave = |chave: &str| {
+            previa
+                .itens
+                .iter()
+                .find(|i| i.chave == chave)
+                .unwrap_or_else(|| panic!("faltou {chave}: {previa:?}"))
+        };
+        let obra = por_chave("obra:obra-a");
+        assert_eq!(obra.categoria, "texto");
+        assert_eq!(obra.nome, "Obra A");
+        assert!(obra.caminhos.iter().any(|c| c == "obra-a/meta.json"));
+        assert!(obra.caminhos.iter().any(|c| c == "obra-a/song.cho"));
+        assert!(obra.bytes > 0);
+
+        let agenda = por_chave("agenda:culto");
+        assert_eq!(agenda.categoria, "agenda");
+        assert_eq!(agenda.nome, "Culto de Domingo");
+        assert_eq!(agenda.caminhos, vec!["setlists/culto.json".to_owned()]);
+
+        let stem = por_chave("stem:h1");
+        assert_eq!(stem.categoria, "stem");
+        assert_eq!(stem.caminhos, vec!["stems/h1/drums.wav".to_owned()]);
+
+        let ordem: Vec<&str> = previa.itens.iter().map(|i| i.categoria.as_str()).collect();
+        assert_eq!(ordem, vec!["texto", "agenda", "stem"]);
+    }
+
+    #[test]
+    fn restaurar_parcial_aplica_so_o_item_escolhido() {
+        let s = Scratch::novo("parcial");
+        let origem = s.0.join("origem");
+        biblioteca(&origem);
+        let zip = s.0.join("backup.zip");
+        criar(
+            &origem,
+            &zip,
+            &[
+                "obra-a".to_owned(),
+                "setlists/culto.json".to_owned(),
+                "stems/h1".to_owned(),
+            ],
+        )
+        .expect("criar");
+
+        let destino = s.0.join("aparelho");
+        let previa = conferir(&destino, &zip).expect("conferir");
+        assert!(previa.itens.iter().any(|i| i.chave == "obra:obra-a"));
+        assert!(previa.itens.iter().any(|i| i.chave == "agenda:culto"));
+        assert!(previa.itens.iter().any(|i| i.chave == "stem:h1"));
+
+        let escolha = vec!["agenda:culto".to_owned()];
+        let r = aplicar_selecao(&destino, &zip, Some(&escolha), &[]).expect("parcial");
+        assert_eq!(r.escritos, vec!["setlists/culto.json".to_owned()]);
+        assert!(destino.join("setlists/culto.json").is_file());
+        assert!(
+            !destino.join("obra-a").exists(),
+            "obra não selecionada fica fora"
+        );
+        assert!(
+            !destino.join("stems/h1").exists(),
+            "stem não selecionado fica fora"
+        );
+        assert!(r.indexadas.is_empty(), "{r:?}");
+        let aberta = notation_bundle::bundle_store::load_library(&destino).expect("abre");
+        assert_eq!(aberta.len(), 0);
+    }
+
+    #[test]
+    fn restaurar_parcial_nao_toca_item_nao_selecionado_nem_conta_como_mantido() {
+        let s = Scratch::novo("parcial-conflito");
+        let base = s.0.join("b");
+        biblioteca(&base);
+        let zip = s.0.join("backup.zip");
+        criar(
+            &base,
+            &zip,
+            &["obra-a".to_owned(), "setlists/culto.json".to_owned()],
+        )
+        .expect("criar");
+        obra_a(&base, "A", "letra nova");
+        escrever(&base.join("setlists/culto.json"), b"[novo]");
+        let previa = conferir(&base, &zip).expect("conferir");
+        assert!(
+            previa
+                .conflitos
+                .iter()
+                .any(|c| c.caminho == "obra-a/song.cho")
+        );
+        assert!(
+            previa
+                .conflitos
+                .iter()
+                .any(|c| c.caminho == "setlists/culto.json")
+        );
+
+        let escolha = vec!["agenda:culto".to_owned()];
+        let substituir = vec![
+            "obra-a/song.cho".to_owned(),
+            "setlists/culto.json".to_owned(),
+        ];
+        let r = aplicar_selecao(&base, &zip, Some(&escolha), &substituir).expect("parcial");
+        assert_eq!(r.escritos, vec!["setlists/culto.json".to_owned()]);
+        assert!(
+            r.mantidos.is_empty(),
+            "item fora da seleção não entra: {r:?}"
+        );
+        assert_eq!(
+            std::fs::read(base.join("setlists/culto.json")).expect("agenda"),
+            b"[]"
+        );
+        let texto = std::fs::read_to_string(base.join("obra-a/song.cho")).expect("song");
+        assert!(
+            texto.contains("letra nova"),
+            "obra fora da seleção fica como está: {texto}"
+        );
+
+        let r = aplicar_selecao(&base, &zip, Some(&escolha), &[]).expect("parcial igual");
+        assert!(r.escritos.is_empty());
+        assert!(r.mantidos.is_empty());
+        let caminhos_agenda = previa
+            .itens
+            .iter()
+            .find(|i| i.chave == "agenda:culto")
+            .map_or(0, |i| i.caminhos.len());
+        assert_eq!(r.iguais, caminhos_agenda);
+    }
+
+    #[test]
+    fn selecao_vazia_ou_desconhecida_falha_sem_escrever() {
+        let s = Scratch::novo("selecao-invalida");
+        let origem = s.0.join("origem");
+        biblioteca(&origem);
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["obra-a".to_owned()]).expect("criar");
+        let destino = s.0.join("aparelho");
+
+        let erro = aplicar_selecao(&destino, &zip, Some(&[]), &[]).expect_err("vazia");
+        assert!(erro.contains("nenhum item"), "{erro}");
+        let erro = aplicar_selecao(&destino, &zip, Some(&["obra:fantasma".to_owned()]), &[])
+            .expect_err("desconhecida");
+        assert!(erro.contains("desconhecido"), "{erro}");
+        assert!(!destino.join("obra-a").exists(), "nada foi escrito");
     }
 }
 
@@ -2494,5 +2903,75 @@ mod testes_do_audio_no_backup {
             !Path::new(caminho).exists(),
             "continua apontando o caminho antigo"
         );
+    }
+
+    #[test]
+    fn restaurar_parcial_so_o_texto_nao_escreve_o_audio() {
+        let s = Scratch::novo("parcial-texto-sem-audio");
+        let base = s.0.join("lib");
+        let audio = s.0.join("fora").join("gravacao.wav");
+        escrever(&audio, &[9u8; 300]);
+        obra_com_gravacao(&base, "obra-a", &audio);
+        let zip = s.0.join("backup.zip");
+        criar(
+            &base,
+            &zip,
+            &["obra-a".to_owned(), "audio/obra-a/gravacao.wav".to_owned()],
+        )
+        .expect("criar");
+
+        // No aparelho novo o áudio original não existe: o texto restaurado
+        // aponta para o caminho de origem até o áudio ser restaurado.
+        std::fs::remove_file(&audio).expect("apagar original");
+        let novo = s.0.join("aparelho-novo");
+        let escolha = vec!["obra:obra-a".to_owned()];
+        let r = aplicar_selecao(&novo, &zip, Some(&escolha), &[]).expect("parcial");
+        assert!(r.escritos.iter().all(|c| c.starts_with("obra-a/")));
+        assert!(!novo.join("audio/obra-a/gravacao.wav").exists());
+        assert!(r.religados.is_empty());
+        assert_eq!(r.nao_religados, vec!["obra-a".to_owned()]);
+
+        // Depois, restaurar só o áudio do mesmo backup religa a gravação ao
+        // arquivo local sem reescrever o texto da obra.
+        let so_audio = vec!["audio:obra-a".to_owned()];
+        let r = aplicar_selecao(&novo, &zip, Some(&so_audio), &[]).expect("audio");
+        assert_eq!(r.escritos, vec!["audio/obra-a/gravacao.wav".to_owned()]);
+        assert_eq!(r.religados, vec!["obra-a".to_owned()], "{r:?}");
+        let restaurado = novo.join("audio/obra-a/gravacao.wav");
+        assert_eq!(std::fs::read(&restaurado).expect("audio").len(), 300);
+        let bundle =
+            notation_bundle::bundle_store::load_bundle(&novo.join("obra-a")).expect("meta");
+        let caminho = bundle.versao().gravacao().expect("gravação").caminho();
+        assert_eq!(Path::new(caminho), restaurado.as_path());
+    }
+
+    #[test]
+    fn previa_agrupa_o_audio_na_obra() {
+        let s = Scratch::novo("previa-audio");
+        let base = s.0.join("lib");
+        let audio = s.0.join("fora").join("gravacao.wav");
+        escrever(&audio, &[9u8; 300]);
+        obra_com_gravacao(&base, "obra-a", &audio);
+        let zip = s.0.join("backup.zip");
+        criar(
+            &base,
+            &zip,
+            &["obra-a".to_owned(), "audio/obra-a/gravacao.wav".to_owned()],
+        )
+        .expect("criar");
+
+        let previa = conferir(&s.0.join("aparelho-novo"), &zip).expect("conferir");
+        let audio_item = previa
+            .itens
+            .iter()
+            .find(|i| i.chave == "audio:obra-a")
+            .unwrap_or_else(|| panic!("faltou audio:obra-a: {previa:?}"));
+        assert_eq!(audio_item.categoria, "audio");
+        assert_eq!(audio_item.nome, "Santo");
+        assert_eq!(
+            audio_item.caminhos,
+            vec!["audio/obra-a/gravacao.wav".to_owned()]
+        );
+        assert_eq!(audio_item.bytes, 300);
     }
 }

@@ -146,6 +146,8 @@ void main() {
     expect(find.text('Acesso rápido'), findsOneWidget);
     expect(find.text('Importar áudio'), findsOneWidget);
     expect(find.text('Backup'), findsOneWidget);
+    expect(find.text('Restaurar backup'), findsOneWidget);
+    expect(find.byKey(const Key('ajustes-restaurar-backup')), findsOneWidget);
     expect(find.byKey(const Key('ajustes-stems')), findsOneWidget);
     expect(find.text('Stems guardados'), findsOneWidget);
   });

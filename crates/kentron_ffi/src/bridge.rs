@@ -5033,10 +5033,26 @@ pub struct ConflitoVisto {
     pub sha256_recebido: String,
 }
 
+/// Um item restaurável do backup (obra, evento, stem, áudio), como a tela de
+/// restauração parcial mostra e marca.
+#[derive(Debug, Clone)]
+pub struct ItemDaRestauracaoVisto {
+    /// `texto` · `agenda` · `stem` · `audio` · `outro`.
+    pub categoria: String,
+    /// Chave estável da seleção (`obra:<id>`, `agenda:<id>`, `stem:<hash>`, `audio:<id>`).
+    pub chave: String,
+    pub nome: String,
+    /// Todos os caminhos do manifesto que pertencem ao item.
+    pub caminhos: Vec<String>,
+    pub bytes: u64,
+}
+
 /// A prévia da restauração — o que a tela mostra **antes** de aplicar.
 #[derive(Debug, Clone)]
 pub struct PreviaDaRestauracaoVista {
     pub total: u32,
+    /// Itens restauráveis do backup (para a restauração parcial escolher o recorte).
+    pub itens: Vec<ItemDaRestauracaoVisto>,
     pub novos: Vec<String>,
     pub iguais: Vec<String>,
     pub conflitos: Vec<ConflitoVisto>,
@@ -5148,6 +5164,17 @@ pub fn backup_conferir(
     let pode_aplicar = previa.pode_aplicar();
     Ok(PreviaDaRestauracaoVista {
         total: u32::try_from(previa.total).unwrap_or(u32::MAX),
+        itens: previa
+            .itens
+            .into_iter()
+            .map(|i| ItemDaRestauracaoVisto {
+                categoria: i.categoria,
+                chave: i.chave,
+                nome: i.nome,
+                caminhos: i.caminhos,
+                bytes: i.bytes,
+            })
+            .collect(),
         novos: previa.novos,
         iguais: previa.iguais,
         conflitos: previa
@@ -5165,19 +5192,23 @@ pub fn backup_conferir(
     })
 }
 
-/// Aplica o backup; `substituir` são os conflitos que o usuário decidiu trocar.
+/// Aplica o backup; `selecionar` são as chaves dos itens escolhidos (`None` =
+/// todos) e `substituir` são os conflitos que o usuário decidiu trocar.
 ///
 /// # Errors
 ///
-/// Backup corrompido (nada é escrito), caminho suspeito ou falha de disco.
+/// Backup corrompido (nada é escrito), seleção vazia/desconhecida, caminho
+/// suspeito ou falha de disco.
 pub fn backup_aplicar(
     base_dir: String,
     arquivo: String,
+    selecionar: Option<Vec<String>>,
     substituir: Vec<String>,
 ) -> Result<ResultadoDaRestauracaoVisto, String> {
-    let r = crate::backup::aplicar(
+    let r = crate::backup::aplicar_selecao(
         std::path::Path::new(&base_dir),
         std::path::Path::new(&arquivo),
+        selecionar.as_deref(),
         &substituir,
     )?;
     Ok(ResultadoDaRestauracaoVisto {

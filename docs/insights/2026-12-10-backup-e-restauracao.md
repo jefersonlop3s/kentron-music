@@ -145,10 +145,17 @@ como **opção explícita**, com aviso de que sem a senha não há restauração
 
 - **Onde o arquivo vai:** `<raiz do app>/backups/backup-AAAA-MM-DD-HHMMSS.zip`.
   A data no nome é o que impede o backup de hoje apagar o de ontem.
-- **Restaurar lista a pasta** — sem plugin de seletor de arquivo: num aparelho
-  novo, o usuário copia o `.zip` para essa pasta (Finder, gerenciador de arquivos)
-  e toca em **Conferir**. O diálogo nativo de "salvar como" fica para quando
-  houver plugin; a lista resolve o fluxo de hoje sem dependência nova.
+  **Atualização 2026-12-24 (pedido do dono):** a pasta é privada no celular;
+  cada item da lista de backups agora mostra o **caminho completo** do arquivo
+  e tem a ação **Salvar cópia** (diálogo nativo de salvar no desktop; folha do
+  sistema no celular) para o `.zip` sair para Arquivos/Drive/e-mail.
+- **Restaurar de arquivo local e parcial (2026-12-24):** a restauração deixou de
+  depender de copiar o `.zip` para a pasta privada: o botão **Escolher arquivo
+  do aparelho** abre o seletor do sistema (`file_selector`) e confere o `.zip`
+  escolhido. Em Ajustes há entrada própria **Restaurar backup** (a seção de
+  restauração aparece antes da lista de inclusão). Na prévia, cada item
+  restaurável (obra, evento, stem, áudio) tem caixa de seleção; **Restaurar**
+  aplica só o recorte marcado (ou todos), preservando o que ficou de fora.
 - **A prévia é obrigatória:** novos · iguais · conflitos · corrompidos, com o
   **aplicar bloqueado** quando há corrompido. Conflito tem interruptor por
   arquivo: desmarcado = **manter local**; marcado = **substituir**.

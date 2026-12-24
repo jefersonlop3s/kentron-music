@@ -10,7 +10,10 @@ import 'package:integration_test/integration_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
+import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/backup_selecao.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 void main() {
@@ -78,6 +81,31 @@ void main() {
     expect(previa.corrompidos, isEmpty);
     expect(previa.novos, isNotEmpty);
     expect(previa.obrasRecusadas, isEmpty);
+    expect(
+      previa.itens.map((i) => i.chave),
+      containsAll(<String>['obra:santo', 'obra:outra']),
+    );
+
+    // Restauração parcial: num aparelho novo, só uma obra escolhida entra; a
+    // outra fica fora do disco e do índice.
+    final parcial = '${raiz.path}/aparelho-parcial';
+    final parcialResultado = await backupAplicar(
+      baseDir: parcial,
+      arquivo: zip,
+      selecionar: const <String>['obra:santo'],
+      substituir: const <String>[],
+    );
+    expect(parcialResultado.escritos.any((c) => c.startsWith('santo/')), isTrue);
+    expect(parcialResultado.escritos.any((c) => c.startsWith('outra/')), isFalse);
+    expect(Directory('$parcial/outra').existsSync(), isFalse);
+    final listaParcial = await listarBiblioteca(baseDir: parcial);
+    expect(listaParcial.map((o) => o.id), <String>['santo']);
+    expect(
+      (await listarRevisoesDaCifra(baseDir: parcial, id: 'santo'))
+          .revisoes
+          .length,
+      2,
+    );
 
     final restaurado = await backupAplicar(
       baseDir: novo,
@@ -122,6 +150,78 @@ void main() {
     );
     final letraLocal = File('$conflitoDir/santo/song.cho').readAsStringSync();
     expect(letraLocal, contains('{key: E}'));
+  });
+
+  testWidgets('tela restaura de um arquivo local só os itens marcados', (
+    tester,
+  ) async {
+    final docs = await getApplicationDocumentsDirectory();
+    final raiz = Directory(
+      '${docs.path}/prova-backup-local-${DateTime.now().microsecondsSinceEpoch}',
+    )..createSync(recursive: true);
+    addTearDown(() {
+      if (raiz.existsSync()) raiz.deleteSync(recursive: true);
+    });
+    final origem = '${raiz.path}/origem';
+    final novo = '${raiz.path}/aparelho-novo';
+    final pastaBackups = '${raiz.path}/backups';
+    final pastaLocal = Directory('${raiz.path}/downloads')..createSync();
+    await salvarNaBiblioteca(
+      baseDir: origem,
+      id: 'santo',
+      chordpro: '{title: Santo}\n{key: C}\n\n[Verso]\n[C]Santo\n',
+      origem: OrigemDaCifra.colada,
+    );
+    await salvarNaBiblioteca(
+      baseDir: origem,
+      id: 'outra',
+      chordpro: '{title: Outra}\n{key: G}\n\n[Verso]\n[G]Outra\n',
+      origem: OrigemDaCifra.digitada,
+    );
+    final zip = '${pastaLocal.path}/backup-do-outro-aparelho.zip';
+    await backupCriar(
+      baseDir: origem,
+      destino: zip,
+      marcados: const <String>['santo', 'outra'],
+    );
+
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: BackupPage(
+          dirDaBiblioteca: novo,
+          pastaDeBackups: pastaBackups,
+          escolherArquivo: () async => zip,
+          salvarCopia: ({required String arquivo, required String nome}) async =>
+              arquivo,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Nenhum backup criado neste aparelho ainda.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('backup-escolher-arquivo')));
+    await tester.pumpAndSettle();
+    expect(find.text('O que restaurar deste backup'), findsOneWidget);
+    expect(
+      find.byKey(const Key('backup-restaurar-item-obra:outra')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('backup-restaurar-item-obra:outra')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Restaurar'));
+    await tester.pumpAndSettle();
+
+    expect(Directory('$novo/santo').existsSync(), isTrue);
+    expect(Directory('$novo/outra').existsSync(), isFalse);
+    final lista = await listarBiblioteca(baseDir: novo);
+    expect(lista.map((o) => o.id), <String>['santo']);
+    // ignore: avoid_print
+    print('BACKUP_LOCAL_PARCIAL_OK obra=santo outra=fora');
   });
 }
 

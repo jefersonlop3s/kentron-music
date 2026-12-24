@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Backup: restaurar de arquivo local, parcial por item, caminho na lista e salvar cópia (2026-12-24)
+
+- **Restauração parcial (núcleo + ponte):** `backup::conferir` passa a devolver `itens` agrupados por obra, evento, stem e áudio (com título/artista e nome do evento lidos do ZIP em leitura limitada a 256 KiB); `backup::aplicar_selecao` / `backup_aplicar(..., selecionar)` restauram só o recorte marcado, validam chaves e ignoram itens não selecionados (inclusive em `substituir`), preservando o relink de áudio; `aplicar` com `None` mantém o comportamento anterior. Bindings FRB 2.13.0 regenerados.
+- **Telas:** Ajustes ganha **Restaurar backup** (`BackupPage(focarRestaurar: true)`); a seção Restaurar tem **Escolher arquivo do aparelho** (`file_selector`), lista cada backup com **caminho completo** e ação **Salvar cópia** (salvar como no desktop, folha do sistema no celular); a prévia mostra caixas de seleção por item, recalcula o resumo e filtra conflitos/obras recusadas, e o botão Restaurar fica desabilitado sem seleção ou com backup corrompido. ARBs pt/en/es + pt_PT.
+- **Provas:** Rust `cargo test -p kentron_ffi --lib` 307 verdes (1 ignorado; `backup` 51), clippy/fmt; `flutter analyze` limpo; `flutter test` 1318 verdes (7 pulados; `backup_page_test` 22, `backup_real_test` 3); integração macOS `backup_restauracao_plataforma_test.dart` 2/2 (`BACKUP_LOCAL_PARCIAL_OK obra=santo outra=fora`). **Limite:** seletor nativo/folha de salvar em aparelho físico depende de toque humano (Motorola desconectado; o teste aceita `-d <aparelho>`). Auditoria `docs/audit/2026-12-24-restaurar-backup-local-e-parcial.pdf` (0 achados).
+
 ## [test] E-006: duas bandas na LAN (host × convidado) e IPA iOS arm64 sem assinatura (2026-12-24)
 
 - **Duas bandas (ADR-0063):** novo `integration_test/duas_bandas_lan_plataforma_test.dart`; rodada host macOS × convidado macOS pela LAN `192.168.6.130`: `DUAS_BANDAS_HOST_OK banda=589f7189 membros=2` e `DUAS_BANDAS_LAN_OK bandaA=fd0c9f1c bandaB=589f7189 papeis=ancora+membro` (motorista físico Motorola pendente: aparelho desconectou).

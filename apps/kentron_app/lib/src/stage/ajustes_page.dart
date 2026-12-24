@@ -629,6 +629,21 @@ class _AjustesPageState extends State<AjustesPage> {
                       ),
                     ),
                     ListTile(
+                      key: const Key('ajustes-restaurar-backup'),
+                      leading: const Icon(
+                        Icons.restore,
+                        color: KentronColors.primary,
+                      ),
+                      title: Text(l10n.navRestaurarBackup),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              const BackupPage(focarRestaurar: true),
+                        ),
+                      ),
+                    ),
+                    ListTile(
                       key: const Key('ajustes-comunidade'),
                       leading: const Icon(
                         Icons.people_outline,
