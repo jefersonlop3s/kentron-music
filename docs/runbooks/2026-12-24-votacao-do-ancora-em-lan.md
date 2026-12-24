@@ -99,6 +99,12 @@ alcança o celular; o Terminal sim): rode a ponta macOS pelo Terminal
 (`osascript -e 'tell application "Terminal" to do script ...'`). No Motorola,
 `VOTACAO_ABRIDOR=-1` evita que ele abra uma segunda votação.
 
+**Rodado de novo com o protocolo endurecido em 2026-12-24:** após autenticação do
+`INICIO` por Noise XX, líder presente da comunidade e reenvio/reconstrução, o
+mesmo teste no Motorola (`192.168.6.115:40488`) × macOS (2 nós em
+`192.168.6.130:40489/40490`) voltou a passar: os três apuraram
+`eleito=84d9d9af… votos=3 quorum=2 presentes=3 candidatos=2`.
+
 ## Limites conhecidos
 
 - **Anúncio `INICIO` (endurecido em 2026-12-24):** não tem assinatura própria;

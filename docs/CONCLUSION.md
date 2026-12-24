@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 · Prova física do excluir evento, votação LAN endurecida e pacotes do alpha verificados (2026-12-24)
+
+**Status:** 🟢 Motorola reconectado; prova física do excluir evento e da votação LAN com o protocolo endurecido passaram; pacotes Android/macOS/iOS-simulador verificados; iPhone 8 fica só em sideload/simulador por decisão do dono. Nenhuma mudança de código nesta rodada (só testes/execução e documentação).
+
+- **Motorola edge 50 neo (Android 16/API 36, USB):** `integration_test/agenda_excluir_plataforma_test.dart` **1/1** — `AGENDA_EXCLUIR_OK evento_removido=culto-teste`; build regular reinstalado, `firstInstallTime` **2026-12-22 23:23:44** preservado, `lastUpdateTime` 2026-12-24 17:51:32, `screen_off_timeout` **1800000 ms** intacto, dados do dono (`ajustes.json`, `comunidade.json`, `library.json`) preservados.
+- **Votação do âncora endurecida em LAN real:** `integration_test/votacao_lan_plataforma_test.dart` no Motorola (`192.168.6.115:40488`) × macOS (2 nós em `192.168.6.130:40489/40490`), 3 chaves X25519, Noise XX, votos 2×1; os três nós apuraram `eleito=84d9d9af… votos=3 quorum=2 presentes=3 candidatos=2`. Confirma que a autenticação do `INICIO` por Noise XX, o líder presente e o reenvio/reconstrução não quebraram o caminho real.
+- **Pacotes verificados:**
+  - Android debug arm64 `app-debug.apk` — 205,8 MB, sha256 `50d56c1d92590b08d61adcbeaac2b3fb81f78b4026db51c635ff80a384ea001e`; instalado no Motorola.
+  - Android release local **debug-signed** `app-release.apk` — 58,0 MB, sha256 `236d50eb9cf862b4df7418f533d8917d575740c91038efd2c6147d0047636d77`; `apksigner verify` v2 OK; `aapt2`: `com.kentron.kentron_app` versionCode 2 / `0.1.0-alpha.2` / target 36 / `native-code: arm64-v8a`. **Não distribuir** (debug signing; pacote oficial sai do workflow com secrets `ANDROID_*`).
+  - macOS release arm64 `kentron_app.app` — 60 MB, ad-hoc (`codesign --verify` válido), `lipo` arm64 no executável e no framework, `verificar_macho_apple.py` OK; construído com `flutter config --enable-macos-arm64-only` (como o workflow) e configuração restaurada em seguida.
+  - iOS Simulator iPhone 18 Pro (iOS 27.2): `sessao_plataforma_test` **2/2** e `agenda_excluir_plataforma_test` **1/1**; simulador encerrado (`xcrun simctl list devices booted` vazio). `flutter build ios --simulator --debug` genérico continua pedindo `x86_64-apple-ios` e falha no `ort-sys` — a validação é o teste de integração no simulador arm64 (limite registrado na ADR-0008).
+- **Runbook:** `docs/runbooks/2026-12-24-pacotes-do-alpha-dispositivos.md` (aparelhos/pré-requisitos, pacotes/hashes, instalação Android/macOS/iPhone sideload, provas, limites). **Limitações:** iPhone 8 só sideload sem IPA gerado e testes iOS só simulador (decisão do dono); aparelhos Redmi/Blackview/Samsung/MacBooks ainda precisam de instalação/conferência em cada aparelho (Android exige `minSdk 24` e arm64); dois celulares + Wi‑Fi com isolamento e duas bandas reais na LAN seguem a agendar.
+
 ## E-006 · Protocolo do alpha endurecido: `INICIO` autenticado por Noise XX, líder presente da comunidade e descoberta resiliente (2026-12-24)
 
 **Status:** 🟢 entregue em código e testes no app (`flutter analyze` limpo; `votacao_de_emergencia_test` 4/4; `lider_da_formacao_test` 5/5); nenhuma mudança de FFI. Primeiro item da E-006 ("Prossiga") depois das respostas da ADR-0070.

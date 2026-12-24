@@ -1,5 +1,12 @@
 # Changelog
 
+## [test] E-006: prova física do excluir evento, votação LAN endurecida e pacotes do alpha verificados (2026-12-24)
+
+- **Motorola edge 50 neo (Android 16/API 36, USB):** `integration_test/agenda_excluir_plataforma_test.dart` **1/1** (`AGENDA_EXCLUIR_OK evento_removido=culto-teste`); app regular reinstalado (`firstInstallTime` 2026-12-22 23:23:44 preservado, `screen_off_timeout` 1800000 ms, dados do dono intactos).
+- **Votação LAN real com o protocolo endurecido:** `integration_test/votacao_lan_plataforma_test.dart` no Motorola (`192.168.6.115:40488`) × macOS (2 nós em `192.168.6.130:40489/40490`), 3 votantes, votos 2×1: os três `eleito=84d9d9af… votos=3 quorum=2 presentes=3 candidatos=2` (ponta macOS pelo Terminal).
+- **Pacotes:** Android debug arm64 `app-debug.apk` 205,8 MB (sha256 `50d56c1d…`, instalado no Motorola); Android release local debug-signed `app-release.apk` 58,0 MB (sha256 `236d50eb…`, `apksigner` v2 válido, `aapt2`: versionCode 2/0.1.0-alpha.2/target 36/arm64-v8a — não distribuir); macOS release arm64 ad-hoc 60 MB (`kentron_app.app`, Mach-O alinhado, codesign válido, build com `enable-macos-arm64-only`); iOS Simulator iPhone 18 Pro: `sessao_plataforma_test` 2/2 e `agenda_excluir_plataforma_test` 1/1 (simulador encerrado).
+- **Documentação:** novo runbook `docs/runbooks/2026-12-24-pacotes-do-alpha-dispositivos.md` (aparelhos/pré-requisitos, pacotes/hashes, instalação, provas e limites); `PENDING` e `CONCLUSION` atualizados. **Limites:** iPhone 8 só sideload (sem IPA gerado) e testes iOS só simulador; aparelhos da banda/testers ainda a conferir em cada aparelho; dois celulares + Wi‑Fi com isolamento e duas bandas reais na LAN seguem a agendar.
+
 ## [feat] E-006: anúncio INICIO autenticado por Noise XX, líder presente da comunidade e descoberta resiliente (2026-12-24)
 
 - **`INICIO` autenticado:** `VotacaoDeEmergencia` (`votacao_de_emergencia.dart`) só promove o anúncio a eleição depois de um **Noise XX** com o membro no endereço/porta de origem; candidato não autenticado expira (`validadeDoInicio`, padrão `janelaDeColeta + 3 s`), sem fechar o soquete; `vista.aberta` exige autenticação; repetição de `INICIO` não troca líder/prazo; `vista.lider` só expõe o líder efetivo presente (desempate).
