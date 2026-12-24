@@ -32,13 +32,18 @@ são de teste local e o macOS é ad-hoc sem notarização.
 | Android **release** local, **debug-signed** (só teste) | `KENTRON_ANDROID_ALLOW_DEBUG_SIGNING=1 ./scripts/build-android-apk.sh` | `apps/kentron_app/build/app/outputs/flutter-apk/app-release.apk` — 58,0 MB; `236d50eb9cf862b4df7418f533d8917d575740c91038efd2c6147d0047636d77` | ✅ `apksigner`: v2 válido; `aapt2`: `com.kentron.kentron_app`, versionCode 2, versionName `0.1.0-alpha.2`, target 36, `native-code: arm64-v8a` — **não distribuir** (assinatura de debug; o AAB/APK assinados de release saem do workflow com os secrets `ANDROID_*`) |
 | macOS **release** arm64 (ad-hoc) | `flutter config --enable-macos-arm64-only && flutter build macos --release` (depois `flutter config --no-enable-macos-arm64-only`, como o workflow) | `apps/kentron_app/build/macos/Build/Products/Release/kentron_app.app` — 60 MB | ✅ `lipo`: `arm64` no executável e no framework; `verificar_macho_apple.py`: tabela de strings alinhada; `codesign --verify`: ad-hoc válido |
 | iOS **simulador** arm64 | `flutter test integration_test/<teste>.dart -d <UDID do simulador>` | não gera IPA | ✅ `sessao_plataforma_test` 2/2 e `agenda_excluir_plataforma_test` 1/1 no **iPhone 18 Pro (iOS 27.2)**; simulador encerrado |
+| iOS **aparelho** arm64 — app sem codesign (base para sideload do iPhone 8) | `flutter build ios --release --no-codesign`; IPA montado de `Runner.app` (`Payload/Runner.app`) | `apps/kentron_app/build/ios/iphoneos/Runner.app` (56 MB) e `apps/kentron_app/build/ios/ipa/Kentron-0.1.0-alpha.2-ios-arm64-unsigned.ipa` (20 MB; sha256 `b207c4fd59804a30403583852af79ffd4af46282464486079d688a1f101cc21c`) | ⚠️ **sem assinatura** (não instala sozinho; ferramenta de sideload precisa assinar com a conta Apple do dono) — `lipo`: `arm64` no executável e no framework; build de dispositivo aceito; testes de iOS continuam só no simulador (ADR-0070) |
 
 **Observações de build:**
 
 - `flutter build ios --simulator --debug` genérico (sem `-d <simulador>`)
   falha neste Flutter/Xcode tentando `x86_64-apple-ios`, alvo sem prebuilt do
   `ort-sys` (mesmo limite já registrado na ADR-0008); a validação de iOS é pelo
-  teste de integração no simulador arm64, que compila e roda.
+  teste de integração no simulador arm64, que compila e roda. Já
+  `flutter build ios --release --no-codesign` (aparelho `arm64`) compila
+  (58,5 MB `Runner.app`, `arm64`), e o `.ipa` acima é só o empacotamento desse
+  app **sem assinatura** para o sideload futuro; nenhum teste em iPhone físico
+  foi feito (decisão do dono: simulador).
 - `flutter build macos --release` sem `enable-macos-arm64-only` tenta
   `x86_64-apple-darwin` e falha no validador da toolchain; o workflow de release
   liga `enable-macos-arm64-only` antes do build (foi o que se fez localmente,
@@ -61,8 +66,9 @@ são de teste local e o macOS é ad-hoc sem notarização.
   Segurança (ou remover quarentena se veio por download: `xattr -dr
   com.apple.quarantine kentron_app.app`). Não é release pública.
 - **iPhone 8:** alvo por sideload; o teste de iOS é só no simulador, sem
-  reescrita de compatibilidade. O passo técnico de gerar/assinar o sideload não
-  foi feito nesta rodada (não é bloqueio do alpha).
+  reescrita de compatibilidade. Nesta rodada foi gerado o **IPA arm64 sem
+  assinatura** (tabela acima); falta o dono assinar/instalar com a ferramenta
+  de sideload e a conta Apple (não é bloqueio de qualidade do alpha).
 
 ## Provas desta rodada (aparelhos virtuais/físicos)
 
@@ -97,3 +103,7 @@ são de teste local e o macOS é ad-hoc sem notarização.
 - **iOS build genérico** `flutter build ios --simulator` continua pedindo
   `x86_64-apple-ios`; usar o teste de integração no simulador arm64 (registro
   ADR-0008/ADR-0070).
+- **Duas bandas na LAN (ADR-0063):** o teste `duas_bandas_lan_plataforma_test.dart`
+  passou com host e convidado em dois processos macOS na interface
+  `192.168.6.130` (`DUAS_BANDAS_LAN_OK`); a rodada com o Motorola como convidado
+  físico fica para quando ele estiver conectado (o aparelho desconectou antes).

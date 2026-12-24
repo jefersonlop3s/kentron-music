@@ -1,5 +1,10 @@
 # Changelog
 
+## [test] E-006: duas bandas na LAN (host × convidado) e IPA iOS arm64 sem assinatura (2026-12-24)
+
+- **Duas bandas (ADR-0063):** novo `integration_test/duas_bandas_lan_plataforma_test.dart`; rodada host macOS × convidado macOS pela LAN `192.168.6.130`: `DUAS_BANDAS_HOST_OK banda=589f7189 membros=2` e `DUAS_BANDAS_LAN_OK bandaA=fd0c9f1c bandaB=589f7189 papeis=ancora+membro` (motorista físico Motorola pendente: aparelho desconectou).
+- **iOS dispositivo:** `flutter build ios --release --no-codesign` arm64 OK; IPA sem assinatura 20 MB (`apps/kentron_app/build/ios/ipa/Kentron-0.1.0-alpha.2-ios-arm64-unsigned.ipa`, sha256 `b207c4fd…`) para sideload futuro do iPhone 8; runbook de pacotes atualizado.
+
 ## [test] E-006: prova física do excluir evento, votação LAN endurecida e pacotes do alpha verificados (2026-12-24)
 
 - **Motorola edge 50 neo (Android 16/API 36, USB):** `integration_test/agenda_excluir_plataforma_test.dart` **1/1** (`AGENDA_EXCLUIR_OK evento_removido=culto-teste`); app regular reinstalado (`firstInstallTime` 2026-12-22 23:23:44 preservado, `screen_off_timeout` 1800000 ms, dados do dono intactos).

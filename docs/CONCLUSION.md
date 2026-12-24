@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 · Duas bandas na LAN (host × convidado) e IPA iOS arm64 sem assinatura (2026-12-24)
+
+**Status:** 🟢 teste de duas bandas reais na LAN (ADR-0063) validado entre dois processos macOS (host + convidado) sobre a interface LAN `192.168.6.130`; IPA arm64 sem assinatura gerado para o sideload futuro do iPhone 8. **Limite:** o convidado físico Motorola desconectou antes da rodada (o mesmo teste aceita `-d <serial>`).
+
+- **Duas bandas (ADR-0063):** `integration_test/duas_bandas_lan_plataforma_test.dart` — host cria a **Banda B**, aprova o pedido e confirma `membros=2`; convidado cria a **Banda A** (âncora), entra em B pelo convite (membro) e alterna o grupo ativo. Rodada macOS host × macOS convidado: `DUAS_BANDAS_HOST_OK banda=589f7189 membros=2 pedido=Moto Edge` e `DUAS_BANDAS_LAN_OK bandaA=fd0c9f1c bandaB=589f7189 papeis=ancora+membro`. Com o Motorola conectado, o mesmo teste roda como convidado em `-d <serial> --dart-define=DUAS_BANDAS_PAPEL=convidado --dart-define=DUAS_BANDAS_CONVITE=<convite do host>`.
+- **iPhone 8 (sideload):** `flutter build ios --release --no-codesign` OK (arm64; `Runner.app` 56 MB; `lipo` arm64 no executável e no framework). IPA arm64 sem assinatura montado em `apps/kentron_app/build/ios/ipa/Kentron-0.1.0-alpha.2-ios-arm64-unsigned.ipa` (20 MB; sha256 `b207c4fd59804a30403583852af79ffd4af46282464486079d688a1f101cc21c`), para o dono assinar com ferramenta de sideload; testes de iOS só no simulador (ADR-0070). Runbook `2026-12-24-pacotes-do-alpha-dispositivos.md` atualizado.
+
 ## E-006 · Prova física do excluir evento, votação LAN endurecida e pacotes do alpha verificados (2026-12-24)
 
 **Status:** 🟢 Motorola reconectado; prova física do excluir evento e da votação LAN com o protocolo endurecido passaram; pacotes Android/macOS/iOS-simulador verificados; iPhone 8 fica só em sideload/simulador por decisão do dono. Nenhuma mudança de código nesta rodada (só testes/execução e documentação).
