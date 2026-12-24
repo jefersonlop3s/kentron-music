@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/agenda-importar-excluir — importar agenda visível/com instruções e excluir evento da agenda (ponte + tela)
-- **Início**: 2026-12-24 17:53 (UTC) · **Última atualização**: 2026-12-24 17:53 (UTC)
-- **Repositórios**: app-music (`main` local `85d5bbc3`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/agenda-importar-excluir` · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-24): "Ao gerar o zip de export na agenda, onde a pessoa que recebe fará o import? Também não temos o botão pra excluir uma agenda criada" — tornar o caminho de importação descobrível para quem recebe o `.zip`/`.ics` e permitir excluir um evento criado.
-- **Paths sob edição**: `crates/kentron_ffi/src/{bridge.rs,frb_generated.rs}`, `apps/kentron_app/lib/src/rust/*`, `apps/kentron_app/lib/src/stage/{agenda_page,evento_da_agenda_page,agenda_pacote_arquivo}.dart`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb` (+variantes se o gate pedir), testes em `apps/kentron_app/test/{agenda_page_test,evento_da_agenda_page_test,bridge_test}.dart`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/` (ponte FFI).
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
@@ -57,6 +50,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/agenda-importar-excluir — importar agenda visível/com instruções e excluir evento da agenda (ponte + tela)
+- **Início**: 2026-12-24 17:45 (UTC) · **Última atualização**: 2026-12-24 18:00 (UTC)
+- **Repositórios**: app-music (`main` local em `43d7964d`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/agenda-importar-excluir` (integrada por ff; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): *"Ao gerar o zip de export na agenda, onde a pessoa que recebe fará o import? Também não temos o botão pra excluir uma agenda criada"*.
+- **Paths sob edição**: `crates/kentron_ffi/src/{bridge.rs,frb_generated.rs}`, `apps/kentron_app/lib/src/rust/{bridge,frb_generated}.dart`, `apps/kentron_app/lib/src/stage/{agenda_page,evento_da_agenda_page,agenda_pacote_arquivo}.dart`, `packages/core_l10n/lib/l10n/app_{pt,en,es,pt_PT}.arb`, testes (`agenda_page_test`, `evento_da_agenda_page_test`, `bridge_test`, `integration_test/agenda_excluir_plataforma_test`), `docs/{PENDING,CONCLUSION}.md`, `docs/epics/E-012-*.md`, `CHANGELOG.md`, `docs/audit/2026-12-24-importar-agenda-e-excluir-evento.{py,pdf}`.
+- **Status**: 🟢 entregue e integrado na `main` local em `43d7964d` (push via pre-push gates). **Feito:** (1) **importar** — botão rotulado **Importar agenda** visível na agenda vazia (com `agendaEmptyImportHint`) e acima da lista de eventos, mantendo o ícone da barra; texto `agendaShareImportHint` em pt/en/es no compartilhamento do `.zip` dizendo `Agenda › Importar agenda`; (2) **excluir evento** — `remover_evento_agenda(base_dir, id)` na ponte (valida com `id_de_arquivo` + `SetlistId`, apaga só `setlists/<id>.json`, erro para id inválido/pasta ausente/evento inexistente; preserva obras/outros eventos), bindings FRB 2.13.0 regenerados, botão `Excluir evento` com confirmação no `EventoDaAgendaPage` e retorno à agenda recarregada. **Provas:** Rust `removing_an_event` 2/2; Flutter `agenda_page_test`+`evento_da_agenda_page_test`+`bridge_test` 70/70 e suíte completa **1302 verdes (7 pulados)**; `flutter analyze` limpo; `cargo fmt`/`clippy` verdes; `check_arb`/`verificar_l10n --tudo`/`verificar_refs`/`verificar_adr` verdes; integração `agenda_excluir_plataforma_test` verde no macOS (UI + FFI real); auditoria `docs/audit/2026-12-24-importar-agenda-e-excluir-evento.pdf` (0 achados).
+- **Aberto:** `.zip` recebido ainda não abre direto pelo sistema (`ACTION_VIEW` não registrado; destinatário usa `Agenda › Importar agenda`); exclusão sem lixeira/desfazer; teste físico no Motorola não rodou porque `adb devices` estava vazio (aparelho desconectado). · **PRs**: nenhum.
 
 ### opencode/pendencias-adb-fisico — documentos (Play/registro, E-002) + provas automatizáveis no Motorola via adb
 - **Início**: 2026-12-24 13:05 (UTC) · **Última atualização**: 2026-12-24 16:33 (UTC)
