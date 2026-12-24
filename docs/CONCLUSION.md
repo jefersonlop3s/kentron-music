@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## R5 / E-014 — `v0.1.0-alpha.2` para todas as plataformas e envio à Google Play (2026-12-23/24)
+
+**Status:** 🟢 release draft `v0.1.0-alpha.2` gerado para **Android, iOS, Windows, macOS e Linux** (run `51485328983` verde) e AAB `versionCode 2` enviado/liberado na faixa **`internal`** da Google Play (run `51488610379` verde, `release_status=completed`). Release do GitHub segue em **rascunho** para o dono revisar.
+
+**Tag e branches.** `v0.1.0-alpha.2` foi realinhada para `8b50e7fa` (o rascunho anterior apontava para `317377bb`, desktop-only e sem ADR-0066/0067/0068/0069); `main` e tag foram empurrados juntos (`main` fast-forward `d2a541cb..8b50e7fa`; a tag foi a única ref com `force`), com todos os gates do pre-push verdes (`test` 353 s, `flutter` 122 s; `flutter test` 1292 verdes/7 pulados). O rascunho antigo foi removido antes do dispatch; o novo foi criado pelo job `plan` com o commit da tag.
+
+**Artefatos (rascunho `v0.1.0-alpha.2`, 12 assets).** Android `...-android.apk` (60.555.282 B) e `...-android.aab` (53.644.257 B) assinados com a upload key (secrets `ANDROID_*`; `apksigner`/`jarsigner` verdes no workflow), com `.sha256`; iOS `...-ios-unsigned.zip` (21.180.760 B; `--no-codesign`, sem IPA/TestFlight); macOS `...-macos-arm64.dmg` (25.847.918 B; ad-hoc, sem notarização); Windows `...-windows-x64-setup.exe` (19.897.249 B; Inno Setup, sem Authenticode — SignPath pendente); Linux `...-linux-x64.tar.gz` (28.038.399 B; requer GTK 3/libsecret). Os 6 `.sha256` foram baixados e inspecionados.
+
+**Google Play.** `play-publish.yml` run `51488610379` (sucesso): preparou/verificou o AAB (`sha256sum -c` e `jarsigner -verify` → `jar verified`), autenticou via WIF/OIDC (sem chave JSON) e enviou à faixa `internal` com `release_status=completed` — release `versionCode 2` (`0.1.0-alpha.2`) liberada na faixa interna do pacote `com.kentron.kentron_app`. **Provas:** ambos os runs `success`; `gh release view` mostra `isDraft: true`, commit `8b50e7fa`, plataformas `android,ios,macos,windows,linux` e os 12 assets; o log do job de publicação registra `TRACK: internal` e `RELEASE_STATUS: completed`. **Limites:** rascunho do GitHub não publicado (ação do dono); iOS/macOS/Windows sem assinatura de distribuição (decisão/credenciais do dono); declarações de conteúdo/privacidade/termo e primeira liberação de produção seguem manuais no Play Console; Linux é bundle tar.gz (GTK 3/libsecret), sem pacote nativo.
+
 ## E-006/E-012 — Prova manual no Motorola edge 50 neo e correções do picker Android e do `.ics` recebido (2026-12-23)
 
 **Status:** 🟢 prova manual Android feita no aparelho físico; **2 defeitos reais corrigidos** (seletor de contato e abertura externa de `.ics`); 1 limite declarado (picker sem `READ_CONTACTS` traz só nome + telefone escolhido). Sem push.

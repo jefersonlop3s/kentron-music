@@ -1,5 +1,11 @@
 # Changelog
 
+## [release] `v0.1.0-alpha.2` em todas as plataformas e envio à Google Play (2026-12-23/24)
+
+- **Tag:** `v0.1.0-alpha.2` realinhada para o commit `8b50e7fa` (inclui ADR-0066/0067/0068/0069 e as correções do Android); o rascunho anterior (só desktop, `317377bb`) foi removido e recriado. `main` local/remoto sincronizados em `8b50e7fa`; push passou pelos gates do pre-push (`flutter test` 1292 verdes/7 pulados).
+- **Build release draft (`release.yml`, run `51485328983`, sucesso):** rascunho `v0.1.0-alpha.2` com 5 plataformas e 12 assets (6 arquivos + 6 `.sha256`): `Kentron-v0.1.0-alpha.2-android.apk` (60.555.282 B) + `.aab` (53.644.257 B) assinados, `...-ios-unsigned.zip` (21.180.760 B), `...-macos-arm64.dmg` (25.847.918 B, ad-hoc), `...-windows-x64-setup.exe` (19.897.249 B, sem Authenticode), `...-linux-x64.tar.gz` (28.038.399 B). Limites declarados: iOS sem IPA/TestFlight, macOS sem notarização, Windows sem SignPath/Authenticode, Linux requer GTK 3/libsecret.
+- **Google Play (`play-publish.yml`, run `51488610379`, sucesso):** AAB assinado conferido por `.sha256` e `jarsigner`, autenticado por WIF sem chave JSON e enviado à faixa **`internal`** com **`release_status=completed`** — release `versionCode 2` (`0.1.0-alpha.2`) liberada na faixa interna do pacote `com.kentron.kentron_app`; declarações de conteúdo/privacidade/termo e primeira liberação de produção seguem manuais no Play Console.
+
 ## [fix] Prova manual no Motorola: picker de contato sem `READ_CONTACTS` e `.ics` aberto direto importa (2026-12-23)
 
 - **Aparelho:** Motorola edge 50 neo (Android 16), APK debug arm64 instalado com `adb install -r`, preservando dados (`firstInstallTime` intacto) e `screen_off_timeout` em 1800000 ms.

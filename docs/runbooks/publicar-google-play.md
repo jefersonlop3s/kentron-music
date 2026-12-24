@@ -2,6 +2,8 @@
 
 **Estado (2026-12-22):** `.github/workflows/play-publish.yml` implementado e validado no run `51196023580` (rascunho `versionCode 1` na faixa `internal` do pacote `com.kentron.kentron_app`; os runs `51194842995`/`51195451041` falharam antes porque já havia um rascunho `versionCode 1`, e o script passou a substituir rascunho por rascunho com segurança). O envio é **manual** (`workflow_dispatch`), roda em `ubuntu-latest` e autentica por **Workload Identity Federation** (token OIDC de curta duração), sem chave JSON. O AAB é o asset assinado do Release da tag, conferido por `.sha256` e `jarsigner` antes de sair do GitHub.
 
+**Estado (2026-12-24):** o envio de `v0.1.0-alpha.2` foi executado no run `51488610379` (verde): AAB `versionCode 2` conferido por `.sha256`/`jarsigner`, autenticado por WIF sem chave JSON e liberado na faixa `internal` com `release_status=completed`. A release anterior (`v0.1.0-alpha.1`, `versionCode 1`) foi o rascunho de validação do run `51196023580`.
+
 ## Pré-requisitos (uma vez)
 
 - WIF configurado no projeto `kentron-music` (`bash scripts/configurar-release.sh google-wif`); variáveis `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER`, `GOOGLE_PLAY_SERVICE_ACCOUNT` e `ANDROID_PACKAGE_NAME` (`com.kentron.kentron_app`) presentes — ver [configurar-wif-google-play.md](configurar-wif-google-play.md).
