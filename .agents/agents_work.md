@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e006-pacotes-prova-fisica — E-006: teste físico do excluir evento, votação LAN endurecida e pacotes Android/macOS/iOS-simulador
-- **Início**: 2026-12-24 20:41 (UTC) · **Última atualização**: 2026-12-24 20:41 (UTC)
-- **Repositórios**: app-music (`main` local `723bc72f`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e006-pacotes-prova-fisica` · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-24): "Prossiga" após o protocolo do alpha — executar as pendências físicas (Motorola reconectado) e preparar/verificar os pacotes para os aparelhos da banda/testers listados (Android arm64, macOS, iOS só simulador/sideload sem reescrita).
-- **Paths sob edição**: `apps/kentron_app/integration_test/agenda_excluir_plataforma_test.dart`, `docs/runbooks/2026-12-24-pacotes-do-alpha-dispositivos.md` (novo), `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, artefatos de build (não versionados).
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
@@ -57,6 +50,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/e006-pacotes-prova-fisica — E-006: teste físico do excluir evento, votação LAN endurecida e pacotes Android/macOS/iOS-simulador
+- **Início**: 2026-12-24 20:05 (UTC) · **Última atualização**: 2026-12-24 20:54 (UTC)
+- **Repositórios**: app-music (`main` local em `53274ce3`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e006-pacotes-prova-fisica` (integrada por ff; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): "Prossiga" após o protocolo do alpha — executar pendências físicas com o Motorola reconectado e preparar/verificar pacotes para os aparelhos da banda/testers (Android arm64, macOS, iOS só simulador/sideload).
+- **Paths sob edição**: `docs/runbooks/2026-12-24-pacotes-do-alpha-dispositivos.md` (novo), `docs/runbooks/2026-12-24-votacao-do-ancora-em-lan.md`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`; artefatos em `apps/kentron_app/build/` (não versionados).
+- **Status**: 🟢 entregue e integrado na `main` local em `53274ce3` (push via pre-push gates). **Provas físicas:** Motorola edge 50 neo (Android 16/API 36, USB) — `agenda_excluir_plataforma_test` **1/1** (`AGENDA_EXCLUIR_OK`), app regular reinstalado (`firstInstallTime` 2026-12-22 23:23:44 preservado, `screen_off_timeout` 1800000 ms, dados do dono intactos); votação LAN endurecida repetida no Motorola (`192.168.6.115:40488`) × macOS (2 nós, `192.168.6.130:40489/40490`, 3 votos 2×1): os três `eleito=84d9d9af… votos=3 quorum=2 presentes=3 candidatos=2`. **Pacotes:** Android debug arm64 `app-debug.apk` 205,8 MB sha256 `50d56c1d…`; Android release local debug-signed `app-release.apk` 58,0 MB sha256 `236d50eb…` (`apksigner` v2 válido; `aapt2`: versionCode 2 / 0.1.0-alpha.2 / target 36 / arm64-v8a; não distribuir); macOS release arm64 ad-hoc `kentron_app.app` 60 MB (`lipo` arm64, Mach-O alinhado, `codesign --verify` válido; build com `enable-macos-arm64-only` como o workflow e config restaurada); iOS Simulator iPhone 18 Pro (iOS 27.2): `sessao_plataforma_test` 2/2 + `agenda_excluir_plataforma_test` 1/1, simulador encerrado (`simctl list devices booted` vazio). Runbook `docs/runbooks/2026-12-24-pacotes-do-alpha-dispositivos.md` com pré-requisitos (`minSdk 24` + arm64; macOS 13+), hashes, instalação e limites.
+- **Aberto (limites):** iPhone 8 só sideload (sem IPA gerado; testes iOS só simulador, sem reescrita); aparelhos Redmi/Blackview/Samsung e MacBooks ainda precisam de instalação/conferência em cada aparelho; `flutter build ios --simulator` genérico pede x86_64-apple-ios (usar teste de integração no simulador arm64); dois celulares + Wi‑Fi com isolamento e duas bandas reais na LAN a agendar (segundo Android com familiares). · **PRs**: nenhum.
 
 ### opencode/e006-alpha-protocolo — E-006: iPhone 8 sideload/simulador, ACK confirmado + autenticar INICIO, líder presente (B) e descoberta sob perda
 - **Início**: 2026-12-24 19:05 (UTC) · **Última atualização**: 2026-12-24 19:32 (UTC)
