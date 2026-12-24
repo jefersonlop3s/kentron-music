@@ -145,6 +145,8 @@ pub enum BundleError {
     RevisionCycle(String),
     /// A declared event time is invalid (`HH:MM`, date required, end after start).
     InvalidHora(String),
+    /// A declared meeting link is not an http(s) URL.
+    InvalidLink(String),
 }
 
 impl BundleError {
@@ -169,6 +171,7 @@ impl BundleError {
             Self::InvalidRevisionText(_) => "bundle.revision.text.invalid",
             Self::RevisionCycle(_) => "bundle.revision.cycle",
             Self::InvalidHora(_) => "setlist.time.invalid",
+            Self::InvalidLink(_) => "setlist.link.invalid",
         }
     }
 }
@@ -197,6 +200,7 @@ impl fmt::Display for BundleError {
             }
             Self::RevisionCycle(rev) => write!(f, "revision is its own ancestor: {rev}"),
             Self::InvalidHora(message) => write!(f, "invalid event time: {message}"),
+            Self::InvalidLink(message) => write!(f, "invalid event link: {message}"),
         }
     }
 }
@@ -1286,6 +1290,9 @@ pub struct Setlist {
     tipo: Option<String>,
     hora_inicio: Option<String>,
     hora_fim: Option<String>,
+    links_reuniao: Option<String>,
+    ancora: Option<String>,
+    substitutos: Option<String>,
     entries: Vec<Execucao>,
     participantes: Vec<Participante>,
 }
@@ -1304,6 +1311,9 @@ impl Setlist {
             tipo: None,
             hora_inicio: None,
             hora_fim: None,
+            links_reuniao: None,
+            ancora: None,
+            substitutos: None,
             entries: Vec::new(),
             participantes: Vec::new(),
         })
@@ -1399,6 +1409,68 @@ impl Setlist {
     #[must_use]
     pub fn hora_fim(&self) -> Option<&str> {
         self.hora_fim.as_deref()
+    }
+
+    /// Declares meeting links (one per line, http/https), the event anchor and
+    /// up to two substitutes (names). Additive fields from ADR-0067/0068.
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::InvalidLink`] when a link is not an `http://`/`https://` URL.
+    pub fn com_extras(
+        mut self,
+        links_reuniao: Option<&str>,
+        ancora: Option<&str>,
+        substitutos: Option<&str>,
+    ) -> Result<Self, BundleError> {
+        let limpar = |valor: Option<&str>| {
+            valor
+                .map(str::trim)
+                .filter(|valor| !valor.is_empty())
+                .map(str::to_owned)
+        };
+        let links = limpar(links_reuniao);
+        let links = match links {
+            None => None,
+            Some(texto) => {
+                let mut limpos = Vec::new();
+                for linha in texto.lines() {
+                    let linha = linha.trim();
+                    if linha.is_empty() {
+                        continue;
+                    }
+                    if !(linha.starts_with("https://") || linha.starts_with("http://"))
+                        || linha.chars().any(char::is_whitespace)
+                    {
+                        return Err(BundleError::InvalidLink(linha.to_owned()));
+                    }
+                    limpos.push(linha.to_owned());
+                }
+                (!limpos.is_empty()).then(|| limpos.join("\n"))
+            }
+        };
+        self.links_reuniao = links;
+        self.ancora = limpar(ancora);
+        self.substitutos = limpar(substitutos);
+        Ok(self)
+    }
+
+    /// Meeting links (`http(s)`, one per line), when declared.
+    #[must_use]
+    pub fn links_reuniao(&self) -> Option<&str> {
+        self.links_reuniao.as_deref()
+    }
+
+    /// Event anchor (pessoa/integrante designado), when declared.
+    #[must_use]
+    pub fn ancora(&self) -> Option<&str> {
+        self.ancora.as_deref()
+    }
+
+    /// Up to two emergency substitutes, separated by newline, when declared.
+    #[must_use]
+    pub fn substitutos(&self) -> Option<&str> {
+        self.substitutos.as_deref()
     }
 
     /// Borrows the setlist identifier.
@@ -1879,5 +1951,28 @@ mod tests {
         let limpo = sem_fim.com_horario(None, None).expect("limpar horário");
         assert_eq!(limpo.hora_inicio(), None);
         assert_eq!(limpo.hora_fim(), None);
+    }
+
+    #[test]
+    fn setlist_extras_valida_links_e_guarda_ancora_substitutos() {
+        let base = Setlist::new(SetlistId::new("culto").expect("id"), "Culto").expect("setlist");
+        let ok = base
+            .clone()
+            .com_extras(
+                Some(" https://meet.google.com/abc \n\n https://zoom.us/j/1 "),
+                Some(" Jeferson "),
+                Some(" Ana\nBia "),
+            )
+            .expect("links válidos");
+        assert_eq!(
+            ok.links_reuniao(),
+            Some("https://meet.google.com/abc\nhttps://zoom.us/j/1")
+        );
+        assert_eq!(ok.ancora(), Some("Jeferson"));
+        assert_eq!(ok.substitutos(), Some("Ana\nBia"));
+        let erro = base
+            .com_extras(Some("ftp://fora"), None, None)
+            .expect_err("link inválido");
+        assert_eq!(erro.message_key(), "setlist.link.invalid");
     }
 }

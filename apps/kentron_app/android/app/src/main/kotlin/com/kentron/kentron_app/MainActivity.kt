@@ -1,7 +1,11 @@
 package com.kentron.kentron_app
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
+import android.provider.ContactsContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -30,5 +34,128 @@ class MainActivity : FlutterActivity() {
                     )
                 )
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kentron/nativo")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "escolherContato" -> {
+                        if (contatoPendente != null) {
+                            result.error("contato", "já existe um picker aberto", null)
+                            return@setMethodCallHandler
+                        }
+                        contatoPendente = result
+                        val intent = Intent(
+                            Intent.ACTION_PICK,
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        )
+                        try {
+                            startActivityForResult(intent, PICK_CONTACT)
+                        } catch (erro: Exception) {
+                            contatoPendente = null
+                            result.error("contato", erro.message, null)
+                        }
+                    }
+                    "adicionarAoCalendario" -> {
+                        try {
+                            val titulo = call.argument<String>("titulo") ?: ""
+                            val descricao = call.argument<String>("descricao") ?: ""
+                            val diaInteiro = call.argument<Boolean>("diaInteiro") ?: false
+                            val inicio = call.argument<Number>("inicioMs")?.toLong()
+                            val fim = call.argument<Number>("fimMs")?.toLong()
+                            val intent = Intent(Intent.ACTION_INSERT).apply {
+                                data = CalendarContract.Events.CONTENT_URI
+                                putExtra(CalendarContract.Events.TITLE, titulo)
+                                putExtra(CalendarContract.Events.DESCRIPTION, descricao)
+                                if (inicio != null) putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, inicio)
+                                if (fim != null) putExtra(CalendarContract.EXTRA_EVENT_END_TIME, fim)
+                                putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, diaInteiro)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (erro: Exception) {
+                            result.error("calendario", erro.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private var contatoPendente: MethodChannel.Result? = null
+
+    @Deprecated("Activity result do picker de contato (Android)")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_CONTACT) return
+        val resultado = contatoPendente ?: return
+        contatoPendente = null
+        if (resultCode != Activity.RESULT_OK || data?.data == null) {
+            resultado.success(null)
+            return
+        }
+        try {
+            val uri = data.data!!
+            var nome = ""
+            val telefones = LinkedHashSet<String>()
+            val emails = LinkedHashSet<String>()
+            var contatoId: String? = null
+            contentResolver.query(
+                uri,
+                arrayOf(
+                    ContactsContract.Contacts.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    nome = cursor.getString(0) ?: ""
+                    contatoId = cursor.getString(1)
+                    cursor.getString(2)?.takeIf { it.isNotBlank() }?.let { telefones.add(it) }
+                }
+            }
+            if (contatoId != null) {
+                contentResolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                    "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID}=?",
+                    arrayOf(contatoId),
+                    null,
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { telefones.add(it) }
+                    }
+                }
+                contentResolver.query(
+                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                    arrayOf(ContactsContract.CommonDataKinds.Email.DATA),
+                    "${ContactsContract.CommonDataKinds.Email.CONTACT_ID}=?",
+                    arrayOf(contatoId),
+                    null,
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { emails.add(it) }
+                    }
+                }
+            }
+            if (nome.isBlank()) {
+                resultado.error("contato", "contato sem nome", null)
+            } else {
+                resultado.success(
+                    mapOf(
+                        "nome" to nome,
+                        "telefones" to telefones.toList(),
+                        "emails" to emails.toList(),
+                    )
+                )
+            }
+        } catch (erro: Exception) {
+            resultado.error("contato", erro.message, null)
+        }
+    }
+
+    companion object {
+        private const val PICK_CONTACT = 9001
     }
 }

@@ -44,6 +44,9 @@ class SalvarEspiao {
   String? tipo;
   String? horaInicio;
   String? horaFim;
+  String? linksReuniao;
+  String? ancora;
+  String? substitutos;
   List<EntradaAgenda>? execucoes;
   List<ParticipanteAgenda>? participantes;
   Object? erro;
@@ -57,6 +60,9 @@ class SalvarEspiao {
     String? tipo,
     String? horaInicio,
     String? horaFim,
+    String? linksReuniao,
+    String? ancora,
+    String? substitutos,
     required List<EntradaAgenda> execucoes,
     required List<ParticipanteAgenda> participantes,
   }) async {
@@ -68,6 +74,9 @@ class SalvarEspiao {
     this.tipo = tipo;
     this.horaInicio = horaInicio;
     this.horaFim = horaFim;
+    this.linksReuniao = linksReuniao;
+    this.ancora = ancora;
+    this.substitutos = substitutos;
     this.execucoes = execucoes;
     this.participantes = participantes;
     final Object? falha = erro;
@@ -79,6 +88,9 @@ class SalvarEspiao {
       tipo: tipo,
       horaInicio: horaInicio,
       horaFim: horaFim,
+      linksReuniao: linksReuniao,
+      ancora: ancora,
+      substitutos: substitutos,
       execucoes: const <ExecucaoAgenda>[],
       participantes: <ParticipanteAgenda>[],
       core: 'falso 0.0.0',

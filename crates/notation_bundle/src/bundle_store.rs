@@ -303,6 +303,13 @@ struct SetlistFile {
     hora_inicio: Option<String>,
     #[serde(default)]
     hora_fim: Option<String>,
+    /// Aditivos das ADR-0067/0068: agenda antiga lê sem links/âncora/substitutos.
+    #[serde(default)]
+    links_reuniao: Option<String>,
+    #[serde(default)]
+    ancora: Option<String>,
+    #[serde(default)]
+    substitutos: Option<String>,
     entries: Vec<ExecucaoFile>,
     /// Aditivo desde 2026-12-11: agenda antiga (sem o campo) lê como sem escala.
     #[serde(default)]
@@ -1168,6 +1175,9 @@ pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), StoreError> {
         tipo: setlist.tipo().map(str::to_owned),
         hora_inicio: setlist.hora_inicio().map(str::to_owned),
         hora_fim: setlist.hora_fim().map(str::to_owned),
+        links_reuniao: setlist.links_reuniao().map(str::to_owned),
+        ancora: setlist.ancora().map(str::to_owned),
+        substitutos: setlist.substitutos().map(str::to_owned),
         entries: setlist
             .entries()
             .iter()
@@ -1217,6 +1227,11 @@ pub fn load_setlist(path: &Path, library: &Library) -> Result<Setlist, StoreErro
         setlist = setlist.com_tipo(tipo);
     }
     setlist = setlist.com_horario(file.hora_inicio.as_deref(), file.hora_fim.as_deref())?;
+    setlist = setlist.com_extras(
+        file.links_reuniao.as_deref(),
+        file.ancora.as_deref(),
+        file.substitutos.as_deref(),
+    )?;
     for entrada in file.entries {
         let mut execucao = Execucao::new(SongId::new(entrada.song)?);
         if let Some(versao) = entrada.versao {

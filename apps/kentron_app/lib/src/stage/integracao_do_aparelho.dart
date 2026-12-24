@@ -1,0 +1,69 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+
+/// Canal nativo Android (contatos e calendário); iOS/desktop não implementam
+/// ainda e respondem com falha explícita em vez de fingir sucesso.
+const MethodChannel canalNativo = MethodChannel('kentron/nativo');
+
+class ContatoDoAparelho {
+  const ContatoDoAparelho({
+    required this.nome,
+    this.telefones = const <String>[],
+    this.emails = const <String>[],
+  });
+
+  final String nome;
+  final List<String> telefones;
+  final List<String> emails;
+}
+
+/// Abre o picker nativo de contato (Android) e devolve o contato escolhido;
+/// `null` = cancelado. Não lê a agenda de contatos inteira.
+Future<ContatoDoAparelho?> escolherContatoDoAparelho() async {
+  if (!Platform.isAndroid) {
+    throw UnsupportedError('contatos do aparelho disponíveis só no Android');
+  }
+  final dados = await canalNativo.invokeMapMethod<String, Object?>(
+    'escolherContato',
+  );
+  if (dados == null) return null;
+  final nome = (dados['nome'] as String? ?? '').trim();
+  if (nome.isEmpty) return null;
+  List<String> lista(Object? bruto) => bruto is List
+      ? bruto
+          .map((Object? v) => '$v'.trim())
+          .where((String v) => v.isNotEmpty)
+          .toList(growable: false)
+      : const <String>[];
+  return ContatoDoAparelho(
+    nome: nome,
+    telefones: lista(dados['telefones']),
+    emails: lista(dados['emails']),
+  );
+}
+
+/// Abre o calendário do aparelho já com o evento preenchido (`ACTION_INSERT`
+/// no Android; o usuário salva no app de calendário). Sem OAuth.
+Future<bool> adicionarEventoNoCalendario({
+  required String titulo,
+  required String descricao,
+  required bool diaInteiro,
+  int? inicioMs,
+  int? fimMs,
+}) async {
+  if (!Platform.isAndroid) {
+    throw UnsupportedError('calendário do aparelho disponível só no Android');
+  }
+  final ok = await canalNativo.invokeMethod<bool>(
+    'adicionarAoCalendario',
+    <String, Object?>{
+      'titulo': titulo,
+      'descricao': descricao,
+      'diaInteiro': diaInteiro,
+      'inicioMs': inicioMs,
+      'fimMs': fimMs,
+    },
+  );
+  return ok ?? false;
+}

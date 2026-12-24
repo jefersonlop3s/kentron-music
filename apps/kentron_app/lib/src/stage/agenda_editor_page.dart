@@ -1,5 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
 import 'package:kentron_app/src/stage/circulo_de_quintas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
@@ -21,6 +22,9 @@ typedef SalvarEvento =
       String? tipo,
       String? horaInicio,
       String? horaFim,
+      String? linksReuniao,
+      String? ancora,
+      String? substitutos,
       required List<EntradaAgenda> execucoes,
       required List<ParticipanteAgenda> participantes,
     });
@@ -39,6 +43,9 @@ Future<EventoAgenda> salvarEventoNoNucleo({
   String? tipo,
   String? horaInicio,
   String? horaFim,
+  String? linksReuniao,
+  String? ancora,
+  String? substitutos,
   required List<EntradaAgenda> execucoes,
   required List<ParticipanteAgenda> participantes,
 }) => salvarEventoAgenda(
@@ -49,6 +56,9 @@ Future<EventoAgenda> salvarEventoNoNucleo({
   tipo: tipo,
   horaInicio: horaInicio,
   horaFim: horaFim,
+  linksReuniao: linksReuniao,
+  ancora: ancora,
+  substitutos: substitutos,
   execucoes: execucoes,
   participantes: participantes,
 );
@@ -121,6 +131,10 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   late final TextEditingController _data;
   late final TextEditingController _horaInicio;
   late final TextEditingController _horaFim;
+  late final TextEditingController _linksReuniao;
+  String? _ancora;
+  String? _substituto1;
+  String? _substituto2;
   String? _tipo;
   final List<_ExecucaoEditavel> _execucoes = <_ExecucaoEditavel>[];
   final List<_ParticipanteEditavel> _participantes = <_ParticipanteEditavel>[];
@@ -140,6 +154,15 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     _data = TextEditingController(text: evento?.data ?? '');
     _horaInicio = TextEditingController(text: evento?.horaInicio ?? '');
     _horaFim = TextEditingController(text: evento?.horaFim ?? '');
+    _linksReuniao = TextEditingController(text: evento?.linksReuniao ?? '');
+    _ancora = evento?.ancora;
+    final subs = (evento?.substitutos ?? '')
+        .split('\n')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    _substituto1 = subs.isNotEmpty ? subs[0] : null;
+    _substituto2 = subs.length > 1 ? subs[1] : null;
     _tipo = evento?.tipo;
     for (final ExecucaoAgenda execucao
         in evento?.execucoes ?? const <ExecucaoAgenda>[]) {
@@ -179,6 +202,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     _data.dispose();
     _horaInicio.dispose();
     _horaFim.dispose();
+    _linksReuniao.dispose();
     for (final _ExecucaoEditavel execucao in _execucoes) {
       execucao.dispose();
     }
@@ -281,11 +305,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       for (final execucao in _execucoes) {
         final tom = execucao.tom?.trim();
         if (tom == null || tom.isEmpty) continue;
-        final transposto = transporTomNoCirculo(
-          tom,
-          semitons,
-          aceitos: _tons,
-        );
+        final transposto = transporTomNoCirculo(tom, semitons, aceitos: _tons);
         if (transposto == null) continue;
         execucao.tom = transposto;
       }
@@ -537,6 +557,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         tipo: _tipo,
         horaInicio: horaInicio.isEmpty ? null : horaInicio,
         horaFim: horaFim.isEmpty ? null : horaFim,
+        linksReuniao: _textoOuNulo(_linksReuniao.text),
+        ancora: _ancora,
+        substitutos: <String?>[
+          _substituto1,
+          _substituto2,
+        ].whereType<String>().join('\n'),
         execucoes: _execucoes
             .map(
               (_ExecucaoEditavel execucao) => EntradaAgenda(
@@ -602,6 +628,98 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         _salvando = false;
         _erro = erro.toString();
       });
+    }
+  }
+
+  List<String> get _nomesParticipantes => _participantes
+      .map((p) => p.nome.text.trim())
+      .where((n) => n.isNotEmpty)
+      .toSet()
+      .toList(growable: false);
+
+  Widget _seletorDePessoa({
+    required String chave,
+    required String rotulo,
+    required String? valor,
+    required ValueChanged<String?> aoMudar,
+  }) {
+    final nomes = _nomesParticipantes;
+    final atual = nomes.contains(valor) ? valor : null;
+    final l10n = CoreL10n.of(context);
+    return PopupMenuButton<String?>(
+      key: Key(chave),
+      initialValue: atual,
+      onSelected: aoMudar,
+      itemBuilder: (_) => <PopupMenuEntry<String?>>[
+        PopupMenuItem<String?>(value: null, child: Text(l10n.agendaSemAncora)),
+        for (final nome in nomes)
+          PopupMenuItem<String?>(value: nome, child: Text(nome)),
+      ],
+      child: InputDecorator(
+        decoration: InputDecoration(labelText: rotulo, isDense: true),
+        child: Text(atual ?? l10n.agendaSemAncora),
+      ),
+    );
+  }
+
+  Future<void> _carregarFormacao() async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      final vista = await listarComunidade(baseDir: _diretorio);
+      if (!mounted) return;
+      if (vista.formacoes.isEmpty) {
+        mensageiro.showSnackBar(
+          SnackBar(content: Text(l10n.comunidadeSemFormacoes)),
+        );
+        return;
+      }
+      final escolhida = await showDialog<Formacao>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: Text(l10n.comunidadeCarregarFormacao),
+          children: <Widget>[
+            for (final f in vista.formacoes)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(ctx).pop(f),
+                child: Text(f.nome),
+              ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.comumCancelar),
+            ),
+          ],
+        ),
+      );
+      if (escolhida == null || !mounted) return;
+      final pessoas = <String, Pessoa>{for (final p in vista.pessoas) p.id: p};
+      setState(() {
+        for (final p in _participantes) {
+          p.nome.dispose();
+          p.papeis.dispose();
+        }
+        _participantes.clear();
+        for (final id in escolhida.integrantes) {
+          final pessoa = pessoas[id];
+          if (pessoa == null) continue;
+          final papeis = <String>[
+            if (pessoa.principal != null) pessoa.principal!,
+            ...pessoa.funcoes.where((f) => f != pessoa.principal),
+          ];
+          _participantes.add(
+            _ParticipanteEditavel(
+              nome: TextEditingController(text: pessoa.nome),
+              papeis: TextEditingController(text: papeis.join(', ')),
+            ),
+          );
+        }
+      });
+    } on Object catch (erro) {
+      if (mounted) {
+        mensageiro.showSnackBar(
+          SnackBar(content: Text(l10n.comumErro('$erro'))),
+        );
+      }
     }
   }
 
@@ -706,6 +824,17 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
             ],
           ),
           const SizedBox(height: 12),
+          TextField(
+            key: const Key('agenda-links-reuniao'),
+            controller: _linksReuniao,
+            maxLines: 2,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+              labelText: l10n.agendaEventLinks,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: <Widget>[
               Text(l10n.agendaEventType),
@@ -749,7 +878,10 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                   key: const Key('agenda-transpor-menos'),
                   tooltip: l10n.agendaTransposeDown,
                   visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                   padding: EdgeInsets.zero,
                   onPressed: () => _transporTodas(-1),
                   icon: const Icon(Icons.remove_circle_outline),
@@ -758,7 +890,10 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                   key: const Key('agenda-transpor-mais'),
                   tooltip: l10n.agendaTransposeUp,
                   visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                   padding: EdgeInsets.zero,
                   onPressed: () => _transporTodas(1),
                   icon: const Icon(Icons.add_circle_outline),
@@ -869,13 +1004,51 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                 ],
               ),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _adicionarParticipante,
-              icon: const Icon(Icons.person_add_alt),
-              label: Text(l10n.agendaAddParticipant),
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: <Widget>[
+              TextButton.icon(
+                key: const Key('agenda-carregar-formacao'),
+                onPressed: _carregarFormacao,
+                icon: const Icon(Icons.groups_outlined),
+                label: Text(l10n.comunidadeCarregarFormacao),
+              ),
+              TextButton.icon(
+                onPressed: _adicionarParticipante,
+                icon: const Icon(Icons.person_add_alt),
+                label: Text(l10n.agendaAddParticipant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _seletorDePessoa(
+            chave: 'agenda-ancora',
+            rotulo: l10n.agendaAncora,
+            valor: _ancora,
+            aoMudar: (v) => setState(() => _ancora = v),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _seletorDePessoa(
+                  chave: 'agenda-substituto-1',
+                  rotulo: l10n.agendaSubstituto1,
+                  valor: _substituto1,
+                  aoMudar: (v) => setState(() => _substituto1 = v),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _seletorDePessoa(
+                  chave: 'agenda-substituto-2',
+                  rotulo: l10n.agendaSubstituto2,
+                  valor: _substituto2,
+                  aoMudar: (v) => setState(() => _substituto2 = v),
+                ),
+              ),
+            ],
           ),
           if (_erro != null)
             AreaDeErro(mensagem: l10n.agendaSaveFailed, erro: _erro!),
@@ -1196,10 +1369,7 @@ class _LinhaDaExecucao extends StatelessWidget {
                   key: Key('agenda-capo-${execucao.songId}'),
                   value: execucao.capo,
                   items: <DropdownMenuItem<int?>>[
-                    const DropdownMenuItem<int?>(
-                      value: null,
-                      child: Text('—'),
-                    ),
+                    const DropdownMenuItem<int?>(value: null, child: Text('—')),
                     for (int c = 0; c <= 12; c++)
                       DropdownMenuItem<int?>(value: c, child: Text('$c')),
                   ],

@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
 import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
+import 'package:kentron_app/src/stage/comunidade_page.dart';
 import 'package:kentron_app/src/stage/glossario_page.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
@@ -624,6 +625,20 @@ class _AjustesPageState extends State<AjustesPage> {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const BackupPage(),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      key: const Key('ajustes-comunidade'),
+                      leading: const Icon(
+                        Icons.people_outline,
+                        color: KentronColors.primary,
+                      ),
+                      title: Text(l10n.comunidadeTitulo),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ComunidadePage(),
                         ),
                       ),
                     ),

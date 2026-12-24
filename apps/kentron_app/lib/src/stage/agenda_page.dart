@@ -1,3 +1,5 @@
+import 'dart:io' show File;
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
@@ -38,6 +40,12 @@ Future<EventoAgenda> repetirAgendaNoNucleo({
 
 /// Gera o `.ics` pelo núcleo. Função de topo pela mesma razão das demais.
 Future<String> gerarIcsDoNucleo(String baseDir) => agendaIcs(baseDir: baseDir);
+
+/// Gera o `.ics` com a opção opt-in de incluir os contatos locais.
+Future<String> gerarIcsComOpcoesDoNucleo(
+  String baseDir, {
+  required bool incluirContatos,
+}) => agendaIcsComOpcoes(baseDir: baseDir, incluirContatos: incluirContatos);
 
 /// Assinatura de quem repete o evento anterior: ponte no app, dublê no teste.
 typedef RepetirEvento =
@@ -129,6 +137,7 @@ class AgendaPage extends StatefulWidget {
     this.repetir = repetirAgendaNoNucleo,
     this.relogio = agora,
     this.gerarIcs = gerarIcsDoNucleo,
+    this.gerarIcsComOpcoes = gerarIcsComOpcoesDoNucleo,
     this.salvarIcs = salvarIcsPadrao,
     this.carregarTabela = tabelaDaAgendaDoNucleo,
     this.gerarPacote = gerarPacoteDaAgendaNoNucleo,
@@ -162,6 +171,8 @@ class AgendaPage extends StatefulWidget {
   /// Como o `.ics` é gerado (núcleo) e entregue (diálogo/arquivo). Injetáveis
   /// para o teste da tela não tocar em FFI nem abrir diálogo do sistema.
   final Future<String> Function(String baseDir) gerarIcs;
+  final Future<String> Function(String baseDir, {required bool incluirContatos})
+  gerarIcsComOpcoes;
   final SalvarIcs salvarIcs;
 
   /// A tabela do evento (E-012 B2), o pacote "Compartilhar agenda" e a
@@ -257,6 +268,34 @@ class _AgendaPageState extends State<AgendaPage> {
       return;
     }
     if (caminho == null || !mounted) return;
+    if (caminho.toLowerCase().endsWith('.ics')) {
+      try {
+        final texto = await File(caminho).readAsString();
+        final r = await agendaIcsImportar(baseDir: _diretorio, texto: texto);
+        if (!mounted) return;
+        await _recarregar();
+        if (!mounted) return;
+        mensageiro.showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.agendaImportarIcsOk(
+                '${r.eventosImportados.length}',
+                '${r.contatosImportados}',
+              ),
+            ),
+          ),
+        );
+      } on Object catch (erro) {
+        if (!mounted) return;
+        mensageiro.showSnackBar(
+          SnackBar(
+            content: Text('${l10n.agendaImportarIcsFalhou} $erro'),
+            backgroundColor: KentronColors.errorContainer,
+          ),
+        );
+      }
+      return;
+    }
     final resultado = await Navigator.of(context)
         .push<ResultadoDaImportacaoDaAgenda>(
           MaterialPageRoute<ResultadoDaImportacaoDaAgenda>(
@@ -337,8 +376,52 @@ class _AgendaPageState extends State<AgendaPage> {
   Future<void> _exportarCalendario() async {
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
+    var incluirContatos = false;
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          key: const Key('agenda-exportar-dialog'),
+          title: Text(l10n.agendaExportCalendar),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              CheckboxListTile(
+                key: const Key('agenda-exportar-contatos'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.agendaExportarContatos),
+                value: incluirContatos,
+                onChanged: (v) => setDialog(() => incluirContatos = v ?? false),
+              ),
+              Text(
+                l10n.agendaExportarContatosAviso,
+                style: KentronType.labelSm.copyWith(
+                  color: KentronColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              key: const Key('agenda-exportar-cancelar'),
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.comumCancelar),
+            ),
+            FilledButton(
+              key: const Key('agenda-exportar-confirmar'),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.agendaExportar),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmou != true || !mounted) return;
     try {
-      final conteudo = await widget.gerarIcs(_diretorio);
+      final conteudo = incluirContatos
+          ? await widget.gerarIcsComOpcoes(_diretorio, incluirContatos: true)
+          : await widget.gerarIcs(_diretorio);
       final caminho = await widget.salvarIcs(conteudo);
       if (caminho == null || !mounted) return;
       mensageiro.showSnackBar(

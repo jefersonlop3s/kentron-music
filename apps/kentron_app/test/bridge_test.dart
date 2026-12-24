@@ -22,6 +22,7 @@ import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kentron_app/src/rust/acervo.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 
@@ -257,51 +258,54 @@ void main() {
     expect(find.text('Santo, santo'), findsOneWidget, reason: 'a letra');
   });
 
-  test('obra do export sem cifra grava metadado e links no núcleo real', () async {
-    final raiz = Directory.systemTemp.createTempSync('kentron-export-ponte-');
-    addTearDown(() => raiz.deleteSync(recursive: true));
-    final base = '${raiz.path}/library';
-    const chordpro =
-        '{album: Álbum}\n'
-        '{artist: Heloísa Rosa}\n'
-        '{audio_deezer: https://www.deezer.com/track/9}\n'
-        '{audio_spotify: https://open.spotify.com/track/123}\n'
-        '{audio_youtube: https://youtu.be/abc}\n'
-        '{duration: 4:28}\n'
-        '{key: C}\n'
-        '{song_notes: nota da obra}\n'
-        '{tempo: 136}\n'
-        '{title: Santo Deus}\n'
-        '{version_name: Original}\n'
-        '{version_notes: ao vivo}\n';
+  test(
+    'obra do export sem cifra grava metadado e links no núcleo real',
+    () async {
+      final raiz = Directory.systemTemp.createTempSync('kentron-export-ponte-');
+      addTearDown(() => raiz.deleteSync(recursive: true));
+      final base = '${raiz.path}/library';
+      const chordpro =
+          '{album: Álbum}\n'
+          '{artist: Heloísa Rosa}\n'
+          '{audio_deezer: https://www.deezer.com/track/9}\n'
+          '{audio_spotify: https://open.spotify.com/track/123}\n'
+          '{audio_youtube: https://youtu.be/abc}\n'
+          '{duration: 4:28}\n'
+          '{key: C}\n'
+          '{song_notes: nota da obra}\n'
+          '{tempo: 136}\n'
+          '{title: Santo Deus}\n'
+          '{version_name: Original}\n'
+          '{version_notes: ao vivo}\n';
 
-    final resultado = await salvarNaBiblioteca(
-      baseDir: base,
-      id: 'santo-deus',
-      chordpro: chordpro,
-      origem: OrigemDaCifra.arquivo,
-    );
-    expect(resultado.efeito, EfeitoDaGravacao.semCifra);
-    expect(resultado.tinhaCifra, isFalse);
+      final resultado = await salvarNaBiblioteca(
+        baseDir: base,
+        id: 'santo-deus',
+        chordpro: chordpro,
+        origem: OrigemDaCifra.arquivo,
+      );
+      expect(resultado.efeito, EfeitoDaGravacao.semCifra);
+      expect(resultado.tinhaCifra, isFalse);
 
-    final lista = await listarBiblioteca(baseDir: base);
-    expect(lista, hasLength(1));
-    final obra = lista.single;
-    expect(obra.id, 'santo-deus');
-    expect(obra.titulo, 'Santo Deus');
-    expect(obra.artist, 'Heloísa Rosa');
-    expect(obra.album, 'Álbum');
-    expect(obra.key, 'C');
-    expect(obra.bpm, 136);
-    expect(obra.sections, 0);
-    expect(obra.temGravacao, isFalse);
+      final lista = await listarBiblioteca(baseDir: base);
+      expect(lista, hasLength(1));
+      final obra = lista.single;
+      expect(obra.id, 'santo-deus');
+      expect(obra.titulo, 'Santo Deus');
+      expect(obra.artist, 'Heloísa Rosa');
+      expect(obra.album, 'Álbum');
+      expect(obra.key, 'C');
+      expect(obra.bpm, 136);
+      expect(obra.sections, 0);
+      expect(obra.temGravacao, isFalse);
 
-    final links = await linksDaObra(baseDir: base, id: 'santo-deus');
-    expect(links.youtube, 'https://youtu.be/abc');
-    expect(links.deezer, 'https://www.deezer.com/track/9');
-    expect(links.spotify, 'https://open.spotify.com/track/123');
-    expect(links.gravacao, isNull);
-  });
+      final links = await linksDaObra(baseDir: base, id: 'santo-deus');
+      expect(links.youtube, 'https://youtu.be/abc');
+      expect(links.deezer, 'https://www.deezer.com/track/9');
+      expect(links.spotify, 'https://open.spotify.com/track/123');
+      expect(links.gravacao, isNull);
+    },
+  );
 
   test('read_song devolve a estrutura linha a linha', () async {
     final detail = await readSong(
@@ -611,10 +615,7 @@ void main() {
           tom: 'D',
           atribuicoes: <AtribuicaoAgenda>[],
         ),
-        EntradaAgenda(
-          songId: 'hino-3',
-          atribuicoes: <AtribuicaoAgenda>[],
-        ),
+        EntradaAgenda(songId: 'hino-3', atribuicoes: <AtribuicaoAgenda>[]),
       ],
 
       participantes: <ParticipanteAgenda>[],
@@ -662,10 +663,7 @@ void main() {
         id: 'culto-1',
         nome: 'Culto da manhã',
         execucoes: const <EntradaAgenda>[
-          EntradaAgenda(
-            songId: 'fantasma',
-            atribuicoes: <AtribuicaoAgenda>[],
-          ),
+          EntradaAgenda(songId: 'fantasma', atribuicoes: <AtribuicaoAgenda>[]),
         ],
 
         participantes: <ParticipanteAgenda>[],
@@ -847,10 +845,7 @@ void main() {
       tipo: 'culto',
       execucoes: const <EntradaAgenda>[
         EntradaAgenda(songId: 'santo', atribuicoes: <AtribuicaoAgenda>[]),
-        EntradaAgenda(
-          songId: 'hino-3',
-          atribuicoes: <AtribuicaoAgenda>[],
-        ),
+        EntradaAgenda(songId: 'hino-3', atribuicoes: <AtribuicaoAgenda>[]),
       ],
 
       participantes: <ParticipanteAgenda>[],
@@ -867,10 +862,7 @@ void main() {
           versao: 'versão do coral',
           atribuicoes: <AtribuicaoAgenda>[],
         ),
-        EntradaAgenda(
-          songId: 'sem-ficha',
-          atribuicoes: <AtribuicaoAgenda>[],
-        ),
+        EntradaAgenda(songId: 'sem-ficha', atribuicoes: <AtribuicaoAgenda>[]),
       ],
 
       participantes: <ParticipanteAgenda>[],
@@ -1052,68 +1044,81 @@ void main() {
   });
 
   group('histórico de revisões da cifra (ADR-0040)', () {
-    const cifraB =
-        '{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto, [F]novo\n';
+    const cifraB = '{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto, [F]novo\n';
     const cifraC = '{title: Santo}\n{key: D}\n\n[Verse]\n[D]outra\n';
 
-    test('colar, importar e voltar atravessam a ponte e nada se perde', () async {
-      final dir = diretorioDeTeste();
+    test(
+      'colar, importar e voltar atravessam a ponte e nada se perde',
+      () async {
+        final dir = diretorioDeTeste();
 
-      final primeira = await salvarNaBiblioteca(
-        baseDir: dir.path,
-        id: 'santo',
-        chordpro: cifraCurta,
-        origem: OrigemDaCifra.arquivo,
-      );
-      expect(primeira.efeito, EfeitoDaGravacao.criada);
-      expect(primeira.emUso, isTrue);
-      expect(primeira.tinhaCifra, isFalse);
-      expect(primeira.revAnterior, isNull);
+        final primeira = await salvarNaBiblioteca(
+          baseDir: dir.path,
+          id: 'santo',
+          chordpro: cifraCurta,
+          origem: OrigemDaCifra.arquivo,
+        );
+        expect(primeira.efeito, EfeitoDaGravacao.criada);
+        expect(primeira.emUso, isTrue);
+        expect(primeira.tinhaCifra, isFalse);
+        expect(primeira.revAnterior, isNull);
 
-      final segunda = await salvarNaBiblioteca(
-        baseDir: dir.path,
-        id: 'santo',
-        chordpro: cifraB,
-      );
-      expect(segunda.efeito, EfeitoDaGravacao.criada);
-      expect(segunda.tinhaCifra, isTrue);
-      expect(segunda.revAnterior, primeira.rev, reason: 'o destino do desfazer');
+        final segunda = await salvarNaBiblioteca(
+          baseDir: dir.path,
+          id: 'santo',
+          chordpro: cifraB,
+        );
+        expect(segunda.efeito, EfeitoDaGravacao.criada);
+        expect(segunda.tinhaCifra, isTrue);
+        expect(
+          segunda.revAnterior,
+          primeira.rev,
+          reason: 'o destino do desfazer',
+        );
 
-      final historico = await listarRevisoesDaCifra(
-        baseDir: dir.path,
-        id: 'santo',
-      );
-      expect(historico.revisoes, hasLength(2));
-      expect(historico.emUso, segunda.rev);
-      expect(historico.limite, 20);
-      final daPrimeira = historico.revisoes.firstWhere(
-        (r) => r.rev == primeira.rev,
-      );
-      expect(daPrimeira.origem, OrigemDaCifra.arquivo);
-      expect(historico.revisoes.last.origem, OrigemDaCifra.colada);
+        final historico = await listarRevisoesDaCifra(
+          baseDir: dir.path,
+          id: 'santo',
+        );
+        expect(historico.revisoes, hasLength(2));
+        expect(historico.emUso, segunda.rev);
+        expect(historico.limite, 20);
+        final daPrimeira = historico.revisoes.firstWhere(
+          (r) => r.rev == primeira.rev,
+        );
+        expect(daPrimeira.origem, OrigemDaCifra.arquivo);
+        expect(historico.revisoes.last.origem, OrigemDaCifra.colada);
 
-      // Desfazer: o ponteiro volta, e o texto da obra é o da primeira.
-      final voltou = await usarRevisaoDaCifra(
-        baseDir: dir.path,
-        id: 'santo',
-        rev: primeira.rev!,
-      );
-      expect(voltou.emUso, primeira.rev);
-      expect(voltou.revisoes, hasLength(2));
-      final texto = await carregarDaBiblioteca(baseDir: dir.path, id: 'santo');
-      expect(texto, contains('[C]texto'));
-      expect(texto, isNot(contains('novo')));
-      final lida = await lerRevisaoDaCifra(
-        baseDir: dir.path,
-        id: 'santo',
-        rev: segunda.rev!,
-      );
-      expect(lida, contains('[F]novo'));
-    });
+        // Desfazer: o ponteiro volta, e o texto da obra é o da primeira.
+        final voltou = await usarRevisaoDaCifra(
+          baseDir: dir.path,
+          id: 'santo',
+          rev: primeira.rev!,
+        );
+        expect(voltou.emUso, primeira.rev);
+        expect(voltou.revisoes, hasLength(2));
+        final texto = await carregarDaBiblioteca(
+          baseDir: dir.path,
+          id: 'santo',
+        );
+        expect(texto, contains('[C]texto'));
+        expect(texto, isNot(contains('novo')));
+        final lida = await lerRevisaoDaCifra(
+          baseDir: dir.path,
+          id: 'santo',
+          rev: segunda.rev!,
+        );
+        expect(lida, contains('[F]novo'));
+      },
+    );
 
     test('a cifra gerada não troca a que o músico escreveu', () async {
       final dir = diretorioDeTeste();
-      await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+      await salvarNaBiblioteca(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraCurta,
+      );
       final dele = await salvarCifraTexto(
         baseDir: dir.path,
         id: 'santo',
@@ -1141,74 +1146,76 @@ void main() {
         hasLength(1),
       );
       final texto = await carregarDaBiblioteca(baseDir: dir.path, id: 'santo');
-      expect(texto, contains('[F]novo'), reason: 'a obra segue com a do músico');
+      expect(
+        texto,
+        contains('[F]novo'),
+        reason: 'a obra segue com a do músico',
+      );
     });
 
-    test('apagar e fixar respeitam a em uso e a fixa; a origem anterior é recusada',
-        () async {
-      final dir = diretorioDeTeste();
-      final a = await salvarNaBiblioteca(
-        baseDir: dir.path,
-        id: 'santo',
-        chordpro: cifraCurta,
-      );
-      final b = await salvarNaBiblioteca(
-        baseDir: dir.path,
-        id: 'santo',
-        chordpro: cifraB,
-      );
-
-      await expectLater(
-        apagarRevisaoDaCifra(baseDir: dir.path, id: 'santo', rev: b.rev!),
-        throwsA(anything),
-        reason: 'a em uso não se apaga',
-      );
-      await fixarRevisaoDaCifra(
-        baseDir: dir.path,
-        id: 'santo',
-        rev: a.rev!,
-        fixa: true,
-      );
-      await expectLater(
-        apagarRevisaoDaCifra(baseDir: dir.path, id: 'santo', rev: a.rev!),
-        throwsA(anything),
-        reason: 'a fixa não se apaga',
-      );
-      await fixarRevisaoDaCifra(
-        baseDir: dir.path,
-        id: 'santo',
-        rev: a.rev!,
-        fixa: false,
-      );
-      final depois = await apagarRevisaoDaCifra(
-        baseDir: dir.path,
-        id: 'santo',
-        rev: a.rev!,
-      );
-      expect(depois.revisoes.map((r) => r.rev), <String?>[b.rev]);
-
-      await expectLater(
-        salvarNaBiblioteca(
+    test(
+      'apagar e fixar respeitam a em uso e a fixa; a origem anterior é recusada',
+      () async {
+        final dir = diretorioDeTeste();
+        final a = await salvarNaBiblioteca(
           baseDir: dir.path,
-          id: 'outra',
+          id: 'santo',
           chordpro: cifraCurta,
-          origem: OrigemDaCifra.anterior,
-        ),
-        throwsA(anything),
-      );
-      expect(Directory('${dir.path}/outra').existsSync(), isFalse);
-    });
+        );
+        final b = await salvarNaBiblioteca(
+          baseDir: dir.path,
+          id: 'santo',
+          chordpro: cifraB,
+        );
+
+        await expectLater(
+          apagarRevisaoDaCifra(baseDir: dir.path, id: 'santo', rev: b.rev!),
+          throwsA(anything),
+          reason: 'a em uso não se apaga',
+        );
+        await fixarRevisaoDaCifra(
+          baseDir: dir.path,
+          id: 'santo',
+          rev: a.rev!,
+          fixa: true,
+        );
+        await expectLater(
+          apagarRevisaoDaCifra(baseDir: dir.path, id: 'santo', rev: a.rev!),
+          throwsA(anything),
+          reason: 'a fixa não se apaga',
+        );
+        await fixarRevisaoDaCifra(
+          baseDir: dir.path,
+          id: 'santo',
+          rev: a.rev!,
+          fixa: false,
+        );
+        final depois = await apagarRevisaoDaCifra(
+          baseDir: dir.path,
+          id: 'santo',
+          rev: a.rev!,
+        );
+        expect(depois.revisoes.map((r) => r.rev), <String?>[b.rev]);
+
+        await expectLater(
+          salvarNaBiblioteca(
+            baseDir: dir.path,
+            id: 'outra',
+            chordpro: cifraCurta,
+            origem: OrigemDaCifra.anterior,
+          ),
+          throwsA(anything),
+        );
+        expect(Directory('${dir.path}/outra').existsSync(), isFalse);
+      },
+    );
   });
 
   // ── Compartilhar agenda: pacote do evento e tabela (E-012 B2) ────────────
 
   Future<void> cultoDeOrigem(String base) async {
     await garantirBiblioteca(baseDir: base);
-    await salvarNaBiblioteca(
-      baseDir: base,
-      id: 'santo',
-      chordpro: cifraCurta,
-    );
+    await salvarNaBiblioteca(baseDir: base, id: 'santo', chordpro: cifraCurta);
     await salvarNaBiblioteca(
       baseDir: base,
       id: 'hino-3',
@@ -1236,10 +1243,7 @@ void main() {
             AtribuicaoAgenda(papel: 'voz', nomes: <String>['Ana']),
           ],
         ),
-        EntradaAgenda(
-          songId: 'hino-3',
-          atribuicoes: <AtribuicaoAgenda>[],
-        ),
+        EntradaAgenda(songId: 'hino-3', atribuicoes: <AtribuicaoAgenda>[]),
       ],
       participantes: const <ParticipanteAgenda>[
         ParticipanteAgenda(nome: 'Ana', papeis: <String>['voz']),
@@ -1247,80 +1251,85 @@ void main() {
     );
   }
 
-  test('pacote de agenda: cria, confere, importa e a tabela reflete o evento', () async {
-    final origem = diretorioDeTeste();
-    await cultoDeOrigem(origem.path);
-    final pacote = '${origem.path}/agenda.zip';
-    final resumo = await agendaPacoteCriar(
-      baseDir: origem.path,
-      eventoId: 'culto-1',
-      destino: pacote,
-    );
-    expect(resumo.eventoId, 'culto-1');
-    expect(resumo.eventoNome, 'Culto da manhã');
-    expect(resumo.obras, 2);
-    expect(resumo.arquivos, greaterThan(0));
-    expect(File(pacote).existsSync(), isTrue);
+  test(
+    'pacote de agenda: cria, confere, importa e a tabela reflete o evento',
+    () async {
+      final origem = diretorioDeTeste();
+      await cultoDeOrigem(origem.path);
+      final pacote = '${origem.path}/agenda.zip';
+      final resumo = await agendaPacoteCriar(
+        baseDir: origem.path,
+        eventoId: 'culto-1',
+        destino: pacote,
+      );
+      expect(resumo.eventoId, 'culto-1');
+      expect(resumo.eventoNome, 'Culto da manhã');
+      expect(resumo.obras, 2);
+      expect(resumo.arquivos, greaterThan(0));
+      expect(File(pacote).existsSync(), isTrue);
 
-    final destino = diretorioDeTeste();
-    await garantirBiblioteca(baseDir: destino.path);
-    final previa = await agendaPacoteConferir(
-      baseDir: destino.path,
-      arquivo: pacote,
-    );
-    expect(previa.eventoEstado, EstadoDoEventoAgenda.novo);
-    expect(previa.obrasNovas, <String>['santo', 'hino-3']);
-    expect(previa.obrasConflito, isEmpty);
-    expect(previa.podeAplicar, isTrue);
+      final destino = diretorioDeTeste();
+      await garantirBiblioteca(baseDir: destino.path);
+      final previa = await agendaPacoteConferir(
+        baseDir: destino.path,
+        arquivo: pacote,
+      );
+      expect(previa.eventoEstado, EstadoDoEventoAgenda.novo);
+      expect(previa.obrasNovas, <String>['santo', 'hino-3']);
+      expect(previa.obrasConflito, isEmpty);
+      expect(previa.podeAplicar, isTrue);
 
-    final r = await agendaPacoteImportar(
-      baseDir: destino.path,
-      arquivo: pacote,
-      substituir: const <String>[],
-    );
-    expect(r.eventoGravado, isTrue);
-    expect(r.obrasEscritas, <String>['santo', 'hino-3']);
-    expect(r.indexadas, <String>['santo', 'hino-3']);
+      final r = await agendaPacoteImportar(
+        baseDir: destino.path,
+        arquivo: pacote,
+        substituir: const <String>[],
+      );
+      expect(r.eventoGravado, isTrue);
+      expect(r.obrasEscritas, <String>['santo', 'hino-3']);
+      expect(r.indexadas, <String>['santo', 'hino-3']);
 
-    final eventos = await listarAgenda(baseDir: destino.path);
-    expect(eventos.single.nome, 'Culto da manhã');
-    expect(eventos.single.execucoes.first.tom, 'D');
-    expect(eventos.single.execucoes.first.versao, 'versão do coral');
-    expect(eventos.single.execucoes.first.atribuicoes.single.nomes, <String>['Ana']);
-    final biblioteca = await listarBiblioteca(baseDir: destino.path);
-    expect(
-      biblioteca.map((SongSummary s) => s.id),
-      containsAll(<String>['santo', 'hino-3']),
-    );
-    final links = await linksDaObra(baseDir: destino.path, id: 'santo');
-    expect(links.youtube, 'https://youtu.be/x');
+      final eventos = await listarAgenda(baseDir: destino.path);
+      expect(eventos.single.nome, 'Culto da manhã');
+      expect(eventos.single.execucoes.first.tom, 'D');
+      expect(eventos.single.execucoes.first.versao, 'versão do coral');
+      expect(eventos.single.execucoes.first.atribuicoes.single.nomes, <String>[
+        'Ana',
+      ]);
+      final biblioteca = await listarBiblioteca(baseDir: destino.path);
+      expect(
+        biblioteca.map((SongSummary s) => s.id),
+        containsAll(<String>['santo', 'hino-3']),
+      );
+      final links = await linksDaObra(baseDir: destino.path, id: 'santo');
+      expect(links.youtube, 'https://youtu.be/x');
 
-    final tabela = await tabelaDaAgenda(
-      baseDir: destino.path,
-      eventoId: 'culto-1',
-    );
-    expect(tabela.eventoNome, 'Culto da manhã');
-    expect(tabela.linhas, hasLength(2));
-    expect(tabela.linhas.first.tom, 'D');
-    expect(tabela.linhas.first.temCifra, isTrue);
-    expect(tabela.linhas.first.temGravacao, isFalse);
-    expect(tabela.linhas.first.links.youtube, 'https://youtu.be/x');
-    expect(tabela.linhas.last.songId, 'hino-3');
+      final tabela = await tabelaDaAgenda(
+        baseDir: destino.path,
+        eventoId: 'culto-1',
+      );
+      expect(tabela.eventoNome, 'Culto da manhã');
+      expect(tabela.linhas, hasLength(2));
+      expect(tabela.linhas.first.tom, 'D');
+      expect(tabela.linhas.first.temCifra, isTrue);
+      expect(tabela.linhas.first.temGravacao, isFalse);
+      expect(tabela.linhas.first.links.youtube, 'https://youtu.be/x');
+      expect(tabela.linhas.last.songId, 'hino-3');
 
-    final previaDeNovo = await agendaPacoteConferir(
-      baseDir: destino.path,
-      arquivo: pacote,
-    );
-    expect(previaDeNovo.eventoEstado, EstadoDoEventoAgenda.igual);
-    expect(previaDeNovo.obrasIguais, <String>['santo', 'hino-3']);
-    final r2 = await agendaPacoteImportar(
-      baseDir: destino.path,
-      arquivo: pacote,
-      substituir: const <String>[],
-    );
-    expect(r2.eventoIgual, isTrue);
-    expect(r2.obrasEscritas, isEmpty);
-  });
+      final previaDeNovo = await agendaPacoteConferir(
+        baseDir: destino.path,
+        arquivo: pacote,
+      );
+      expect(previaDeNovo.eventoEstado, EstadoDoEventoAgenda.igual);
+      expect(previaDeNovo.obrasIguais, <String>['santo', 'hino-3']);
+      final r2 = await agendaPacoteImportar(
+        baseDir: destino.path,
+        arquivo: pacote,
+        substituir: const <String>[],
+      );
+      expect(r2.eventoIgual, isTrue);
+      expect(r2.obrasEscritas, isEmpty);
+    },
+  );
 
   test('pacote de agenda: conflito pergunta e só troca o escolhido', () async {
     final origem = diretorioDeTeste();
@@ -1370,7 +1379,10 @@ void main() {
     expect(mantido.eventoMantido, isTrue);
     expect(mantido.obrasMantidas, <String>['santo']);
     expect(mantido.obrasEscritas, <String>['hino-3']);
-    expect((await listarAgenda(baseDir: destino.path)).single.nome, 'Culto local');
+    expect(
+      (await listarAgenda(baseDir: destino.path)).single.nome,
+      'Culto local',
+    );
 
     final trocado = await agendaPacoteImportar(
       baseDir: destino.path,
@@ -1385,5 +1397,105 @@ void main() {
     expect(eventos.single.execucoes, hasLength(2));
     final links = await linksDaObra(baseDir: destino.path, id: 'santo');
     expect(links.youtube, 'https://youtu.be/x');
+  });
+
+  test('comunidade local, .ics com marcador/metadados e importação', () async {
+    final dir = diretorioDeTeste();
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
+    final jeferson = await salvarPessoa(
+      baseDir: dir.path,
+      nome: 'Jeferson',
+      telefones: const <String>['11999990000'],
+      emails: const <String>['jef@exemplo.test'],
+      funcoes: const <String>['teclado', 'violão'],
+      principal: 'teclado',
+      lider: true,
+      administrador: true,
+    );
+    final ana = await salvarPessoa(
+      baseDir: dir.path,
+      nome: 'Ana',
+      telefones: const <String>[],
+      emails: const <String>[],
+      funcoes: const <String>['voz'],
+      principal: 'voz',
+      lider: false,
+      administrador: false,
+    );
+    final formacao = await salvarFormacao(
+      baseDir: dir.path,
+      bandaId: 'banda-1',
+      nome: 'Formação culto',
+      integrantes: <String>[jeferson.id, ana.id],
+    );
+    expect(formacao.integrantes, <String>[jeferson.id, ana.id]);
+    const chave =
+        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    final vinculo = await vincularDispositivo(
+      baseDir: dir.path,
+      chaveAparelho: chave,
+      pessoaId: jeferson.id,
+      nomeAparelho: 'celular',
+    );
+    expect(vinculo.pessoaId, jeferson.id);
+    final comunidade = await listarComunidade(baseDir: dir.path);
+    expect(comunidade.pessoas, hasLength(2));
+    expect(comunidade.formacoes.single.nome, 'Formação culto');
+
+    final evento = await salvarEventoAgenda(
+      baseDir: dir.path,
+      id: 'culto-ics',
+      nome: 'Culto ICS',
+      data: '2026-12-27',
+      tipo: 'culto',
+      horaInicio: '17:00',
+      linksReuniao: 'https://meet.google.com/abc',
+      ancora: 'Jeferson',
+      substitutos: 'Ana',
+      execucoes: const <EntradaAgenda>[
+        EntradaAgenda(songId: 'santo', atribuicoes: <AtribuicaoAgenda>[]),
+      ],
+      participantes: <ParticipanteAgenda>[
+        ParticipanteAgenda(nome: jeferson.nome, papeis: <String>['teclado']),
+        ParticipanteAgenda(nome: ana.nome, papeis: <String>['voz']),
+      ],
+    );
+    expect(evento.linksReuniao, 'https://meet.google.com/abc');
+    expect(evento.ancora, 'Jeferson');
+    expect(evento.substitutos, 'Ana');
+
+    final ics = await agendaIcsComOpcoes(
+      baseDir: dir.path,
+      incluirContatos: true,
+    );
+    expect(ics, contains('X-KENTRON-AGENDA:1'));
+    expect(ics, contains('Kentron Music Hub'));
+    expect(ics, contains('https://meet.google.com/abc'));
+    expect(ics, contains('Jeferson'));
+    expect(ics, contains('jef@exemplo.test'));
+    expect(ics, contains('cifra_sha256'));
+
+    final dir2 = Directory.systemTemp.createTempSync('kentron-ics-import-');
+    addTearDown(() => dir2.deleteSync(recursive: true));
+    await salvarNaBiblioteca(
+      baseDir: dir2.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
+    final r = await agendaIcsImportar(baseDir: dir2.path, texto: ics);
+    expect(r.eventosImportados, <String>['culto-ics']);
+    expect(r.contatosImportados, 2);
+    final importados = await listarAgenda(baseDir: dir2.path);
+    expect(importados.single.horaInicio, '17:00');
+    expect(importados.single.linksReuniao, 'https://meet.google.com/abc');
+    expect(importados.single.execucoes.single.songId, 'santo');
+    expect(
+      (await listarComunidade(baseDir: dir2.path)).pessoas.map((p) => p.nome),
+      containsAll(<String>['Jeferson', 'Ana']),
+    );
   });
 }

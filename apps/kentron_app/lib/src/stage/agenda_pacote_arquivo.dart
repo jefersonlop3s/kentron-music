@@ -17,12 +17,30 @@ typedef SalvarPacoteAgenda =
 /// nome do arquivo diz "manha", não "manh".
 String _semAcento(String texto) {
   const mapa = <String, String>{
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
-    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
-    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
-    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
-    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
-    'ç': 'c', 'ñ': 'n',
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
   };
   final saida = StringBuffer();
   for (final caractere in texto.toLowerCase().split('')) {
@@ -36,9 +54,9 @@ String _semAcento(String texto) {
 /// Com data no nome, dois eventos de mesmo nome não se sobrescrevem no diálogo
 /// de salvar; sem data, o relógio entra para o nome não colidir.
 String nomeDoPacoteAgenda(EventoAgenda evento, DateTime quando) {
-  final slug = _semAcento(evento.nome)
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final slug = _semAcento(
+    evento.nome,
+  ).replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
   final base = slug.isEmpty ? 'agenda' : 'agenda-$slug';
   final data = (evento.data ?? '').trim();
   if (data.isNotEmpty) return '$base-$data.zip';
@@ -92,8 +110,11 @@ Future<String?> abrirPacotePadrao() async {
     acceptedTypeGroups: const <XTypeGroup>[
       XTypeGroup(
         label: 'Agenda Kentron',
-        extensions: <String>['zip'],
-        uniformTypeIdentifiers: <String>['public.zip-archive'],
+        extensions: <String>['zip', 'ics'],
+        uniformTypeIdentifiers: <String>[
+          'public.zip-archive',
+          'com.apple.ical.ics',
+        ],
       ),
     ],
   );

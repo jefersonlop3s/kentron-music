@@ -2270,5 +2270,64 @@
         "type": "int"
       }
     }
-  }
+  },
+  "comunidadeTitulo": "People and formations",
+  "comunidadePessoas": "People",
+  "comunidadeFormacoes": "Formations",
+  "comunidadeDispositivos": "Devices",
+  "comunidadeSemPessoas": "No people yet.",
+  "comunidadeSemFormacoes": "No formations yet.",
+  "comunidadeSemDispositivos": "No linked devices.",
+  "comunidadeAdicionarPessoa": "Add person",
+  "comunidadeEditarPessoa": "Edit person",
+  "comunidadeNome": "Name",
+  "comunidadeTelefones": "Phones (one per line)",
+  "comunidadeEmails": "Emails (one per line)",
+  "comunidadeFuncoes": "Roles (comma)",
+  "comunidadePrincipal": "Main role",
+  "comunidadeLider": "Leader",
+  "comunidadeAdministrador": "Administrator",
+  "comunidadeEscolherContato": "Pick phone contact",
+  "comunidadeContatoIndisponivel": "Phone contact unavailable.",
+  "comunidadeAdicionarFormacao": "Add formation",
+  "comunidadeEditarFormacao": "Edit formation",
+  "comunidadeNomeFormacao": "Formation name",
+  "comunidadeIntegrantes": "Members",
+  "comunidadeBanda": "Band/group",
+  "comunidadeVincularDispositivo": "Link device",
+  "comunidadeEscolherPessoa": "Person",
+  "comunidadeMembroSemBanda": "No band members to link.",
+  "comunidadeSalvo": "Saved.",
+  "comunidadeCarregarFormacao": "Load formation",
+  "comunidadeExcluirTitulo": "Delete {nome}?",
+  "@comunidadeExcluirTitulo": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaEventLinks": "Meeting links (one per line)",
+  "agendaEventoLigar": "Join",
+  "agendaExportarContatos": "Include members' contacts in the file",
+  "agendaExportarContatosAviso": "The chosen contacts are visible in the description to any calendar app and to whoever receives the file.",
+  "agendaExportar": "Export",
+  "agendaImportarIcsOk": "Imported {eventos} event(s) and {contatos} contact(s).",
+  "@agendaImportarIcsOk": {
+    "placeholders": {
+      "eventos": {
+        "type": "String"
+      },
+      "contatos": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaImportarIcsFalhou": "Could not import the .ics file.",
+  "agendaAdicionarCalendario": "Add to device calendar",
+  "agendaCalendarioFalhou": "Could not open the device calendar.",
+  "agendaAncora": "Event anchor",
+  "agendaSubstituto1": "Substitute 1",
+  "agendaSubstituto2": "Substitute 2",
+  "agendaSemAncora": "None"
 }

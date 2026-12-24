@@ -17,8 +17,10 @@ import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
+import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Lê a tabela "o que será executado" do evento pelo núcleo. Função de topo
 /// porque a tela a recebe por injeção (dublê nos testes, ponte no app real).
@@ -45,11 +47,7 @@ Future<ResumoDoPacoteAgenda> gerarPacoteDaAgendaNoNucleo({
   required String baseDir,
   required String eventoId,
   required String destino,
-}) => agendaPacoteCriar(
-  baseDir: baseDir,
-  eventoId: eventoId,
-  destino: destino,
-);
+}) => agendaPacoteCriar(baseDir: baseDir, eventoId: eventoId, destino: destino);
 
 /// A **tabela** de um evento: uma linha por execução, com o tom daquele culto,
 /// a cifra, o áudio e o botão "Ouvir".
@@ -197,6 +195,74 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     }
   }
 
+  String _descricaoParaCalendario() {
+    final linhas = <String>[];
+    if (_evento.execucoes.isNotEmpty) {
+      linhas.add('Repertório:');
+      for (var i = 0; i < _evento.execucoes.length; i++) {
+        final e = _evento.execucoes[i];
+        linhas.add(
+          '${i + 1}. ${e.titulo}${e.tom == null ? '' : ' (${e.tom})'}',
+        );
+      }
+    }
+    final links = (_evento.linksReuniao ?? '')
+        .split('\n')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty);
+    linhas.addAll(links);
+    linhas.add('Kentron Music Hub');
+    return linhas.join('\n');
+  }
+
+  Future<void> _adicionarAoCalendario() async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final data = (_evento.data ?? '').trim();
+    try {
+      final partes = data.split('-');
+      if (partes.length != 3) {
+        throw StateError(l10n.agendaNoDate);
+      }
+      final ano = int.parse(partes[0]);
+      final mes = int.parse(partes[1]);
+      final dia = int.parse(partes[2]);
+      final todos = widget.todosOsEventos.isEmpty
+          ? <EventoAgenda>[_evento]
+          : widget.todosOsEventos;
+      final horario = horarioEfetivoDoEvento(_evento, todos);
+      final inicio = DateTime(
+        ano,
+        mes,
+        dia,
+      ).add(Duration(minutes: horario?.inicio ?? 0));
+      final fim = horario == null
+          ? DateTime(ano, mes, dia + 1)
+          : inicio.add(
+              Duration(
+                minutes: (horario.fim ?? horario.inicio + 60) - horario.inicio,
+              ),
+            );
+      final ok = await adicionarEventoNoCalendario(
+        titulo: _evento.nome,
+        descricao: _descricaoParaCalendario(),
+        diaInteiro: horario == null,
+        inicioMs: inicio.millisecondsSinceEpoch,
+        fimMs: fim.millisecondsSinceEpoch,
+      );
+      if (!ok && mounted) {
+        mensageiro.showSnackBar(
+          SnackBar(content: Text(l10n.agendaCalendarioFalhou)),
+        );
+      }
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.agendaCalendarioFalhou} $erro')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
@@ -204,6 +270,12 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
       appBar: AppBar(
         title: Text(_evento.nome, overflow: TextOverflow.ellipsis),
         actions: <Widget>[
+          IconButton(
+            key: const Key('agenda-adicionar-calendario'),
+            tooltip: l10n.agendaAdicionarCalendario,
+            onPressed: _adicionarAoCalendario,
+            icon: const Icon(Icons.edit_calendar_outlined),
+          ),
           IconButton(
             key: const Key('agenda-compartilhar'),
             tooltip: l10n.agendaSharePackage,
@@ -280,12 +352,12 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     var linhas = tabela.linhas;
     final pessoa = _pessoaSelecionada;
     if (_soMinhas && pessoa != null) {
-      final papeis = papeisDaPessoaNoEvento(
-        evento: _evento,
-        nome: pessoa,
-      );
+      final papeis = papeisDaPessoaNoEvento(evento: _evento, nome: pessoa);
       linhas = linhas
-          .where((LinhaDaTabelaAgenda l) => (papeis[l.songId] ?? const <String>[]).isNotEmpty)
+          .where(
+            (LinhaDaTabelaAgenda l) =>
+                (papeis[l.songId] ?? const <String>[]).isNotEmpty,
+          )
           .toList(growable: false);
     }
     if (linhas.isEmpty) {
@@ -336,6 +408,38 @@ class _CabecalhoDoEvento extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             motivo,
+            style: KentronType.labelSm.copyWith(
+              color: KentronColors.onSurfaceVariant,
+            ),
+          ),
+        ],
+        if ((evento.linksReuniao ?? '').trim().isNotEmpty) ...<Widget>[
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: <Widget>[
+              for (final link
+                  in evento.linksReuniao!
+                      .split('\n')
+                      .map((s) => s.trim())
+                      .where((s) => s.isNotEmpty))
+                ActionChip(
+                  avatar: const Icon(Icons.videocam_outlined, size: 16),
+                  label: Text(link),
+                  onPressed: () => launchUrl(
+                    Uri.parse(link),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if ((evento.ancora ?? '').trim().isNotEmpty) ...<Widget>[
+          const SizedBox(height: 6),
+          Text(
+            '${l10n.agendaAncora}: ${evento.ancora}'
+            '${(evento.substitutos ?? '').trim().isEmpty ? '' : ' · ${evento.substitutos!.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).join(', ')}'}',
             style: KentronType.labelSm.copyWith(
               color: KentronColors.onSurfaceVariant,
             ),
@@ -394,7 +498,11 @@ class _VoceNoEvento extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(titulo, key: const Key('agenda-voce-titulo'), style: KentronType.titleMd),
+          Text(
+            titulo,
+            key: const Key('agenda-voce-titulo'),
+            style: KentronType.titleMd,
+          ),
           const SizedBox(height: 6),
           Text(l10n.agendaYouPlayPick, style: KentronType.labelSm),
           const SizedBox(height: 4),
@@ -532,13 +640,9 @@ class _TabelaDoEvento extends StatelessWidget {
               ? l10n.agendaCifraPresent
               : l10n.agendaCifraMissing,
           child: Icon(
-            linha.temCifra
-                ? Icons.check_circle_outline
-                : Icons.error_outline,
+            linha.temCifra ? Icons.check_circle_outline : Icons.error_outline,
             size: 18,
-            color: linha.temCifra
-                ? KentronColors.primary
-                : KentronColors.error,
+            color: linha.temCifra ? KentronColors.primary : KentronColors.error,
           ),
         ),
       ),

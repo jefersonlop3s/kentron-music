@@ -62,6 +62,12 @@ pub struct EventoDoPacote {
     pub hora_inicio: Option<String>,
     #[serde(default)]
     pub hora_fim: Option<String>,
+    #[serde(default)]
+    pub links_reuniao: Option<String>,
+    #[serde(default)]
+    pub ancora: Option<String>,
+    #[serde(default)]
+    pub substitutos: Option<String>,
     pub execucoes: Vec<ExecucaoDoPacote>,
     #[serde(default)]
     pub participantes: Vec<ParticipanteDoPacote>,
@@ -153,6 +159,9 @@ pub struct PreviaDaAgenda {
     pub evento_tipo: Option<String>,
     pub evento_hora_inicio: Option<String>,
     pub evento_hora_fim: Option<String>,
+    pub evento_links_reuniao: Option<String>,
+    pub evento_ancora: Option<String>,
+    pub evento_substitutos: Option<String>,
     pub evento_estado: EstadoDoEvento,
     pub obras_novas: Vec<String>,
     pub obras_iguais: Vec<String>,
@@ -236,6 +245,9 @@ fn manifesto_do_setlist(agenda: &Setlist) -> EventoDoPacote {
         tipo: agenda.tipo().map(str::to_owned),
         hora_inicio: agenda.hora_inicio().map(str::to_owned),
         hora_fim: agenda.hora_fim().map(str::to_owned),
+        links_reuniao: agenda.links_reuniao().map(str::to_owned),
+        ancora: agenda.ancora().map(str::to_owned),
+        substitutos: agenda.substitutos().map(str::to_owned),
         execucoes: agenda
             .entries()
             .iter()
@@ -619,6 +631,9 @@ fn setlists_iguais(a: &Setlist, b: &Setlist) -> bool {
         && a.tipo() == b.tipo()
         && a.hora_inicio() == b.hora_inicio()
         && a.hora_fim() == b.hora_fim()
+        && a.links_reuniao() == b.links_reuniao()
+        && a.ancora() == b.ancora()
+        && a.substitutos() == b.substitutos()
         && a.entries().len() == b.entries().len()
         && a.entries().iter().zip(b.entries()).all(|(x, y)| {
             x.song() == y.song()
@@ -682,6 +697,9 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaAgenda, Strin
         evento_tipo: manifesto.evento.tipo.clone(),
         evento_hora_inicio: manifesto.evento.hora_inicio.clone(),
         evento_hora_fim: manifesto.evento.hora_fim.clone(),
+        evento_links_reuniao: manifesto.evento.links_reuniao.clone(),
+        evento_ancora: manifesto.evento.ancora.clone(),
+        evento_substitutos: manifesto.evento.substitutos.clone(),
         evento_estado: EstadoDoEvento::Novo,
         obras_novas: Vec::new(),
         obras_iguais: Vec::new(),

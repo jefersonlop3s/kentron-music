@@ -23,6 +23,7 @@ pub mod anotacao;
 pub mod backup;
 pub mod banda;
 pub mod bridge;
+pub mod comunidade;
 pub mod id3;
 pub mod revisoes;
 pub mod titulo;

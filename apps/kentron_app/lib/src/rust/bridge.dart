@@ -4,14 +4,12 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-
 import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -987,6 +985,9 @@ Future<EventoAgenda> salvarEventoAgenda({
   String? tipo,
   String? horaInicio,
   String? horaFim,
+  String? linksReuniao,
+  String? ancora,
+  String? substitutos,
   required List<EntradaAgenda> execucoes,
   required List<ParticipanteAgenda> participantes,
 }) => RustLib.instance.api.crateBridgeSalvarEventoAgenda(
@@ -997,6 +998,9 @@ Future<EventoAgenda> salvarEventoAgenda({
   tipo: tipo,
   horaInicio: horaInicio,
   horaFim: horaFim,
+  linksReuniao: linksReuniao,
+  ancora: ancora,
+  substitutos: substitutos,
   execucoes: execucoes,
   participantes: participantes,
 );
@@ -1212,6 +1216,36 @@ Future<TabelaDaAgenda> tabelaDaAgenda({
 /// Diretório da biblioteca ausente ou agenda ilegível.
 Future<String> agendaIcs({required String baseDir}) =>
     RustLib.instance.api.crateBridgeAgendaIcs(baseDir: baseDir);
+
+/// Gera o `.ics` da agenda com opção de incluir os contatos locais (opt-in;
+/// nunca chaves de aparelho ou credenciais) e o footprint sha256 das músicas.
+///
+/// # Errors
+///
+/// Diretório/biblioteca/agenda/comunidade ilegível ou falha ao calcular hash.
+Future<String> agendaIcsComOpcoes({
+  required String baseDir,
+  required bool incluirContatos,
+}) => RustLib.instance.api.crateBridgeAgendaIcsComOpcoes(
+  baseDir: baseDir,
+  incluirContatos: incluirContatos,
+);
+
+/// Importa um `.ics` Kentron (com marcador próprio). Cria os eventos e, se
+/// vierem no bloco de metadados, cadastra contatos novos na comunidade local;
+/// conflito de evento/obra/cifra é recusado sem sobrescrever.
+///
+/// # Errors
+///
+/// `.ics` sem marcador/versão ou malformado, evento já existente, obra ausente
+/// ou cifra com hash divergente, hora inválida ou falha de disco.
+Future<ResultadoImportacaoIcs> agendaIcsImportar({
+  required String baseDir,
+  required String texto,
+}) => RustLib.instance.api.crateBridgeAgendaIcsImportar(
+  baseDir: baseDir,
+  texto: texto,
+);
 
 /// Lê os links de áudio de uma obra da biblioteca.
 ///
@@ -2097,6 +2131,15 @@ class EventoAgenda {
   /// Hora de encerramento declarada (`HH:MM`, hora local), quando houver.
   final String? horaFim;
 
+  /// Links de reunião (`http(s)`, um por linha), quando houver.
+  final String? linksReuniao;
+
+  /// Pessoa/integrante designado como âncora do evento, quando houver.
+  final String? ancora;
+
+  /// Até dois substitutos do âncora (separados por linha), quando houver.
+  final String? substitutos;
+
   /// As execuções na ordem da agenda. O **número de músicas é
   /// `execucoes.len()`** — a contagem não é um campo à parte para não poder
   /// divergir da lista que a tela desenha.
@@ -2115,6 +2158,9 @@ class EventoAgenda {
     this.tipo,
     this.horaInicio,
     this.horaFim,
+    this.linksReuniao,
+    this.ancora,
+    this.substitutos,
     required this.execucoes,
     required this.participantes,
     required this.core,
@@ -2128,6 +2174,9 @@ class EventoAgenda {
       tipo.hashCode ^
       horaInicio.hashCode ^
       horaFim.hashCode ^
+      linksReuniao.hashCode ^
+      ancora.hashCode ^
+      substitutos.hashCode ^
       execucoes.hashCode ^
       participantes.hashCode ^
       core.hashCode;
@@ -2143,6 +2192,9 @@ class EventoAgenda {
           tipo == other.tipo &&
           horaInicio == other.horaInicio &&
           horaFim == other.horaFim &&
+          linksReuniao == other.linksReuniao &&
+          ancora == other.ancora &&
+          substitutos == other.substitutos &&
           execucoes == other.execucoes &&
           participantes == other.participantes &&
           core == other.core;
@@ -3359,6 +3411,9 @@ class PreviaDoPacoteAgenda {
   final String? eventoTipo;
   final String? eventoHoraInicio;
   final String? eventoHoraFim;
+  final String? eventoLinksReuniao;
+  final String? eventoAncora;
+  final String? eventoSubstitutos;
   final EstadoDoEventoAgenda eventoEstado;
   final List<String> obrasNovas;
   final List<String> obrasIguais;
@@ -3385,6 +3440,9 @@ class PreviaDoPacoteAgenda {
     this.eventoTipo,
     this.eventoHoraInicio,
     this.eventoHoraFim,
+    this.eventoLinksReuniao,
+    this.eventoAncora,
+    this.eventoSubstitutos,
     required this.eventoEstado,
     required this.obrasNovas,
     required this.obrasIguais,
@@ -3404,6 +3462,9 @@ class PreviaDoPacoteAgenda {
       eventoTipo.hashCode ^
       eventoHoraInicio.hashCode ^
       eventoHoraFim.hashCode ^
+      eventoLinksReuniao.hashCode ^
+      eventoAncora.hashCode ^
+      eventoSubstitutos.hashCode ^
       eventoEstado.hashCode ^
       obrasNovas.hashCode ^
       obrasIguais.hashCode ^
@@ -3425,6 +3486,9 @@ class PreviaDoPacoteAgenda {
           eventoTipo == other.eventoTipo &&
           eventoHoraInicio == other.eventoHoraInicio &&
           eventoHoraFim == other.eventoHoraFim &&
+          eventoLinksReuniao == other.eventoLinksReuniao &&
+          eventoAncora == other.eventoAncora &&
+          eventoSubstitutos == other.eventoSubstitutos &&
           eventoEstado == other.eventoEstado &&
           obrasNovas == other.obrasNovas &&
           obrasIguais == other.obrasIguais &&
@@ -3672,6 +3736,28 @@ class ResultadoDaRestauracaoVisto {
           recusadas == other.recusadas &&
           indexadas == other.indexadas &&
           foraDoIndice == other.foraDoIndice;
+}
+
+/// Resultado da importação de um `.ics` Kentron.
+class ResultadoImportacaoIcs {
+  final List<String> eventosImportados;
+  final int contatosImportados;
+
+  const ResultadoImportacaoIcs({
+    required this.eventosImportados,
+    required this.contatosImportados,
+  });
+
+  @override
+  int get hashCode => eventosImportados.hashCode ^ contatosImportados.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResultadoImportacaoIcs &&
+          runtimeType == other.runtimeType &&
+          eventosImportados == other.eventosImportados &&
+          contatosImportados == other.contatosImportados;
 }
 
 /// O que a tela de importação mostra depois de analisar um arquivo.

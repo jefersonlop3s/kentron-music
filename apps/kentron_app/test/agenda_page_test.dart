@@ -645,6 +645,9 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.calendar_month_outlined));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('agenda-exportar-dialog')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('agenda-exportar-confirmar')));
+    await tester.pumpAndSettle();
 
     expect(diretorioPedido, '/tmp/biblioteca');
     expect(conteudoSalvo, contains('BEGIN:VCALENDAR'));
@@ -672,6 +675,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-exportar-confirmar')));
     await tester.pumpAndSettle();
 
     expect(salvou, isTrue);

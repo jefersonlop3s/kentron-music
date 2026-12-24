@@ -10,14 +10,11 @@ import 'acervo.dart';
 import 'anotacao.dart';
 import 'banda.dart';
 import 'bridge.dart';
-
+import 'comunidade.dart';
 import 'dart:async';
 import 'dart:convert';
-
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
-
 import 'revisoes.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -322,6 +319,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CompassoResumo dco_decode_compasso_resumo(dynamic raw);
 
   @protected
+  ComunidadeVista dco_decode_comunidade_vista(dynamic raw);
+
+  @protected
   ConexaoAberta dco_decode_conexao_aberta(dynamic raw);
 
   @protected
@@ -341,6 +341,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CordaAfinada dco_decode_corda_afinada(dynamic raw);
+
+  @protected
+  Dados dco_decode_dados(dynamic raw);
 
   @protected
   DadosDaObra dco_decode_dados_da_obra(dynamic raw);
@@ -389,6 +392,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_64(dynamic raw);
+
+  @protected
+  Formacao dco_decode_formacao(dynamic raw);
 
   @protected
   Ganhos dco_decode_ganhos(dynamic raw);
@@ -478,6 +484,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExtensaoResumo> dco_decode_list_extensao_resumo(dynamic raw);
 
   @protected
+  List<Formacao> dco_decode_list_formacao(dynamic raw);
+
+  @protected
   List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw);
 
   @protected
@@ -518,6 +527,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PedidoVisto> dco_decode_list_pedido_visto(dynamic raw);
+
+  @protected
+  List<Pessoa> dco_decode_list_pessoa(dynamic raw);
 
   @protected
   List<PosicaoAcorde> dco_decode_list_posicao_acorde(dynamic raw);
@@ -563,6 +575,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<VersaoDaObra> dco_decode_list_versao_da_obra(dynamic raw);
+
+  @protected
+  List<VinculoDispositivo> dco_decode_list_vinculo_dispositivo(dynamic raw);
 
   @protected
   MaterialDetalhe dco_decode_material_detalhe(dynamic raw);
@@ -702,6 +717,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PesosInfo dco_decode_pesos_info(dynamic raw);
 
   @protected
+  Pessoa dco_decode_pessoa(dynamic raw);
+
+  @protected
   PestanaAcorde dco_decode_pestana_acorde(dynamic raw);
 
   @protected
@@ -752,6 +770,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResultadoDoComando dco_decode_resultado_do_comando(dynamic raw);
+
+  @protected
+  ResultadoImportacaoIcs dco_decode_resultado_importacao_ics(dynamic raw);
 
   @protected
   ResumoAnalise dco_decode_resumo_analise(dynamic raw);
@@ -833,6 +854,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VersaoDaObra dco_decode_versao_da_obra(dynamic raw);
+
+  @protected
+  VinculoDispositivo dco_decode_vinculo_dispositivo(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -1126,6 +1150,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CompassoResumo sse_decode_compasso_resumo(SseDeserializer deserializer);
 
   @protected
+  ComunidadeVista sse_decode_comunidade_vista(SseDeserializer deserializer);
+
+  @protected
   ConexaoAberta sse_decode_conexao_aberta(SseDeserializer deserializer);
 
   @protected
@@ -1145,6 +1172,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CordaAfinada sse_decode_corda_afinada(SseDeserializer deserializer);
+
+  @protected
+  Dados sse_decode_dados(SseDeserializer deserializer);
 
   @protected
   DadosDaObra sse_decode_dados_da_obra(SseDeserializer deserializer);
@@ -1197,6 +1227,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  Formacao sse_decode_formacao(SseDeserializer deserializer);
 
   @protected
   Ganhos sse_decode_ganhos(SseDeserializer deserializer);
@@ -1318,6 +1351,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<Formacao> sse_decode_list_formacao(SseDeserializer deserializer);
+
+  @protected
   List<GolpePeca> sse_decode_list_golpe_peca(SseDeserializer deserializer);
 
   @protected
@@ -1378,6 +1414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PedidoVisto> sse_decode_list_pedido_visto(SseDeserializer deserializer);
 
   @protected
+  List<Pessoa> sse_decode_list_pessoa(SseDeserializer deserializer);
+
+  @protected
   List<PosicaoAcorde> sse_decode_list_posicao_acorde(
     SseDeserializer deserializer,
   );
@@ -1433,6 +1472,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<VersaoDaObra> sse_decode_list_versao_da_obra(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<VinculoDispositivo> sse_decode_list_vinculo_dispositivo(
     SseDeserializer deserializer,
   );
 
@@ -1604,6 +1648,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PesosInfo sse_decode_pesos_info(SseDeserializer deserializer);
 
   @protected
+  Pessoa sse_decode_pessoa(SseDeserializer deserializer);
+
+  @protected
   PestanaAcorde sse_decode_pestana_acorde(SseDeserializer deserializer);
 
   @protected
@@ -1660,6 +1707,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResultadoDoComando sse_decode_resultado_do_comando(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ResultadoImportacaoIcs sse_decode_resultado_importacao_ics(
     SseDeserializer deserializer,
   );
 
@@ -1751,6 +1803,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VersaoDaObra sse_decode_versao_da_obra(SseDeserializer deserializer);
+
+  @protected
+  VinculoDispositivo sse_decode_vinculo_dispositivo(
+    SseDeserializer deserializer,
+  );
 
   @protected
   void sse_encode_AnyhowException(
@@ -2120,6 +2177,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_comunidade_vista(
+    ComunidadeVista self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_conexao_aberta(ConexaoAberta self, SseSerializer serializer);
 
   @protected
@@ -2142,6 +2205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_corda_afinada(CordaAfinada self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dados(Dados self, SseSerializer serializer);
 
   @protected
   void sse_encode_dados_da_obra(DadosDaObra self, SseSerializer serializer);
@@ -2214,6 +2280,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_formacao(Formacao self, SseSerializer serializer);
 
   @protected
   void sse_encode_ganhos(Ganhos self, SseSerializer serializer);
@@ -2369,6 +2438,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_formacao(List<Formacao> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_golpe_peca(
     List<GolpePeca> self,
     SseSerializer serializer,
@@ -2453,6 +2525,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_pessoa(List<Pessoa> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_posicao_acorde(
     List<PosicaoAcorde> self,
     SseSerializer serializer,
@@ -2533,6 +2608,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_versao_da_obra(
     List<VersaoDaObra> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_vinculo_dispositivo(
+    List<VinculoDispositivo> self,
     SseSerializer serializer,
   );
 
@@ -2745,6 +2826,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_pesos_info(PesosInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_pessoa(Pessoa self, SseSerializer serializer);
+
+  @protected
   void sse_encode_pestana_acorde(PestanaAcorde self, SseSerializer serializer);
 
   @protected
@@ -2825,6 +2909,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_resultado_do_comando(
     ResultadoDoComando self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_resultado_importacao_ics(
+    ResultadoImportacaoIcs self,
     SseSerializer serializer,
   );
 
@@ -2935,6 +3025,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_versao_da_obra(VersaoDaObra self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vinculo_dispositivo(
+    VinculoDispositivo self,
+    SseSerializer serializer,
+  );
 }
 
 // Section: wire_class

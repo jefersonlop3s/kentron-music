@@ -4245,6 +4245,12 @@ pub struct EventoAgenda {
     pub hora_inicio: Option<String>,
     /// Hora de encerramento declarada (`HH:MM`, hora local), quando houver.
     pub hora_fim: Option<String>,
+    /// Links de reunião (`http(s)`, um por linha), quando houver.
+    pub links_reuniao: Option<String>,
+    /// Pessoa/integrante designado como âncora do evento, quando houver.
+    pub ancora: Option<String>,
+    /// Até dois substitutos do âncora (separados por linha), quando houver.
+    pub substitutos: Option<String>,
     /// As execuções na ordem da agenda. O **número de músicas é
     /// `execucoes.len()`** — a contagem não é um campo à parte para não poder
     /// divergir da lista que a tela desenha.
@@ -4365,6 +4371,9 @@ fn evento(agenda: &Setlist, library: &Library) -> Result<EventoAgenda, String> {
         tipo: agenda.tipo().map(str::to_owned),
         hora_inicio: agenda.hora_inicio().map(str::to_owned),
         hora_fim: agenda.hora_fim().map(str::to_owned),
+        links_reuniao: agenda.links_reuniao().map(str::to_owned),
+        ancora: agenda.ancora().map(str::to_owned),
+        substitutos: agenda.substitutos().map(str::to_owned),
         execucoes,
         participantes,
         core: format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")),
@@ -4426,6 +4435,9 @@ pub fn salvar_evento_agenda(
     tipo: Option<String>,
     hora_inicio: Option<String>,
     hora_fim: Option<String>,
+    links_reuniao: Option<String>,
+    ancora: Option<String>,
+    substitutos: Option<String>,
     execucoes: Vec<EntradaAgenda>,
     participantes: Vec<ParticipanteAgenda>,
 ) -> Result<EventoAgenda, String> {
@@ -4447,6 +4459,13 @@ pub fn salvar_evento_agenda(
     agenda = agenda
         .com_horario(hora_inicio.as_deref(), hora_fim.as_deref())
         .map_err(|erro| format!("horário inválido: {erro} ({})", erro.message_key()))?;
+    agenda = agenda
+        .com_extras(
+            links_reuniao.as_deref(),
+            ancora.as_deref(),
+            substitutos.as_deref(),
+        )
+        .map_err(|erro| format!("link inválido: {erro} ({})", erro.message_key()))?;
     let mut lista = Vec::with_capacity(participantes.len());
     for pessoa in participantes {
         let mut participante = notation_bundle::bundle::Participante::novo(pessoa.nome)
@@ -4564,6 +4583,9 @@ pub fn repetir_ultimo_evento(
             .com_horario(anterior.hora_inicio(), anterior.hora_fim())
             .map_err(|erro| format!("horário inválido: {erro} ({})", erro.message_key()))?;
     }
+    nova = nova
+        .com_extras(anterior.links_reuniao(), None, None)
+        .map_err(|erro| format!("link inválido: {erro} ({})", erro.message_key()))?;
     // A escala do evento anterior vem junto: é o mesmo grupo, no mesmo tipo de
     // evento. O líder ajusta o que mudou no editor.
     nova = nova.com_participantes(anterior.participantes().to_vec());
@@ -5181,6 +5203,9 @@ pub struct PreviaDoPacoteAgenda {
     pub evento_tipo: Option<String>,
     pub evento_hora_inicio: Option<String>,
     pub evento_hora_fim: Option<String>,
+    pub evento_links_reuniao: Option<String>,
+    pub evento_ancora: Option<String>,
+    pub evento_substitutos: Option<String>,
     pub evento_estado: EstadoDoEventoAgenda,
     pub obras_novas: Vec<String>,
     pub obras_iguais: Vec<String>,
@@ -5269,6 +5294,9 @@ pub fn agenda_pacote_conferir(
         evento_tipo: previa.evento_tipo,
         evento_hora_inicio: previa.evento_hora_inicio,
         evento_hora_fim: previa.evento_hora_fim,
+        evento_links_reuniao: previa.evento_links_reuniao,
+        evento_ancora: previa.evento_ancora,
+        evento_substitutos: previa.evento_substitutos,
         evento_estado: match previa.evento_estado {
             crate::agenda_pacote::EstadoDoEvento::Novo => EstadoDoEventoAgenda::Novo,
             crate::agenda_pacote::EstadoDoEvento::Igual => EstadoDoEventoAgenda::Igual,
@@ -5395,8 +5423,192 @@ pub fn tabela_da_agenda(base_dir: String, evento_id: String) -> Result<TabelaDaA
 ///
 /// Diretório da biblioteca ausente ou agenda ilegível.
 pub fn agenda_ics(base_dir: String) -> Result<String, String> {
-    let eventos = listar_agenda(base_dir)?;
-    Ok(crate::agenda_ics::gerar(&eventos))
+    agenda_ics_com_opcoes(base_dir, false)
+}
+
+/// Resultado da importação de um `.ics` Kentron.
+#[derive(Debug, Clone)]
+pub struct ResultadoImportacaoIcs {
+    pub eventos_importados: Vec<String>,
+    pub contatos_importados: u32,
+}
+
+/// Gera o `.ics` da agenda com opção de incluir os contatos locais (opt-in;
+/// nunca chaves de aparelho ou credenciais) e o footprint sha256 das músicas.
+///
+/// # Errors
+///
+/// Diretório/biblioteca/agenda/comunidade ilegível ou falha ao calcular hash.
+pub fn agenda_ics_com_opcoes(base_dir: String, incluir_contatos: bool) -> Result<String, String> {
+    let path: &std::path::Path = base_dir.as_ref();
+    let eventos = listar_agenda(base_dir.clone())?;
+    let library = biblioteca_atual(path)?;
+    let contatos: Vec<crate::agenda_ics::ContatoNoFootprint> = if incluir_contatos {
+        crate::comunidade::listar_comunidade(base_dir.clone())?
+            .pessoas
+            .into_iter()
+            .map(|pessoa| crate::agenda_ics::ContatoNoFootprint {
+                nome: pessoa.nome,
+                telefones: pessoa.telefones,
+                emails: pessoa.emails,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut metas: std::collections::BTreeMap<String, crate::agenda_ics::MetaDoEvento> =
+        std::collections::BTreeMap::new();
+    for evento in &eventos {
+        let mut musicas = Vec::new();
+        for execucao in &evento.execucoes {
+            let song_id = SongId::new(&execucao.song_id)
+                .map_err(|erro| format!("obra inválida {}: {erro}", execucao.song_id))?;
+            let bundle = library
+                .get(&song_id)
+                .ok_or_else(|| format!("obra ausente na biblioteca: {}", execucao.song_id))?;
+            let caminho = path
+                .join(&execucao.song_id)
+                .join(notation_bundle::bundle_store::SONG_FILE);
+            let cifra_sha256 = std::fs::read_to_string(&caminho)
+                .ok()
+                .map(|texto| notation_bundle::revisao::hash_do_texto(&texto));
+            let audio_sha256 = bundle
+                .versao()
+                .gravacao()
+                .map(|gravacao| gravacao.hash().to_owned());
+            musicas.push(crate::agenda_ics::MusicaNoFootprint {
+                id: execucao.song_id.clone(),
+                titulo: execucao.titulo.clone(),
+                cifra_sha256,
+                audio_sha256,
+                tom: execucao.tom.clone(),
+            });
+        }
+        metas.insert(
+            evento.id.clone(),
+            crate::agenda_ics::MetaDoEvento {
+                musicas,
+                contatos: contatos.clone(),
+            },
+        );
+    }
+    Ok(crate::agenda_ics::gerar_com_meta(&eventos, &metas))
+}
+
+/// Importa um `.ics` Kentron (com marcador próprio). Cria os eventos e, se
+/// vierem no bloco de metadados, cadastra contatos novos na comunidade local;
+/// conflito de evento/obra/cifra é recusado sem sobrescrever.
+///
+/// # Errors
+///
+/// `.ics` sem marcador/versão ou malformado, evento já existente, obra ausente
+/// ou cifra com hash divergente, hora inválida ou falha de disco.
+pub fn agenda_ics_importar(
+    base_dir: String,
+    texto: String,
+) -> Result<ResultadoImportacaoIcs, String> {
+    let path: &std::path::Path = base_dir.as_ref();
+    let (eventos, contatos) = crate::agenda_ics::ler(&texto)?;
+    let library = biblioteca_atual(path)?;
+    let existentes = ler_agendas(path, &library)?;
+    let mut importados = Vec::new();
+    for evento in &eventos {
+        let id = id_de_arquivo(&evento.id)?;
+        let arquivo = path
+            .join(notation_bundle::bundle_store::SETLISTS_DIR)
+            .join(format!("{id}.json"));
+        if arquivo.exists() || existentes.iter().any(|a| a.id().as_str() == id) {
+            return Err(format!(
+                "já existe um evento com o id {id}: importar não sobrescreve"
+            ));
+        }
+        let mut setlist = Setlist::new(
+            SetlistId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?,
+            evento.nome.clone(),
+        )
+        .map_err(|erro| format!("evento inválido: {erro} ({})", erro.message_key()))?;
+        if let Some(data) = &evento.data {
+            setlist = setlist.com_data(data);
+        }
+        if let Some(tipo) = &evento.tipo {
+            setlist = setlist.com_tipo(tipo);
+        }
+        setlist = setlist
+            .com_horario(evento.hora_inicio.as_deref(), evento.hora_fim.as_deref())
+            .map_err(|erro| format!("horário inválido: {erro} ({})", erro.message_key()))?;
+        if !evento.links.is_empty() {
+            let links = evento.links.join("\n");
+            setlist = setlist
+                .com_extras(Some(&links), None, None)
+                .map_err(|erro| format!("link inválido: {erro} ({})", erro.message_key()))?;
+        }
+        for musica in &evento.meta.musicas {
+            let song_id = SongId::new(&musica.id)
+                .map_err(|erro| format!("obra inválida {:?}: {erro}", musica.id))?;
+            if library.get(&song_id).is_none() {
+                return Err(format!("obra ausente na biblioteca: {}", musica.id));
+            }
+            let caminho = path
+                .join(&musica.id)
+                .join(notation_bundle::bundle_store::SONG_FILE);
+            let texto_cifra = std::fs::read_to_string(&caminho)
+                .map_err(|erro| format!("cifra de {} ilegível: {erro}", musica.id))?;
+            if let Some(esperado) = &musica.cifra_sha256 {
+                let atual = notation_bundle::revisao::hash_do_texto(&texto_cifra);
+                if &atual != esperado {
+                    return Err(format!(
+                        "cifra divergente para {}: o hash do arquivo não confere",
+                        musica.id
+                    ));
+                }
+            }
+            let mut execucao = Execucao::new(song_id);
+            if let Some(tom) = &musica.tom {
+                execucao = execucao.com_tom(tom);
+            }
+            setlist
+                .push_execucao(&library, execucao)
+                .map_err(|erro| format!("execução inválida: {erro} ({})", erro.message_key()))?;
+        }
+        gravar_agenda(path, &id, &setlist)?;
+        importados.push(id);
+    }
+    let mut contatos_importados = 0u32;
+    for contato in contatos {
+        let vista = crate::comunidade::listar_comunidade(base_dir.clone())?;
+        let ja = vista.pessoas.iter().any(|pessoa| {
+            pessoa.nome.eq_ignore_ascii_case(&contato.nome)
+                || contato.emails.iter().any(|email| {
+                    pessoa
+                        .emails
+                        .iter()
+                        .any(|existente| existente.eq_ignore_ascii_case(email))
+                })
+                || contato
+                    .telefones
+                    .iter()
+                    .any(|telefone| pessoa.telefones.contains(telefone))
+        });
+        if ja {
+            continue;
+        }
+        crate::comunidade::salvar_pessoa(
+            base_dir.clone(),
+            None,
+            contato.nome,
+            contato.telefones,
+            contato.emails,
+            Vec::new(),
+            None,
+            false,
+            false,
+        )?;
+        contatos_importados += 1;
+    }
+    Ok(ResultadoImportacaoIcs {
+        eventos_importados: importados,
+        contatos_importados,
+    })
 }
 
 /// Os links de áudio declarados na obra (`{audio_*}`).
@@ -7266,6 +7478,9 @@ mod tests {
             Some("culto".to_owned()),
             None,
             None,
+            None,
+            None,
+            None,
             vec![
                 entrada("santo", None, None),
                 entrada("arranjo-coral", Some("versão do coral"), Some("D")),
@@ -7322,6 +7537,9 @@ mod tests {
             "Culto F1.1".to_owned(),
             Some("2026-12-21".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
+            None,
             None,
             None,
             vec![exec, entrada("arranjo-coral", None, None)],
@@ -7385,6 +7603,9 @@ mod tests {
             None,
             None,
             None,
+            None,
+            None,
+            None,
             vec![capo],
             vec![],
         )
@@ -7401,6 +7622,9 @@ mod tests {
             None,
             None,
             None,
+            None,
+            None,
+            None,
             vec![bpm],
             vec![],
         )
@@ -7413,6 +7637,9 @@ mod tests {
             scratch.base_dir(),
             "c".to_owned(),
             "C".to_owned(),
+            None,
+            None,
+            None,
             None,
             None,
             None,
@@ -7438,6 +7665,9 @@ mod tests {
             Some("culto".to_owned()),
             None,
             None,
+            None,
+            None,
+            None,
             vec![entrada("santo", None, None)],
             vec![],
         )
@@ -7448,6 +7678,9 @@ mod tests {
             "Culto da noite".to_owned(),
             Some("2026-11-30".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
+            None,
             None,
             None,
             vec![entrada("santo", None, None), entrada("hino-3", None, None)],
@@ -7851,6 +8084,9 @@ mod tests {
             Some("culto".to_owned()),
             None,
             None,
+            None,
+            None,
+            None,
             vec![entrada("santo", None, None)],
             vec![ParticipanteAgenda {
                 nome: "Jeferson".to_owned(),
@@ -7888,6 +8124,9 @@ mod tests {
             Some("culto".to_owned()),
             None,
             None,
+            None,
+            None,
+            None,
             vec![com_escala],
             vec![
                 ParticipanteAgenda {
@@ -7922,6 +8161,9 @@ mod tests {
             None,
             None,
             None,
+            None,
+            None,
+            None,
             vec![fora],
             vec![ParticipanteAgenda {
                 nome: "Ana".to_owned(),
@@ -7941,6 +8183,9 @@ mod tests {
             scratch.base_dir(),
             "culto-2".to_owned(),
             "Culto da noite".to_owned(),
+            None,
+            None,
+            None,
             None,
             None,
             None,
@@ -7977,6 +8222,9 @@ mod tests {
             None,
             None,
             None,
+            None,
+            None,
+            None,
             vec![entrada("santo", None, None), entrada("santo", None, None)],
             vec![],
         )
@@ -7998,6 +8246,9 @@ mod tests {
             None,
             None,
             None,
+            None,
+            None,
+            None,
             Vec::new(),
             vec![],
         )
@@ -8015,6 +8266,9 @@ mod tests {
                 scratch.base_dir(),
                 id.to_owned(),
                 "Culto da noite".to_owned(),
+                None,
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -8044,6 +8298,9 @@ mod tests {
             scratch.base_dir(),
             "culto-2".to_owned(),
             "Culto da noite".to_owned(),
+            None,
+            None,
+            None,
             None,
             None,
             None,
@@ -8109,6 +8366,9 @@ mod tests {
             "Culto da manhã".to_owned(),
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
+            None,
             None,
             None,
             vec![
@@ -8206,6 +8466,9 @@ mod tests {
             Some("culto".to_owned()),
             None,
             None,
+            None,
+            None,
+            None,
             vec![entrada("santo", None, None)],
             vec![],
         )
@@ -8245,6 +8508,9 @@ mod tests {
             Some("culto".to_owned()),
             None,
             None,
+            None,
+            None,
+            None,
             vec![entrada("santo", None, None), entrada("hino-3", None, None)],
             vec![],
         )
@@ -8255,6 +8521,9 @@ mod tests {
             "Culto da noite".to_owned(),
             Some("2026-11-29".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
+            None,
             None,
             None,
             vec![
@@ -8331,6 +8600,9 @@ mod tests {
             "Culto sem música".to_owned(),
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
+            None,
+            None,
+            None,
             None,
             None,
             Vec::new(),
@@ -10598,6 +10870,9 @@ mod tests {
             Some("culto".to_owned()),
             Some("17:00".to_owned()),
             Some("18:30".to_owned()),
+            None,
+            None,
+            None,
             vec![entrada("santo", None, None)],
             vec![],
         )
@@ -10632,6 +10907,9 @@ mod tests {
                 Some("culto".to_owned()),
                 inicio.map(str::to_owned),
                 fim.map(str::to_owned),
+                None,
+                None,
+                None,
                 vec![entrada("santo", None, None)],
                 vec![],
             )
@@ -10659,6 +10937,9 @@ mod tests {
             Some("2026-12-27".to_owned()),
             Some("culto".to_owned()),
             Some("17:00".to_owned()),
+            None,
+            None,
+            None,
             None,
             vec![entrada("santo", None, None)],
             vec![],
@@ -10700,6 +10981,9 @@ mod tests {
                 Some("2026-12-27".to_owned()),
                 Some(tipo.to_owned()),
                 Some(inicio.to_owned()),
+                None,
+                None,
+                None,
                 None,
                 vec![entrada("santo", None, None)],
                 vec![],
