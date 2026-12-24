@@ -8,7 +8,7 @@
 
 ## [docs] E-015 e ADR-0071: servidor próprio da banda, pós-V1 (2026-12-24)
 
-- Registro da ideia de um serviço opcional em Docker para separar stems e transcrever voz: épico [E-015](docs/epics/E-015-servidor-proprio-da-banda.md) e [ADR-0071](docs/adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md) **proposta**. Sem código.
+- Registro da ideia de um serviço opcional em Docker para separar stems e transcrever voz: épico [E-015](docs/epics/E-015-servidor-proprio-da-banda.md) e [ADR-0071](docs/adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md) aceita pelo dono em 2026-12-24. Sem código.
 
 ## [feat] Backup: restaurar de arquivo local, parcial por item, caminho na lista e salvar cópia (2026-12-24)
 

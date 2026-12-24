@@ -2,7 +2,7 @@
 
 **Aberto em 2026-12-24** por ideia do dono (*"Sim, registre como épico e ADR proposta, sem escrever código. Isso é após V1"*). Repositório: `kentron-music`.
 
-**Situação:** registrado, **não iniciado**. Só começa depois da V1 produtiva e do aceite da [ADR-0071](../adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md).
+**Situação:** registrado, **não iniciado**. A [ADR-0071](../adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md) foi aceita em 2026-12-24; só começa depois da V1 produtiva.
 
 ## Resultado e escopo
 
@@ -20,7 +20,7 @@
 
 | Fase | Entrega | Dependência | Estado |
 |---|---|---|---|
-| **F1 · Spike de viabilidade** | Contêiner só com a separação, medindo tempo e pico de memória em ARM e x86 | V1 produtiva; aceite da ADR-0071 | não iniciada |
+| **F1 · Spike de viabilidade** | Contêiner só com a separação, medindo tempo e pico de memória em ARM e x86 | V1 produtiva | não iniciada |
 | **F2 · Serviço e pareamento** | API de trabalhos, conexão cifrada, entrada e remoção de membro | F1 | não iniciada |
 | **F3 · Opção no app** | "Servidor da banda" em Ajustes, consentimento antes do primeiro envio e "apagar meus dados do servidor" | F2 | não iniciada |
 | **F4 · Conformidade** | Termo, política de privacidade, avisos de licença, declarações das lojas e servidor de demonstração para a revisão | F3 | não iniciada |

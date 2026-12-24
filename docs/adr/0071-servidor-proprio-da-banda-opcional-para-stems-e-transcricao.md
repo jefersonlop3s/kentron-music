@@ -1,6 +1,6 @@
 # ADR-0071: Servidor próprio da banda, opcional, para separação de stems e transcrição
 
-**Status**: **PROPOSTA** em 2026-12-24, aguardando aceite do dono. Registro pedido pelo dono para depois da V1 produtiva; nenhum código.
+**Status**: **ACEITA** pelo dono em 2026-12-24 (*"Aceito a ADR-0071"*). Implementação só depois da V1 produtiva; nenhum código.
 **Data**: 2026-12-24
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-015 — Servidor próprio da banda](../epics/E-015-servidor-proprio-da-banda.md)
@@ -12,7 +12,7 @@ O dono quer que cada banda **possa** ter o próprio servidor, hospedado onde qui
 
 Alternativas consideradas: manter tudo no aparelho (não atende quem tem pouca memória); nuvem do desenvolvedor (cria custo, guarda de dados de terceiros e vai contra o pedido); usar só o Matrix da ADR-0022 (guarda e sincroniza, mas não processa áudio).
 
-## Decisão proposta
+## Decisão
 
 1. **Serviço opcional em contêiner**, programa separado do app, no mesmo repositório, reaproveitando o núcleo Rust. Primeiro escopo: **só processamento**.
 2. **Fila de trabalhos:** enviar o áudio, acompanhar, baixar o resultado; o servidor apaga os dois depois do prazo declarado.
@@ -22,7 +22,7 @@ Alternativas consideradas: manter tudo no aparelho (não atende quem tem pouca m
 6. **O desenvolvedor não recebe dado nem telemetria.** Quem opera o servidor responde por ele; o projeto entrega guia e texto de privacidade.
 7. **Sincronização de repertório fica fora** desta decisão.
 
-### Respondido pelo dono em 2026-12-24 (a ADR segue proposta)
+### Respondido pelo dono em 2026-12-24 (antes do aceite)
 
 1. **Matrix:** o serviço **complementa** a ADR-0022.
 2. **Licença do serviço:** **AGPL-3.0**, só no serviço (*"Mantenha AGPL"*); o app e o núcleo seguem Apache-2.0.

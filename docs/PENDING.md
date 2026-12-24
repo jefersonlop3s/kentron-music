@@ -971,7 +971,7 @@ Ou seja: **40 trechos em 23.558 (0,17%, um em 590) ficam sem explicação.** **N
 
 ## 🖥️ E-015 · Servidor próprio da banda (pós-V1)
 
-- [ ] **Serviço opcional em Docker para separar stems e transcrever — NÃO iniciado, depois da V1 produtiva.** Plano no [épico E-015](epics/E-015-servidor-proprio-da-banda.md); a [ADR-0071](adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md) está **proposta** e aguarda o aceite do dono.
+- [ ] **Serviço opcional em Docker para separar stems e transcrever — NÃO iniciado, depois da V1 produtiva.** Plano no [épico E-015](epics/E-015-servidor-proprio-da-banda.md); a [ADR-0071](adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md) foi **aceita** pelo dono em 2026-12-24.
 
 ## 🌐 R2+ (backlog)
 - [ ] **ADR-0022 — identidade, sincronização e backup (ACEITA em 2026-12-11; execução no R2, depois do R1-D).** A sessão ao vivo da LAN saiu por ADR própria (**ADR-0035**, entregue: broadcast medido); o que falta é a parte persistente (Matrix/SSO/backup/chat) e os spikes. Doze pontos abertos na ADR: homeserver, provedor de SSO, destino e escopo do backup, E2EE, conflito, papéis, aba "Conta", transporte LAN, papel do Bluetooth, ingresso por QR e build web. *(R2+ estacionado — executar só depois do R1-D.)*
