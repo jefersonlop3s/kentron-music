@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e006-alpha-protocolo — E-006: iPhone 8 sideload/simulador, ACK confirmado + autenticar INICIO, líder presente (B) e descoberta sob perda
-- **Início**: 2026-12-24 19:24 (UTC) · **Última atualização**: 2026-12-24 19:24 (UTC)
-- **Repositórios**: app-music (`main` local `77209f59`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e006-alpha-protocolo` · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-24): respondeu 1–3 (iPhone 8 via sideload, testes locais no simulador; sem reescrita de compatibilidade iOS; ACK ok; agenda ok) e disse "Prossiga" para o item 1 da E-006 — autenticar o anúncio `INICIO`, mapear o líder presente (pessoa líder/administração na formação local, resposta 6B) e robustez da descoberta sob perda.
-- **Paths sob edição**: `docs/adr/0070-*.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `docs/runbooks/2026-12-15-ensaio-do-alpha-da-banda.md`, `CHANGELOG.md`, `apps/kentron_app/lib/src/stage/{votacao_de_emergencia,banda_no_app,bandas_no_app}.dart`, `apps/kentron_app/test/{votacao_de_emergencia,banda_no_app,bandas_no_app,banda_page}_test.dart`, `docs/audit/` se tocar a ponte.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
@@ -57,6 +50,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/e006-alpha-protocolo — E-006: iPhone 8 sideload/simulador, ACK confirmado + autenticar INICIO, líder presente (B) e descoberta sob perda
+- **Início**: 2026-12-24 19:05 (UTC) · **Última atualização**: 2026-12-24 19:32 (UTC)
+- **Repositórios**: app-music (`main` local em `26dc8e3e`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e006-alpha-protocolo` (integrada por ff; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): respondeu 1–3 (iPhone 8 via sideload com testes locais no simulador; sem reescrita de compatibilidade iOS; ACK ok; agenda ok) e disse "Prossiga" para o primeiro item da E-006 — autenticar INICIO, mapear líder presente (6B) e robustez da descoberta sob perda.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/{votacao_de_emergencia,banda_no_app,lider_da_formacao}.dart`, `apps/kentron_app/test/{votacao_de_emergencia,banda_no_app,lider_da_formacao}_test.dart`, `docs/adr/0070-portao-e-escopo-do-alpha-da-banda.md`, `docs/epics/E-006-palco-conectado.md`, `docs/runbooks/{2026-12-15-ensaio-do-alpha-da-banda,2026-12-24-votacao-do-ancora-em-lan}.md`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-24-autenticacao-inicio-e-lider-presente.{py,pdf}`.
+- **Status**: 🟢 entregue e integrado na `main` local em `26dc8e3e` (push via pre-push gates). **Decisões registradas:** iPhone 8 por sideload, testes iOS só no simulador (o que o simulador registrar é aceito, sem reescrita de compatibilidade iOS), ACK confirmado (referência 2 ms/200 ms, tolerância ~270 ms, expectativa 7–35 ms em LAN) e agenda confirmada. **Código:** (1) `INICIO` só abre eleição após Noise XX com o membro no endereço/porta de origem; candidato não autenticado expira (`validadeDoInicio` padrão `janelaDeColeta + 3 s`) sem fechar o soquete; `vista.aberta` exige autenticação; repetição não troca líder/prazo; `vista.lider`/desempate usam `_liderEfetivo` presente. (2) `lider_da_formacao.dart`: único membro músico presente cuja Pessoa em `comunidade.json` é `lider`/`administrador`; zero ou múltiplos → `null`; `BandaNoApp.abrirVotacaoDeEmergencia` resolve pela comunidade local (ilegível falha alto). (3) descoberta: reanúncio de `INICIO` a cada ~540 ms e reconstrução da eleição com membro atrasado reaplicando votos; resultado resolvido não é desfeito. **Provas:** `votacao_de_emergencia_test` 4/4 (inclui INICIO forjado e membro atrasado/3 nós), `lider_da_formacao_test` 5/5, `banda_no_app_test` 36/36 (comunidade real → líder presente), suíte Flutter completa **1310 verdes (7 pulados)**, `flutter analyze` limpo; auditoria `docs/audit/2026-12-24-autenticacao-inicio-e-lider-presente.pdf` (0 achados).
+- **Aberto (limites):** `INICIO` ainda é convite sem assinatura própria (só aceito após Noise XX; flood causa tentativas transitórias/DoS até expirar); perda real de UDP não medida com injeção (teste cobre chegada atrasada); eleição simultânea/múltipla fica com a primeira autenticada; liderança plural completa (ADR-0038) depois; prova física no Motorola do botão excluir evento segue pendente quando reconectar. · **PRs**: nenhum.
 
 ### opencode/e006-decisoes-alpha — respostas do dono para o alpha da banda (D2/D3/D4, Wi-Fi/QR, líder, primeira abertura) e ADR-0070
 - **Início**: 2026-12-24 18:40 (UTC) · **Última atualização**: 2026-12-24 19:01 (UTC)
