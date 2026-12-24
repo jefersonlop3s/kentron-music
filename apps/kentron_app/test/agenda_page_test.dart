@@ -786,6 +786,40 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('icsInicial importa na abertura e diz o que entrou', (
+    tester,
+  ) async {
+    String? recebido;
+    var recargas = 0;
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          icsInicial: 'BEGIN:VCALENDAR',
+          consumirIcsRecebido: () async {
+            fail('não deve consultar o canal quando o texto já veio');
+          },
+          importarIcs: ({required String baseDir, required String texto}) async {
+            recebido = '$baseDir::$texto';
+            return const ResultadoImportacaoIcs(
+              eventosImportados: <String>['ensaio-importado'],
+              contatosImportados: 1,
+            );
+          },
+          carregarAgenda: (String _) async {
+            recargas += 1;
+            return _agenda(const <EventoAgenda>[_culto]);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(recebido, '/tmp/biblioteca::BEGIN:VCALENDAR');
+    expect(find.text('Imported 1 event(s) and 1 contact(s).'), findsOneWidget);
+    expect(recargas, 2, reason: 'carrega antes e recarrega depois de importar');
+  });
+
   testWidgets('cartão mostra intervalo efetivo e motivo do corte', (
     tester,
   ) async {

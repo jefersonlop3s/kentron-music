@@ -36,7 +36,9 @@ class MainActivity : FlutterActivity() {
                     )
                 )
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kentron/nativo")
+        val canal = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kentron/nativo")
+        canalNativo = canal
+        canal
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "escolherContato" -> {
@@ -89,6 +91,7 @@ class MainActivity : FlutterActivity() {
 
     private var contatoPendente: MethodChannel.Result? = null
     private var icsPendente: String? = null
+    private var canalNativo: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,6 +102,7 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         capturarIcs(intent)
+        if (icsPendente != null) canalNativo?.invokeMethod("icsRecebido", null)
     }
 
     private fun capturarIcs(intent: Intent?) {
@@ -151,49 +155,28 @@ class MainActivity : FlutterActivity() {
             return
         }
         try {
+            // Só o URI devolvido pelo picker (com permissão temporária dele): o
+            // app não declara READ_CONTACTS e não varre a agenda inteira.
             val uri = data.data!!
             var nome = ""
             val telefones = LinkedHashSet<String>()
             val emails = LinkedHashSet<String>()
-            var contatoId: String? = null
-            contentResolver.query(
-                uri,
-                arrayOf(
-                    ContactsContract.Contacts.DISPLAY_NAME,
-                    ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
-                    ContactsContract.CommonDataKinds.Phone.NUMBER,
-                ),
-                null,
-                null,
-                null,
-            )?.use { cursor ->
+            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
-                    nome = cursor.getString(0) ?: ""
-                    contatoId = cursor.getString(1)
-                    cursor.getString(2)?.takeIf { it.isNotBlank() }?.let { telefones.add(it) }
-                }
-            }
-            if (contatoId != null) {
-                contentResolver.query(
-                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
-                    "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID}=?",
-                    arrayOf(contatoId),
-                    null,
-                )?.use { cursor ->
-                    while (cursor.moveToNext()) {
-                        cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { telefones.add(it) }
-                    }
-                }
-                contentResolver.query(
-                    ContactsContract.CommonDataKinds.Email.CONTENT_URI,
-                    arrayOf(ContactsContract.CommonDataKinds.Email.DATA),
-                    "${ContactsContract.CommonDataKinds.Email.CONTACT_ID}=?",
-                    arrayOf(contatoId),
-                    null,
-                )?.use { cursor ->
-                    while (cursor.moveToNext()) {
-                        cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { emails.add(it) }
+                    val idxNome = cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)
+                    if (idxNome >= 0) nome = cursor.getString(idxNome) ?: ""
+                    val idxMime = cursor.getColumnIndex(ContactsContract.Contacts.Data.MIMETYPE)
+                    val mime = if (idxMime >= 0) cursor.getString(idxMime) else null
+                    val idxValor = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                    if (idxValor >= 0) {
+                        val valor = cursor.getString(idxValor)?.takeIf { it.isNotBlank() }
+                        if (valor != null) {
+                            if (mime == ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE) {
+                                emails.add(valor)
+                            } else {
+                                telefones.add(valor)
+                            }
+                        }
                     }
                 }
             }

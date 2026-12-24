@@ -1,5 +1,13 @@
 # Changelog
 
+## [fix] Prova manual no Motorola: picker de contato sem `READ_CONTACTS` e `.ics` aberto direto importa (2026-12-23)
+
+- **Aparelho:** Motorola edge 50 neo (Android 16), APK debug arm64 instalado com `adb install -r`, preservando dados (`firstInstallTime` intacto) e `screen_off_timeout` em 1800000 ms.
+- **Picker de contato (Android):** `MainActivity.onActivityResult` consulta só o URI concedido pelo picker (sem `Phone.CONTENT_URI`/`Email.CONTENT_URI`, que exigiam `READ_CONTACTS` e davam `SecurityException`); traz nome + telefone escolhido; e-mails/outros telefones ficam para edição manual. Provado no aparelho com contato real.
+- **Abrir `.ics` direto:** `main()` consome o `.ics` no cold start e abre `AgendaPage(icsInicial:)`; `onNewIntent` avisa o Dart (`icsRecebido`) e uma Agenda nova importa/mostra o resultado. Cold e warm start provados no aparelho (evento+contato; evento sem contato); `.ics` de terceiro segue recusado pelo marcador.
+- **Roteiro manual:** comunidade (pessoas/formação/vínculo), agenda com hora/links/âncora/substituto, exportar `.ics` sem/com contatos, importar/recusar, calendário Android (`ACTION_INSERT`, descartado) e abertura direta — todos verificados; dados de teste removidos do aparelho.
+- **Provas:** `flutter analyze` limpo; `flutter test` **1292 verdes (7 pulados)** (+1 teste `icsInicial`); `gate-apk-debug.sh` verde; Rust inalterado (789/3 ignorados); auditoria `docs/audit/2026-12-23-prova-manual-android-correcoes.pdf` (0 achados).
+
 ## [feat] Android `.ics` compartilhado, iOS contatos/calendário e regra da votação do âncora (ADR-0069) (2026-12-23)
 
 - **Android:** `ACTION_VIEW`/`ACTION_SEND` para `.ics` no manifesto; `MainActivity` lê o arquivo (limite 8 MiB) em `onCreate`/`onNewIntent`, expõe `consumirIcsRecebido` e o `AgendaPage` importa com `agendaIcsImportar`, mostrando resultado/erro (`.ics` sem marcador recusado).

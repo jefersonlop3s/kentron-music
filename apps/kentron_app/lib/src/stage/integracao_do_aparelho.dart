@@ -2,8 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Canal nativo Android (contatos e calendário); iOS/desktop não implementam
-/// ainda e respondem com falha explícita em vez de fingir sucesso.
+/// Canal nativo `kentron/nativo`: contatos/calendário no Android (Kotlin em
+/// `MainActivity.kt`) e no iOS (`AppDelegate.swift`); desktop/navegador não
+/// implementam e respondem com falha explícita em vez de fingir sucesso.
 const MethodChannel canalNativo = MethodChannel('kentron/nativo');
 
 class ContatoDoAparelho {
@@ -64,6 +65,17 @@ Future<bool> adicionarEventoNoCalendario({
         'fimMs': fimMs,
       });
   return ok ?? false;
+}
+
+/// Avista o Dart quando chega um `.ics` com o app já aberto (`onNewIntent` no
+/// Android). O texto é buscado por [consumirIcsRecebidoDoAparelho]; isto só
+/// acorda a tela para consumir e importar.
+void ouvirIcsRecebidoDoAparelho(void Function() aoReceber) {
+  if (!Platform.isAndroid) return;
+  canalNativo.setMethodCallHandler((MethodCall call) async {
+    if (call.method == 'icsRecebido') aoReceber();
+    return null;
+  });
 }
 
 /// Consome um `.ics` recebido por compartilhamento/abertura no Android

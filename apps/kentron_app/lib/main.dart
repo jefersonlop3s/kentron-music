@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
+import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
+import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/onboarding_page.dart';
 import 'package:kentron_app/src/stage/projection_bootstrap.dart';
@@ -19,12 +21,20 @@ export 'package:kentron_app/src/stage/tela_inicial.dart'
     show telaInicialComRestauracao;
 import 'package:material_ui/material_ui.dart';
 
+/// Navegador raiz: o `.ics` recebido com o app já aberto empurra a agenda que
+/// importa e mostra o resultado (a tela vive em qualquer aba).
+final GlobalKey<NavigatorState> kentronNavegadorKey =
+    GlobalKey<NavigatorState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // A ponte primeiro: `inicializarBibliotecaDir` garante a biblioteca (cria o
   // índice vazio) e isso passa pela FFI.
   await RustLib.init();
   await inicializarBibliotecaDir();
+  // `.ics` aberto/compartilhado com o app (ACTION_VIEW/ACTION_SEND no Android)
+  // entra direto na agenda, em vez de ficar pendente até alguém abrir a aba.
+  final String? icsInicial = await consumirIcsRecebidoDoAparelho();
 
   // Browser Source do OBS: URL com a cifra abre direto na projeção.
   final chordpro = chordproDaUrl(Uri.base);
@@ -56,10 +66,22 @@ Future<void> main() async {
   // Primeiro uso: sem onboarding concluído e com a biblioteca vazia, abre o
   // fluxo de 3 telas (ADR-0023). Com acervo restaurado, entra direto no app;
   // com música na biblioteca, abre nela — o acervo é o que o usuário quer ver.
-  final mostrarOnboarding = await deveMostrarOnboarding();
-  final Widget telaInicial = mostrarOnboarding
-      ? const OnboardingPage()
-      : await telaInicialComRestauracao();
+  final Widget telaInicial;
+  if (icsInicial != null) {
+    telaInicial = AgendaPage(icsInicial: icsInicial);
+  } else {
+    final mostrarOnboarding = await deveMostrarOnboarding();
+    telaInicial = mostrarOnboarding
+        ? const OnboardingPage()
+        : await telaInicialComRestauracao();
+  }
+  // Com o app já aberto, o `onNewIntent` do Android avisa pelo canal; a agenda
+  // nova consome o pendente, importa e mostra o resultado.
+  ouvirIcsRecebidoDoAparelho(() {
+    kentronNavegadorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const AgendaPage()),
+    );
+  });
   // O idioma escolhido em Ajustes é lido **antes** do primeiro quadro, senão a
   // tela nasceria no idioma do sistema e trocaria na frente do usuário.
   final idiomas = ControleDeIdioma(await carregarIdioma());
@@ -134,6 +156,7 @@ class KentronApp extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: CoreL10n.supportedLocales,
+      navigatorKey: kentronNavegadorKey,
       home: home ?? const HomePage(),
     );
   }

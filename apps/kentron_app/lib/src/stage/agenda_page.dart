@@ -144,7 +144,9 @@ class AgendaPage extends StatefulWidget {
     this.gerarPacote = gerarPacoteDaAgendaNoNucleo,
     this.salvarPacote = salvarPacotePadrao,
     this.abrirPacote = abrirPacotePadrao,
+    this.icsInicial,
     this.consumirIcsRecebido = consumirIcsRecebidoDoAparelho,
+    this.importarIcs = agendaIcsImportar,
     this.conferirPacote = conferirPacoteDaAgendaNoNucleo,
     this.aplicarPacote = aplicarPacoteDaAgendaNoNucleo,
   });
@@ -183,7 +185,16 @@ class AgendaPage extends StatefulWidget {
   final GerarPacoteDaAgenda gerarPacote;
   final SalvarPacoteAgenda salvarPacote;
   final Future<String?> Function() abrirPacote;
+
+  /// `.ics` já lido na abertura do app (cold start via `ACTION_VIEW`/`SEND`):
+  /// quando presente, a tela importa este texto em vez de consultar o canal.
+  final String? icsInicial;
   final Future<String?> Function() consumirIcsRecebido;
+  final Future<ResultadoImportacaoIcs> Function({
+    required String baseDir,
+    required String texto,
+  })
+  importarIcs;
   final ConferirPacoteAgenda conferirPacote;
   final AplicarPacoteAgenda aplicarPacote;
 
@@ -197,6 +208,7 @@ class _AgendaPageState extends State<AgendaPage> {
   /// Página da lista (a partir de zero).
   int _pagina = 0;
   bool _carregando = true;
+  bool _icsConsumido = false;
   String? _erro;
 
   /// Diretório base da agenda e da biblioteca (mesmo caminho do app).
@@ -210,12 +222,14 @@ class _AgendaPageState extends State<AgendaPage> {
   }
 
   Future<void> _consumirIcsRecebido() async {
+    if (_icsConsumido) return;
+    _icsConsumido = true;
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     try {
-      final texto = await widget.consumirIcsRecebido();
+      final texto = widget.icsInicial ?? await widget.consumirIcsRecebido();
       if (texto == null || !mounted) return;
-      final r = await agendaIcsImportar(baseDir: _diretorio, texto: texto);
+      final r = await widget.importarIcs(baseDir: _diretorio, texto: texto);
       if (!mounted) return;
       await _recarregar();
       if (!mounted) return;
@@ -306,7 +320,7 @@ class _AgendaPageState extends State<AgendaPage> {
     if (caminho.toLowerCase().endsWith('.ics')) {
       try {
         final texto = await File(caminho).readAsString();
-        final r = await agendaIcsImportar(baseDir: _diretorio, texto: texto);
+        final r = await widget.importarIcs(baseDir: _diretorio, texto: texto);
         if (!mounted) return;
         await _recarregar();
         if (!mounted) return;
