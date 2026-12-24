@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 / ADR-0069 — Votação do âncora em LAN real: Linux × Linux × Windows 11 (2026-12-24)
+
+**Status:** 🟢 **prova física em LAN real concluída** com três hosts distintos (`workspace` Linux `192.168.6.207`, `playwright` Linux `192.168.6.221`, `windows11` Windows 11 `192.168.6.240`), porta UDP 40777, três chaves X25519 distintas. O harness novo `crates/band_link/examples/votacao_lan.rs` usa o mesmo núcleo `band_link` (descoberta OI, Noise XX entre cada par com a chave menor iniciando, voto selado, `Eleicao` com prazo/líder).
+
+**Cenário 1 (unanimidade).** Chaves presentes `86cf694a…` (workspace), `bf9b06b9…` (playwright), `f4d87f32…` (windows11). Todos votaram o índice 1 (ordenado); os três hosts imprimiram `eleito=bf9b06b9… votos=3 presentes=3 votantes=3` — inclusive o Windows, que recebeu e processou os votos dos dois Linux.
+
+**Cenário 2 (2×1).** workspace vota índice 0, playwright índice 0, Windows índice 2 (líder índice 0); os três hosts imprimiram `eleito=0d988340…` (workspace) com 2 votos para o vencedor e `presentes=3 votantes=3`.
+
+**Provas e higiene.** Os binários foram compilados do código atual em cada host (`cargo build --release -p band_link --example votacao_lan`) via `ssh`/`scp`; na VM Windows foi aberta temporariamente a regra de firewall UDP 40777 (`Kentron Voto LAN Temp`), removida ao fim; `~/voto-lan` e `C:\Users\Jeferson\voto-lan` foram apagados; nenhum processo remoto ficou. **Limites que permanecem:** anúncio `INICIO` sem autenticação própria, mapeamento automático do líder da formação/administração e robustez de descoberta sob perda (a prova real LAN usou o harness Rust do núcleo; o controlador Dart/UI foi provado em loopback + simulador/emulador).
+
 ## E-006 / ADR-0069 — Votação de emergência do âncora, dois substitutos e provas em simulador/emulador (2026-12-24)
 
 **Status:** 🟢 **núcleo, FFI, transporte Noise XX, tela e cópia aos dois substitutos entregues e provados** (Rust/Flutter/loopback + iOS Simulator + Android Emulator); 🟡 limites declarados: prova em LAN real com aparelhos distintos e mapeamento automático do líder da formação.

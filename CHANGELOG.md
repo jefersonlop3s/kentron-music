@@ -1,5 +1,13 @@
 # Changelog
 
+## [test] Votação do âncora provada em LAN real (Linux × Linux × Windows 11) (2026-12-24)
+
+- **Harness:** `crates/band_link/examples/votacao_lan.rs` — processo autônomo por máquina com chave X25519 própria, descoberta UDP por OI, **Noise XX** entre cada par (chave menor inicia), voto selado e apuração pela `Eleicao` do núcleo; compilado com o código atual (`band_link`) em cada host.
+- **Máquinas (LAN 192.168.6.0/24, porta UDP 40777):** Linux `workspace` `192.168.6.207` (Rust 1.97.1), Linux `playwright` `192.168.6.221` (Rust 1.99.0) e Windows 11 `windows11` `192.168.6.240` (Rust via `C:\rustup\cargo`), três processos/host distintos, sem loopback.
+- **Cenário 1 — todos votam no mesmo candidato:** chaves presentes `86cf694a…` (workspace), `bf9b06b9…` (playwright) e `f4d87f32…` (windows); os três apuraram `eleito=bf9b06b9…` com `votos=3 presentes=3 votantes=3` (o terceiro host, Windows, votou e recebeu os votos dos dois Linux).
+- **Cenário 2 — voto divergente 2×1:** workspace vota índice 0, playwright índice 0, Windows índice 2 (líder índice 0); os três apuraram `eleito=0d988340…` (workspace) com 2 votos para o vencedor, `presentes=3 votantes=3`.
+- **Higiene:** a VM Windows exigiu regra temporária de firewall UDP 40777 (`Kentron Voto LAN Temp`), removida ao fim; diretórios `~/voto-lan` e `C:\Users\Jeferson\voto-lan` removidos; nenhum processo remoto ficou. O limite de "falta LAN real" cai; seguem os limites de autenticação do anúncio `INICIO`, mapeamento do líder da formação e robustez de descoberta sob perda (PENDING/auditoria).
+
 ## [feat] Votação de emergência do âncora: Noise XX entre membros, dois substitutos, FFI/tela e provas em simulador/emulador (ADR-0069) (2026-12-24)
 
 - **Regra e canal (Rust, `band_link::votacao`):** `Eleicao` ganhou `prazo` (`com_prazo`, `expirada`, `votar_em`, `apurar_em`, `ResultadoDaVotacao::PrazoEsgotado`); novo `SessaoDeVoto` Noise XX (`Noise_XX_25519_ChaChaPoly_BLAKE2s`) entre dois membros, com prólogo que amarra banda + id da eleição, chaves estáticas X25519 da credencial, selar/abrir voto estrito e controle cifrado curto. Testes: handshake/voto autenticado, prólogo errado/outro id, mensagem adulterada/fora de ordem, prazo esgotado, replay recusado.
