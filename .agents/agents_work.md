@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/agenda-importar-excluir — importar agenda visível/com instruções e excluir evento da agenda (ponte + tela)
+- **Início**: 2026-12-24 17:53 (UTC) · **Última atualização**: 2026-12-24 17:53 (UTC)
+- **Repositórios**: app-music (`main` local `85d5bbc3`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/agenda-importar-excluir` · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-24): "Ao gerar o zip de export na agenda, onde a pessoa que recebe fará o import? Também não temos o botão pra excluir uma agenda criada" — tornar o caminho de importação descobrível para quem recebe o `.zip`/`.ics` e permitir excluir um evento criado.
+- **Paths sob edição**: `crates/kentron_ffi/src/{bridge.rs,frb_generated.rs}`, `apps/kentron_app/lib/src/rust/*`, `apps/kentron_app/lib/src/stage/{agenda_page,evento_da_agenda_page,agenda_pacote_arquivo}.dart`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb` (+variantes se o gate pedir), testes em `apps/kentron_app/test/{agenda_page_test,evento_da_agenda_page_test,bridge_test}.dart`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/` (ponte FFI).
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
