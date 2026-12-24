@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## Documentação sincronizada: Google Play / registro realizados e E-002 sem pendência de gravação (2026-12-24)
+
+**Status:** 🟢 registros sincronizados por confirmação do dono em 2026-12-24; sem alteração de código de produção.
+
+- **Google Play / registro:** o dono confirmou que Google Play e registro já foram realizados. `PENDING` (itens de E-014 e o registro final na verificação de desenvolvedor), E-011 (C4), E-014 (P3), ROADMAP e plano mestre refletem: **Google Play concluído** (upload/declarações/liberação) e **registro Android concluído**. Seguem abertos, no que restou do R5/E-014, o rascunho do GitHub, o SignPath/assinatura Windows, a notarização macOS (adiada pelo dono) e o IPA/TestFlight (adiado), além de C2/C3 da E-011 (revisão nativa l10n e termo de aceite).
+- **E-002 — sem pendência de gravação:** a decisão do dono de 2026-12-18 declara o material existente suficiente (as 36 tomadas controladas do roteiro não serão exigidas) e a calibração aço×nylon foi encerrada em 2026-12-19; o E-002 está congelado na triagem de 2026-12-19. Os dois itens históricos do `PENDING` (gate de chegada e frente do motor MIR) ainda estavam `- [ ]`; foram marcados `[x]` com esse desfecho. E-002, E-005, `docs/epics/README.md`, ROADMAP e plano mestre foram alinhados para não mais dizer "bloqueado por material" — a validação externa/C5 e o gate C2/E2 seguem como limites declarados, sem fila de gravação.
+
 ## E-006 / ADR-0069 — Votação do âncora em LAN real: Linux × Linux × Windows 11 (2026-12-24)
 
 **Status:** 🟢 **prova física em LAN real concluída** com três hosts distintos (`workspace` Linux `192.168.6.207`, `playwright` Linux `192.168.6.221`, `windows11` Windows 11 `192.168.6.240`), porta UDP 40777, três chaves X25519 distintas. O harness novo `crates/band_link/examples/votacao_lan.rs` usa o mesmo núcleo `band_link` (descoberta OI, Noise XX entre cada par com a chave menor iniciando, voto selado, `Eleicao` com prazo/líder).

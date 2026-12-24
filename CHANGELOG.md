@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] Google Play / registro realizados e E-002 sem pendência de gravação (2026-12-24)
+
+- **Google Play / registro:** confirmados realizados pelo dono em 2026-12-24; `PENDING` (E-014 e item de registro), E-011 (C4), E-014 (P3), ROADMAP e plano mestre sincronizados; restam no R5 o rascunho do GitHub, SignPath/Windows, notarização macOS (adiada) e IPA/TestFlight (adiado), além de E-011 C2/C3.
+- **E-002:** esclarecido que **não há pendência de gravação** — o dono decidiu em 2026-12-18 que o material existente é suficiente (as 36 tomadas do roteiro não serão exigidas) e a calibração aço×nylon foi encerrada em 2026-12-19; os itens históricos do `PENDING` (gate de chegada, frente do motor MIR) foram fechados com esse desfecho; E-002, E-005, `docs/epics/README.md`, ROADMAP e plano mestre deixam de dizer "bloqueado por material".
+
 ## [docs] Regra de firewall `Kentron Voto LAN` habilitada e documentada (2026-12-24)
 
 - **Windows 11 (`windows11`, 192.168.6.240):** regra de entrada `Kentron Voto LAN` habilitada em todos os perfis, UDP `localport=40488,40777` (40488 = `portaPadraoDaVotacao` do app; 40777 = harness de prova). Decisão do dono: a regra fica habilitada (não é mais temporária). Os Linux `workspace`/`playwright` não precisaram de regra.

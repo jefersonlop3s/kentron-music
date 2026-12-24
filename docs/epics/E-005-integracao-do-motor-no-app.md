@@ -157,6 +157,6 @@ Rust (fixture WAV **gerada**, com controles), Flutter (ponte injetável, padrão
 ## Referências
 
 - [ADR-0011](../adr/0011-mir-primeiro-incremento-de-analise-de-audio.md) (MIR), [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md), [ADR-0016](../adr/0016-decodificacao-de-audio-sem-ffmpeg.md), [ADR-0017](../adr/0017-separacao-de-bateria-por-modelo.md).
-- [E-001](E-001-registro-do-evento-e-alinhamento-metrico.md) (letra/evento) · [E-002](E-002-identidade-de-instrumento.md) (instrumento — bloqueado por material).
+- [E-001](E-001-registro-do-evento-e-alinhamento-metrico.md) (letra/evento) · [E-002](E-002-identidade-de-instrumento.md) (instrumento — congelado; material existente suficiente, sem pendência de gravação).
 - [E-004](E-004-previa-navegavel-das-telas.md) · [E-006](E-006-palco-conectado.md).
 - `docs/insights/2026-11-30-aprendizados-do-asr-dos-modelos-e-da-separacao.md` (o contrato medido de modelo/separador).

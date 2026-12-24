@@ -2,7 +2,7 @@
 
 **Aberto em 2026-11-29 por decisão do dono** — *“registre para um futuro e seguimos… deixamos um épico próprio de melhoria com ADR própria no futuro.”* A frente foi **aberta e fechada dentro do E-001** (seções F3–F7) com **cinco reprovações medidas**; este épico guarda **o que ficou provado**, **o material que fecha** e **a decisão (ADR) que falta**.
 
-**Triagem de 2026-12-19:** **congelado** — a calibração aço×nylon foi encerrada pelo dono em 2026-12-19 (nylon e aço = violão; limiar 0,45 e assets mantidos) e o material de Berlim segue inexistente; não é fila ativa. O que estava aberto/registrado foi marcado no [PENDING](../PENDING.md).
+**Triagem de 2026-12-19:** **congelado** — a calibração aço×nylon foi encerrada pelo dono em 2026-12-19 (nylon e aço = violão; limiar 0,45 e assets mantidos) e o material de Berlim segue inexistente; não é fila ativa. O que estava aberto/registrado foi marcado no [PENDING](../PENDING.md). **Estado em 2026-12-24:** **sem pendência de gravação** — decisão do dono (2026-12-18): o material existente é suficiente; as 36 tomadas controladas do roteiro não serão exigidas. O item de material correspondente no PENDING foi fechado em 2026-12-24.
 
 ## Medição de 2026-12-08 — o que os timbres importados decidem
 
@@ -346,7 +346,7 @@ motor não chama mais corda de teclado. O limite conhecido é o piano real no
 microfone (ataque 0,0074 → `Corda`): o alvo da próxima feature é
 inarmonicidade/decaimento, não um limiar.
 
-**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) — **não gravadas** (validação do disco em 2026-12-18: nenhum arquivo segue o roteiro; o corpus local é o anterior, já usado no baseline/descritor) · **ADR-0019** (aceita; emenda 2026-12-12 aplicada ao motor). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
+**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) — **não gravadas e não exigidas** (validação do disco em 2026-12-18: nenhum arquivo segue o roteiro; em 2026-12-18 o dono decidiu que o material existente é suficiente e em 2026-12-24 confirmou-se **sem pendência de gravação**; o corpus local anterior já é o usado no baseline/descritor) · **ADR-0019** (aceita; emenda 2026-12-12 aplicada ao motor). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
 
 **O que NÃO depende deste épico:** a **textura de naipe** (linha de seção × bloco de acorde) e a **detecção de cauda** — ambas entregues, validadas e em uso.
 

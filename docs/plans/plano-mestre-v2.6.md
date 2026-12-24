@@ -4,7 +4,7 @@
 
 > **Atualização 2026-11-30 (brief de frontend):** o dono entregou o brief de telas e pediu o replanejamento. O que muda no plano: o inventário de telas passa a ser o do brief (**11 famílias**, [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) — **aceita em 2026-12-01**) com a barra de 5 abas; a **prévia navegável em mock** foi implementada e publicada ([ADR-0024](../adr/0024-previa-de-telas-em-mock.md), [E-004](../epics/E-004-previa-navegavel-das-telas.md)); as integrações ganharam épico próprio com mapa por tela ([E-005](../epics/E-005-integracao-do-motor-no-app.md) — motor/áudio no app; [E-006](../epics/E-006-palco-conectado.md) — cues/mesh/FOH). A sequência de referência segue no [ROADMAP](../ROADMAP.md).
 >
-> **Ordem de execução (2026-12-01):** a fila vigente é a dos **épicos**, não a sequência nominal das releases — **E-005 (motor → app) → E-004 F7/F8 → E-001 → E-006 → E-003 → E-002 (bloqueado por material)**. Ver a seção **"🧭 Ordem de execução vigente"** do [ROADMAP](../ROADMAP.md) e o **§5** abaixo.
+> **Ordem de execução (2026-12-01):** a fila vigente é a dos **épicos**, não a sequência nominal das releases — **E-005 (motor → app) → E-004 F7/F8 → E-001 → E-006 → E-003 → E-002 (congelado; material existente suficiente, sem pendência de gravação)**. Ver a seção **"🧭 Ordem de execução vigente"** do [ROADMAP](../ROADMAP.md) e o **§5** abaixo.
 
 
 ## 1. Decisões consolidadas
@@ -103,7 +103,7 @@ Ressalvas abertas:
    3. **[E-001](../epics/E-001-registro-do-evento-e-alinhamento-metrico.md)** — registro do evento e alinhamento métrico (F3–F5 abertos); alimenta a cifra de E-005.
    4. **[E-006](../epics/E-006-palco-conectado.md)** — palco conectado (R2/R3); depende da **ADR-0022 aceita**, do spike S4 e do crate `band_mesh` (a criar).
    5. **[E-003](../epics/E-003-design-das-telas.md)** — absorvido pela E-004 no escopo de telas.
-   6. **[E-002](../epics/E-002-identidade-de-instrumento.md)** — **bloqueado por material** (biblioteca própria a instalar — obrigado).
+   6. **[E-002](../epics/E-002-identidade-de-instrumento.md)** — **congelado** (material existente suficiente desde 2026-12-18; sem pendência de gravação).
 3. **Sem mudança de alvo:** a ADR-0002 e o escopo das releases permanecem integrais — mudou a **sequência**, não o escopo. A ordem viva está no [ROADMAP](../ROADMAP.md).
 
 > **Nota de 2026-12-19 ([ADR-0061](../adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)):** o que restou de OpenLyrics/OpenLP/Holyrics + OBS (matrizes de compatibilidade, pacote de exportação, túneis de mídia, integração OBS/`obs-websocket` e dependentes como a família Projeção & FOH da E-004 F8.2) sai da V1 e vai para a [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), **pending, depois da V1**; R3 (Palco ao Vivo) e fases relacionadas ficam à frente. A fila viva é o [ROADMAP](../ROADMAP.md).
