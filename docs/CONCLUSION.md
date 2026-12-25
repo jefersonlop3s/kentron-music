@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## Teste da porta ocupada esperava menos do que o sistema leva (2026-12-25)
+
+**Status:** 🟢 resolvido. `pareamento_porta_alheia_test.dart` falhou uma vez na suíte inteira, com “porta em uso”.
+
+- **Causa, medida:** o Dart fecha o soquete em outra thread, depois de o `close` voltar. Reabrir a mesma porta na hora falha em 18% das vezes com a máquina livre e em 10% com seis processos. Não era outro teste nem vazamento.
+- **Conserto:** o teste espera até dois segundos. Uma porta esquecida aberta não volta nunca, e tirar o `fechar` da âncora continua reprovando.
+
 ## E-016 · F0.10: o monitor de projeção só mostra o que é verdade (2026-12-25)
 
 **Status:** 🟢 entregue (MON-1 e MON-4).

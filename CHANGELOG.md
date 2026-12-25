@@ -1,5 +1,9 @@
 # Changelog
 
+## [test] Porta de rede: o teste espera o sistema soltá-la (2026-12-25)
+
+- `pareamento_porta_alheia_test.dart` deixou de falhar ao acaso quando reabre a porta que acabou de fechar.
+
 ## [fix] E-016 F0.10: o monitor de projeção só mostra o que é verdade (2026-12-25)
 
 - **Saíram** “Slide preto”, “Limpar letra” e o cartão de telemetria vazio: nenhum mudava o telão nem media nada.

@@ -74,11 +74,25 @@ void main() {
         throwsA(isA<SocketException>()),
       );
       // O UDP do transporte foi fechado na falha: o mesmo número reabre.
-      final udp = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4,
-        alheio.porta,
-      );
-      udp.close();
+      await _reabre(alheio.porta);
     },
   );
+}
+
+/// Reabre a porta UDP, esperando o sistema soltá-la.
+///
+/// O Dart fecha o soquete em outra thread, depois de o `close` voltar. Medido em
+/// 2026-12-25: reabrir na mesma hora falha em 18% das vezes com a máquina livre.
+/// Esperar não esconde um vazamento, porque a porta esquecida aberta nunca volta.
+Future<void> _reabre(int porta) async {
+  final limite = DateTime.now().add(const Duration(seconds: 2));
+  while (true) {
+    try {
+      (await RawDatagramSocket.bind(InternetAddress.anyIPv4, porta)).close();
+      return;
+    } on SocketException {
+      if (DateTime.now().isAfter(limite)) rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+  }
 }
