@@ -62,7 +62,8 @@ obrigatórios para a V1.
 
 1. **Criar e entrar.** O líder cria a banda e gera o convite. Cada músico lê o
    QR (ou cola o texto, se não tem câmera), confere o código de 4 dígitos e
-   espera. O líder aprova um por um. *Esperado:* todos na lista; a lista tem o
+   espera. No aparelho do líder, o pedido aparece no alto da tela Banda, com o
+   mesmo código; ele aprova um por um. *Esperado:* todos na lista; a lista tem o
    mesmo número de nomes em todos os aparelhos.
 2. **Sessão.** O líder abre uma obra, liga **Rede** e publica. Os músicos tocam
    em **Seguir a banda**. O líder muda de música três vezes. *Esperado:* os

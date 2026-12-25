@@ -284,8 +284,10 @@ class _Corpo extends StatelessWidget {
             const SizedBox(height: 12),
             _CartaoDeConvite(banda: banda),
             const SizedBox(height: 12),
-            _CartaoDePedidos(banda: banda),
-            const SizedBox(height: 12),
+            if (banda.pedidos.isEmpty) ...<Widget>[
+              const _CartaoSemPedidos(),
+              const SizedBox(height: 12),
+            ],
             _CartaoDeMembros(banda: banda),
             const SizedBox(height: 12),
             CartaoDeCifras(banda: banda),
@@ -322,11 +324,35 @@ class _Corpo extends StatelessWidget {
           ],
         },
     ];
+    final naPorta = banda.papel == PapelNaBanda.ancora && banda.entrada == null
+        ? banda.pedidos
+        : const <PedidoVisto>[];
+    // Com letra grande, um pedido só já pede mais que a metade da tela.
+    final parte = _letraGrande(context) ? 0.85 : 0.55;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
-        child: ListView(padding: const EdgeInsets.all(16), children: filhos),
+        child: LayoutBuilder(
+          builder: (context, area) => Column(
+            children: <Widget>[
+              if (naPorta.isNotEmpty)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: area.maxHeight * parte,
+                  ),
+                  child: _PedidosNoTopo(banda: banda, pedidos: naPorta),
+                ),
+              Expanded(
+                key: const Key('banda-lista'),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: filhos,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -763,79 +789,135 @@ class _CartaoDeConvite extends StatelessWidget {
   }
 }
 
-class _CartaoDePedidos extends StatelessWidget {
-  const _CartaoDePedidos({required this.banda});
+bool _letraGrande(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
-  final BandaDaTela banda;
+class _CartaoSemPedidos extends StatelessWidget {
+  const _CartaoSemPedidos();
 
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    final pedidos = banda.pedidos;
     return KentronCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           KentronSectionTitle(l10n.bandaPedidosTitulo.toUpperCase()),
-          if (pedidos.isEmpty)
-            Text(
-              l10n.bandaSemPedidos,
-              key: const Key('banda-sem-pedidos'),
-              style: KentronType.bodyMd.copyWith(
-                color: KentronColors.onSurfaceVariant,
-              ),
-            )
-          else ...<Widget>[
-            Text(
-              l10n.bandaPedidoAjuda,
-              style: KentronType.bodyMd.copyWith(
-                color: KentronColors.onSurfaceVariant,
-              ),
+          Text(
+            l10n.bandaSemPedidos,
+            key: const Key('banda-sem-pedidos'),
+            style: KentronType.bodyMd.copyWith(
+              color: KentronColors.onSurfaceVariant,
             ),
-            for (final pedido in pedidos)
-              Padding(
-                key: Key('banda-pedido-${pedido.id}'),
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(pedido.nome, style: KentronType.titleMd),
-                          Text(
-                            l10n.bandaPedidoCodigo(pedido.codigo),
-                            key: Key('banda-pedido-codigo-${pedido.id}'),
-                            // O código é o que o líder confere com o músico antes de
-                            // aprovar (A-2, A-3): em destaque, não em letra miúda.
-                            style: KentronType.titleLg.copyWith(
-                              fontFamily: KentronType.mono,
-                              color: KentronColors.secondary,
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      key: Key('banda-recusar-${pedido.id}'),
-                      onPressed: () =>
-                          _agir(context, () => banda.recusar(pedido.id)),
-                      child: Text(l10n.bandaRecusar),
-                    ),
-                    const SizedBox(width: 4),
-                    FilledButton(
-                      key: Key('banda-aprovar-${pedido.id}'),
-                      onPressed: () =>
-                          _agir(context, () => banda.aprovar(pedido.id)),
-                      child: Text(l10n.bandaAprovar),
-                    ),
-                  ],
-                ),
-              ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quem está na porta, preso no topo da tela Banda (E-016 F0.8). Na lista, o QR
+/// aberto empurrava o "Aprovar" para 1.268 px, numa tela de 851.
+class _PedidosNoTopo extends StatelessWidget {
+  const _PedidosNoTopo({required this.banda, required this.pedidos});
+
+  final BandaDaTela banda;
+  final List<PedidoVisto> pedidos;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    key: const Key('banda-pedidos'),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+    child: KentronCard(
+      destaque: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (final (i, pedido) in pedidos.indexed) ...<Widget>[
+            if (i > 0) const Divider(height: 24),
+            _Pedido(banda: banda, pedido: pedido, comAjuda: i == 0),
           ],
         ],
       ),
+    ),
+  );
+}
+
+class _Pedido extends StatelessWidget {
+  _Pedido({required this.banda, required this.pedido, required this.comAjuda})
+    : super(key: Key('banda-pedido-${pedido.id}'));
+
+  final BandaDaTela banda;
+  final PedidoVisto pedido;
+
+  /// A regra do número vai uma vez, no primeiro da fila.
+  final bool comAjuda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final nome = Text(
+      l10n.bandaPedidoQuerEntrar(pedido.nome),
+      style: KentronType.titleMd,
+    );
+    // O líder confere este número com o músico antes de aprovar (A-2, A-3).
+    final codigo = Text(
+      pedido.codigo,
+      key: Key('banda-pedido-codigo-${pedido.id}'),
+      semanticsLabel: l10n.bandaPedidoCodigo(
+        pedido.codigo.split('').join(' '),
+      ),
+      style: KentronType.headlineLg.copyWith(
+        fontFamily: KentronType.mono,
+        color: KentronColors.secondary,
+        letterSpacing: 3,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // Quem usa leitor de tela sabe do pedido na hora, sem procurar.
+        Semantics(
+          liveRegion: true,
+          child: _letraGrande(context)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[nome, codigo],
+                )
+              : Row(
+                  children: <Widget>[
+                    Expanded(child: nome),
+                    const SizedBox(width: 12),
+                    codigo,
+                  ],
+                ),
+        ),
+        if (comAjuda)
+          Text(
+            l10n.bandaPedidoAjuda,
+            style: KentronType.bodyMd.copyWith(
+              color: KentronColors.onSurfaceVariant,
+            ),
+          ),
+        const SizedBox(height: 8),
+        OverflowBar(
+          alignment: MainAxisAlignment.end,
+          overflowAlignment: OverflowBarAlignment.end,
+          spacing: 8,
+          children: <Widget>[
+            TextButton(
+              key: Key('banda-recusar-${pedido.id}'),
+              onPressed: () => _agir(context, () => banda.recusar(pedido.id)),
+              child: Text(l10n.bandaRecusar),
+            ),
+            FilledButton(
+              key: Key('banda-aprovar-${pedido.id}'),
+              onPressed: () => _agir(context, () => banda.aprovar(pedido.id)),
+              child: Text(l10n.bandaAprovar),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

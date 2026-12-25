@@ -1,5 +1,9 @@
 # Changelog
 
+## [feat] E-016 F0.8: quem pede entrada aparece no topo da Banda (2026-12-25)
+
+- **O pedido fica preso no alto da tela,** com o número grande e “Aprovar” à vista. Antes, o QR aberto empurrava o botão para fora da tela.
+
 ## [feat] E-016 F0.3: o Palco diz o nome da música e o que está acontecendo (2026-12-25)
 
 - **O nome da música aparece inteiro no celular.** Antes não sobrava espaço para ele.

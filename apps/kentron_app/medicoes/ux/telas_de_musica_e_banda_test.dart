@@ -473,6 +473,10 @@ void main() {
       });
     }
   }
+  cena('banda-lider-i8', (tester) async {
+    await montar(tester, _banda(bandaDeExemplo()), tamanho: iphone8);
+    await foto(tester, 'banda-lider-i8');
+  });
   cena('banda-lider-longa-cel', (tester) async {
     await montar(
       tester,

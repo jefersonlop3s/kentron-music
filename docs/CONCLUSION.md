@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.8: quem pede entrada aparece no topo da Banda (2026-12-25)
+
+**Status:** 🟢 entregue (BAL-1).
+
+- **O que era:** com o QR aberto, “Aprovar” ficava a 1.268 px do topo, numa tela de 851. Quem lidera precisava rolar para descobrir que alguém esperava.
+- **O que é:** o pedido fica preso no alto da tela, com o nome, o número em 32 px e os dois botões. A lista rola por baixo. “Aprovar” termina a 273 px, em 393×851 e em 375×667.
+- **Com vários pedidos,** os números ficam alinhados à direita, para conferir em voz alta com a banda. O topo para em 55% da tela, e o QR continua ao alcance para o próximo músico.
+- **Leitor de tela:** o pedido é anunciado quando chega, com o número lido algarismo por algarismo.
+- **Texto:** “O nome é livre” virou “O nome, qualquer pessoa pode digitar”, que diz por que conferir o número.
+- **Tarefa medida** “aprovar um músico”: 3 toques e 1 rolagem → 3 toques e nenhuma.
+- **Prova:** `pedido_no_topo_test.dart` abre com o QR aberto em quatro telas, com letra a 100% e a 200% e 1, 2 e 5 pedidos. Falha no código de antes e em três mutações.
+- **Falta, e está no plano:** o aviso no menu e no Início (F3.7). Fora da tela Banda, o pedido ainda não aparece.
+
 ## E-016 · F0.3: o Palco diz o nome da música e o que está acontecendo (2026-12-25)
 
 **Status:** 🟢 entregue (PAL-3, PAL-4, PAL-10 e PAL-12), com dois defeitos da sessão achados no caminho.

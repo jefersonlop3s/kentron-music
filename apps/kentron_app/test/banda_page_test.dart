@@ -603,14 +603,12 @@ void main() {
       );
       expect(find.byKey(const Key('banda-sem-pedidos')), findsNothing);
       expect(
-        find.text('Code on the requester\'s device: 4821'),
+        find.text('4821'),
         findsOneWidget,
         reason: 'o líder confere o código com o que o músico vê',
       );
-      expect(
-        find.text('Code on the requester\'s device: 9034'),
-        findsOneWidget,
-      );
+      expect(find.text('9034'), findsOneWidget);
+      expect(find.text('Teclado wants to join'), findsOneWidget);
       final codigo = tester.widget<Text>(
         find.byKey(const Key('banda-pedido-codigo-p1')),
       );
