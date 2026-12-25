@@ -3,19 +3,20 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/banda.dart' show MembroVisto;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
-import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
+import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
@@ -31,13 +32,16 @@ const _slateInk = Color(0xFF0B0F14);
 const _paperWhite = Color(0xFFF2F5F7);
 const _vibrantGold = Color(0xFFE0B341);
 
-/// Tipografia de cifra: Mono, como manda o DESIGN.md (§3).
+/// Os rótulos em volta da cifra, na mono do app (DESIGN.md §3).
 const _mono = TextStyle(
-  fontFamily: 'monospace',
-  fontFamilyFallback: <String>['Menlo', 'Courier New', 'Courier'],
+  fontFamily: KentronType.mono,
   fontSize: 16,
   height: 1.5,
 );
+
+/// A letra da cifra no palco. Em IBM Plex Sans, 18 px ocupam a largura que a mono
+/// de 16 ocupava: cabe a mesma frase, em letra maior.
+const _tamanhoDaLetra = 18.0;
 
 /// Lê a cifra pelo núcleo. Existe como função de topo porque a ponte recebe
 /// `{required String input}` (nomeado) e o widget precisa de `Function(String)`:
@@ -1596,49 +1600,16 @@ class _SecaoDaCifra extends StatelessWidget {
                 ),
               ),
             ),
-          for (final linha in secao.lines)
-            _LinhaDaCifra(linha: linha, cor: cor, sistema: sistema, tom: tom),
-        ],
-      ),
-    );
-  }
-}
-
-/// Uma linha: acordes na linha de cima, letra embaixo.
-class _LinhaDaCifra extends StatelessWidget {
-  const _LinhaDaCifra({
-    required this.linha,
-    required this.cor,
-    required this.sistema,
-    required this.tom,
-  });
-
-  final SongLine linha;
-  final Color cor;
-  final SistemaDeNotacao sistema;
-  final String? tom;
-
-  @override
-  Widget build(BuildContext context) {
-    // A cifra guardada é Common; o nome exibido é derivado do sistema escolhido
-    // (Nashville usa o tom da obra). A posição na sílaba não muda.
-    final acordes = chordLine(<ChordMark>[
-      for (final ChordMark acorde in linha.chords)
-        ChordMark(
-          position: acorde.position,
-          chord: nomeDoAcorde(acorde.chord, sistema, tom: tom),
-          articulacao: acorde.articulacao,
-        ),
-    ]);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          if (acordes.isNotEmpty)
-            Text(acordes, style: _mono.copyWith(color: _vibrantGold)),
-          if (linha.text.isNotEmpty)
-            Text(linha.text, style: _mono.copyWith(color: cor)),
+          LinhasDaCifra(
+            linhas: secao.lines,
+            estilo: EstiloDaCifra(
+              tamanho: _tamanhoDaLetra,
+              corDaLetra: cor,
+              corDoAcorde: _vibrantGold,
+            ),
+            sistema: sistema,
+            tom: tom,
+          ),
         ],
       ),
     );

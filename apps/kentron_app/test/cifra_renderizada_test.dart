@@ -3,131 +3,101 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'suporte/cifra_na_tela.dart';
+
+const _cifra = SongDetail(
+  title: 'Teste',
+  sections: <SongSection>[
+    SongSection(
+      name: 'Verso',
+      lines: <SongLine>[
+        SongLine(
+          text: 'quando a estação ficar vazia e o último trem já tiver passado',
+          chords: <ChordMark>[
+            ChordMark(position: 0, chord: 'G'),
+            ChordMark(position: 48, chord: 'D'),
+          ],
+        ),
+      ],
+    ),
+    SongSection(
+      name: 'Refrão',
+      lines: <SongLine>[
+        SongLine(
+          text: 'quando nada tem razão',
+          chords: <ChordMark>[
+            ChordMark(position: 0, chord: 'Em'),
+            ChordMark(position: 7, chord: 'C'),
+          ],
+        ),
+      ],
+    ),
+  ],
+  core: 'teste',
+);
+
+Future<void> _montar(
+  WidgetTester tester, {
+  int? indiceAtivo,
+  List<GlobalKey>? chaves,
+}) => tester.pumpWidget(
+  MaterialApp(
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 320,
+          child: CifraRenderizada(
+            cifra: _cifra,
+            indiceAtivo: indiceAtivo,
+            chavesDeLinha: chaves,
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
 void main() {
-  testWidgets('a cifra não quebra: acorde e sílaba na mesma régua', (
-    tester,
-  ) async {
-    const cifra = SongDetail(
-      title: 'Teste',
-      sections: <SongSection>[
-        SongSection(
-          name: 'Refrão',
-          lines: <SongLine>[
-            SongLine(
-              text: 'quando nada tem razao',
-              chords: <ChordMark>[
-                ChordMark(position: 0, chord: 'G'),
-                ChordMark(position: 7, chord: 'C'),
-                ChordMark(position: 11, chord: 'D'),
-              ],
-            ),
-          ],
+  testWidgets(
+    'a frase comprida quebra: a cifra inteira se lê sem rolar de lado',
+    (tester) async {
+      await _montar(tester);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
         ),
-      ],
-      core: 'teste',
-    );
-
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: CifraRenderizada(cifra: cifra)),
-      ),
-    );
-
-    // A cifra inteira rola na horizontal; não é a linha de acordes que quebra
-    // sozinha (o que desalinharia o acorde da sílaba).
-    final rolagem = tester.widget<SingleChildScrollView>(
-      find.byType(SingleChildScrollView).first,
-    );
-    expect(rolagem.scrollDirection, Axis.horizontal);
-
-    final textos = tester.widgetList<Text>(find.byType(Text));
-    expect(
-      textos.where((t) => t.softWrap == false).length,
-      greaterThanOrEqualTo(2),
-      reason: 'acordes e letra sem quebra própria',
-    );
-  });
-
-  testWidgets('mostra a articulação anotada junto do acorde', (tester) async {
-    const cifra = SongDetail(
-      title: 'Teste',
-      sections: <SongSection>[
-        SongSection(
-          name: 'Refrão',
-          lines: <SongLine>[
-            SongLine(
-              text: 'quando nada tem razao',
-              chords: <ChordMark>[
-                ChordMark(position: 0, chord: 'G', articulacao: 'push'),
-                ChordMark(position: 7, chord: 'C', articulacao: 'acento'),
-                ChordMark(position: 11, chord: 'D', articulacao: 'let_ring'),
-              ],
-            ),
-          ],
-        ),
-      ],
-      core: 'teste',
-    );
-
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: CifraRenderizada(cifra: cifra)),
-      ),
-    );
-
-    final textos = tester.widgetList<Text>(find.byType(Text)).toList();
-    final acordes = textos
-        .where((t) => t.data?.contains('^G') ?? false)
-        .single
-        .data!;
-    expect(acordes, contains('>C'));
-    expect(acordes, contains('D<>'));
-  });
+        findsNothing,
+      );
+      final frase = _cifra.sections.first.lines.first.text;
+      expect(tester.getSize(find.text(frase)).width, lessThanOrEqualTo(320));
+      expect(acordesSobre(tester, frase), <String>['G', 'D']);
+      // O segundo acorde desceu junto com a sílaba dele.
+      expect(
+        tester.getTopLeft(find.text('D')).dy,
+        greaterThan(tester.getTopLeft(find.text('G')).dy),
+      );
+    },
+  );
 
   testWidgets(
-    'destaca o acorde ativo na coluna certa e aceita chave de linha',
+    'o acorde aceso é contado na música inteira, e a linha tem chave',
     (tester) async {
-      const cifra = SongDetail(
-        title: 'Teste',
-        sections: <SongSection>[
-          SongSection(
-            name: 'Refrão',
-            lines: <SongLine>[
-              SongLine(
-                text: 'quando nada tem razao',
-                chords: <ChordMark>[
-                  ChordMark(position: 0, chord: 'G'),
-                  ChordMark(position: 7, chord: 'C'),
-                  ChordMark(position: 11, chord: 'D'),
-                ],
-              ),
-            ],
-          ),
-        ],
-        core: 'teste',
+      final chaves = <GlobalKey>[GlobalKey(), GlobalKey()];
+      await _montar(tester, indiceAtivo: 3, chaves: chaves);
+      for (final (nome, aceso) in <(String, bool)>[
+        ('G', false),
+        ('D', false),
+        ('Em', false),
+        ('C', true),
+      ]) {
+        final estilo = tester.widget<Text>(find.text(nome)).style!;
+        expect(estilo.backgroundColor != null, aceso, reason: nome);
+      }
+      expect(
+        find.descendant(of: find.byKey(chaves[1]), matching: find.text('C')),
+        findsOneWidget,
       );
-      final chaves = <GlobalKey>[GlobalKey()];
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CifraRenderizada(
-              cifra: cifra,
-              indiceAtivo: 1,
-              chavesDeLinha: chaves,
-            ),
-          ),
-        ),
-      );
-      final texto = tester
-          .widgetList<Text>(find.byType(Text))
-          .firstWhere((t) => t.textSpan?.toPlainText() == 'G      C   D');
-      final destaque = (texto.textSpan! as TextSpan).children!
-          .whereType<TextSpan>()
-          .where((s) => s.text == 'C')
-          .single;
-      expect(destaque.style?.backgroundColor, isNotNull);
-      expect(destaque.style?.fontWeight, FontWeight.bold);
-      expect(chaves.single.currentContext, isNotNull);
     },
   );
 }

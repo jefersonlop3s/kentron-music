@@ -986,7 +986,7 @@ Ou seja: **40 trechos em 23.558 (0,17%, um em 590) ficam sem explicação.** **N
 
 Plano no [épico E-016](epics/E-016-experiencia-de-uso.md), aberto a pedido do dono em 2026-12-25 com base na [auditoria de UX](audits/2026-12-24-auditoria-de-ux.md). O “pronto quando” de cada entrega fica no épico, e as regras de tela, na skill `padrao-de-ux`. O dono respondeu às dez perguntas em 2026-12-25 ([CONCLUSION](CONCLUSION.md)); nenhuma entrega espera decisão.
 
-- [ ] **Fase 0 · Confiança: 13 entregas, em andamento.** Fecha os 5 achados críticos e vem antes do ensaio assistido do alpha. Próximo passo: F0.1, acorde preso à sílaba.
+- [ ] **Fase 0 · Confiança: 1 de 13 entregas concluída.** Fecha os 5 achados críticos e vem antes do ensaio assistido do alpha. A F0.1, acorde preso à sílaba, está no app. Próximo passo: fontes do app no lugar das do sistema.
 - [ ] **Fase 1 · Palco: 8 entregas, não iniciada.** Começa depois do ensaio. A F1.7 toca os deltas (b) da Banda e (a) da Workstation, que seguem na E-006.
 - [ ] **Fase 2 · Achar e preparar: 13 entregas, não iniciada.**
 - [ ] **Fase 3 · Entrar e não perder: 9 entregas, não iniciada.**

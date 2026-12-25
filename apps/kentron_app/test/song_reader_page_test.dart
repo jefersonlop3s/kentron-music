@@ -4,13 +4,14 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
-import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'suporte/cifra_na_tela.dart';
 
 /// Cifra de mentira: o teste não toca em FFI, só na lógica de tela.
 const _cifra = SongDetail(
@@ -59,57 +60,6 @@ Widget _montar(Widget filho) => MaterialApp(
 );
 
 void main() {
-  group('chordLine', () {
-    test('coloca o acorde na coluna da letra', () {
-      expect(
-        chordLine(const <ChordMark>[
-          ChordMark(position: 0, chord: 'C'),
-          ChordMark(position: 7, chord: 'G'),
-        ]),
-        'C      G',
-      );
-    });
-
-    test('acorde adjacente ganha espaço (Asus2 + Em não viram Asus2Em)', () {
-      expect(
-        chordLine(const <ChordMark>[
-          ChordMark(position: 0, chord: 'Asus2'),
-          ChordMark(position: 5, chord: 'Em'),
-        ]),
-        'Asus2 Em',
-      );
-    });
-
-    test('empurra acorde que invadiria o anterior', () {
-      expect(
-        chordLine(const <ChordMark>[
-          ChordMark(position: 0, chord: 'C'),
-          ChordMark(position: 0, chord: 'G'),
-        ]),
-        'C G',
-      );
-    });
-
-    test('mostra a articulação junto do acorde (^ push, > acento, <> let ring)', () {
-      expect(
-        chordLine(const <ChordMark>[
-          ChordMark(position: 0, chord: 'C', articulacao: 'push'),
-          ChordMark(position: 7, chord: 'G', articulacao: 'acento'),
-          ChordMark(position: 12, chord: 'Am', articulacao: 'let_ring'),
-        ]),
-        '^C     >G   Am<>',
-      );
-      // A marca ocupa coluna: o acorde seguinte não cola no anterior.
-      expect(
-        chordLine(const <ChordMark>[
-          ChordMark(position: 0, chord: 'C', articulacao: 'push'),
-          ChordMark(position: 1, chord: 'G'),
-        ]),
-        '^C G',
-      );
-    });
-  });
-
   testWidgets('desenha título, seção, acorde e letra', (tester) async {
     await tester.pumpWidget(
       _montar(
@@ -125,7 +75,7 @@ void main() {
 
     expect(find.text('Santo'), findsOneWidget);
     expect(find.text('Verse'), findsOneWidget);
-    expect(find.text('C      G'), findsOneWidget);
+    expect(acordesSobre(tester, 'Santo, santo'), <String>['C', 'G']);
     expect(find.text('Santo, santo'), findsOneWidget);
   });
 

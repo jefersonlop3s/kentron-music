@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F0.1: o acorde fica preso à sílaba em qualquer tela (2026-12-25)
+
+- **Cifra:** quando a linha quebra, o acorde desce junto com a sílaba dele. Vale no Palco, no Estudo, no editor e na importação, de 320 a 1440 px e com a letra do aparelho em até 200%. Antes, no celular, o acorde do fim da frase ia parar sobre a primeira palavra.
+- **Leitura:** letra em IBM Plex Sans e acorde em JetBrains Mono, as duas do app. No Palco a letra passou de 16 para 18 px. A cifra do Estudo não rola mais de lado.
+- **Acessibilidade:** o leitor de tela fala cada acorde antes da palavra dele.
+- **Tablatura** e acorde digitado em cima da letra continuam em colunas.
+
 ## [feat] E-005/E-007/E-008/E-010: pico verdadeiro dBTP, link→identidade oficial, `-tp` e smoke Windows (2026-12-25)
 
 - **E-005:** `dynamics::analyze` separa `pico_amostra_dbfs` de `pico_verdadeiro_dbfs` (sobreamostragem 4× sinc × Blackman, 33 taps/fase); stems não pagam o custo (`analisar_para_stem`); `DynamicsResumo.pico_verdadeiro_dbfs: Option<f32>` com `serde(default)`, bindings FRB 2.13.0 regenerados, `report` com os dois campos. Testes `mir_engine dynamics` 3/3 (fs/4 fase 45°: −4,95 dBFS × −1,94 dBTP; silêncio; grave), workspace **803 verdes (3 ignorados)**, Flutter **1328 verdes (7 pulados)**.

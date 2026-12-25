@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.1: o acorde não sai mais de cima da sílaba (2026-12-25)
+
+**Status:** 🟢 entregue. Primeiro dos cinco achados críticos da auditoria (PAL-1).
+
+- **O que era:** acordes e letra eram dois textos, e cada um quebrava no seu ponto. No celular, o acorde do fim da frase aparecia sobre a primeira palavra.
+- **O que é:** a letra é um texto só, que quebra entre palavras. O acorde é posto depois, em cima da sílaba, no lugar em que ela caiu. Palco, Estudo, editor e importação usam o mesmo desenho (`linha_da_cifra.dart`). A cifra do Estudo deixou de rolar de lado.
+- **Medido no que a tela desenha**, em 10 larguras (320 a 1440 px) e 6 tamanhos de letra (100% a 200%), com 43 acordes escolhidos para provocar o defeito (`test/acorde_na_silaba_test.dart`): ao lado da sílaba, **1.186 de 2.580 posições antes e 0 depois**.
+- **A letra ficou maior e a música, mais curta:** no Palco foi de 16 para 18 px, na fonte que a resposta 6 do dono confirmou. Na música de teste, em 393×851, a rolagem caiu de 905 para 815 px.
+- **Evitado no caminho:** com a fonte nova, tablatura e acorde digitado em cima da letra perderiam as colunas. O núcleo entrega esses trechos como letra comum; a tela os reconhece e mantém na mono.
+- **Custo:** abrir uma música de 100 linhas e 500 acordes leva cerca de 12 ms a mais no computador (23 → 35 ms), uma vez só. Não foi medido em celular.
+- **Falta:** conferir em aparelho, no ensaio do alpha. O tamanho da letra à escolha de quem toca é a F1.1.
+
 ## E-005/E-007/E-008/E-010 · Pico verdadeiro, link→identidade, `-tp` e smoke Windows (2026-12-25)
 
 **Status:** 🟢 entregue e provado no que não depende de decisão do dono; nenhuma tela nova (coordenação com a sessão do E-016: `padrao-de-ux`). **Limites:** chave real do YouTube para chamada ao vivo, default de `-tp`, Authenticode/visual do Windows e W2/W3 do E-010 dependem do dono.

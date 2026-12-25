@@ -25,6 +25,7 @@ import 'package:kentron_app/src/stage/perfil_vocal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'suporte/banda_falsa.dart';
+import 'suporte/cifra_na_tela.dart';
 import 'suporte/cifras_falsas.dart';
 import 'suporte/resultado_da_cifra.dart';
 
@@ -2122,10 +2123,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('cifra-com-grade-dialog')), findsOneWidget);
 
-    // A cifra é **desenhada** (acorde na coluna, letra embaixo), não o ChordPro cru.
+    // A cifra é **desenhada** (acorde sobre a sílaba), não o ChordPro cru.
     expect(find.text('Verso'), findsOneWidget);
     expect(find.text('Santo, santo'), findsOneWidget);
-    expect(find.text('C      G'), findsOneWidget);
+    expect(acordesSobre(tester, 'Santo, santo'), <String>['C', 'G']);
     expect(find.textContaining('{title:'), findsNothing);
   });
 

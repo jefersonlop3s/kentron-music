@@ -14,6 +14,7 @@ import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show DiagramaDoBraco;
+import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/foco_de_escuta.dart';
@@ -21,6 +22,8 @@ import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'suporte/cifra_na_tela.dart';
 
 late Directory _raizTemp;
 
@@ -289,7 +292,11 @@ void main() {
 
     expect(find.text('Verso'), findsOneWidget);
     expect(find.text('Santo, santo'), findsOneWidget);
-    expect(find.text('C      G'), findsOneWidget, reason: 'o acorde na coluna');
+    expect(
+      acordesSobre(tester, 'Santo, santo'),
+      <String>['C', 'G'],
+      reason: 'o acorde sobre a sílaba',
+    );
     expect(
       find.textContaining('{title:'),
       findsNothing,
@@ -754,15 +761,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(rolagem.controller!.offset, greaterThan(0));
-    final ativos = tester
-        .widgetList<Text>(find.byType(Text))
-        .where((texto) => texto.textSpan?.toPlainText() == 'G')
-        .toList();
-    expect(ativos, isNotEmpty);
-    final destaque = (ativos.first.textSpan! as TextSpan).children!
-        .whereType<TextSpan>()
-        .singleWhere((span) => span.text == 'G');
-    expect(destaque.style?.backgroundColor, isNotNull);
+    final naCifra = find.descendant(
+      of: find.byType(CifraRenderizada),
+      matching: find.text('G'),
+    );
+    expect(tester.widget<Text>(naCifra).style?.backgroundColor, isNotNull);
+    expect(
+      tester
+          .getRect(find.byKey(const Key('estudo-conteudo')))
+          .contains(tester.getCenter(naCifra)),
+      isTrue,
+      reason: 'a linha do acorde que soa está à vista',
+    );
     expect(
       find.descendant(
         of: find.byKey(const Key('estudo-diagrama-ativo')),

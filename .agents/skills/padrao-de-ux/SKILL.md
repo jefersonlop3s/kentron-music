@@ -26,7 +26,8 @@ espaço com ela e perde.
 - **Folha por cima** cobre no máximo 40% da tela, e a estrofe em uso continua à vista. Menu e janela no meio da
   tela não servem durante a música.
 - **O acorde começa onde começa a sílaba dele**, em qualquer largura e com a letra do aparelho de 100% a 200%.
-  Nunca em dois textos separados: cada um quebra num ponto e o acorde anda (skill `cifra-acorde-por-silaba`).
+  Nunca em dois textos separados: cada um quebra num ponto e o acorde anda. Toda tela que mostra cifra usa
+  `LinhasDaCifra`, que já resolve isso (skill `cifra-acorde-por-silaba`).
 - **A cifra em uso manda em tudo o que mostra acorde:** texto, faixa agora e depois, diagramas. A análise do
   áudio dá o tempo, não o nome ([ADR-0044](../../../docs/adr/0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md), emenda 1).
 - **Letra em IBM Plex Sans, acorde em JetBrains Mono.** As duas vão no app. Pedir a fonte do sistema

@@ -76,7 +76,7 @@ Nada no app pode mentir, apagar ou sumir no meio de um ensaio. Começa antes do 
 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
-| ⬜ **F0.1** Acorde preso à sílaba | PAL-1 | `song_reader_page.dart` e um componente novo | M | De 320 a 1440 px de largura e com letra de 100% a 200%, cada acorde começa na mesma posição da sua sílaba. Vira teste automático. | — |
+| ✅ **F0.1** Acorde preso à sílaba | PAL-1 | `linha_da_cifra.dart`, usado no Palco, no Estudo, no editor e na importação | M | De 320 a 1440 px de largura e com letra de 100% a 200%, cada acorde começa na mesma posição da sua sílaba. Vira teste automático. **Medido em 2026-12-25:** ao lado da sílaba, 1.186 de 2.580 posições antes e 0 depois ([conclusão](../CONCLUSION.md)). | — |
 | ⬜ **F0.2** Tela acesa | PAL-2 | Palco, Ensaio, Projeção e um pacote novo | P | Quinze minutos sem toque nos aparelhos da banda e a tela continua acesa. Ao sair, ela volta a apagar no tempo do aparelho. | Licença do pacote passa na regra do repositório |
 | ⬜ **F0.3** Nome da música e estado verdadeiro | PAL-3, PAL-4, PAL-10, PAL-12 | `song_reader_page.dart` | P | O nome aparece inteiro em 360, 375 e 393 px. Sem sessão, nenhum texto diz “Sincronizado”. | — |
 | ⬜ **F0.4** Eventos na ordem da data | AGE-1, AGE-4, INI-1 | `agenda_page.dart`, `home_page.dart`, `bridge.rs` | M | O primeiro cartão é sempre o próximo evento. Repetir pergunta qual e quando, e nunca cria evento sem data. | — |
@@ -212,7 +212,7 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 
 - O ganho é projeção, e ninguém da banda foi observado usando o app. O ensaio é a primeira prova.
 - Dez entregas mexem em `song_reader_page.dart` (F0.1, F0.3 e F1.1 a F1.8). Precisam ir uma de cada vez.
-- A F0.1 cria um componente que cinco telas vão usar. Um erro nele aparece em todas.
+- Palco, Estudo, editor e importação desenham a cifra com o mesmo componente desde a F0.1. Um erro nele aparece em todas.
 - F0.4, F0.7, F2.3 e F5.3 mexem no núcleo em Rust: pedem bindings novos e auditoria de segurança da ponte.
 - A F0.2 usa um pacote novo. Ele precisa passar na regra de licenças, e o download pede autorização do dono.
 
@@ -225,7 +225,7 @@ cd apps/kentron_app
 flutter test medicoes/ux
 ```
 
-No fim, imprime só o que mudou em relação a 2026-12-24, comparando com três tabelas guardadas: [medidas das 168 cenas](../audits/2026-12-24-auditoria-de-ux/medidas.csv), [ações por tarefa](../audits/2026-12-24-auditoria-de-ux/tarefas.csv) e [defeitos provados](../audits/2026-12-24-auditoria-de-ux/provas.csv). Defeito corrigido passa de “sim” para “não”. As fotos ficam em `build/ux/fotos/`.
+No fim, imprime só o que mudou em relação a 2026-12-24, comparando com três tabelas guardadas: [medidas das 168 cenas](../audits/2026-12-24-auditoria-de-ux/medidas.csv), [ações por tarefa](../audits/2026-12-24-auditoria-de-ux/tarefas.csv) e [defeitos provados](../audits/2026-12-24-auditoria-de-ux/provas.csv). Defeito corrigido passa de “sim” para “não”. As fotos ficam em `build/ux/fotos/`. Desde a F0.1 cada acorde conta como um texto, então a contagem de textos das telas com cifra sobe sem que a tela tenha mais coisa.
 
 ## Encerramento
 

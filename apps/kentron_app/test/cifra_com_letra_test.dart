@@ -19,9 +19,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
-import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'suporte/cifra_na_tela.dart';
 
 String _libraryPath() {
   final name = Platform.isMacOS
@@ -112,8 +113,7 @@ void main() {
     final linha = musica.sections
         .expand((s) => s.lines)
         .firstWhere((l) => l.text.contains('Amazing grace'));
-    final linhaDeAcordes = chordLine(linha.chords);
-    expect(linhaDeAcordes.trim(), isNotEmpty);
+    expect(linha.chords, isNotEmpty);
     // Os quatro blocos cantados da fixture são C, G, Am e F (o teste dourado do
     // Rust fixa o arquivo): a cifra tem de trazer os dois extremos da progressão.
     final acordes = musica.sections
@@ -141,19 +141,10 @@ void main() {
     // A letra está na tela, inteira e legível.
     expect(find.text('Amazing grace! how sweet the sound'), findsOneWidget);
     expect(find.text('Was blind, but now I see.'), findsOneWidget);
-    // E o acorde está **sobre** ela, na fonte monoespaçada que faz a coluna
-    // coincidir com a letra — é o que o `chordLine` promete. O finder é por
-    // estilo, não por texto solto: com `{key: C}` o chip do tom no AppBar
-    // também mostra "C", e `find.text` acharia dois.
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Text &&
-            widget.data == linhaDeAcordes &&
-            widget.style?.fontFamily == 'monospace',
-      ),
-      findsOneWidget,
-    );
+    // E os acordes dela estão **sobre** ela, todos e em ordem.
+    expect(acordesSobre(tester, linha.text), <String>[
+      for (final a in linha.chords) a.chord,
+    ]);
     // A seção é o nome estrutural (Seção A), sem afirmar papel inferido:
     // "introdução"/"refrão candidato" são heurística, não fato.
     expect(find.textContaining('Seção A'), findsWidgets);
