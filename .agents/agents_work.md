@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e011-c3-contato — C3 dispensado: apenas e-mail de contato, sem termo de uso
-- **Início**: 2026-12-25 15:25 (UTC) · **Última atualização**: 2026-12-25 15:25 (UTC)
-- **Repositórios**: app-music (`main` local em `a4aff8d0`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e011-c3-contato` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-25): *"Sobre esse registro jurídico realmente é necessário? Melhor constar apenas o email para contato.. a responsabilidade já é inferida por meio do dono do repositório e publicação na loja"*.
-- **Paths sob edição**: `docs/legal/termo-de-uso.md` (reduzir a e-mail de contato), `docs/legal/README.md`, `docs/README.md`, `docs/epics/E-011-*`, `docs/epics/E-008-*`, `docs/epics/E-014-*`, `docs/epics/README.md`, `docs/runbooks/2026-12-15-dossie-das-lojas-da-banda.md`, `docs/audit/2026-12-25-e011-c2-c3.{py,pdf}`, `docs/audit/README.md`. **Não tocar** em `apps/kentron_app/lib/src/stage/`, `docs/epics/E-016-*`, `docs/audits/2026-12-24-auditoria-de-ux*`, `.agents/skills/padrao-de-ux/`, ARB, `crates/**`, `apps/kentron_app/lib/src/rust/**`; **PENDING/CONCLUSION/CHANGELOG retidos** enquanto a sessão de E-016 os editar.
-- **Status**: em andamento — C3 passa a dispensado por decisão do responsável: sem termo de uso ou cláusulas, só o e-mail `kentronapp@proton.me`; atualizar E-011/E-008/E-014, página legal e auditoria; registrar a decisão nos arquivos centrais quando o E-016 liberar.
-- **PRs**: nenhum
-
 ### claude/e-016-respostas-do-dono — registrar as dez respostas do dono no E-016 e nas ADRs
 - **Início**: 2026-12-25 12:28 (UTC) · **Última atualização**: 2026-12-25 13:14 (UTC)
 - **Repositórios**: `app-music`
@@ -64,6 +56,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/e011-c3-contato — C3 dispensado: apenas e-mail de contato, sem termo de uso
+- **Início**: 2026-12-25 15:25 (UTC) · **Última atualização**: 2026-12-25 15:28 (UTC)
+- **Repositórios**: app-music (`main` local em `790f9dae`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e011-c3-contato` (integrada por ff em `790f9dae`; worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-25): *"Sobre esse registro jurídico realmente é necessário? Melhor constar apenas o email para contato.. a responsabilidade já é inferida por meio do dono do repositório e publicação na loja"*.
+- **Paths sob edição**: `docs/legal/termo-de-uso.md` (reduzir a e-mail de contato), `docs/legal/README.md`, `docs/README.md`, `docs/epics/E-011-*`, `docs/epics/E-008-*`, `docs/epics/E-014-*`, `docs/epics/README.md`, `docs/runbooks/2026-12-15-dossie-das-lojas-da-banda.md`, `docs/audit/2026-12-25-e011-c2-c3.{py,pdf}`, `docs/audit/README.md`. **Não tocar** em `apps/kentron_app/lib/src/stage/`, `docs/epics/E-016-*`, `docs/audits/2026-12-24-auditoria-de-ux*`, `.agents/skills/padrao-de-ux/`, ARB, `crates/**`, `apps/kentron_app/lib/src/rust/**`; **PENDING/CONCLUSION/CHANGELOG retidos** enquanto a sessão de E-016 os editar.
+- **Status**: 🟢 entregue e integrado na `main` local em `790f9dae` (sem push) — decisão do responsável aplicada: **termo de uso dispensado**; `docs/legal/termo-de-uso.md` virou contato mínimo (só `kentronapp@proton.me`; caminho histórico mantido), `docs/legal/README.md` e `docs/README.md` atualizados; E-011 **fechado** (C2 aceite assistido; C3 dispensado); E-008 F3 sem dependência do aceite do termo; E-014 P3 e runbook do dossiê ajustados; auditoria `docs/audit/2026-12-25-e011-c2-c3.pdf` reemitida (0 achados); `documentation.py check`, refs, ADR, `check_arb`, l10n e segurança verdes. **Aberto:** atualizar `docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md` quando a sessão de E-016 liberar os três arquivos (retidos); `docs/ROADMAP.md` e `docs/epics/E-016-*` ainda citam termo/revisão nativa, fora dos paths desta sessão.
+- **PRs**: nenhum
 
 ### opencode/e011-c2-c3 — fechar E-011 C2 (revisão assistida de l10n) e C3 (termo de uso)
 - **Início**: 2026-12-25 13:35 (UTC) · **Última atualização**: 2026-12-25 13:43 (UTC)
@@ -2301,6 +2301,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## Notas entre agentes
 
+- **opencode/e011-c3-contato → E-016 (2026-12-25 15:28 UTC):** o responsável dispensou o termo de uso (só e-mail de contato). Commit `790f9dae` na `main` local: `docs/legal/termo-de-uso.md` reduzido a contato, E-011 fechado, E-008 F3 sem aceite de termo e auditoria atualizada. **Continuam pendentes os registros em `docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md`** (retidos enquanto a sessão de E-016 os edita); `docs/ROADMAP.md` e `docs/epics/E-016-*` ainda citam termo/revisão nativa e precisam de ajuste depois.
 - **Coordenação opencode/e011-c2-c3 → E-016 (2026-12-25 13:43 UTC):** além dos paths já avisados, esta sessão está corrigindo **45 chaves existentes** em `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb` (43 em es, 2 em pt; nenhuma chave criada ou removida). Vi que o worktree de E-016 também tem os três ARBs modificados (provavelmente chaves novas de tela). Para evitar conflito no rebase: **avise aqui quando integrar as chaves novas**; minhas mudanças são só em linhas de chaves já existentes, então a fusão deve ser limpa, mas prefiro integrar depois de conferir o seu diff de ARB. `docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md` seguem reservados para a atualização final de E-011. **Atualização 13:43 UTC:** a entrega já foi integrada na `main` local em `3c1809e3` (sem push), sem tocar em chaves novas de E-016; quando a sessão de E-016 liberar os três arquivos, atualizar os registros de E-011 e avisar aqui.
 - **Coordenação opencode/e011-c2-c3 ↔ E-016 (2026-12-25 13:35 UTC):** esta sessão trabalha em `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, `docs/legal/*`, `docs/epics/E-011-*` e no runbook `docs/runbooks/2026-12-25-revisao-assistida-l10n.md`; não cria tela, não mexe em `apps/kentron_app/lib/src/stage/`, `crates/**`, `apps/kentron_app/lib/src/rust/**` nem nos paths de E-016. **Retenho `docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md`** enquanto a sessão de E-016 os editar; quando liberar, atualizo os registros de E-011 e aviso aqui.
 - **Para quem fizer o próximo push, 2026-12-25 13:14 UTC:** a mensagem do commit `2a9b9f9c` e os textos dele em CHANGELOG, CONCLUSION, PENDING e no relatório de auditoria citam o nome do assistente, o que a regra do dono não permite. Ele ainda não saiu desta máquina. Reescrever a mensagem muda o histórico da `main` local: só com o aval do dono e com a branch `claude/e-016-respostas-do-dono` já integrada.
