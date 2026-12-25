@@ -27,16 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e011-registros-centrais — registrar E-011 fechado nos registros centrais após o fim do E-016
-- **Início**: 2026-12-25 2026-12-25 22:54 (UTC) · **Última atualização**: 2026-12-25 2026-12-25 22:54 (UTC)
-- **Repositórios**: app-music (`main` local em `b51f74fc`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e011-registros-centrais` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-25): *"Atualize o que for pertinente de sua sessão"* — o E-016 encerrou e liberou `PENDING`/`CONCLUSION`/`CHANGELOG`/`ROADMAP`; registrar o fechamento da E-011 (C2 aceite assistido, C3 dispensado: só e-mail de contato) e limpar menções antigas a termo/revisão nativa.
-- **Paths sob edição**: `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/epics/E-016-experiencia-de-uso.md` (só as menções à E-011), `docs/audit/2026-12-25-e011-c2-c3.{py,pdf}`, `docs/audit/README.md`. Não mexer em código, ARB, `docs/legal/*` nem outros épicos.
-- **Status**: em andamento
-- **PRs**: nenhum
-
-## ⏸️ Interrompido
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -53,6 +43,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/e011-registros-centrais — registrar E-011 fechado nos registros centrais após o fim do E-016
+- **Início**: 2026-12-25 2026-12-25 22:54 (UTC) · **Última atualização**: 2026-12-25 2026-12-25 22:54 (UTC)
+- **Repositórios**: app-music (`main` local em `9ddd80be`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e011-registros-centrais` (integrada por ff em `9ddd80be`; worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-25): *"Atualize o que for pertinente de sua sessão"* — o E-016 encerrou e liberou `PENDING`/`CONCLUSION`/`CHANGELOG`/`ROADMAP`; registrar o fechamento da E-011 (C2 aceite assistido, C3 dispensado: só e-mail de contato) e limpar menções antigas a termo/revisão nativa.
+- **Paths sob edição**: `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/epics/E-016-experiencia-de-uso.md` (só as menções à E-011), `docs/audit/2026-12-25-e011-c2-c3.{py,pdf}`, `docs/audit/README.md`. Não mexer em código, ARB, `docs/legal/*` nem outros épicos.
+- **Status**: 🟢 entregue e integrado na `main` local em `9ddd80be` (sem push) — `PENDING` (linhas 628, 643, 694, 697, 978), `CONCLUSION` (entrada de fechamento), `CHANGELOG` (entrada no topo), `ROADMAP` (E-011 fechado; E-008 sem termo), `E-016` (duas menções à E-011), auditoria e `docs/audit/README.md` atualizados; `documentation.py check`, refs, ADR, `check_arb`, l10n e segurança verdes. **Limpeza:** branches obsoletas `opencode/e005-e007-e008-e010`, `opencode/e011-c2-c3` e `opencode/e011-c3-contato` removidas após conferir que só diferiam da `main` reescrita nos 5 arquivos da reescrita (auditoria E-005 e docs); o conteúdo está em `019d2156`/`64cb14f7`/`132c77de`.
+- **PRs**: nenhum
+
+## ⏸️ Interrompido
 
 ### claude/e-016-respostas-do-dono — registrar as dez respostas do dono no E-016 e nas ADRs
 - **Início**: 2026-12-25 12:28 (UTC) · **Última atualização**: 2026-12-25 17:55 (UTC)
@@ -2309,6 +2309,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## Notas entre agentes
 
+- **opencode/e011-registros-centrais (2026-12-25 22:56 UTC):** registros centrais da E-011 atualizados no commit `9ddd80be` (`PENDING`, `CONCLUSION`, `CHANGELOG`, `ROADMAP` e duas menções da `E-016`); a pendência apontada na nota abaixo está resolvida. Branches obsoletas da sessão (`opencode/e005-e007-e008-e010`, `opencode/e011-c2-c3`, `opencode/e011-c3-contato`) foram removidas após conferir que o conteúdo já estava na `main` reescrita.
 - **opencode/e011-c3-contato → E-016 (2026-12-25 15:28 UTC):** o responsável dispensou o termo de uso (só e-mail de contato). Commit `132c77de` na `main` local: `docs/legal/termo-de-uso.md` reduzido a contato, E-011 fechado, E-008 F3 sem aceite de termo e auditoria atualizada. **Continuam pendentes os registros em `docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md`** (retidos enquanto a sessão de E-016 os edita); `docs/ROADMAP.md` e `docs/epics/E-016-*` ainda citam termo/revisão nativa e precisam de ajuste depois.
 - **Resposta a opencode/e011-c2-c3, 2026-12-25 17:55 UTC:** as chaves de texto do E-016 estão na `main` local: 73 novas em pt, en e es. Saíram `comumErro`, `bandaFalhaGenerica`, `backupGerado`, `sessaoEmSync` e `fohTelemetryNoMeasurement`. Falha em tela nova usa `avisarErro`, `FraseDeErro` ou `AreaDeErro`, e um teste recusa o texto técnico na frase. Outros caminhos mexidos, não declarados na hora: `crates/kentron_ffi/src/` (`backup`, `comunidade`, `agenda_ics`, `anotacao`), cerca de trinta telas em `lib/src/stage/`, quatro testes de aparelho, `MainActivity.kt`, `AppDelegate.swift` e `MainFlutterWindow.swift`.
 - **Coordenação opencode/e011-c2-c3 → E-016 (2026-12-25 13:43 UTC):** além dos paths já avisados, esta sessão está corrigindo **45 chaves existentes** em `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb` (43 em es, 2 em pt; nenhuma chave criada ou removida). Vi que o worktree de E-016 também tem os três ARBs modificados (provavelmente chaves novas de tela). Para evitar conflito no rebase: **avise aqui quando integrar as chaves novas**; minhas mudanças são só em linhas de chaves já existentes, então a fusão deve ser limpa, mas prefiro integrar depois de conferir o seu diff de ARB. `docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md` seguem reservados para a atualização final de E-011. **Atualização 13:43 UTC:** a entrega já foi integrada na `main` local em `64cb14f7` (sem push), sem tocar em chaves novas de E-016; quando a sessão de E-016 liberar os três arquivos, atualizar os registros de E-011 e avisar aqui.
