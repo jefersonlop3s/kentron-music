@@ -39,7 +39,7 @@ Os cinco críticos:
 
 **Achado depois da auditoria (2026-12-25), fora dos 144:** pessoas e formações não entram no backup, embora a [ADR-0067](../adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md) §7 diga que entram. Provado com a ponte real: uma pessoa cadastrada, backup com tudo marcado, restauração numa biblioteca vazia, nenhuma pessoa de volta.
 
-**Outro, do mesmo dia:** no Estudo, os acordes que passam vêm da análise da gravação, e não da cifra salva. Provado com a ponte real: cifra salva com Em7 e a faixa “Agora” mostrando G, com o texto certo logo abaixo.
+**Outro, do mesmo dia:** no Estudo, os acordes que passam vêm da análise da gravação, e não da cifra salva. Provado com a ponte real: cifra salva com Em7 e a faixa “Agora” mostrando G, com o texto certo logo abaixo. Corrigido no mesmo dia ([conclusão](../CONCLUSION.md)).
 
 ## O que já está bom e deve ficar
 

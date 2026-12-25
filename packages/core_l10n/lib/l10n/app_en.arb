@@ -445,6 +445,10 @@
   "studyFocoDestaque": "Your instrument highlighted: the chosen stem comes forward and the others are attenuated.",
   "studySemStems": "Separate or import the stems to listen focused on your instrument; for now the full mix plays.",
   "studyGuidedChords": "Chord diagrams",
+  "studyChordFromRecording": "Not in the chart: heard in the recording",
+  "@studyChordFromRecording": {
+    "description": "Tooltip of a chord shown in parentheses in the Now/Next strip of the Study screen: the chart in use does not write it, the analysis heard it in the recording."
+  },
   "studyGuidedTuning": "Tuning",
   "studyGuidedDiagramsError": "Could not draw the chords",
   "studyCapoTitle": "Capo",

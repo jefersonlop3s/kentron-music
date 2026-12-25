@@ -1,5 +1,11 @@
 # Changelog
 
+## [fix] E-016: o Estudo segue a cifra salva (2026-12-25)
+
+- **Os acordes que passam e os diagramas são os da cifra em uso.** Trocar um acorde e salvar muda os dois na hora. O tempo de cada troca continua vindo da análise da gravação.
+- **Cifra em outro tom ou com nomes completos** (C7M, G/B, Am7) também acompanha a música. Antes, só o nome idêntico ao da análise acendia.
+- **O que só a gravação tem** aparece entre parênteses, e a faixa usa a notação escolhida em Ajustes.
+
 ## [fix] E-016: a fonte é a do app em todas as telas (2026-12-25)
 
 - **Editor, versões da cifra, partitura, dicionário de acordes, baixo, bateria, importação e grade de mixagem** usam a JetBrains Mono do app. Antes cada aparelho punha a fonte dele, e a mesma tela mudava de um para outro.

@@ -153,6 +153,7 @@
   "studyFocoDestaque": "Tu instrumento destacado: el stem elegido queda al frente y los demás atenuados.",
   "studySemStems": "Separa o importa los stems para escuchar con foco en tu instrumento; por ahora suena la mezcla completa.",
   "studyGuidedChords": "Diagramas de acordes",
+  "studyChordFromRecording": "No está en el cifrado: se oye en la grabación",
   "studyGuidedTuning": "Afinación",
   "studyGuidedDiagramsError": "No se pudieron dibujar los acordes",
   "studyCapoTitle": "Capotraste",

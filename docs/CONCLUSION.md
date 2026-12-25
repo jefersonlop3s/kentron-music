@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · O Estudo segue a cifra salva (2026-12-25)
+
+**Status:** 🟢 entregue. É a segunda metade da resposta 7 do dono: *"salvar uma cifra também deve-se ser a exibida no modo estudo e nos acordes que são percorridos"*.
+
+- **O que era:** o texto era o da cifra salva, mas “Agora”, “Depois” e os diagramas vinham da análise da gravação. Com Em7 salvo, a faixa mostrava G.
+- **O que é:** o nome vem da cifra, e o tempo, da análise. Trocar um acorde no editor e salvar muda texto, faixa e diagramas na hora, sem parar a música. A faixa também passou a usar a notação de Ajustes (Sol, em vez de G).
+- **Onde a cifra não escreve nada:** passagem curta mantém o acorde escrito antes. Em solo ou repetição que a cifra não tem, aparece o acorde da gravação entre parênteses.
+- **Achado na medição:** o casamento antigo comparava só o nome exato. Nas sete músicas com cifra e análise desta máquina, a tela sabia que acorde da cifra estava soando em 41% a 86% do tempo; agora, em 90% a 98% em seis delas. A sétima tem 11 minutos e trechos longos que a cifra não escreve: 61% → 64%.
+- **Com a cifra editada de propósito,** nas mesmas músicas, o acorde aceso continua o mesmo de antes da edição em 100% do tempo com a cifra em outro tom (antes, 9,5%), em 93% com nomes completos como C7M e Am7 (antes, 9,5%) e em 69% com três em cada dez acordes trocados (antes, 60%).
+- **Custo:** 15 ms no pior caso medido no computador, 500 trocas contra 500 acordes, uma vez ao abrir ou salvar.
+- **Testes:** `estudo_editar_cifra_test.dart` falha no código de antes nas duas notações. A cena `ESTUDO-CIFRA` das medições passou de “sim” para “não”.
+- **Limite:** com muitos acordes trocados, o app às vezes acende o vizinho. Acertar isso pede ouvir a gravação de novo com a cifra na mão, e fica fora desta correção.
+
 ## E-016 · A fonte da cifra é a do app em todas as telas (2026-12-25)
 
 **Status:** 🟢 entregue. Parte da resposta 6 do dono (letra em IBM Plex Sans, acorde em JetBrains Mono, iguais em todo aparelho).

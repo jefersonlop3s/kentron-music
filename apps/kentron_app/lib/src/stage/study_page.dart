@@ -187,6 +187,10 @@ class _StudyPageState extends State<StudyPage> {
   List<GlobalKey> _chavesDaLinha = <GlobalKey>[];
   List<MarcaDaCifra> _marcasDaCifra = const <MarcaDaCifra>[];
   List<int?> _alinhamento = const <int?>[];
+
+  /// Os acordes que passam: nome pela cifra em uso, tempo pela análise (ADR-0044,
+  /// emenda 1b).
+  List<TrechoAcorde> _acordesQuePassam = const <TrechoAcorde>[];
   List<String> _acordesDoEstudo = const <String>[];
   int? _ultimaLinhaRolada;
 
@@ -203,7 +207,6 @@ class _StudyPageState extends State<StudyPage> {
     // O andamento pedido nasce com o detectado — e **antes** do build, senão o
     // controle de BPM e o clique nascem desabilitados.
     _bpmEfetivo = widget.bpm;
-    _acordesDoEstudo = acordesDistintos(widget.acordes);
     _preferencias = carregarPreferenciasDoEstudo(raiz: widget.raiz);
     _stems = widget.stems;
     _foco = _stems == null
@@ -236,24 +239,30 @@ class _StudyPageState extends State<StudyPage> {
     }
     if (anterior.acordes != widget.acordes || anterior.cifra != widget.cifra) {
       if (anterior.cifra != widget.cifra) _cifraLocal = null;
-      _acordesDoEstudo = acordesDistintos(widget.acordes);
       _prepararCifra();
     }
   }
 
   void _prepararCifra() {
     final cifra = _cifraAtual;
-    if (cifra == null) {
-      _marcasDaCifra = const <MarcaDaCifra>[];
-      _alinhamento = const <int?>[];
-      _chavesDaLinha = <GlobalKey>[];
-      _ultimaLinhaRolada = null;
-      return;
-    }
-    _marcasDaCifra = achatarMarcasDaCifra(cifra);
-    _alinhamento = alinharAcordesComCifra(widget.acordes, cifra);
+    _marcasDaCifra = cifra == null
+        ? const <MarcaDaCifra>[]
+        : achatarMarcasDaCifra(cifra);
+    _alinhamento = cifra == null
+        ? const <int?>[]
+        : alinharAcordesComCifra(widget.acordes, cifra);
+    _acordesQuePassam = acordesQuePassam(
+      widget.acordes,
+      _marcasDaCifra,
+      _alinhamento,
+    );
+    _acordesDoEstudo = acordesDistintos(
+      _marcasDaCifra.isEmpty
+          ? widget.acordes.map((trecho) => trecho.acorde)
+          : _marcasDaCifra.map((marca) => marca.acorde),
+    );
     _chavesDaLinha = List<GlobalKey>.generate(
-      totalDeLinhasDaCifra(cifra),
+      cifra == null ? 0 : totalDeLinhasDaCifra(cifra),
       (_) => GlobalKey(),
     );
     _ultimaLinhaRolada = null;
@@ -798,10 +807,7 @@ class _StudyPageState extends State<StudyPage> {
     final cifraAtual = _cifraAtual;
     final indiceAtivo = _indiceAtivoNaCifra();
     final segundos = _posicao.inMilliseconds / 1000.0;
-    final trechoAtivo = indiceDoAcordeEm(widget.acordes, segundos);
-    final acordeAtivo = trechoAtivo == null
-        ? null
-        : widget.acordes[trechoAtivo].acorde;
+    final acordeAtivo = acordeEm(_acordesQuePassam, segundos)?.acorde;
     return Scaffold(
       appBar: AppBar(
         title: Text('${l10n.studyTitle} · ${widget.titulo}'),
@@ -922,8 +928,13 @@ class _StudyPageState extends State<StudyPage> {
                 if (widget.acordes.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 8),
                   _FaixaDoAgora(
-                    acordes: widget.acordes,
+                    acordes: _acordesQuePassam,
+                    daGravacao: (trecho) =>
+                        _marcasDaCifra.isNotEmpty &&
+                        _alinhamento[trecho] == null,
                     posicao: _posicao,
+                    sistema: _sistema,
+                    tom: cifraAtual?.key,
                     l10n: l10n,
                   ),
                 ],
@@ -1290,67 +1301,107 @@ String _mmss(Duration d) {
   return '$minutos:${segundos.toString().padLeft(2, '0')}';
 }
 
-/// A faixa do **agora × depois**: o acorde que soa e a próxima mudança, lidos
-/// do relatório do motor pelo tempo do player. É a contagem que o dono pediu
-/// (2026-12-11) — o acorde anda na linha do tempo, num bloco só.
+/// A faixa do **agora × depois**: o acorde que soa e a próxima mudança, pelo
+/// tempo do player, com o nome escrito como na cifra. É a contagem que o dono
+/// pediu (2026-12-11) — o acorde anda na linha do tempo, num bloco só.
 class _FaixaDoAgora extends StatelessWidget {
   const _FaixaDoAgora({
     required this.acordes,
+    required this.daGravacao,
     required this.posicao,
+    required this.sistema,
+    required this.tom,
     required this.l10n,
   });
 
   final List<TrechoAcorde> acordes;
+
+  /// Se a cifra não escreve o acorde do trecho: ele aparece entre parênteses,
+  /// para não se passar pelo dela.
+  final bool Function(int trecho) daGravacao;
   final Duration posicao;
+  final SistemaDeNotacao sistema;
+  final String? tom;
   final CoreL10n l10n;
 
   @override
   Widget build(BuildContext context) {
     final segundos = posicao.inMilliseconds / 1000.0;
-    final agora = acordeEm(acordes, segundos);
+    final agora = indiceDoAcordeEm(acordes, segundos);
     final depois = proximoAcorde(acordes, segundos);
     if (agora == null && depois == null) return const SizedBox.shrink();
     final cores = Theme.of(context).colorScheme;
-    return Row(
+    Widget acorde(int trecho, TextStyle estilo, {String resto = ''}) {
+      final nome = nomeDoAcorde(acordes[trecho].acorde, sistema, tom: tom);
+      if (!daGravacao(trecho)) return Text('$nome$resto', style: estilo);
+      return Tooltip(
+        message: l10n.studyChordFromRecording,
+        child: Text(
+          '($nome)$resto',
+          style: estilo.copyWith(color: cores.onSurfaceVariant),
+        ),
+      );
+    }
+
+    // O nome é o que o músico escreveu, de qualquer tamanho: não cabendo lado a
+    // lado, o "depois" desce uma linha.
+    Widget parte(String rotulo, Widget nome, {Widget? antes}) => Row(
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
+        ?antes,
         Text(
+          rotulo,
+          style: KentronType.labelSm.copyWith(
+            color: cores.onSurfaceVariant,
+            letterSpacing: 1.0,
+            fontSize: 10,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(child: nome),
+      ],
+    );
+
+    return Wrap(
+      spacing: 16,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: <Widget>[
+        parte(
           l10n.stageNow,
-          style: KentronType.labelSm.copyWith(
-            color: cores.onSurfaceVariant,
-            letterSpacing: 1.0,
-            fontSize: 10,
-          ),
+          agora == null
+              ? Text('—', style: KentronType.notationMd.copyWith(fontSize: 24))
+              : acorde(
+                  agora,
+                  KentronType.notationMd.copyWith(
+                    color: cores.secondary,
+                    fontSize: 24,
+                  ),
+                ),
         ),
-        const SizedBox(width: 8),
-        Text(
-          agora?.acorde ?? '—',
-          style: KentronType.notationMd.copyWith(
-            color: cores.secondary,
-            fontSize: 24,
-          ),
-        ),
-        const SizedBox(width: 16),
-        const Icon(Icons.arrow_forward, size: 14, color: KentronColors.outline),
-        const SizedBox(width: 8),
-        Text(
+        parte(
           l10n.stageAfter,
-          style: KentronType.labelSm.copyWith(
-            color: cores.onSurfaceVariant,
-            letterSpacing: 1.0,
-            fontSize: 10,
+          depois == null
+              ? Text(
+                  '—',
+                  style: KentronType.labelMd.copyWith(color: cores.outline),
+                )
+              : acorde(
+                  depois.indice,
+                  KentronType.labelMd.copyWith(
+                    color: cores.primary,
+                    fontSize: 13,
+                  ),
+                  resto: ' · ${depois.faltamS.toStringAsFixed(1)} s',
+                ),
+          antes: const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: Icon(
+              Icons.arrow_forward,
+              size: 14,
+              color: KentronColors.outline,
+            ),
           ),
         ),
-        const SizedBox(width: 8),
-        if (depois != null)
-          Text(
-            '${depois.acorde.acorde} · ${depois.faltamS.toStringAsFixed(1)} s',
-            style: KentronType.labelMd.copyWith(
-              color: cores.primary,
-              fontSize: 13,
-            ),
-          )
-        else
-          Text('—', style: KentronType.labelMd.copyWith(color: cores.outline)),
       ],
     );
   }

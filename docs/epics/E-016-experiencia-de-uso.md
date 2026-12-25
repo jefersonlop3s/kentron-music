@@ -92,7 +92,7 @@ Nada no app pode mentir, apagar ou sumir no meio de um ensaio. Começa antes do 
 
 **Junto com a F0.9:** pessoas e formações não entram no backup, embora a [ADR-0067](../adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md) §7 diga que entram. O defeito apareceu em 2026-12-25, depois da auditoria, e está no [PENDING](../PENDING.md). Pronto quando um cadastro vai e volta no backup.
 
-**Também na Fase 0:** no Estudo, os acordes que passam não seguem a cifra salva. O texto é o salvo, mas “Agora”, “Depois” e os diagramas vêm da análise da gravação. Provado em 2026-12-25 com a ponte real: cifra salva com Em7 e a faixa mostrando G. A resposta 7 pede que sejam os mesmos. Pronto quando trocar um acorde e salvar muda também a faixa e os diagramas.
+**Também na Fase 0, ✅ entregue em 2026-12-25:** no Estudo, os acordes que passam seguem a cifra salva, como pede a resposta 7. Antes o texto era o salvo, mas “Agora”, “Depois” e os diagramas vinham da análise da gravação. Trocar um acorde e salvar muda os três ([conclusão](../CONCLUSION.md)).
 
 ### Fase 1 · Palco
 

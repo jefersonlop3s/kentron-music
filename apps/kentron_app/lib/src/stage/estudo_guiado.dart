@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
@@ -62,11 +63,13 @@ int totalDeLinhasDaCifra(SongDetail cifra) {
 /// Aqui os trechos consecutivos do mesmo acorde viram **um grupo**, e os grupos
 /// são alinhados às marcas por **subsequência comum máxima** (LCS) em ordem:
 /// cada trecho pertence a um grupo, cada grupo casa com UMA marca — a mais
-/// cedo que preserve o maior número de casamentos dali para frente. Trecho sem
-/// marca correspondente devolve `null` (a tela abstém, não acende fora de
-/// ordem). Se a cifra foi editada/transposta e quase nada casa, distribui as
-/// marcas proporcionalmente pelo tempo do relatório — a rolagem continua
-/// acompanhando a música em vez de parar no primeiro trecho.
+/// cedo que preserve o maior casamento dali para frente. Cifra em outro tom que
+/// o da gravação casa transposta: vale a transposição que mais casa. O que sobra
+/// entre dois casamentos é resolvido em [_completar]: acorde trocado na cifra,
+/// passagem ou trecho que ela não tem, que devolve `null` (a tela abstém, não
+/// acende fora de ordem). Se quase nada casa, distribui as marcas
+/// proporcionalmente pelo tempo do relatório — a rolagem continua acompanhando a
+/// música em vez de parar no primeiro trecho.
 List<int?> alinharAcordesComCifra(
   List<TrechoAcorde> trechos,
   SongDetail cifra,
@@ -88,54 +91,135 @@ List<int?> alinharAcordesComCifra(
       grupos.add((inicio: i, fim: i + 1, acorde: nome));
     }
   }
-  final n = grupos.length;
   final m = marcas.length;
-  final nomesDasMarcas = <String>[
-    for (final marca in marcas) marca.acorde.trim(),
-  ];
 
-  // dp[i][j] = maior número de casamentos usando grupos i..n e marcas j..m.
+  // Somar uma oitava só padroniza o nome: F# e Gb são o mesmo acorde.
+  final escritos = <String>[
+    for (final marca in marcas) transporAcorde(marca.acorde.trim(), 12),
+  ];
+  var casa = const <int?>[];
+  var melhor = 0;
+  for (var semitons = 0; semitons < 12; semitons++) {
+    final (peso, tentativa) = _casar(<String>[
+      for (final g in grupos) transporAcorde(g.acorde, 12 + semitons),
+    ], escritos);
+    if (peso <= melhor) continue;
+    melhor = peso;
+    casa = tentativa;
+  }
+  final casados = casa.whereType<int>().length;
+  if (casados == 0 || (m >= 4 && casados * 3 < m)) {
+    return _alinharPorTempo(trechos, m);
+  }
+  _completar(casa, <({double inicioS, double fimS})>[
+    for (final grupo in grupos)
+      (
+        inicioS: trechos[grupo.inicio].inicioS,
+        fimS: trechos[grupo.fim - 1].fimS,
+      ),
+  ], m);
+
+  final resultado = List<int?>.filled(trechos.length, null);
+  for (var g = 0; g < grupos.length; g++) {
+    for (var k = grupos[g].inicio; k < grupos[g].fim; k++) {
+      resultado[k] = casa[g];
+    }
+  }
+  return resultado;
+}
+
+final RegExp _fundamental = RegExp('^[A-G][#b]?(?:m(?!aj))?');
+
+/// O acorde sem extensão nem baixo: C7M e C, G/B e G são o mesmo. O motor
+/// simplifica o nome que o músico escreve por inteiro.
+String _base(String acorde) => _fundamental.stringMatch(acorde) ?? acorde;
+
+/// Casa [tocados] com [escritos], em ordem, somando o maior peso possível: 3 no
+/// nome igual, 2 na mesma base. Devolve o peso e, para cada tocado, o índice do
+/// escrito com que ele casou.
+(int, List<int?>) _casar(List<String> tocados, List<String> escritos) {
+  final n = tocados.length;
+  final m = escritos.length;
+  final baseTocada = tocados.map(_base).toList();
+  final baseEscrita = escritos.map(_base).toList();
+  int peso(int i, int j) => baseTocada[i] != baseEscrita[j]
+      ? 0
+      : tocados[i] == escritos[j]
+      ? 3
+      : 2;
+  // dp[i][j] = maior peso usando tocados[i..] e escritos[j..].
   final dp = List<List<int>>.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
   for (var i = n - 1; i >= 0; i--) {
     for (var j = m - 1; j >= 0; j--) {
-      if (grupos[i].acorde == nomesDasMarcas[j]) {
-        dp[i][j] = 1 + dp[i + 1][j + 1];
-      } else {
-        final pularGrupo = dp[i + 1][j];
-        final pularMarca = dp[i][j + 1];
-        dp[i][j] = pularGrupo >= pularMarca ? pularGrupo : pularMarca;
-      }
+      final junto = peso(i, j);
+      dp[i][j] = math.max(
+        junto == 0 ? 0 : junto + dp[i + 1][j + 1],
+        math.max(dp[i + 1][j], dp[i][j + 1]),
+      );
     }
   }
-
-  // Cifra editada/transposta (nomes diferentes): acompanha por tempo.
-  if (dp[0][0] == 0 || (m >= 4 && dp[0][0] * 3 < m)) {
-    return _alinharPorTempo(trechos, m);
-  }
-
   final casa = List<int?>.filled(n, null);
   var i = 0;
   var j = 0;
   while (i < n && j < m) {
-    if (grupos[i].acorde == nomesDasMarcas[j] &&
-        dp[i][j] == 1 + dp[i + 1][j + 1]) {
-      casa[i] = j;
-      i++;
-      j++;
+    final junto = peso(i, j);
+    if (junto > 0 && dp[i][j] == junto + dp[i + 1][j + 1]) {
+      casa[i++] = j++;
     } else if (dp[i + 1][j] == dp[i][j]) {
       i++;
     } else {
       j++;
     }
   }
+  return (dp[0][0], casa);
+}
 
-  final resultado = List<int?>.filled(trechos.length, null);
-  for (var g = 0; g < n; g++) {
-    for (var k = grupos[g].inicio; k < grupos[g].fim; k++) {
-      resultado[k] = casa[g];
+/// Resolve o que sobrou entre dois acordes que casaram.
+///
+/// - A cifra escreve outros acordes ali: foram trocados, e valem os escritos, na
+///   ordem. Antes do primeiro casamento há introdução e depois do último há
+///   final, então ficam os trechos mais perto da cifra.
+/// - A cifra não escreve nada ali: é passagem, e o acorde de antes continua.
+/// - Sobra música demais, mais de dois acordes comuns para cada escrito: é solo ou
+///   repetição que a cifra não tem, e fica sem acorde.
+void _completar(
+  List<int?> casa,
+  List<({double inicioS, double fimS})> tocados,
+  int escritos,
+) {
+  double dura(int de, int ate) => tocados[ate - 1].fimS - tocados[de].inicioS;
+  final casados = <int>[
+    for (var g = 0; g < casa.length; g++)
+      if (casa[g] != null) g,
+  ];
+  final comum =
+      casados.fold(0.0, (soma, g) => soma + dura(g, g + 1)) / casados.length;
+  for (var g = 0; g < casa.length; g++) {
+    if (casa[g] != null) continue;
+    var ate = g;
+    while (ate < casa.length && casa[ate] == null) {
+      ate++;
     }
+    final fim = ate;
+    var de = g;
+    final anterior = g == 0 ? -1 : casa[g - 1]!;
+    final proxima = fim == casa.length ? escritos : casa[fim]!;
+    final sobram = proxima - anterior - 1;
+    if (sobram > 0) {
+      if (anterior < 0) de = math.max(de, ate - sobram);
+      if (proxima == escritos) ate = math.min(ate, de + sobram);
+    }
+    if (dura(de, ate) <= 2 * math.max(sobram, 1) * comum) {
+      for (var k = de; k < ate; k++) {
+        if (sobram > 0) {
+          casa[k] = anterior + 1 + (k - de) * sobram ~/ (ate - de);
+        } else if (anterior >= 0) {
+          casa[k] = anterior;
+        }
+      }
+    }
+    g = fim;
   }
-  return resultado;
 }
 
 /// Distribui as marcas pelo tempo do relatório (monotônico) quando os nomes
@@ -159,14 +243,35 @@ List<int?> _alinharPorTempo(List<TrechoAcorde> trechos, int quantasMarcas) {
   ];
 }
 
-/// Os acordes distintos do relatório, na ordem em que aparecem.
-List<String> acordesDistintos(List<TrechoAcorde> trechos) {
-  final vistos = <String>{};
-  return <String>[
-    for (final trecho in trechos)
-      if (vistos.add(trecho.acorde)) trecho.acorde,
-  ];
-}
+/// Os acordes que passam no Estudo: o tempo é o da análise, e o nome é o da cifra
+/// em uso, pela marca que [alinhamento] deu a cada trecho. Trecho sem marca fica
+/// como a análise o ouviu.
+List<TrechoAcorde> acordesQuePassam(
+  List<TrechoAcorde> trechos,
+  List<MarcaDaCifra> marcas,
+  List<int?> alinhamento,
+) => <TrechoAcorde>[
+  for (final (i, trecho) in trechos.indexed)
+    if (alinhamento.elementAtOrNull(i) case final int marca)
+      TrechoAcorde(
+        inicioS: trecho.inicioS,
+        fimS: trecho.fimS,
+        acorde: marcas[marca].acorde,
+        confianca: trecho.confianca,
+        origemTerca: trecho.origemTerca,
+        acordeAvancado: marcas[marca].acorde,
+        extensoes: const <ExtensaoResumo>[],
+        micro: trecho.micro,
+        posicaoCompasso: trecho.posicaoCompasso,
+        deslocamentoTatum: trecho.deslocamentoTatum,
+      )
+    else
+      trecho,
+];
+
+/// Os acordes sem repetição, na ordem em que aparecem.
+List<String> acordesDistintos(Iterable<String> acordes) =>
+    <String>{...acordes}.toList();
 
 const List<String> _tons = <String>[
   'C',
@@ -240,7 +345,7 @@ typedef DesenharAcordes =
 enum VisaoDeDiagrama { braco, teclado, oculto }
 
 /// O bloco de **estudo guiado**: afinação, capotraste e os diagramas dos acordes
-/// da análise, com o acorde que está soando em destaque.
+/// da cifra em uso, com o acorde que está soando em destaque.
 class EstudoGuiado extends StatefulWidget {
   const EstudoGuiado({
     super.key,

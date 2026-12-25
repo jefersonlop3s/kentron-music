@@ -24,6 +24,8 @@ class _MotorDuble implements PlayerEngine {
       StreamController<EstadoPlayer>.broadcast();
   final List<String> chamadas = <String>[];
 
+  void irPara(Duration posicao) => _posicao.add(posicao);
+
   @override
   Future<void> abrir(String caminho) async => chamadas.add('abrir:$caminho');
   @override
@@ -152,6 +154,103 @@ void main() {
       expect(motor.chamadas, isNot(contains('pausar')));
     },
   );
+
+  // Resposta 7 do dono (2026-12-25): a cifra salva é a que o Estudo mostra "e
+  // nos acordes que são percorridos".
+  for (final (sistema, sol, mim7) in const <(String, String, String)>[
+    ('common', 'G', 'Em7'),
+    ('latin', 'Sol', 'Mim7'),
+  ]) {
+    testWidgets('trocar um acorde e salvar muda a faixa e os diagramas '
+        '($sistema)', (tester) async {
+      File(
+        '${temp.path}/ajustes.json',
+      ).writeAsStringSync('{"sistema":"$sistema"}');
+      SongDetail cifra(String segundo) => SongDetail(
+        title: 'Santo',
+        key: 'C',
+        sections: <SongSection>[
+          SongSection(
+            name: 'Verso',
+            lines: <SongLine>[
+              for (final acorde in <String>['C', segundo, 'Am'])
+                SongLine(
+                  text: 'santo',
+                  chords: <ChordMark>[ChordMark(position: 0, chord: acorde)],
+                ),
+            ],
+          ),
+        ],
+        core: 'teste',
+      );
+      late _MotorDuble motor;
+      var desenhados = const <String>[];
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: StudyPage(
+            raiz: temp.path,
+            titulo: 'Santo',
+            mix: '/tmp/mix.wav',
+            cifra: cifra('G'),
+            obraId: 'santo',
+            acordes: <TrechoAcorde>[
+              for (final (i, acorde) in <String>['C', 'G', 'Am'].indexed)
+                TrechoAcorde(
+                  inicioS: i * 4,
+                  fimS: i * 4 + 4,
+                  acorde: acorde,
+                  confianca: 1,
+                  origemTerca: 'template',
+                  acordeAvancado: acorde,
+                  extensoes: const <ExtensaoResumo>[],
+                  micro: false,
+                ),
+            ],
+            desenhar: (acordes, _) async {
+              desenhados = acordes;
+              return <AcordeComPosicoes>[
+                for (final acorde in acordes)
+                  AcordeComPosicoes(
+                    acorde: acorde,
+                    raiz: '',
+                    sufixo: '',
+                    notas: const <NotaDoAcorde>[],
+                    posicoes: const <PosicaoAcorde>[],
+                  ),
+              ];
+            },
+            criarEngine: (_) => motor = _MotorDuble(),
+            abrirEditor:
+                (
+                  context, {
+                  required String id,
+                  required String titulo,
+                  String? textoInicial,
+                  Future<ResultadoDaCifra> Function(String chordpro)? salvar,
+                }) async => CifraEditada(
+                  resultado: resultadoDaPrimeira(id),
+                  texto: 'com Em7',
+                ),
+            lerCifra: (_) async => cifra('Em7'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('$sol · 4.0 s'), findsOneWidget);
+      expect(desenhados, <String>['C', 'G', 'Am']);
+
+      await tester.tap(find.byKey(const Key('estudo-editar-cifra')));
+      await tester.pumpAndSettle();
+      expect(find.text('$mim7 · 4.0 s'), findsOneWidget);
+      expect(desenhados, <String>['C', 'Em7', 'Am']);
+
+      motor.irPara(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text(mim7), findsNWidgets(3), reason: 'faixa, cifra, braço');
+      expect(find.text(sol), findsNothing);
+    });
+  }
 
   testWidgets('sem obra salva o Estudo não oferece Editar cifra', (
     tester,

@@ -636,6 +636,72 @@ void main() {
     expect(find.text('Bb'), findsWidgets, reason: 'o acorde andou no tempo');
   });
 
+  testWidgets('nome de acorde comprido cabe na faixa em 360 px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    File('${_raizTemp.path}/ajustes.json').writeAsStringSync(
+      '{"sistema":"latin"}',
+    );
+    addTearDown(File('${_raizTemp.path}/ajustes.json').deleteSync);
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: StudyPage(
+          raiz: _raizTemp.path,
+          titulo: 'Agnus Dei',
+          mix: '/tmp/mix.wav',
+          acordes: <TrechoAcorde>[
+            _trecho(0, 12, 'F#m7(b5)/C#'),
+            _trecho(12, 24, 'Gb7M(#11)/Bb'),
+          ],
+          desenhar: _desenharFalso,
+          criarEngine: (_) => MotorDuble(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Solb7M(#11)/Sib · 12.0 s'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('acorde que a cifra não escreve aparece entre parênteses', (
+    tester,
+  ) async {
+    late MotorDuble motor;
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: StudyPage(
+          raiz: _raizTemp.path,
+          titulo: 'Agnus Dei',
+          mix: '/tmp/mix.wav',
+          cifra: _cifra(),
+          acordes: <TrechoAcorde>[
+            _trecho(0, 4, 'C'),
+            _trecho(4, 8, 'G'),
+            _trecho(8, 28, 'E'),
+          ],
+          desenhar: _desenharFalso,
+          criarEngine: (_) => motor = MotorDuble(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    motor.publicarPosicao(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('(E) · 3.0 s'), findsOneWidget);
+    expect(find.byTooltip('Não está na cifra: vem da gravação'), findsOneWidget);
+
+    motor.publicarPosicao(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(find.text('(E)'), findsOneWidget);
+  });
+
   testWidgets(
     'estudo guiado mostra diagramas e recarrega por afinação e capotraste',
     (tester) async {

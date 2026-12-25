@@ -31,10 +31,11 @@ TrechoAcordeProximo? proximoAcorde(
   double segundos,
 ) {
   final atual = acordeEm(trechos, segundos);
-  for (final trecho in trechos) {
+  for (final (indice, trecho) in trechos.indexed) {
     if (trecho.inicioS <= segundos) continue;
     if (atual != null && trecho.acorde == atual.acorde) continue;
     return TrechoAcordeProximo(
+      indice: indice,
       acorde: trecho,
       faltamS: trecho.inicioS - segundos,
     );
@@ -42,10 +43,15 @@ TrechoAcordeProximo? proximoAcorde(
   return null;
 }
 
-/// O "depois": o acorde e o tempo até ele.
+/// O "depois": o acorde, a posição dele na lista e o tempo até ele.
 class TrechoAcordeProximo {
-  const TrechoAcordeProximo({required this.acorde, required this.faltamS});
+  const TrechoAcordeProximo({
+    required this.indice,
+    required this.acorde,
+    required this.faltamS,
+  });
 
+  final int indice;
   final TrechoAcorde acorde;
   final double faltamS;
 }
