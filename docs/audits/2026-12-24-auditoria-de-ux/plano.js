@@ -4,7 +4,7 @@ const FASES = [
     alvo: 'Nada no app pode mentir, apagar ou sumir no meio de um ensaio.',
     e: [
       ['Acorde preso à sílaba', 'PAL1', 'song_reader_page.dart e um componente novo', 'M', 'De 320 a 1440 px de largura e com letra de 100% a 200%, cada acorde começa na mesma posição da sua sílaba. Vira teste automático.', ''],
-      ['Tela acesa', 'PAL2', 'Palco, Ensaio, Projeção e um pacote novo', 'P', 'Quinze minutos sem toque nos aparelhos da banda e a tela continua acesa. Ao sair, ela volta a apagar no tempo do aparelho.', 'Licença do pacote passa na regra do repositório'],
+      ['Tela acesa', 'PAL2', 'Palco, Ensaio, projeção e o canal nativo do app', 'P', 'Quinze minutos sem toque nos aparelhos da banda e a tela continua acesa. Ao sair, ela volta a apagar no tempo do aparelho.', 'Licença do pacote passa na regra do repositório'],
       ['Nome da música e estado verdadeiro', 'PAL3 PAL4 PAL10 PAL12', 'song_reader_page.dart', 'P', 'O nome aparece inteiro em 360, 375 e 393 px. Sem sessão, nenhum texto diz “Sincronizado”.', ''],
       ['Eventos na ordem da data', 'AGE1 AGE4 INI1', 'agenda_page.dart, home_page.dart, bridge.rs', 'M', 'O primeiro cartão é sempre o próximo evento. Repetir pergunta qual e quando, e nunca cria evento sem data.', ''],
       ['Ensaio com os dados do evento', 'ENS1', 'ensaio_page.dart', 'P', 'Evento com capo 2 e 92 BPM abre no ensaio com capo 2 e 92 BPM.', ''],
