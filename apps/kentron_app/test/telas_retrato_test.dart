@@ -148,6 +148,7 @@ HomePage _home({
   diretorioBase: '/tmp',
   carregarBiblioteca: ({required String baseDir}) async => obras,
   carregarAgenda: ({required String baseDir}) async => eventos,
+  relogio: () => DateTime(2026, 12, 10, 9),
 );
 
 void main() {
@@ -350,7 +351,11 @@ void main() {
     ];
     await tester.pumpWidget(
       _app(
-        AgendaPage(carregarAgenda: (_) async => eventos, diretorioBase: '/tmp'),
+        AgendaPage(
+          carregarAgenda: (_) async => eventos,
+          diretorioBase: '/tmp',
+          relogio: () => DateTime(2026, 12, 10, 9),
+        ),
       ),
     );
     await tester.pumpAndSettle();

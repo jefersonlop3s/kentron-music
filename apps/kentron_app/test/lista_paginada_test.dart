@@ -25,7 +25,7 @@ SongSummary _obra(int i) => SongSummary(
 EventoAgenda _evento(int i) => EventoAgenda(
   id: 'evento-$i',
   nome: 'Evento ${i.toString().padLeft(3, '0')}',
-  data: '2026-12-${(i % 28 + 1).toString().padLeft(2, '0')}',
+  data: '2026-12-${(i + 1).toString().padLeft(2, '0')}',
   tipo: 'culto',
   execucoes: const <ExecucaoAgenda>[],
   core: 'falso 0.0.0',
@@ -168,6 +168,7 @@ void main() {
           home: AgendaPage(
             diretorioBase: '/tmp/biblioteca',
             carregarAgenda: (String _) async => eventos,
+            relogio: () => DateTime(2026, 11, 30),
           ),
         ),
       );

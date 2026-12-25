@@ -99,7 +99,7 @@ fn dias_no_mes(ano: i32, mes: u32) -> u32 {
     }
 }
 
-fn partes_da_data(data: &str) -> Option<(i32, u32, u32)> {
+pub(crate) fn partes_da_data(data: &str) -> Option<(i32, u32, u32)> {
     let partes: Vec<&str> = data.trim().split('-').collect();
     if partes.len() != 3 || partes[0].len() != 4 {
         return None;

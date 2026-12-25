@@ -390,24 +390,6 @@ void main() {
 
   // ── Montar a agenda: o editor e o atalho de repetir ─────────────────────
 
-  /// O evento que o atalho de repetir cria, como o núcleo o devolveria.
-  const repetido = EventoAgenda(
-    id: 'ensaio-de-quinta-20261129-200000',
-    nome: 'Ensaio de quinta',
-    data: '2026-11-29',
-    tipo: 'ensaio',
-    execucoes: <ExecucaoAgenda>[
-      ExecucaoAgenda(
-        songId: 'hino-3',
-        titulo: 'Hino 3',
-        atribuicoes: <AtribuicaoAgenda>[],
-      ),
-    ],
-    core: 'falso 0.0.0',
-
-    participantes: <ParticipanteAgenda>[],
-  );
-
   testWidgets('o botão de novo evento abre o editor e a lista recarrega', (
     tester,
   ) async {
@@ -502,124 +484,265 @@ void main() {
     expect(find.byType(UsoPage), findsOneWidget);
   });
 
-  testWidgets('repetir a agenda anterior manda o id do nome e do relógio', (
+  EventoAgenda evento(String nome, String? data, {String? hora}) => EventoAgenda(
+    id: '$nome-$data-$hora',
+    nome: nome,
+    data: data,
+    tipo: 'culto',
+    horaInicio: hora,
+    execucoes: _culto.execucoes,
+    participantes: const <ParticipanteAgenda>[],
+    core: 'falso 0.0.0',
+  );
+
+  /// A ordem do nome do arquivo na foto da auditoria, com o casamento de 2027 em
+  /// cima do culto de depois de amanhã.
+  final daAuditoria = <EventoAgenda>[
+    evento('Casamento', '2027-02-20'),
+    evento('Culto', '2026-12-13'),
+    evento('Culto', '2026-12-20'),
+    evento('Culto', '2026-12-27'),
+    evento('Ensaio', '2026-12-26'),
+    evento('Ideias', null),
+  ];
+  DateTime vespera() => DateTime(2026, 12, 24, 18, 30);
+
+  testWidgets('o próximo evento vem primeiro, e o que passou fica embaixo', (
     tester,
   ) async {
-    var carregamentos = 0;
-    String? basePedida;
-    String? idPedido;
-    String? nomePedido;
+    tester.view.physicalSize = const Size(393, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       _montar(
         AgendaPage(
           diretorioBase: '/tmp/biblioteca',
-          carregarAgenda: (String _) async {
-            carregamentos++;
-            return carregamentos == 1
-                ? const <EventoAgenda>[_culto, _ensaio]
-                : const <EventoAgenda>[_culto, _ensaio, repetido];
-          },
-          repetir:
-              ({
-                required String baseDir,
-                required String novoId,
-                required String nome,
-                String? data,
-              }) async {
-                basePedida = baseDir;
-                idPedido = novoId;
-                nomePedido = nome;
-                return repetido;
-              },
-          relogio: () => DateTime.utc(2026, 11, 29, 20, 0, 0),
+          carregarAgenda: (String _) => _agenda(daAuditoria),
+          relogio: vespera,
         ),
       ),
     );
     await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Repeat the previous event'));
-    await tester.pumpAndSettle();
-
-    // O anterior é o último evento da lista — a mesma ordem do núcleo.
-    expect(nomePedido, 'Ensaio de quinta');
-    expect(idPedido, 'ensaio-de-quinta-20261129-200000');
-    expect(basePedida, '/tmp/biblioteca');
-    expect(carregamentos, 2, reason: 'a lista recarrega depois de repetir');
-    expect(
-      find.text('Event copied from the previous one: check the versions.'),
-      findsOneWidget,
-    );
+    double topo(Finder f) => tester.getTopLeft(f).dy;
+    final emOrdem = <Finder>[
+      find.text('Upcoming'),
+      find.text('26/12'),
+      find.text('27/12'),
+      find.text('20/02'),
+      find.text('No date yet'),
+      find.text('Ideias'),
+      find.text('Past'),
+      find.text('20/12'),
+      find.text('13/12'),
+    ];
+    for (var i = 1; i < emOrdem.length; i++) {
+      expect(
+        topo(emOrdem[i]),
+        greaterThan(topo(emOrdem[i - 1])),
+        reason: '${emOrdem[i]} depois de ${emOrdem[i - 1]}',
+      );
+    }
   });
 
-  testWidgets('repetir sem evento anterior avisa em vez de chamar o núcleo', (
-    tester,
-  ) async {
-    var chamou = false;
-    await tester.pumpWidget(
-      _montar(
-        AgendaPage(
-          diretorioBase: '/tmp/biblioteca',
-          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[]),
-          repetir:
-              ({
-                required String baseDir,
-                required String novoId,
-                required String nome,
-                String? data,
-              }) async {
-                chamou = true;
-                return repetido;
-              },
+  group('repetir um evento', () {
+    late List<Map<String, String>> pedidos;
+    late int carregamentos;
+    setUp(() {
+      pedidos = <Map<String, String>>[];
+      carregamentos = 0;
+    });
+
+    Future<void> abrir(
+      WidgetTester tester, {
+      List<EventoAgenda>? eventos,
+      Object? recusa,
+      Size tela = const Size(393, 851),
+      double letra = 1,
+    }) async {
+      tester.view.physicalSize = tela;
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = letra;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        _montar(
+          AgendaPage(
+            diretorioBase: '/tmp/biblioteca',
+            carregarAgenda: (String _) {
+              carregamentos++;
+              return _agenda(eventos ?? daAuditoria);
+            },
+            carregarTabela:
+                ({required String baseDir, required String eventoId}) async =>
+                    _tabelaDe(evento('Culto', '2027-01-03')),
+            repetir:
+                ({
+                  required String baseDir,
+                  required String origemId,
+                  required String novoId,
+                  required String nome,
+                  required String data,
+                }) async {
+                  if (recusa != null) throw recusa;
+                  pedidos.add(<String, String>{
+                    'base': baseDir,
+                    'origem': origemId,
+                    'novo': novoId,
+                    'nome': nome,
+                    'data': data,
+                  });
+                  return evento(nome, data);
+                },
+            relogio: vespera,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('agenda-repetir')));
+      await tester.pumpAndSettle();
+    }
 
-    await tester.tap(find.byTooltip('Repeat the previous event'));
-    await tester.pumpAndSettle();
+    testWidgets('pergunta qual e quando, já com o último e o próximo dia livre', (
+      tester,
+    ) async {
+      await abrir(tester);
+      expect(pedidos, isEmpty, reason: 'nada se cria antes da resposta');
+      // O culto que passou por último; 27/12 já tem culto, então sugere 03/01.
+      expect(find.text('last on Sun, Dec 20 · 2 songs'), findsOneWidget);
+      expect(find.text('set for Sat, Dec 26 · 2 songs'), findsOneWidget);
+      expect(find.text('Sun, Jan 3'), findsOneWidget);
+      expect(find.text('Sun, Jan 10'), findsOneWidget);
 
-    expect(find.text('There is no previous event to repeat.'), findsOneWidget);
-    expect(chamou, isFalse, reason: 'sem anterior não há o que repetir');
-  });
+      await tester.tap(find.text('Create for Jan 3'));
+      await tester.pumpAndSettle();
+      expect(pedidos.single, <String, String>{
+        'base': '/tmp/biblioteca',
+        'origem': 'Culto-2026-12-20-null',
+        'novo': 'culto-2027-01-03-183000',
+        'nome': 'Culto',
+        'data': '2027-01-03',
+      });
+      expect(carregamentos, 2, reason: 'a lista recarrega depois de repetir');
+      expect(
+        find.text('Created for Sun, Jan 3. Check the songs and who plays.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventoDaAgendaPage), findsOneWidget);
+    });
 
-  testWidgets('a recusa do núcleo ao repetir aparece sem esvaziar a lista', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _montar(
-        AgendaPage(
-          diretorioBase: '/tmp/biblioteca',
-          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
-          repetir:
-              ({
-                required String baseDir,
-                required String novoId,
-                required String nome,
-                String? data,
-              }) async => throw StateError(
-                'já existe um evento com o id culto-da-manha-20261129: repetir não sobrescreve',
-              ),
-          relogio: () => DateTime.utc(2026, 11, 29),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    testWidgets('outro evento e outra data', (tester) async {
+      await abrir(tester);
+      await tester.tap(find.text('Ensaio').last);
+      await tester.pumpAndSettle();
+      // O ensaio é de sábado: a sugestão acompanha.
+      expect(find.text('Sat, Jan 2'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Repeat the previous event'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('repetir-outra-data')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('15'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create for Jan 15'));
+      await tester.pumpAndSettle();
+      expect(pedidos.single['origem'], 'Ensaio-2026-12-26-null');
+      expect(pedidos.single['data'], '2027-01-15');
+    });
 
-    expect(
-      find.textContaining('Could not repeat the previous event'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('já existe um evento com o id'),
-      findsOneWidget,
-      reason: 'a mensagem do núcleo vem inteira',
-    );
-    // Falha de ação não é agenda vazia: a lista continua na tela.
-    expect(find.text('Culto da manhã'), findsOneWidget);
-    expect(find.text('No events in the agenda yet.'), findsNothing);
+    testWidgets('fechar a folha não cria nada', (tester) async {
+      await abrir(tester);
+      await tester.tapAt(const Offset(10, 60));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('repetir-evento')), findsNothing);
+      expect(pedidos, isEmpty);
+      expect(carregamentos, 1);
+    });
+
+    testWidgets('avisa quando o dia já tem um evento com o mesmo nome', (
+      tester,
+    ) async {
+      await abrir(tester);
+      expect(find.textContaining('This will be a second one'), findsNothing);
+      await tester.tap(find.byKey(const Key('repetir-outra-data')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('27'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('This will be a second one'), findsOneWidget);
+      expect(find.text('Create for Dec 27'), findsOneWidget);
+    });
+
+    testWidgets('sem evento na agenda avisa em vez de abrir a pergunta', (
+      tester,
+    ) async {
+      await abrir(tester, eventos: const <EventoAgenda>[]);
+      expect(find.text('There is no event to repeat.'), findsOneWidget);
+      expect(find.byKey(const Key('repetir-evento')), findsNothing);
+    });
+
+    testWidgets('a recusa do núcleo aparece sem esvaziar a lista', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        recusa: StateError('já existe um evento com o id culto: não sobrescreve'),
+      );
+      await tester.tap(find.byKey(const Key('repetir-criar')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Could not repeat the event'), findsOneWidget);
+      expect(find.textContaining('já existe um evento'), findsOneWidget);
+      // Falha de ação não é agenda vazia: a lista continua na tela.
+      expect(find.text('Culto'), findsWidgets);
+      expect(find.text('No events in the agenda yet.'), findsNothing);
+    });
+
+    for (final (tela, letra) in <(Size, double)>[
+      (const Size(360, 640), 1),
+      (const Size(360, 640), 2),
+      (const Size(375, 667), 1),
+      (const Size(393, 851), 2),
+      (const Size(1280, 800), 1),
+    ]) {
+      testWidgets(
+        'cabe com 12 nomes em ${tela.width.toInt()}×${tela.height.toInt()}, '
+        'letra ${(letra * 100).round()}%',
+        (tester) async {
+          await abrir(
+            tester,
+            tela: tela,
+            letra: letra,
+            eventos: <EventoAgenda>[
+              for (var i = 1; i <= 12; i++)
+                evento(
+                  'Celebração de domingo à noite $i',
+                  '2026-11-${'$i'.padLeft(2, '0')}',
+                ),
+            ],
+          );
+          expect(tester.takeException(), isNull);
+          final criar = find.byKey(const Key('repetir-criar'));
+          expect(criar.hitTestable(), findsOneWidget);
+          expect(tester.getRect(criar).bottom, lessThanOrEqualTo(tela.height));
+          expect(tester.getRect(criar).height, greaterThanOrEqualTo(48));
+
+          final mais = find.byKey(const Key('repetir-mais'));
+          await tester.ensureVisible(mais);
+          await tester.tap(mais);
+          await tester.pumpAndSettle();
+          final ultimo = find.text('Celebração de domingo à noite 1');
+          await tester.ensureVisible(ultimo);
+          await tester.pumpAndSettle();
+          await tester.tap(ultimo);
+          await tester.pumpAndSettle();
+          await tester.tap(criar);
+          await tester.pumpAndSettle();
+          expect(pedidos.single['nome'], 'Celebração de domingo à noite 1');
+        },
+      );
+    }
   });
 
   testWidgets('exporta a agenda em .ics e diz onde gravou', (tester) async {

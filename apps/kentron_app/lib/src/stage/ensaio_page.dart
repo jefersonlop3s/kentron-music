@@ -2,11 +2,13 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A tela de **ensaio**: a sessão pode partir de um evento da agenda — o ensaio
@@ -23,6 +25,7 @@ class EnsaioPage extends StatefulWidget {
     this.carregarBiblioteca = listarBiblioteca,
     this.diretorioBase,
     this.abrirSetlist = abrirSetlistNoPalco,
+    this.relogio = agora,
   });
 
   final Future<List<EventoAgenda>> Function(String baseDir) carregarAgenda;
@@ -30,6 +33,9 @@ class EnsaioPage extends StatefulWidget {
   carregarBiblioteca;
   final String? diretorioBase;
   final AbrirSetlist abrirSetlist;
+
+  /// A hora de agora: o evento a ensaiar é o próximo, e vem primeiro.
+  final DateTime Function() relogio;
 
   @override
   State<EnsaioPage> createState() => _EnsaioPageState();
@@ -60,7 +66,7 @@ class _EnsaioPageState extends State<EnsaioPage> {
       final musicas = await widget.carregarBiblioteca(baseDir: _diretorio);
       if (!mounted) return;
       setState(() {
-        _eventos = eventos;
+        _eventos = AgendaEmOrdem(eventos, widget.relogio()).todos;
         _musicas = musicas;
         _carregando = false;
       });

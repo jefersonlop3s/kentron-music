@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F0.4: a agenda abre pelo próximo evento (2026-12-25)
+
+- **O próximo evento é o primeiro,** na Agenda, no Início e no Ensaio. O que passou fica embaixo, do mais recente ao mais antigo.
+- **Repetir um evento** pergunta qual e para quando, e sugere o próximo dia livre. Antes copiava o último pelo nome do arquivo, sem data.
+- **A cópia leva quem canta ou toca cada música.** Antes essa parte se perdia.
+
 ## [feat] E-016 F0.8: quem pede entrada aparece no topo da Banda (2026-12-25)
 
 - **O pedido fica preso no alto da tela,** com o número grande e “Aprovar” à vista. Antes, o QR aberto empurrava o botão para fora da tela.

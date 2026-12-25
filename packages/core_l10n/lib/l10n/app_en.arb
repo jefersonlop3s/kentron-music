@@ -307,19 +307,68 @@
   "@agendaEventSaved": {
     "description": "Confirmation shown after the core wrote the event."
   },
-  "agendaRepeatPrevious": "Repeat the previous event",
+  "agendaRepeatPrevious": "Repeat an event",
   "@agendaRepeatPrevious": {
-    "description": "Shortcut that duplicates the last event of the agenda, bringing the current versions and keys from the library."
+    "description": "Button of the agenda, and title of the sheet it opens: the person picks which event to copy and for which day."
   },
-  "agendaNoPreviousEvent": "There is no previous event to repeat.",
+  "agendaRepetirUltimo": "last on {data}",
+  "@agendaRepetirUltimo": {
+    "description": "Below an event name in the repeat sheet: the last time it happened. {data} is a short date such as Sun, Dec 20.",
+    "placeholders": {"data": {"type": "String"}}
+  },
+  "agendaRepetirMarcado": "set for {data}",
+  "@agendaRepetirMarcado": {
+    "description": "Below an event name in the repeat sheet when it has not happened yet. {data} is a short date such as Sun, Dec 27.",
+    "placeholders": {"data": {"type": "String"}}
+  },
+  "agendaRepetirMais": "{n, plural, =1{Show 1 more} other{Show {n} more}}",
+  "@agendaRepetirMais": {
+    "description": "Shows the event names of the repeat sheet that are not on screen yet.",
+    "placeholders": {"n": {"type": "int"}}
+  },
+  "agendaRepetirQuando": "For when?",
+  "@agendaRepetirQuando": {
+    "description": "Heading above the suggested days of the repeat sheet."
+  },
+  "agendaRepetirOutraData": "Another date",
+  "@agendaRepetirOutraData": {
+    "description": "Opens the calendar from the repeat sheet."
+  },
+  "agendaRepetirOQueVem": "Songs, who plays and times come along. Each song takes the key it has in the library today.",
+  "@agendaRepetirOQueVem": {
+    "description": "Says what the copy brings, above the button that creates it."
+  },
+  "agendaRepetirJaExiste": "There is already an event with this name on that day. This will be a second one.",
+  "@agendaRepetirJaExiste": {
+    "description": "Warning in the repeat sheet. It does not block: morning and evening services may share a name."
+  },
+  "agendaRepetirCriar": "Create for {data}",
+  "@agendaRepetirCriar": {
+    "description": "Button that creates the copy. {data} is a short date such as Jan 3.",
+    "placeholders": {"data": {"type": "String"}}
+  },
+  "agendaNoPreviousEvent": "There is no event to repeat.",
   "@agendaNoPreviousEvent": {
     "description": "Shown when the shortcut is used on an agenda that has no event yet."
   },
-  "agendaRepeatDone": "Event copied from the previous one: check the versions.",
+  "agendaRepeatDone": "Created for {data}. Check the songs and who plays.",
   "@agendaRepeatDone": {
-    "description": "Confirmation after the copy. The copy keeps the version declared in the previous event, so the person still has to check what changed."
+    "description": "Confirmation after the copy. The copy keeps what the original event declared, so the person still has to check what changed. {data} is a short date such as Sun, Jan 3.",
+    "placeholders": {"data": {"type": "String"}}
   },
-  "agendaRepeatFailed": "Could not repeat the previous event",
+  "agendaProximos": "Upcoming",
+  "@agendaProximos": {
+    "description": "Heading of the events that have not ended yet, nearest first."
+  },
+  "agendaSemData": "No date yet",
+  "@agendaSemData": {
+    "description": "Heading of the events without a date."
+  },
+  "agendaPassados": "Past",
+  "@agendaPassados": {
+    "description": "Heading of the events that are over, most recent first."
+  },
+  "agendaRepeatFailed": "Could not repeat the event",
   "@agendaRepeatFailed": {
     "description": "Shown when the core refuses or fails to copy the previous event. The core's message appears next to it."
   },
@@ -1186,6 +1235,10 @@
   "homeAgendaLoadFailed": "Could not load the schedule",
   "homeLibraryOpen": "Open library",
   "homeAgendaOpen": "Open schedule",
+  "homeAgendaSemProximos": "No events coming up.",
+  "@homeAgendaSemProximos": {
+    "description": "Home screen: every event of the schedule is over or has no date."
+  },
   "homeAgendaSummary": "{n, plural, =0{No events} =1{1 event} other{{n} events}}",
   "@homeAgendaSummary": {
     "placeholders": {
@@ -1460,6 +1513,10 @@
   "ajustesModelosValor": "Own and third-party",
   "ajustesPrivacidade": "Privacy",
   "ajustesPrivacidadeTexto": "Analysis runs on your device. Nothing is uploaded.",
+  "comumAbrir": "Open",
+  "@comumAbrir": {
+    "description": "Action of a bottom notice: opens what was just created."
+  },
   "comumDesfazer": "Undo",
   "@comumDesfazer": {
     "description": "Generic undo action, used in notices that offer to revert what was just done."

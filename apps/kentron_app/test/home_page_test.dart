@@ -54,10 +54,12 @@ Widget _app({
   Future<List<SongSummary>> Function({required String baseDir})? biblioteca,
   Future<List<EventoAgenda>> Function({required String baseDir})? agenda,
   Widget Function()? abrirImportar,
+  DateTime Function()? relogio,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: HomePage(
     diretorioBase: '/tmp',
+    relogio: relogio ?? () => DateTime(2026, 12, 10, 9),
     carregarBiblioteca:
         biblioteca ??
         ({required String baseDir}) async => const <SongSummary>[],
@@ -143,10 +145,38 @@ void main() {
       findsNothing,
       reason: 'no máximo 2 eventos no resumo; a contagem diz 3',
     );
+    // O próximo é o primeiro, mesmo vindo depois na lista do núcleo.
+    expect(
+      tester.getTopLeft(find.text('Ensaio de quarta')).dy,
+      lessThan(tester.getTopLeft(find.text('Culto de domingo')).dy),
+    );
     // O importar continua disponível, agora como ação secundária.
     await tester.tap(find.byKey(const Key('home-importar-audio')));
     await tester.pumpAndSettle();
     expect(find.text('tela importar fake'), findsOneWidget);
+  });
+
+  testWidgets('evento que passou não conta como próximo', (tester) async {
+    Future<List<EventoAgenda>> agenda({required String baseDir}) async =>
+        <EventoAgenda>[
+          _evento('a', 'Culto de domingo', '2026-12-20', tipo: 'culto'),
+          _evento('b', 'Vigília', '2026-12-31', tipo: 'evento'),
+        ];
+    await tester.pumpWidget(
+      _app(agenda: agenda, relogio: () => DateTime(2026, 12, 21)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Culto de domingo'), findsNothing);
+    expect(find.text('Vigília'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      _app(agenda: agenda, relogio: () => DateTime(2027)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum evento daqui para a frente.'), findsOneWidget);
+    expect(find.text('2 eventos'), findsOneWidget);
+    expect(find.byKey(const Key('home-abrir-agenda')), findsOneWidget);
   });
 
   testWidgets('só a biblioteca aparece quando a agenda está vazia', (

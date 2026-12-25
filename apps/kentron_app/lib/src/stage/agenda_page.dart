@@ -16,6 +16,8 @@ import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
+import 'package:kentron_app/src/stage/repetir_evento.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
@@ -26,19 +28,6 @@ import 'package:material_ui/material_ui.dart';
 Future<List<EventoAgenda>> lerAgendaDoNucleo(String baseDir) =>
     listarAgenda(baseDir: baseDir);
 
-/// Repete a agenda anterior pelo núcleo (duplica o último evento).
-Future<EventoAgenda> repetirAgendaNoNucleo({
-  required String baseDir,
-  required String novoId,
-  required String nome,
-  String? data,
-}) => repetirUltimoEvento(
-  baseDir: baseDir,
-  novoId: novoId,
-  nome: nome,
-  data: data,
-);
-
 /// Gera o `.ics` pelo núcleo. Função de topo pela mesma razão das demais.
 Future<String> gerarIcsDoNucleo(String baseDir) => agendaIcs(baseDir: baseDir);
 
@@ -48,13 +37,14 @@ Future<String> gerarIcsComOpcoesDoNucleo(
   required bool incluirContatos,
 }) => agendaIcsComOpcoes(baseDir: baseDir, incluirContatos: incluirContatos);
 
-/// Assinatura de quem repete o evento anterior: ponte no app, dublê no teste.
+/// Assinatura de quem repete um evento em outra data: ponte no app, dublê no teste.
 typedef RepetirEvento =
     Future<EventoAgenda> Function({
       required String baseDir,
+      required String origemId,
       required String novoId,
       required String nome,
-      String? data,
+      required String data,
     });
 
 /// Como o setlist abre no Modo Palco: os ids na ordem da agenda, o diretório
@@ -140,9 +130,8 @@ Widget abrirEditorDoNucleo(EventoAgenda? evento, String diretorio) =>
 
 /// A agenda local: um evento por linha, com data, tipo e o setlist dele.
 ///
-/// A ordem é a do núcleo (nome do arquivo da agenda), não uma ordenação
-/// inventada na tela. Toque no evento: o setlist abre no Modo Palco, música por
-/// música, na ordem da agenda.
+/// O próximo evento vem primeiro ([AgendaEmOrdem]). Toque no evento: o setlist
+/// abre no Modo Palco, música por música, na ordem da agenda.
 ///
 /// Estados: carregando, erro do núcleo visível (fail-loud — nunca vira lista
 /// vazia) e vazio, que significa, e só significa, biblioteca sem agenda.
@@ -153,7 +142,7 @@ class AgendaPage extends StatefulWidget {
     this.diretorioBase,
     this.abrirSetlist = abrirSetlistNoPalco,
     this.abrirEditor = abrirEditorDoNucleo,
-    this.repetir = repetirAgendaNoNucleo,
+    this.repetir = repetirEvento,
     this.relogio = agora,
     this.gerarIcs = gerarIcsDoNucleo,
     this.gerarIcsComOpcoes = gerarIcsComOpcoesDoNucleo,
@@ -184,10 +173,10 @@ class AgendaPage extends StatefulWidget {
   /// Injetável pelo mesmo motivo do leitor (o editor pede os tons ao núcleo).
   final Widget Function(EventoAgenda? evento, String diretorio) abrirEditor;
 
-  /// Como o evento anterior é repetido. Default: núcleo Rust.
+  /// Como um evento é repetido. Default: núcleo Rust.
   final RepetirEvento repetir;
 
-  /// O relógio do id do evento repetido. Injetável para o teste ser determinístico.
+  /// A hora de agora: decide a ordem da agenda e o id do evento repetido.
   final DateTime Function() relogio;
 
   /// Como o `.ics` é gerado (núcleo) e entregue (diálogo/arquivo). Injetáveis
@@ -221,7 +210,8 @@ class AgendaPage extends StatefulWidget {
 }
 
 class _AgendaPageState extends State<AgendaPage> {
-  List<EventoAgenda> _eventos = const <EventoAgenda>[];
+  AgendaEmOrdem _agenda = AgendaEmOrdem(const <EventoAgenda>[], DateTime(0));
+  List<EventoAgenda> get _eventos => _agenda.todos;
 
   /// Página da lista (a partir de zero).
   int _pagina = 0;
@@ -281,7 +271,7 @@ class _AgendaPageState extends State<AgendaPage> {
       final eventos = await widget.carregarAgenda(_diretorio);
       if (!mounted) return;
       setState(() {
-        _eventos = eventos;
+        _agenda = AgendaEmOrdem(eventos, widget.relogio());
         _carregando = false;
       });
     } on Object catch (erro) {
@@ -289,7 +279,7 @@ class _AgendaPageState extends State<AgendaPage> {
       // Fail-loud: a falha do núcleo aparece na tela com a mensagem — nunca vira
       // a lista vazia, que significa "biblioteca sem agenda".
       setState(() {
-        _eventos = const <EventoAgenda>[];
+        _agenda = AgendaEmOrdem(const <EventoAgenda>[], widget.relogio());
         _erro = erro.toString();
         _carregando = false;
       });
@@ -401,36 +391,49 @@ class _AgendaPageState extends State<AgendaPage> {
     ).showSnackBar(SnackBar(content: Text(l10n.agendaEventSaved)));
   }
 
-  /// Repete a agenda anterior: duplica o **último evento da lista** com as
-  /// versões e tons de agora da biblioteca.
+  /// Pergunta qual evento repetir e para quando, e só então cria a cópia.
   ///
-  /// Sem evento na lista não há anterior: a tela diz isso em vez de criar um
-  /// evento vazio. E a recusa do núcleo (id tomado, agenda ilegível) aparece na
-  /// tela com a mensagem dele — repetir nunca falha em silêncio.
-  Future<void> _repetirAnterior() async {
+  /// Sem evento na lista a tela diz isso, em vez de abrir uma pergunta sem
+  /// resposta. A recusa do núcleo aparece com a mensagem dele.
+  Future<void> _repetir() async {
     final CoreL10n l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final datas = MaterialLocalizations.of(context);
     if (_eventos.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.agendaNoPreviousEvent)));
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.agendaNoPreviousEvent)),
+      );
       return;
     }
-    final EventoAgenda anterior = _eventos.last;
+    final pedido = await perguntarRepeticao(context, _agenda, widget.relogio());
+    if (pedido == null || !mounted) return;
+    final (:origem, :dia) = pedido;
+    final data = dataIso(dia);
     try {
-      await widget.repetir(
+      final novo = await widget.repetir(
         baseDir: _diretorio,
-        novoId: idDoEvento(anterior.nome, null, widget.relogio()),
-        nome: anterior.nome,
+        origemId: origem.id,
+        novoId: idDoEvento(origem.nome, data, widget.relogio()),
+        nome: origem.nome,
+        data: data,
       );
       if (!mounted) return;
       await _recarregar();
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.agendaRepeatDone)));
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text(l10n.agendaRepeatDone(datas.formatMediumDate(dia))),
+          action: SnackBarAction(
+            label: l10n.comumAbrir,
+            onPressed: () {
+              if (mounted) _abrirEvento(novo);
+            },
+          ),
+        ),
+      );
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      mensageiro.showSnackBar(
         SnackBar(content: Text('${l10n.agendaRepeatFailed}: $erro')),
       );
     }
@@ -545,8 +548,9 @@ class _AgendaPageState extends State<AgendaPage> {
             icon: const Icon(Icons.calendar_month_outlined, size: 20),
           ),
           IconButton(
+            key: const Key('agenda-repetir'),
             tooltip: l10n.agendaRepeatPrevious,
-            onPressed: _repetirAnterior,
+            onPressed: _repetir,
             icon: const Icon(Icons.copy_all, size: 20),
           ),
           IconButton(
@@ -637,13 +641,33 @@ class _AgendaPageState extends State<AgendaPage> {
                     aoMudar: (nova) => setState(() => _pagina = nova),
                   );
                 }
-                final evento = _eventos[faixa.inicio + posicao];
-                return _EventoDaAgenda(
+                final indice = faixa.inicio + posicao;
+                final evento = _eventos[indice];
+                final parte = _agenda.parteDe(indice);
+                final cartao = _EventoDaAgenda(
                   evento: evento,
                   todos: _eventos,
                   l10n: l10n,
                   onAbrir: _abrirEvento,
                   onEditar: () => _abrirEditor(evento),
+                );
+                if (posicao > 0 && _agenda.parteDe(indice - 1) == parte) {
+                  return cartao;
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Padding(
+                      key: Key('agenda-parte-${parte.name}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: KentronSectionTitle(switch (parte) {
+                        ParteDaAgenda.proximos => l10n.agendaProximos,
+                        ParteDaAgenda.semData => l10n.agendaSemData,
+                        ParteDaAgenda.passados => l10n.agendaPassados,
+                      }),
+                    ),
+                    cartao,
+                  ],
                 );
               },
             ),

@@ -54,7 +54,7 @@ void main() {
   preparar('telas_da_casa');
 
   final telas = <String, Widget Function()>{
-    'inicio-cheio': () => HomePage(diretorioBase: acervo),
+    'inicio-cheio': () => HomePage(diretorioBase: acervo, relogio: relogio),
     'biblioteca': () => const LibraryPage(),
     'agenda': () => AgendaPage(diretorioBase: acervo, relogio: relogio),
     'evento': () => EventoDaAgendaPage(
@@ -72,7 +72,7 @@ void main() {
     'editor-novo': () =>
         AgendaEditorPage(diretorioBase: acervo, relogio: relogio),
     'historico-evento': () => RevisoesDoEventoPage(evento: _culto()),
-    'ensaio': () => EnsaioPage(diretorioBase: acervo),
+    'ensaio': () => EnsaioPage(diretorioBase: acervo, relogio: relogio),
     'comunidade': () => ComunidadePage(diretorioBase: acervo),
     'backup': () =>
         BackupPage(dirDaBiblioteca: acervo, pastaDeBackups: '$raiz/backups'),
@@ -220,6 +220,12 @@ void main() {
       relogio: relogio,
     ),
     redmi,
+  );
+  _tela(
+    'agenda-repetir-cel',
+    telas['agenda']!,
+    redmi,
+    antes: (t) => tocar(t, find.byTooltip('Repetir um evento')),
   );
   _tela(
     'editor-adicionar-cel',

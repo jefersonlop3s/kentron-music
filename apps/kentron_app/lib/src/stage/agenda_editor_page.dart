@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -296,7 +297,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       lastDate: DateTime(hoje.year + 5),
     );
     if (escolhida == null || !mounted) return;
-    setState(() => _data.text = _formatarData(escolhida));
+    setState(() => _data.text = dataIso(escolhida));
   }
 
   Future<void> _escolherHora(TextEditingController controller) async {
@@ -1603,11 +1604,6 @@ class _LinhaDaExecucao extends StatelessWidget {
     );
   }
 }
-
-String _formatarData(DateTime data) =>
-    '${data.year.toString().padLeft(4, '0')}-'
-    '${data.month.toString().padLeft(2, '0')}-'
-    '${data.day.toString().padLeft(2, '0')}';
 
 /// Um participante em edição: nome e papéis (texto separado por vírgula).
 class _ParticipanteEditavel {

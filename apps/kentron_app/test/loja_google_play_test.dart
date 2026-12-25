@@ -734,9 +734,13 @@ Widget _bandaDaTelaDeAmostra() => BandaPage(
   nomeDoAparelhoPadrao: 'Tablet do louvor',
 );
 
+/// O dia das capturas: os eventos de amostra são os próximos.
+DateTime _diaDaAmostra() => DateTime(2026, 12, 26, 9);
+
 Widget _agendaDaAmostra() => AgendaPage(
   carregarAgenda: (_) async => _eventosDeAmostra(),
   diretorioBase: '/tmp',
+  relogio: _diaDaAmostra,
 );
 
 Widget _bibliotecaDaAmostra() =>
@@ -746,6 +750,7 @@ Widget _inicioDaAmostra() => HomePage(
   diretorioBase: '/tmp',
   carregarBiblioteca: ({required String baseDir}) async => _obrasDeAmostra(),
   carregarAgenda: ({required String baseDir}) async => _eventosDeAmostra(),
+  relogio: _diaDaAmostra,
 );
 
 void main() {
@@ -1072,6 +1077,7 @@ void main() {
             AgendaPage(
               carregarAgenda: (_) async => eventos,
               diretorioBase: '/tmp',
+              relogio: _diaDaAmostra,
             ),
           ),
         ),

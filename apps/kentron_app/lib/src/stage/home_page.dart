@@ -4,11 +4,13 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
+import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Abre a Biblioteca a partir da Início. Função de topo para os testes
@@ -38,9 +40,13 @@ class HomePage extends StatefulWidget {
     this.abrirBiblioteca = abrirBibliotecaPadrao,
     this.abrirAgenda = abrirAgendaPadrao,
     this.abrirImportar = abrirImportacaoPadrao,
+    this.relogio = agora,
   });
 
   final String? diretorioBase;
+
+  /// A hora de agora: decide qual é o próximo evento.
+  final DateTime Function() relogio;
   final Future<List<SongSummary>> Function({required String baseDir})
   carregarBiblioteca;
   final Future<List<EventoAgenda>> Function({required String baseDir})
@@ -229,6 +235,7 @@ class _HomePageState extends State<HomePage> {
                   ] else if (_eventos.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 20),
                     _SecaoDaAgenda(
+                      agora: widget.relogio(),
                       eventos: _eventos,
                       l10n: l10n,
                       aoAbrir: () => _abrir(widget.abrirAgenda),
@@ -395,18 +402,23 @@ class _ObraNaHome extends StatelessWidget {
 /// quantidade de músicas e quem toca; o botão abre a Agenda inteira.
 class _SecaoDaAgenda extends StatelessWidget {
   const _SecaoDaAgenda({
+    required this.agora,
     required this.eventos,
     required this.l10n,
     required this.aoAbrir,
   });
 
+  final DateTime agora;
   final List<EventoAgenda> eventos;
   final CoreL10n l10n;
   final VoidCallback aoAbrir;
 
   @override
   Widget build(BuildContext context) {
-    final mostrados = eventos.take(2).toList(growable: false);
+    final mostrados = AgendaEmOrdem(
+      eventos,
+      agora,
+    ).proximos.take(2).toList(growable: false);
     return Column(
       key: const Key('home-agenda'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,6 +435,15 @@ class _SecaoDaAgenda extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: <Widget>[
+              if (mostrados.isEmpty)
+                Padding(
+                  key: const Key('home-sem-proximos'),
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    l10n.homeAgendaSemProximos,
+                    style: KentronType.bodyMd,
+                  ),
+                ),
               for (var i = 0; i < mostrados.length; i++) ...<Widget>[
                 if (i > 0)
                   const Divider(height: 1, color: KentronColors.borderSubtle),

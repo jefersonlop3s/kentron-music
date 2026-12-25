@@ -16,10 +16,15 @@ SongSummary _musica(String id, String titulo, {String? artista}) => SongSummary(
   temGravacao: false,
 );
 
-EventoAgenda _evento(String id, String nome, List<String> ids) => EventoAgenda(
+EventoAgenda _evento(
+  String id,
+  String nome,
+  List<String> ids, {
+  String data = '2026-12-13',
+}) => EventoAgenda(
   id: id,
   nome: nome,
-  data: '2026-12-13',
+  data: data,
   tipo: 'culto',
   execucoes: <ExecucaoAgenda>[
     for (final songId in ids)
@@ -74,6 +79,7 @@ void main() {
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (_) async => eventos,
           carregarBiblioteca: ({required String baseDir}) async => musicas,
+          relogio: () => DateTime(2026, 12, 12, 9),
           abrirSetlist: (ids, diretorio, tons, {List<int?>? capos, List<int?>? bpms, List<String?>? compassos}) {
             abertos.add(ids.join(','));
             return Scaffold(body: Text('palco: ${ids.join(',')}'));
@@ -84,6 +90,20 @@ void main() {
     await tester.pumpAndSettle();
     return abertos;
   }
+
+  testWidgets('o próximo evento é o primeiro da lista', (tester) async {
+    await montar(
+      tester,
+      eventos: <EventoAgenda>[
+        _evento('a', 'Casamento', <String>['santo'], data: '2027-02-20'),
+        _evento('b', 'Culto passado', <String>['santo'], data: '2026-12-06'),
+        _evento('c', 'Culto de amanhã', <String>['santo']),
+      ],
+    );
+    double topo(String nome) => tester.getTopLeft(find.text(nome)).dy;
+    expect(topo('Culto de amanhã'), lessThan(topo('Casamento')));
+    expect(topo('Casamento'), lessThan(topo('Culto passado')));
+  });
 
   testWidgets('partir de um evento abre o palco com as músicas dele', (
     tester,

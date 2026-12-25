@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.4: a agenda abre pelo próximo evento (2026-12-25)
+
+**Status:** 🟢 entregue (AGE-1, AGE-4 e INI-1), com um defeito achado no caminho.
+
+- **O que era:** a lista saía na ordem do nome do arquivo. Em 24 de dezembro, o primeiro cartão era um casamento de fevereiro, e o Início mostrava ele e um culto de novembro.
+- **O que é:** “Próximos”, do mais perto ao mais longe; “Ainda sem data”; e “Passados”, do mais recente ao mais antigo. O evento de agora fica em cima até terminar, pelo horário da ADR-0066. Início e Ensaio seguem a mesma regra, `AgendaEmOrdem`.
+- **Repetir** pergunta qual evento e para quando. Já vem marcado o último que aconteceu, com os dois próximos dias livres no mesmo dia da semana. Nada é criado antes da resposta.
+- **No núcleo,** `repetir_ultimo_evento` deu lugar a `repetir_evento`, com origem e data obrigatórias. Data vazia ou que não existe é recusada.
+- **Achado:** a cópia perdia quem canta ou toca cada música. Agora ela parte da execução inteira, e um campo novo do modelo já vem junto.
+- **Prova:** a ordem é testada com as datas da foto da auditoria; a pergunta, em cinco telas, com 12 eventos e letra a 200%. A cópia de antes e mais seis mutações reprovam.
+- **Custo:** os dois títulos somam 56 px à rolagem da Agenda.
+
 ## E-016 · F0.8: quem pede entrada aparece no topo da Banda (2026-12-25)
 
 **Status:** 🟢 entregue (BAL-1).

@@ -949,8 +949,9 @@ Future<void> garantirBiblioteca({required String baseDir}) =>
 ///
 /// Lê a biblioteca (`library.json` + um diretório por obra) e as agendas
 /// (`setlists/*.json`) do diretório base, reusando `notation_bundle` — a ponte
-/// não reconstrói o modelo. A ordem dos eventos e das músicas é a do núcleo
-/// (nome do arquivo da agenda; ordem das execuções dentro dela).
+/// não reconstrói o modelo. A ordem dos eventos é a do nome do arquivo, e a das
+/// músicas, a do evento. Quem mostra a agenda ordena pela data, porque o que é
+/// próximo depende da hora de quem olha.
 ///
 /// # Errors
 ///
@@ -1005,11 +1006,11 @@ Future<EventoAgenda> salvarEventoAgenda({
   participantes: participantes,
 );
 
-/// Repete a agenda anterior: duplica **o último evento** com as versões e tons
+/// Repete um evento em outra data: duplica o evento `origem_id` com os tons
 /// atuais da biblioteca.
 ///
-/// "O último" é o último na ordem do núcleo (nome do arquivo da agenda) — a mesma
-/// ordem em que [`listar_agenda`] devolve os eventos e a tela os desenha.
+/// Quem repete diz **qual** evento e **para quando** (E-016 F0.4). Antes a cópia
+/// saía do último pelo nome do arquivo, e podia nascer sem data.
 ///
 /// Obra por obra, o que a cópia leva:
 ///
@@ -1021,25 +1022,29 @@ Future<EventoAgenda> salvarEventoAgenda({
 ///   apaga um tom declarado só porque a biblioteca ficou muda;
 /// * a **versão declarada no evento anterior**, e nada além dela — a biblioteca
 ///   **não guarda versão** (o bundle do núcleo não tem esse campo), então a ponte
-///   não inventa uma: quem repete confere e ajusta o que mudou.
+///   não inventa uma: quem repete confere e ajusta o que mudou;
+/// * tudo o mais que o evento declarou para ela: capotraste, BPM, compasso,
+///   medley, nota de transição e **quem faz o quê** naquela música.
 ///
-/// O evento novo nasce com o `id`, o `nome` e a `data` do chamador e o **tipo do
-/// anterior** (é o mesmo tipo de evento que se está repetindo). O evento de
-/// origem **não é tocado**.
+/// O evento novo nasce com o `id`, o `nome` e a `data` do chamador e, do evento de
+/// origem, o **tipo**, o horário, os links e a escala. O âncora e os substitutos
+/// não vêm: são de cada evento. O evento de origem **não é tocado**.
 ///
 /// # Errors
 ///
-/// Recusa quando a agenda está vazia (não há anterior para repetir), quando já
-/// existe evento com o `novo_id` (repetir **não** sobrescreve: use outro id),
-/// quando o `id` não serve de nome de arquivo, quando o nome é vazio e quando a
-/// biblioteca ou alguma agenda não pode ser lida.
-Future<EventoAgenda> repetirUltimoEvento({
+/// Recusa quando `data` não é um dia que existe (`AAAA-MM-DD`), quando não há
+/// evento com o `origem_id`, quando já existe evento com o `novo_id` (repetir
+/// **não** sobrescreve: use outro id), quando o `id` não serve de nome de arquivo,
+/// quando o nome é vazio e quando a biblioteca ou alguma agenda não pode ser lida.
+Future<EventoAgenda> repetirEvento({
   required String baseDir,
+  required String origemId,
   required String novoId,
   required String nome,
-  String? data,
-}) => RustLib.instance.api.crateBridgeRepetirUltimoEvento(
+  required String data,
+}) => RustLib.instance.api.crateBridgeRepetirEvento(
   baseDir: baseDir,
+  origemId: origemId,
   novoId: novoId,
   nome: nome,
   data: data,

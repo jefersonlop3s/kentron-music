@@ -741,9 +741,9 @@ void main() {
     },
   );
 
-  // ── Repetir a agenda anterior ───────────────────────────────────────────
+  // ── Repetir um evento ───────────────────────────────────────────────────
 
-  test('repetir a agenda anterior traz o tom atual da biblioteca', () async {
+  test('repetir um evento traz o tom atual da biblioteca', () async {
     final dir = diretorioDeTeste();
     // A cifra está em `E` hoje; o evento anterior declarou `D`.
     await salvarNaBiblioteca(
@@ -769,8 +769,9 @@ void main() {
       participantes: <ParticipanteAgenda>[],
     );
 
-    final novo = await repetirUltimoEvento(
+    final novo = await repetirEvento(
       baseDir: dir.path,
+      origemId: 'culto-1',
       novoId: 'culto-2',
       nome: 'Culto da noite',
       data: '2026-11-29',
@@ -795,7 +796,7 @@ void main() {
     expect(eventos.first.execucoes.single.tom, 'D');
   });
 
-  test('repetir sem evento anterior vira exceção, não evento vazio', () async {
+  test('repetir evento que não existe vira exceção, não evento vazio', () async {
     final dir = diretorioDeTeste();
     await salvarNaBiblioteca(
       baseDir: dir.path,
@@ -804,13 +805,15 @@ void main() {
     );
 
     await expectLater(
-      repetirUltimoEvento(
+      repetirEvento(
         baseDir: dir.path,
+        origemId: 'culto-1',
         novoId: 'culto-2',
         nome: 'Culto da noite',
+        data: '2026-11-29',
       ),
       throwsA(
-        predicate((Object erro) => '$erro'.contains('não há evento anterior')),
+        predicate((Object erro) => '$erro'.contains('evento não encontrado')),
       ),
     );
     expect(await listarAgenda(baseDir: dir.path), isEmpty);

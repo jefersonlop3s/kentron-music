@@ -4270,8 +4270,9 @@ pub struct EventoAgenda {
 ///
 /// Lê a biblioteca (`library.json` + um diretório por obra) e as agendas
 /// (`setlists/*.json`) do diretório base, reusando `notation_bundle` — a ponte
-/// não reconstrói o modelo. A ordem dos eventos e das músicas é a do núcleo
-/// (nome do arquivo da agenda; ordem das execuções dentro dela).
+/// não reconstrói o modelo. A ordem dos eventos é a do nome do arquivo, e a das
+/// músicas, a do evento. Quem mostra a agenda ordena pela data, porque o que é
+/// próximo depende da hora de quem olha.
 ///
 /// # Errors
 ///
@@ -4519,11 +4520,11 @@ pub fn salvar_evento_agenda(
     evento(&agenda, &library)
 }
 
-/// Repete a agenda anterior: duplica **o último evento** com as versões e tons
+/// Repete um evento em outra data: duplica o evento `origem_id` com os tons
 /// atuais da biblioteca.
 ///
-/// "O último" é o último na ordem do núcleo (nome do arquivo da agenda) — a mesma
-/// ordem em que [`listar_agenda`] devolve os eventos e a tela os desenha.
+/// Quem repete diz **qual** evento e **para quando** (E-016 F0.4). Antes a cópia
+/// saía do último pelo nome do arquivo, e podia nascer sem data.
 ///
 /// Obra por obra, o que a cópia leva:
 ///
@@ -4535,31 +4536,40 @@ pub fn salvar_evento_agenda(
 ///   apaga um tom declarado só porque a biblioteca ficou muda;
 /// * a **versão declarada no evento anterior**, e nada além dela — a biblioteca
 ///   **não guarda versão** (o bundle do núcleo não tem esse campo), então a ponte
-///   não inventa uma: quem repete confere e ajusta o que mudou.
+///   não inventa uma: quem repete confere e ajusta o que mudou;
+/// * tudo o mais que o evento declarou para ela: capotraste, BPM, compasso,
+///   medley, nota de transição e **quem faz o quê** naquela música.
 ///
-/// O evento novo nasce com o `id`, o `nome` e a `data` do chamador e o **tipo do
-/// anterior** (é o mesmo tipo de evento que se está repetindo). O evento de
-/// origem **não é tocado**.
+/// O evento novo nasce com o `id`, o `nome` e a `data` do chamador e, do evento de
+/// origem, o **tipo**, o horário, os links e a escala. O âncora e os substitutos
+/// não vêm: são de cada evento. O evento de origem **não é tocado**.
 ///
 /// # Errors
 ///
-/// Recusa quando a agenda está vazia (não há anterior para repetir), quando já
-/// existe evento com o `novo_id` (repetir **não** sobrescreve: use outro id),
-/// quando o `id` não serve de nome de arquivo, quando o nome é vazio e quando a
-/// biblioteca ou alguma agenda não pode ser lida.
-pub fn repetir_ultimo_evento(
+/// Recusa quando `data` não é um dia que existe (`AAAA-MM-DD`), quando não há
+/// evento com o `origem_id`, quando já existe evento com o `novo_id` (repetir
+/// **não** sobrescreve: use outro id), quando o `id` não serve de nome de arquivo,
+/// quando o nome é vazio e quando a biblioteca ou alguma agenda não pode ser lida.
+pub fn repetir_evento(
     base_dir: String,
+    origem_id: String,
     novo_id: String,
     nome: String,
-    data: Option<String>,
+    data: String,
 ) -> Result<EventoAgenda, String> {
     let path: &std::path::Path = base_dir.as_ref();
     let novo_id = id_de_arquivo(&novo_id)?;
+    let Some((ano, mes, dia)) = crate::agenda_ics::partes_da_data(&data) else {
+        return Err(format!(
+            "repetir pede uma data que exista, no formato AAAA-MM-DD: {data:?}"
+        ));
+    };
     let library = biblioteca_atual(path)?;
     let agendas = ler_agendas(path, &library)?;
     let anterior = agendas
-        .last()
-        .ok_or_else(|| "não há evento anterior para repetir: a agenda está vazia".to_owned())?;
+        .iter()
+        .find(|agenda| agenda.id().as_str() == origem_id)
+        .ok_or_else(|| format!("evento não encontrado: {origem_id}"))?;
 
     // A checagem é dupla de propósito: o nome do arquivo é convenção nossa, e um
     // arquivo escrito à mão pode declarar um id que não é o do próprio nome.
@@ -4580,14 +4590,10 @@ pub fn repetir_ultimo_evento(
     if let Some(tipo) = anterior.tipo() {
         nova = nova.com_tipo(tipo);
     }
-    if let Some(data) = data {
-        nova = nova.com_data(data);
-    }
-    if nova.data().is_some() {
-        nova = nova
-            .com_horario(anterior.hora_inicio(), anterior.hora_fim())
-            .map_err(|erro| format!("horário inválido: {erro} ({})", erro.message_key()))?;
-    }
+    nova = nova
+        .com_data(format!("{ano:04}-{mes:02}-{dia:02}"))
+        .com_horario(anterior.hora_inicio(), anterior.hora_fim())
+        .map_err(|erro| format!("horário inválido: {erro} ({})", erro.message_key()))?;
     nova = nova
         .com_extras(anterior.links_reuniao(), None, None)
         .map_err(|erro| format!("link inválido: {erro} ({})", erro.message_key()))?;
@@ -4596,32 +4602,11 @@ pub fn repetir_ultimo_evento(
     nova = nova.com_participantes(anterior.participantes().to_vec());
 
     for execucao in anterior.entries() {
+        // A cópia parte da execução inteira: um campo novo no modelo já vem junto.
         // `load_setlist` já garantiu que a obra existe na biblioteca.
-        let tom = library
-            .get(execucao.song())
-            .and_then(|obra| obra.key())
-            .or_else(|| execucao.tom());
-        let mut nova_execucao = Execucao::new(execucao.song().clone());
-        if let Some(versao) = execucao.versao() {
-            nova_execucao = nova_execucao.com_versao(versao);
-        }
-        if let Some(tom) = tom {
+        let mut nova_execucao = execucao.clone();
+        if let Some(tom) = library.get(execucao.song()).and_then(|obra| obra.key()) {
             nova_execucao = nova_execucao.com_tom(tom);
-        }
-        if let Some(capo) = execucao.capo() {
-            nova_execucao = nova_execucao.com_capo(capo);
-        }
-        if let Some(bpm) = execucao.bpm() {
-            nova_execucao = nova_execucao.com_bpm(bpm);
-        }
-        if let Some(compasso) = execucao.compasso() {
-            nova_execucao = nova_execucao.com_compasso(compasso);
-        }
-        if execucao.medley() {
-            nova_execucao = nova_execucao.com_medley();
-        }
-        if let Some(nota) = execucao.nota_transicao() {
-            nova_execucao = nova_execucao.com_nota_transicao(nota);
         }
         nova.push_execucao(&library, nova_execucao)
             .map_err(|erro| format!("obra {}: {erro} ({})", execucao.song(), erro.message_key()))?;
@@ -7638,12 +7623,13 @@ mod tests {
             Some("Ponte direta em Em")
         );
 
-        // Repetir o último evento leva a configuração da execução junto.
-        let repetido = repetir_ultimo_evento(
+        // Repetir o evento leva a configuração da execução junto.
+        let repetido = repetir_evento(
             scratch.base_dir(),
+            "culto-f11".to_owned(),
             "culto-f11-repetido".to_owned(),
             "Culto F1.1 repetido".to_owned(),
-            Some("2026-12-28".to_owned()),
+            "2026-12-28".to_owned(),
         )
         .expect("repetir");
         assert_eq!(repetido.execucoes[0].capo, Some(2));
@@ -8405,7 +8391,7 @@ mod tests {
         assert_eq!(hino.title, "Hino 3");
     }
 
-    // ── Repetir a agenda anterior ────────────────────────────────────────────
+    // ── Repetir um evento ────────────────────────────────────────────────────
 
     /// Grava uma obra com o tom que o teste quiser, pelo caminho do app.
     fn obra_com_tom(dir: &Path, id: &str, titulo: &str, tom: Option<&str>) {
@@ -8449,11 +8435,12 @@ mod tests {
         let antes = std::fs::read_to_string(scratch.path().join("setlists/culto-1.json"))
             .expect("o evento de origem está no disco");
 
-        let novo = repetir_ultimo_evento(
+        let novo = repetir_evento(
             base.clone(),
+            "culto-1".to_owned(),
             "culto-2".to_owned(),
             "Culto da noite".to_owned(),
-            Some("2026-11-29".to_owned()),
+            "2026-11-29".to_owned(),
         )
         .expect("repetir");
 
@@ -8499,18 +8486,121 @@ mod tests {
     }
 
     #[test]
-    fn repeating_without_a_previous_event_fails_instead_of_creating_an_empty_one() {
+    fn repeating_copies_the_event_that_was_asked_for_and_who_does_what_in_each_song() {
+        let scratch = Scratch::new("repetir-o-pedido");
+        biblioteca(scratch.path());
+        let pessoa = |nome: &str| ParticipanteAgenda {
+            nome: nome.to_owned(),
+            papeis: vec!["voz".to_owned()],
+        };
+        let mut solo = entrada("santo", None, None);
+        solo.atribuicoes = vec![AtribuicaoAgenda {
+            papel: "voz".to_owned(),
+            nomes: vec!["Ana".to_owned()],
+        }];
+        salvar_evento_agenda(
+            scratch.base_dir(),
+            "culto".to_owned(),
+            "Culto".to_owned(),
+            Some("2026-12-20".to_owned()),
+            Some("culto".to_owned()),
+            Some("09:00".to_owned()),
+            None,
+            None,
+            None,
+            None,
+            vec![solo],
+            vec![pessoa("Ana"), pessoa("Bruno")],
+        )
+        .expect("o culto");
+        // O último pelo nome do arquivo, que era o que a cópia usava.
+        salvar_evento_agenda(
+            scratch.base_dir(),
+            "zz-casamento".to_owned(),
+            "Casamento".to_owned(),
+            Some("2027-02-20".to_owned()),
+            Some("evento".to_owned()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            vec![entrada("arranjo-coral", None, None)],
+            vec![],
+        )
+        .expect("o casamento");
+
+        let novo = repetir_evento(
+            scratch.base_dir(),
+            "culto".to_owned(),
+            "culto-3-jan".to_owned(),
+            "Culto".to_owned(),
+            "2027-01-03".to_owned(),
+        )
+        .expect("repetir o culto");
+        assert_eq!(novo.data.as_deref(), Some("2027-01-03"));
+        assert_eq!(novo.hora_inicio.as_deref(), Some("09:00"));
+        assert_eq!(novo.execucoes.len(), 1);
+        assert_eq!(novo.execucoes[0].song_id, "santo", "a música é a do culto");
+        assert_eq!(novo.participantes.len(), 2);
+        assert_eq!(
+            novo.execucoes[0].atribuicoes[0].nomes,
+            vec!["Ana".to_owned()],
+            "quem canta esta música vem junto"
+        );
+    }
+
+    #[test]
+    fn repeating_never_creates_an_event_without_a_day() {
+        let scratch = Scratch::new("repetir-sem-data");
+        biblioteca(scratch.path());
+        salvar_evento_agenda(
+            scratch.base_dir(),
+            "culto".to_owned(),
+            "Culto".to_owned(),
+            Some("2026-12-20".to_owned()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            vec![entrada("santo", None, None)],
+            vec![],
+        )
+        .expect("o culto");
+        for data in ["", "  ", "2027-02-30", "03/01/2027", "amanhã"] {
+            let erro = repetir_evento(
+                scratch.base_dir(),
+                "culto".to_owned(),
+                "copia".to_owned(),
+                "Culto".to_owned(),
+                data.to_owned(),
+            )
+            .expect_err("sem um dia que exista não há evento novo");
+            assert!(erro.contains("AAAA-MM-DD"), "{data:?}: {erro}");
+        }
+        assert_eq!(
+            listar_agenda(scratch.base_dir()).expect("ler").len(),
+            1,
+            "nada foi criado"
+        );
+    }
+
+    #[test]
+    fn repeating_an_event_that_does_not_exist_fails_instead_of_creating_an_empty_one() {
         let scratch = Scratch::new("repetir-sem-anterior");
         biblioteca(scratch.path());
 
-        let erro = repetir_ultimo_evento(
+        let erro = repetir_evento(
             scratch.base_dir(),
+            "culto-1".to_owned(),
             "culto-2".to_owned(),
             "Culto da noite".to_owned(),
-            None,
+            "2026-11-29".to_owned(),
         )
-        .expect_err("sem evento anterior não há o que repetir");
-        assert!(erro.contains("não há evento anterior"), "{erro}");
+        .expect_err("sem o evento não há o que repetir");
+        assert!(erro.contains("evento não encontrado: culto-1"), "{erro}");
         assert!(
             !scratch
                 .path()
@@ -8542,9 +8632,14 @@ mod tests {
         )
         .expect("evento anterior");
 
-        let erro =
-            repetir_ultimo_evento(base.clone(), "culto-1".to_owned(), "Cópia".to_owned(), None)
-                .expect_err("repetir não sobrescreve um evento existente");
+        let erro = repetir_evento(
+            base.clone(),
+            "culto-1".to_owned(),
+            "culto-1".to_owned(),
+            "Cópia".to_owned(),
+            "2026-11-29".to_owned(),
+        )
+        .expect_err("repetir não sobrescreve um evento existente");
         assert!(
             erro.contains("já existe um evento com o id culto-1"),
             "{erro}"
@@ -11080,7 +11175,7 @@ mod tests {
     }
 
     #[test]
-    fn repeating_an_event_copies_times_only_when_the_new_event_has_a_date() {
+    fn repeating_an_event_copies_its_times() {
         let scratch = Scratch::new("agenda-hora-repetir");
         biblioteca(scratch.path());
         salvar_evento_agenda(
@@ -11098,25 +11193,16 @@ mod tests {
             vec![],
         )
         .expect("origem");
-        let com_data = repetir_ultimo_evento(
+        let com_data = repetir_evento(
             scratch.base_dir(),
+            "culto-origem".to_owned(),
             "culto-repetido-data".to_owned(),
             "Culto repetido".to_owned(),
-            Some("2026-12-28".to_owned()),
+            "2026-12-28".to_owned(),
         )
         .expect("repetir com data");
         assert_eq!(com_data.hora_inicio.as_deref(), Some("17:00"));
         assert_eq!(com_data.hora_fim, None);
-        let sem_data = repetir_ultimo_evento(
-            scratch.base_dir(),
-            "culto-repetido-sem-data".to_owned(),
-            "Culto repetido sem data".to_owned(),
-            None,
-        )
-        .expect("repetir sem data");
-        assert_eq!(sem_data.data, None);
-        assert_eq!(sem_data.hora_inicio, None);
-        assert_eq!(sem_data.hora_fim, None);
     }
 
     #[test]

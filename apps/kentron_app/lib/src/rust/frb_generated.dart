@@ -69,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1598225759;
+  int get rustContentHash => 836424776;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -842,11 +842,12 @@ abstract class RustLibApi extends BaseApi {
     required String titulo,
   });
 
-  Future<EventoAgenda> crateBridgeRepetirUltimoEvento({
+  Future<EventoAgenda> crateBridgeRepetirEvento({
     required String baseDir,
+    required String origemId,
     required String novoId,
     required String nome,
-    String? data,
+    required String data,
   });
 
   Future<void> crateBridgeSalvarAnalise({
@@ -6714,20 +6715,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<EventoAgenda> crateBridgeRepetirUltimoEvento({
+  Future<EventoAgenda> crateBridgeRepetirEvento({
     required String baseDir,
+    required String origemId,
     required String novoId,
     required String nome,
-    String? data,
+    required String data,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(baseDir, serializer);
+          sse_encode_String(origemId, serializer);
           sse_encode_String(novoId, serializer);
           sse_encode_String(nome, serializer);
-          sse_encode_opt_String(data, serializer);
+          sse_encode_String(data, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -6739,18 +6742,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_evento_agenda,
           decodeErrorData: sse_decode_String,
         ),
-        constMeta: kCrateBridgeRepetirUltimoEventoConstMeta,
-        argValues: [baseDir, novoId, nome, data],
+        constMeta: kCrateBridgeRepetirEventoConstMeta,
+        argValues: [baseDir, origemId, novoId, nome, data],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateBridgeRepetirUltimoEventoConstMeta =>
-      const TaskConstMeta(
-        debugName: "repetir_ultimo_evento",
-        argNames: ["baseDir", "novoId", "nome", "data"],
-      );
+  TaskConstMeta get kCrateBridgeRepetirEventoConstMeta => const TaskConstMeta(
+    debugName: "repetir_evento",
+    argNames: ["baseDir", "origemId", "novoId", "nome", "data"],
+  );
 
   @override
   Future<void> crateBridgeSalvarAnalise({
