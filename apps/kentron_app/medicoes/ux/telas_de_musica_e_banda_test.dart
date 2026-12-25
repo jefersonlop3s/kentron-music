@@ -1,0 +1,522 @@
+//! Estudo, importar áudio, editor e versões da cifra, partitura, baixo,
+//! dicionário, ouvir e banda. Como rodar: `medidor.dart`.
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/banda_page.dart';
+import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
+import 'package:kentron_app/src/stage/clique_player.dart';
+import 'package:kentron_app/src/stage/editor_de_cifra.dart';
+import 'package:kentron_app/src/stage/gate_vocal.dart';
+import 'package:kentron_app/src/stage/linha_do_baixo_page.dart';
+import 'package:kentron_app/src/stage/links_de_audio.dart';
+import 'package:kentron_app/src/stage/player_engine.dart';
+import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
+import 'package:kentron_app/src/stage/score_page.dart';
+import 'package:kentron_app/src/stage/study_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../test/suporte/banda_falsa.dart';
+import 'exemplos.dart';
+import 'medidor.dart';
+
+/// O player sem som: a cena diz em que segundo a música está.
+class _Player implements PlayerEngine {
+  final _posicao = StreamController<Duration>.broadcast();
+  final _duracao = StreamController<Duration?>.broadcast();
+  final _estado = StreamController<EstadoPlayer>.broadcast();
+  @override
+  Stream<Duration> get posicao => _posicao.stream;
+  @override
+  Stream<Duration?> get duracao => _duracao.stream;
+  @override
+  Stream<EstadoPlayer> get estado => _estado.stream;
+  @override
+  Future<void> abrir(String caminho) async {}
+  @override
+  Future<void> tocar() async => _estado.add(EstadoPlayer.tocando);
+  @override
+  Future<void> pausar() async => _estado.add(EstadoPlayer.pausado);
+  @override
+  Future<void> buscar(Duration posicao) async {}
+  @override
+  Future<void> definirLoop(Duration? inicio, Duration? fim) async {}
+  @override
+  Future<void> definirVelocidade(double fator) async {}
+  @override
+  Future<void> definirVolume(double volume) async {}
+  @override
+  Future<bool> definirPresenca({
+    required bool ativa,
+    required double db,
+  }) async => false;
+  @override
+  Future<void> liberar() async {
+    await _posicao.close();
+    await _duracao.close();
+    await _estado.close();
+  }
+
+  void irPara(int segundo, {required int de}) {
+    _duracao.add(Duration(seconds: de));
+    _posicao.add(Duration(seconds: segundo));
+  }
+}
+
+class _SemClique implements CliquePlayer {
+  @override
+  Future<void> preparar() async {}
+  @override
+  void tocar() {}
+  @override
+  Future<void> liberar() async {}
+}
+
+// ── A análise de exemplo ───────────────────────────────────────────────────
+const _volta = <String>['G', 'D/F#', 'Em', 'C', 'G', 'D/F#', 'Em', 'C', 'D'];
+final _acordes = <TrechoAcorde>[
+  for (var i = 0; i < 72; i++)
+    TrechoAcorde(
+      inicioS: i * 2.5,
+      fimS: (i + 1) * 2.5,
+      acorde: _volta[i % _volta.length],
+      acordeAvancado: _volta[i % _volta.length],
+      extensoes: const <ExtensaoResumo>[],
+      micro: false,
+      confianca: 0.8,
+      origemTerca: 'croma',
+      grau: 0,
+      diatonico: true,
+    ),
+];
+
+const _graves = <String>['G2', 'G2', 'F#2', 'D2', 'E2', 'E2', 'C2', 'D2'];
+final _linhaDoBaixo = <NotaLinhaBaixo>[
+  for (var i = 0; i < 64; i++)
+    NotaLinhaBaixo(
+      inicioS: i * 1.25,
+      fimS: i * 1.25 + 1.1,
+      midi: 40 + (i % 5),
+      nota: _graves[i % _graves.length],
+      confianca: i % 7 == 3 ? 0.3 : 0.9,
+      sustentacao: 0.6,
+    ),
+];
+
+final _analise = ResumoAnalise(
+  duracaoS: 214,
+  taxa: 44100,
+  afinacaoCents: -6,
+  bpm: 96,
+  compasso: const CompassoResumo(
+    alternativas: <String>[],
+    margem: 0.18,
+    confianca: 0.61,
+    margemDobra: 0.2,
+    inicioS: 0.4,
+    batidas: 4,
+    nomeSugerido: '4/4',
+    compassoS: 2.5,
+    confiavel: true,
+    avisoDeNivel: null,
+  ),
+  tonalidade: const TonalidadeResumo(
+    nome: 'G',
+    segundaNome: 'Em',
+    correlacao: 0.9,
+    margem: 0.2,
+    fragil: false,
+  ),
+  consenso: true,
+  abstencoes: const <AbstencaoResumo>[],
+  tercaCobertura: 0.7,
+  acordes: _acordes,
+  secoes: const <SecaoAnalise>[
+    SecaoAnalise(
+      inicioS: 0,
+      fimS: 40,
+      rotulo: 'A',
+      papel: 'verso',
+      energiaRelativa: 0.6,
+    ),
+    SecaoAnalise(
+      inicioS: 40,
+      fimS: 80,
+      rotulo: 'B',
+      papel: 'refrao',
+      energiaRelativa: 1,
+    ),
+  ],
+  dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
+  baixo: const <BaixoTrecho>[],
+  linhaBaixo: _linhaDoBaixo,
+  textura: const <TexturaTrechoResumo>[],
+  motor: 'mir_engine 0.1.0',
+  hashEntrada: 'a' * 64,
+  metadados: const <String, String>{},
+);
+
+final _stems = Stems(
+  diretorio: '/tmp/stems',
+  voz: '/tmp/stems/vocals.wav',
+  bateria: '/tmp/stems/drums.wav',
+  baixo: '/tmp/stems/bass.wav',
+  outros: '/tmp/stems/other.wav',
+  guitarra: '/tmp/stems/guitar.wav',
+  piano: '/tmp/stems/piano.wav',
+  hashEntrada: 'a' * 64,
+  hashModelo: 'b' * 64,
+  separador: 'htdemucs_6s',
+  cacheado: true,
+);
+
+NotacaoResumo _notacao() {
+  const graves = <(int, String, int, int)>[
+    (43, 'G2', 1, 0),
+    (42, 'F#2', 2, 4),
+    (40, 'E2', 2, 2),
+    (36, 'C2', 3, 3),
+  ];
+  return NotacaoResumo(
+    titulo: 'Rua da Estação',
+    tom: 'G',
+    compassoNum: 4,
+    compassoDen: 4,
+    bpm: 96,
+    instrumento: 'Contrabaixo (4 cordas)',
+    afinacao: Uint8List.fromList(<int>[28, 33, 38, 43]),
+    compassos: <CompassoNotacao>[
+      for (var i = 0; i < 16; i++)
+        CompassoNotacao(
+          eventos: <EventoNotacao>[
+            for (var j = 0; j < 4; j++)
+              EventoNotacao(
+                inicioTicks: j * 4,
+                duracaoTicks: 4,
+                acorde: j == 0 ? _volta[i % 4] : null,
+                notas: <NotaNotacao>[
+                  NotaNotacao(
+                    midi: graves[i % 4].$1,
+                    nota: graves[i % 4].$2,
+                    corda: graves[i % 4].$3,
+                    traste: graves[i % 4].$4,
+                  ),
+                ],
+              ),
+          ],
+        ),
+    ],
+    notasForaDaAfinacao: 0,
+    notasForaDaGrade: 2,
+    notasCortadasNoCompasso: 1,
+    notasBaixaConfianca: 3,
+    polifonica: false,
+  );
+}
+
+SongSummary _obra(String titulo) => SongSummary(
+  id: rua,
+  title: titulo,
+  titulo: titulo,
+  key: 'G',
+  artist: 'Banda Quintal',
+  sections: 5,
+  chords: const <String>['G', 'D/F#', 'Em', 'C'],
+  core: 'mir_engine',
+  temGravacao: true,
+);
+
+/// A importação com o motor de mentira: cada etapa responde na hora.
+Widget _importar(SongDetail cifra, {required bool desktop}) => AudioImportPage(
+  escolher: () async => '/Musicas/Rua da Estacao.m4a',
+  analisar: (_) => Stream<ProgressoAnalise>.value(
+    ProgressoAnalise(
+      etapa: EtapaAnalise.concluida,
+      fracao: 1,
+      resumo: _analise,
+    ),
+  ),
+  salvar: (_, _) async {},
+  anexar: (_, _) async {},
+  salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async =>
+      _obra(titulo.isEmpty ? 'Rua da Estação' : titulo),
+  editarDados:
+      (
+        id, {
+        required String titulo,
+        String? artista,
+        String? album,
+        int? ano,
+        int? faixa,
+        String? tomPreferido,
+      }) async => _obra(titulo),
+  salvarCifra: (id, resumo) async => _obra('Rua da Estação'),
+  lerCifra: (_) async => cifra,
+  salvarCifraTexto: (_, _) async => throw StateError('não usado'),
+  cifraComGrade:
+      (
+        _,
+        _,
+        _, {
+        String? compasso,
+        List<PalavraTempo> palavras = const <PalavraTempo>[],
+      }) async => throw StateError('grade não usada'),
+  separar: (_) async => _stems,
+  separarComProgresso: (_) => Stream<ProgressoStems>.value(
+    ProgressoStems(fracao: 1, etapa: EtapaSeparacao.concluida, stems: _stems),
+  ),
+  consumirSeparacaoInterrompida: () async => false,
+  agrupar: (_) async => const Grupos(
+    drums: 'drums',
+    baixo: 'bass',
+    voz: 'vocals',
+    teclado: 'piano+other',
+    cordas: 'guitar',
+    presencaTecladoDb: 0,
+    ganhos: Ganhos(drums: 0, baixo: 0, voz: 0, teclado: 0, cordas: 0),
+  ),
+  abrirInicio: () => const Text('Início'),
+  informacoesPesos: () async => PesosInfo(
+    url: 'https://exemplo/peso.onnx',
+    sha256: 'h' * 64,
+    bytes: BigInt.from(136428532),
+    instalado: true,
+    caminho: '/tmp/modelos/htdemucs_6s.onnx',
+  ),
+  diagnosticoMemoria: () async => MemoriaParaSeparar(
+    disponivelBytes: null,
+    requisitoBytes: BigInt.from(4294967296),
+    pode: true,
+    motivo: null,
+  ),
+  ehDesktop: () => desktop,
+  verWhisper: () => false,
+  modelosWhisper: () async => const <ModeloWhisper>[],
+  avaliarVoz: (_, _) async => const ResultadoGate(presente: true, fracao: 1),
+);
+
+Future<SongDetail> _cifra(WidgetTester tester) async {
+  late SongDetail d;
+  await tester.runAsync(() async {
+    d = await readSong(
+      input: await carregarDaBiblioteca(baseDir: acervo, id: rua),
+    );
+  });
+  return d;
+}
+
+Widget _banda(BandaDaTela banda) => BandaPage(
+  banda: banda,
+  lerQr: (_) async => null,
+  cameraDisponivel: true,
+  nomeDoAparelhoPadrao: 'Redmi 9T',
+);
+
+void main() {
+  preparar('telas_de_musica_e_banda');
+
+  for (final (nome, tamanho, texto) in <(String, Size, double)>[
+    ('cel', redmi, 1),
+    ('i8', iphone8, 1),
+    ('mac', macbook, 1),
+    ('tab', tablet, 1),
+    ('cel-t13', redmi, 1.3),
+    ('longa-cel', const Size(393, 2600), 1),
+  ]) {
+    cena('estudo-$nome', (tester) async {
+      final player = _Player();
+      await montar(
+        tester,
+        StudyPage(
+          raiz: raiz,
+          titulo: 'Rua da Estação',
+          mix: '/tmp/mix.wav',
+          bpm: 96,
+          cifra: await _cifra(tester),
+          obraId: rua,
+          acordes: _acordes,
+          cliquePlayer: _SemClique(),
+          criarEngine: (_) => player,
+          stems: _stems,
+          consumirSeparacaoInterrompida: () async => false,
+        ),
+        tamanho: tamanho,
+        texto: texto,
+      );
+      player.irPara(47, de: 214);
+      await assentar(tester);
+      await foto(tester, 'estudo-$nome');
+      if (nome != 'cel') return;
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
+      await assentar(tester);
+      await foto(tester, 'estudo-rolado-cel');
+    });
+  }
+
+  for (final (nome, tamanho) in <(String, Size)>[
+    ('cel', redmi),
+    ('mac', macbook),
+    ('longa', const Size(393, 2400)),
+  ]) {
+    cena('importar-audio-$nome', (tester) async {
+      Future<void> etapa(String n) => foto(tester, 'importar-audio-$nome-$n');
+      Future<void> continuar() => tocar(
+        tester,
+        find
+            .descendant(
+              of: find.byType(PassosDeFluxo),
+              matching: find.byType(FilledButton),
+            )
+            .last,
+      );
+      final cifra = await _cifra(tester);
+      await montar(
+        tester,
+        _importar(cifra, desktop: nome == 'mac'),
+        tamanho: tamanho,
+      );
+      await etapa('1a');
+      await tocar(tester, find.text('Escolher arquivo de áudio'));
+      await etapa('1b');
+      await continuar();
+      await etapa('2a');
+      final separar = find.text('Separar stems').first;
+      await tester.ensureVisible(separar);
+      await tocar(tester, separar);
+      await etapa('2b');
+      await continuar();
+      await etapa('3a');
+      final semLetra = find.byKey(const Key('import-sem-letra'));
+      await tester.ensureVisible(semLetra);
+      await assentar(tester);
+      await etapa('3b');
+      await tocar(tester, semLetra);
+      await continuar();
+      await etapa('4a');
+      final confirmar = find.byKey(const Key('import-confirmar-cifra'));
+      await tester.ensureVisible(confirmar);
+      await assentar(tester);
+      await etapa('4b');
+      await tocar(tester, confirmar);
+      await continuar();
+      await etapa('5');
+    });
+  }
+
+  for (final (nome, tamanho) in <(String, Size)>[
+    ('cel', redmi),
+    ('mac', macbook),
+  ]) {
+    cena('editor-cifra-$nome', (tester) async {
+      await montar(
+        tester,
+        EditorDeCifraPage(id: rua, titulo: 'Rua da Estação', baseDir: acervo),
+        tamanho: tamanho,
+      );
+      await foto(tester, 'editor-cifra-$nome');
+      await tester.tap(find.text('Em').first, warnIfMissed: false);
+      await assentar(tester);
+      await foto(tester, 'editor-cifra-$nome-acorde');
+      navegador(tester).pop();
+      await assentar(tester);
+      for (final modo in <String>['JSON', 'ChordPro']) {
+        await tester.tap(find.text(modo).first, warnIfMissed: false);
+        await assentar(tester);
+        await foto(tester, 'editor-cifra-$nome-${modo.toLowerCase()}');
+      }
+    });
+    cena('historico-cifra-$nome', (tester) async {
+      await montar(
+        tester,
+        const RevisoesDaCifraPage(obraId: rua, titulo: 'Rua da Estação'),
+        tamanho: tamanho,
+      );
+      await foto(tester, 'historico-cifra-$nome');
+      await tocar(tester, find.byIcon(Icons.more_vert).first);
+      await foto(tester, 'historico-cifra-$nome-menu');
+    });
+    for (final (tela, abrir) in <(String, Widget Function())>[
+      (
+        'partitura',
+        () => ScorePage(
+          caminho: '/tmp/mix.wav',
+          titulo: 'Rua da Estação',
+          raiz: raiz,
+          carregar: (_, _) async => _notacao(),
+          criarEngine: (_) => _Player(),
+        ),
+      ),
+      ('linha-baixo', () => LinhaDoBaixoPage(notas: _linhaDoBaixo)),
+      (
+        'dicionario',
+        () => const ChordDictionaryPage(
+          acordes: <String>['G', 'D/F#', 'Em', 'C', 'D', 'Am7', 'Bm7', 'D4'],
+        ),
+      ),
+      ('banda-sem', () => _banda(BandasFalsa())),
+      ('banda-lider', () => _banda(bandaDeExemplo())),
+    ]) {
+      cena('$tela-$nome', (tester) async {
+        await montar(tester, abrir(), tamanho: tamanho);
+        await foto(tester, '$tela-$nome');
+        if (tela != 'banda-sem') return;
+        final entrar = find.byKey(const Key('banda-entrar-grupo')).first;
+        await tester.ensureVisible(entrar);
+        await tocar(tester, entrar);
+        await foto(tester, 'banda-entrar-$nome');
+      });
+    }
+  }
+  cena('banda-lider-longa-cel', (tester) async {
+    await montar(
+      tester,
+      _banda(bandaDeExemplo()),
+      tamanho: const Size(393, 2200),
+    );
+    await foto(tester, 'banda-lider-longa-cel');
+  });
+  cena('banda-membro-cel', (tester) async {
+    final banda = bandaDeExemplo()
+      ..papel = PapelNaBanda.membro
+      ..minhaChave = 'bb22'
+      ..possoPublicar = false
+      ..convite = null
+      ..pedidos = const <PedidoVisto>[];
+    await montar(tester, _banda(banda), tamanho: redmi);
+    await foto(tester, 'banda-membro-cel');
+  });
+  cena('banda-criar-cel', (tester) async {
+    await montar(tester, _banda(BandasFalsa()), tamanho: redmi);
+    await tocar(tester, find.byKey(const Key('banda-criar-grupo')).first);
+    await foto(tester, 'banda-criar-cel');
+  });
+  cena('ouvir-cel', (tester) async {
+    await montar(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: FilledButton(
+              onPressed: () => escolherOndeOuvir(
+                context,
+                titulo: 'Rua da Estação',
+                artista: 'Banda Quintal',
+                aoEditar: () async {},
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+      tamanho: redmi,
+    );
+    await tocar(tester, find.text('abrir'));
+    await foto(tester, 'ouvir-cel');
+  });
+}

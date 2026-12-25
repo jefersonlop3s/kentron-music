@@ -1,0 +1,352 @@
+//! Início, Biblioteca, Agenda, Ajustes e as telas que abrem a partir delas.
+//! Como rodar: `medidor.dart`.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/rust/acervo.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/agenda_editor_page.dart';
+import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/ajustes_page.dart';
+import 'package:kentron_app/src/stage/backup_page.dart';
+import 'package:kentron_app/src/stage/casar_lote_page.dart';
+import 'package:kentron_app/src/stage/comunidade_page.dart';
+import 'package:kentron_app/src/stage/ensaio_page.dart';
+import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
+import 'package:kentron_app/src/stage/glossario_page.dart';
+import 'package:kentron_app/src/stage/home_page.dart';
+import 'package:kentron_app/src/stage/importar_agenda_page.dart';
+import 'package:kentron_app/src/stage/importar_export_page.dart';
+import 'package:kentron_app/src/stage/importar_pasta_page.dart';
+import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/onboarding_page.dart';
+import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
+import 'package:kentron_app/src/stage/stems_page.dart';
+import 'package:kentron_app/src/stage/uso_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'exemplos.dart';
+import 'medidor.dart';
+
+late List<EventoAgenda> _eventos;
+
+Future<void> _lerAgenda(WidgetTester tester) =>
+    tester.runAsync(() async => _eventos = await listarAgenda(baseDir: acervo));
+
+EventoAgenda _culto() => _eventos.firstWhere((e) => e.id == culto);
+
+/// Uma cena simples: monta, faz [antes] e fotografa.
+void _tela(
+  String nome,
+  Widget Function() tela,
+  Size tamanho, {
+  double teclado = 0,
+  Future<void> Function(WidgetTester tester)? antes,
+}) => cena(nome, (tester) async {
+  await _lerAgenda(tester);
+  await montar(tester, tela(), tamanho: tamanho, teclado: teclado);
+  await antes?.call(tester);
+  await foto(tester, nome);
+});
+
+void main() {
+  preparar('telas_da_casa');
+
+  final telas = <String, Widget Function()>{
+    'inicio-cheio': () => HomePage(diretorioBase: acervo),
+    'biblioteca': () => const LibraryPage(),
+    'agenda': () => AgendaPage(diretorioBase: acervo, relogio: relogio),
+    'evento': () => EventoDaAgendaPage(
+      evento: _culto(),
+      todosOsEventos: _eventos,
+      diretorioBase: acervo,
+      relogio: relogio,
+    ),
+    'ajustes': () => AjustesPage(raiz: raiz),
+    'editor-cheio': () => AgendaEditorPage(
+      evento: _culto(),
+      diretorioBase: acervo,
+      relogio: relogio,
+    ),
+    'editor-novo': () =>
+        AgendaEditorPage(diretorioBase: acervo, relogio: relogio),
+    'historico-evento': () => RevisoesDoEventoPage(evento: _culto()),
+    'ensaio': () => EnsaioPage(diretorioBase: acervo),
+    'comunidade': () => ComunidadePage(diretorioBase: acervo),
+    'backup': () =>
+        BackupPage(dirDaBiblioteca: acervo, pastaDeBackups: '$raiz/backups'),
+    'stems': () => StemsPage(dirDaBiblioteca: acervo),
+    'uso': () => UsoPage(diretorioBase: acervo, anoCorrente: () => 2026),
+    'glossario': () => const GlossarioPage(),
+    'importar-pasta': () => ImportarPastaPage(diretorioBase: acervo),
+    'importar-export': () => ImportarExportPage(diretorioBase: acervo),
+    'casar-lote': () => CasarLotePage(diretorioBase: acervo),
+  };
+  const tamanhos = <String, Size>{
+    'cel': redmi,
+    'i8': iphone8,
+    'tab': tablet,
+    'mac': macbook,
+  };
+  const emQuatro = <String>{
+    'inicio-cheio', 'biblioteca', 'agenda', 'evento', 'ajustes', //
+  };
+  const soNoCelular = <String>{'editor-novo', 'historico-evento'};
+  for (final tela in telas.entries) {
+    for (final t in tamanhos.entries) {
+      final mede =
+          t.key == 'cel' ||
+          emQuatro.contains(tela.key) ||
+          (t.key == 'mac' && !soNoCelular.contains(tela.key));
+      if (mede) _tela('${tela.key}-${t.key}', tela.value, t.value);
+    }
+  }
+  // A tela inteira, sem rolar.
+  for (final (nome, altura) in <(String, double)>[
+    ('evento', 1500),
+    ('editor-cheio', 6200),
+    ('ajustes', 3600),
+    ('backup', 1800),
+  ]) {
+    _tela('$nome-longa-cel', telas[nome]!, Size(393, altura));
+  }
+
+  // ── Início ───────────────────────────────────────────────────────────────
+  _tela('inicio-vazio-cel', () => HomePage(diretorioBase: vazio), redmi);
+  _tela(
+    'inicio-erro-cel',
+    () => HomePage(
+      diretorioBase: acervo,
+      carregarBiblioteca: ({required String baseDir}) async =>
+          throw StateError('índice ilegível: library.json linha 1'),
+      carregarAgenda: ({required String baseDir}) async =>
+          throw StateError('agenda ilegível'),
+    ),
+    redmi,
+  );
+  _tela(
+    'menu-cel',
+    telas['inicio-cheio']!,
+    redmi,
+    antes: (t) => tocar(t, find.byType(DrawerButton)),
+  );
+
+  // ── Biblioteca ───────────────────────────────────────────────────────────
+  Future<void> ateOFim(WidgetTester t) async {
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -6000));
+    await assentar(t);
+  }
+
+  Future<void> menuDaObra(WidgetTester t) =>
+      tocar(t, find.byIcon(Icons.more_vert).at(1));
+
+  _tela(
+    'biblioteca-vazia-cel',
+    () => LibraryPage(listar: ({required String baseDir}) async => const []),
+    redmi,
+  );
+  for (final (nome, antes) in <(String, Future<void> Function(WidgetTester))>[
+    ('fim', ateOFim),
+    ('mais', (t) => tocar(t, find.byIcon(Icons.add).first)),
+    ('menu-da-obra', menuDaObra),
+    ('filtro', (t) => tocar(t, find.byKey(const Key('biblioteca-filtrar')))),
+    ('ordenar', (t) => tocar(t, find.byIcon(Icons.sort).first)),
+    (
+      'colar',
+      (t) async {
+        await tocar(t, find.byIcon(Icons.add).first);
+        await tocar(t, find.text('Adicionar cifra').last);
+      },
+    ),
+    (
+      'virou-pagina',
+      (t) async {
+        await ateOFim(t);
+        await tocar(
+          t,
+          find
+              .byWidgetPredicate(
+                (w) => w is IconButton && '${w.key}'.contains('-proxima'),
+              )
+              .first,
+        );
+      },
+    ),
+  ]) {
+    _tela(
+      'biblioteca-$nome-cel',
+      () => const LibraryPage(),
+      redmi,
+      antes: antes,
+    );
+  }
+  for (final (nome, tamanho, teclado) in <(String, Size, double)>[
+    ('cel', redmi, 0),
+    ('cel-teclado', redmi, 300),
+    ('i8', iphone8, 0),
+  ]) {
+    _tela(
+      'biblioteca-editar-dados-$nome',
+      () => const LibraryPage(),
+      tamanho,
+      teclado: teclado,
+      antes: (t) async {
+        await menuDaObra(t);
+        await tocar(t, find.textContaining('ditar dados').first);
+      },
+    );
+  }
+  _tela(
+    'biblioteca-remover-cel',
+    () => LibraryPage(
+      remover: ({required String baseDir, required String id}) async {},
+    ),
+    redmi,
+    antes: (t) async {
+      await menuDaObra(t);
+      await t.tap(find.text('Remover'));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.pump(const Duration(milliseconds: 500));
+    },
+  );
+
+  // ── Agenda, evento e pessoas ─────────────────────────────────────────────
+  _tela(
+    'agenda-vazia-cel',
+    () => AgendaPage(
+      diretorioBase: acervo,
+      carregarAgenda: (_) async => const <EventoAgenda>[],
+      relogio: relogio,
+    ),
+    redmi,
+  );
+  _tela(
+    'editor-adicionar-cel',
+    telas['editor-novo']!,
+    redmi,
+    antes: (t) async {
+      final adicionar = find.text('Adicionar música').first;
+      await t.scrollUntilVisible(
+        adicionar,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tocar(t, adicionar);
+    },
+  );
+  cena('importar-agenda-cel', (tester) async {
+    await tester.runAsync(
+      () => gerarPacoteDaAgendaNoNucleo(
+        baseDir: acervo,
+        eventoId: culto,
+        destino: '$raiz/culto.zip',
+      ),
+    );
+    await montar(
+      tester,
+      ImportarAgendaPage(arquivo: '$raiz/culto.zip', diretorioBase: vazio),
+      tamanho: redmi,
+    );
+    await foto(tester, 'importar-agenda-cel');
+  });
+  for (final (nome, botao) in <(String, String)>[
+    ('pessoa', 'Adicionar pessoa'),
+    ('formacao', 'Adicionar formação'),
+  ]) {
+    _tela(
+      'comunidade-$nome-cel',
+      telas['comunidade']!,
+      redmi,
+      antes: (t) => tocar(t, find.text(botao)),
+    );
+  }
+
+  // ── Resultados das importações em lote ───────────────────────────────────
+  _tela(
+    'casar-lote-resultado-cel',
+    () => CasarLotePage(
+      diretorioBase: acervo,
+      escolherPasta: () async => '/Musicas/Baixadas',
+      casar: ({required String baseDir, required String pasta}) async =>
+          const <CasamentoDeAudio>[
+            CasamentoDeAudio(
+              arquivo: '/Musicas/Baixadas/Rua da Estacao.m4a',
+              obraId: rua,
+              obraTitulo: 'Rua da Estação',
+              situacao: 'nome_e_duracao',
+              duracaoArquivoS: 214,
+              duracaoObraS: 214,
+              motivo: 'nome e duração batem',
+            ),
+            CasamentoDeAudio(
+              arquivo: '/Musicas/Baixadas/Mare de Terra (ao vivo).m4a',
+              obraId: 'obra-133',
+              obraTitulo: 'Maré de Terra',
+              situacao: 'so_nome',
+              duracaoArquivoS: 301,
+              motivo: 'só o nome bate',
+            ),
+            CasamentoDeAudio(
+              arquivo: '/Musicas/Baixadas/Faixa 07.m4a',
+              situacao: 'sem_par',
+              duracaoArquivoS: 190,
+              motivo: 'nenhuma obra com esse nome',
+            ),
+          ],
+    ),
+    redmi,
+    antes: (t) => tocar(t, find.byType(FilledButton).first),
+  );
+  _tela(
+    'importar-pasta-resultado-cel',
+    () => ImportarPastaPage(
+      diretorioBase: acervo,
+      escolherPasta: () async => '/Musicas/Ensaios 2026',
+      importar:
+          ({
+            required String baseDir,
+            required String origem,
+            required ModoDeImportacao modo,
+          }) async => const ResumoDaImportacao(
+            pastaPadrao: '/Musicas/Kentron',
+            importadas: 42,
+            repetidas: 6,
+            copiadas: 0,
+            movidas: 0,
+            falhas: 1,
+            erros: <String>['Faixa 07.m4a: formato não reconhecido'],
+          ),
+    ),
+    redmi,
+    antes: (t) async {
+      await tocar(t, find.byType(OutlinedButton).first);
+      await tocar(t, find.byType(FilledButton).last);
+    },
+  );
+
+  // ── Primeiro uso, três passos ────────────────────────────────────────────
+  for (final t in tamanhos.entries.where((t) => t.key != 'tab')) {
+    cena('primeiro-uso-${t.key}', (tester) async {
+      await montar(
+        tester,
+        OnboardingPage(
+          raiz: (Directory('$raiz/primeiro-uso')..createSync()).path,
+          diretorioBase: vazio,
+          carregarSistemaInicial: () async => SistemaDeNotacao.common,
+          salvarSistemaEscolhido: (_) async {},
+          carregarLicencaInicial: () async => false,
+          salvarLicenca: (_) async {},
+          salvarConcluido: () async {},
+        ),
+        tamanho: t.value,
+      );
+      for (var passo = 1; passo <= 3; passo++) {
+        if (passo > 1) {
+          await tocar(tester, find.byKey(const Key('onboarding-primario')));
+        }
+        await foto(tester, 'primeiro-uso-${t.key}-$passo');
+      }
+    });
+  }
+}
