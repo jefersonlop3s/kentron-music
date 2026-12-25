@@ -46,6 +46,7 @@ E o que o pedido chama de "cruzar com o que o áudio apresenta" é técnica conh
 - `apps/kentron_app/lib/src/stage/song_reader_page.dart` — o desenho "acorde sobre a letra" que recebe o resultado.
 - [E-007 — Acervo, direitos e identidade de obras](../epics/E-007-acervo-direitos-e-identidade-de-obras.md) — vínculo criado na triagem do PENDING de 2026-12-19.
 - [E-008 — Transcrição de letra cantada (ASR)](../epics/E-008-transcricao-de-letra-cantada-asr.md) — vínculo criado na triagem do PENDING de 2026-12-19.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a declaração de licença segue no primeiro uso (F3.1). Vínculo de 2026-12-25; não muda esta decisão.
 
 
 ## Emenda proposta · O argumento do crédito (2026-11-21)

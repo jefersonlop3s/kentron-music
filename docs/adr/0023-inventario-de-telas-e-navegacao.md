@@ -64,3 +64,4 @@ O que muda com o brief, medido contra a ADR-0020:
 - [ADR-0015](0015-alvos-desktop-e-tela-de-palco-por-url.md) — desktop e a tela de palco por URL (workstation/foco stand).
 - [ADR-0021](0021-estagios-de-entrega-build-alpha-release.md) — estágios de entrega.
 - [ADR-0061](0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md) — o que restou de OpenLyrics/OBS vai para a [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), pending, depois da V1 (decisão do dono de 2026-12-19); o já entregue permanece.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 6 pergunta sobre a fonte do §5. Vínculo de 2026-12-25; não muda esta decisão.

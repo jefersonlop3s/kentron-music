@@ -78,3 +78,4 @@ Entregue em 2026-12-19, em dois commits na `main` local (ponte Rust; cartão e a
 
 - Origem: brief de frontend de 2026-11-30, telas "Estudo, ensaio pessoal" e "Banda, conexão P2P" (fora do repositório, em `Develop/Projects/brief - kentron/`).
 - [PENDING](../PENDING.md) (delta (b) da prévia, E-005) · [CHANGELOG](../../CHANGELOG.md)
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 4 pergunta sobre mostrar a anotação no Palco (§7). Vínculo de 2026-12-25; não muda esta decisão.

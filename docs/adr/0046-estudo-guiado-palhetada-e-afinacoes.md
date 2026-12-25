@@ -66,3 +66,4 @@ Novo `apps/kentron_app/lib/src/stage/palhetada_do_estudo.dart`:
 - [ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md) · [ADR-0045](0045-estudo-guiado-teclado-e-ocultar-desenho.md) · [ADR-0026](0026-afinador-por-corda.md)
 - [E-005 · Integração do motor no app](../epics/E-005-integracao-do-motor-no-app.md)
 - [Insight da execução](../insights/2026-12-18-estudo-guiado-palhetada-e-afinacoes.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 8 pergunta sobre o cabeçalho do §2. Vínculo de 2026-12-25; não muda esta decisão.

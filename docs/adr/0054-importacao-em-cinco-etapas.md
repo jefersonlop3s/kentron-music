@@ -49,3 +49,4 @@ O `PassosDeFluxo` e o `_etapaArquivo` existiam desde 2026-12-10, mas o `AudioImp
 
 - [Insight do fluxo em etapas](../insights/2026-12-10-fluxo-em-etapas.md) · [ADR-0024](0024-previa-de-telas-em-mock.md) · [ADR-0055](0055-wasm-web-sem-ort-e-sem-disco.md)
 - [Insight da execução](../insights/2026-12-18-importacao-em-etapas-e-wasm-web.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 7 pergunta sobre a ordem da emenda 1. Vínculo de 2026-12-25; não muda esta decisão.

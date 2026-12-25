@@ -98,3 +98,4 @@ no calendário do celular, e a equipe de mídia não vê o evento na agenda comu
 - [ADR-0012](0012-letra-fonte-alinhamento-e-limites.md) — letra e domínio público
 - [ADR-0022](0022-identidade-sincronizacao-e-backup.md) — identidade, sincronização e backup (R2)
 - Núcleo: `agenda_ics` (5 testes) e `bundle_store::export_bundle`/`import_bundle`
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a F0.9 e a F3.8 mantêm a seleção item a item e o total antes de gerar. Vínculo de 2026-12-25; não muda esta decisão.

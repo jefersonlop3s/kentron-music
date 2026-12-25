@@ -43,6 +43,10 @@ O **R2+** (ADR-0022 + S4/S1/S6) permanece parqueado até depois do R1-D — o **
 - **Replanejados para depois da V1:** E-006 F1.3 e F4.3 (migrados para E-013), R3.3/OBS (migrada), resíduo OBS da R1-D (migrado), família Projeção & FOH da E-004 F8.2 (dependente). **E-007–E-012** auditados: nenhum depende de OpenLyrics/OBS.
 - **Prioridade antes deles:** **R3 (Palco ao Vivo)** e fases/épicos relacionados — E-006 F3 (Master Clock/cues) e F4.1/F4.4 (projeção/telão e FOH), sem antecipar F3/F4 para o alpha da banda; F4.2 (projeção bilíngue) foi migrada para a E-013 em 2026-12-22 por decisão do dono.
 
+### Experiência de uso (E-016), aberta em 2026-12-25
+
+O [E-016](epics/E-016-experiencia-de-uso.md) leva ao app o plano da [auditoria de UX](audits/2026-12-24-auditoria-de-ux.md): 55 entregas em seis fases, sem mudar o escopo de nenhuma release. **Posição na fila: o dono decide.** Recomendação: fazer a Fase 0 antes do ensaio assistido do alpha ([ADR-0070](adr/0070-portao-e-escopo-do-alpha-da-banda.md)), porque ela limpa dois dos seis passos do roteiro e melhora outros dois.
+
 ---
 
 ## 🎯 Alpha da banda: o caminho de ponta a ponta

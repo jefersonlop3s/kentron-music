@@ -973,6 +973,19 @@ Ou seja: **40 trechos em 23.558 (0,17%, um em 590) ficam sem explicação.** **N
 
 - [ ] **Serviço opcional em Docker para separar stems e transcrever — NÃO iniciado, depois da V1 produtiva.** Plano no [épico E-015](epics/E-015-servidor-proprio-da-banda.md); a [ADR-0071](adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md) foi **aceita** pelo dono em 2026-12-24.
 
+## 🧭 E-016 · Experiência de uso
+
+Plano no [épico E-016](epics/E-016-experiencia-de-uso.md), aberto a pedido do dono em 2026-12-25 com base na [auditoria de UX](audits/2026-12-24-auditoria-de-ux.md). O “pronto quando” de cada entrega fica no épico. Nenhum código do app mudou.
+
+- [ ] **Dez decisões do dono.** Cada uma muda algo já decidido ou pede decisão nova. Nenhuma trava a Fase 0; a tabela do épico diz o que vale até a resposta. Responsável: dono.
+- [ ] **Fase 0 · Confiança: 13 entregas, não iniciada.** Fecha os 5 achados críticos. Recomendação: antes do ensaio assistido do alpha. Próximo passo: F0.1, acorde preso à sílaba.
+- [ ] **Fase 1 · Palco: 8 entregas, não iniciada.** Começa depois do ensaio. A F1.7 toca os deltas (b) da Banda e (a) da Workstation, que seguem na E-006.
+- [ ] **Fase 2 · Achar e preparar: 13 entregas, não iniciada.**
+- [ ] **Fase 3 · Entrar e não perder: 9 entregas, não iniciada.**
+- [ ] **Fase 4 · Estudar e importar: 6 entregas, não iniciada.**
+- [ ] **Fase 5 · Acabamento: 6 entregas, não iniciada.**
+- [ ] **GAP de código — pessoas e formações não entram no backup (achado em 2026-12-25).** A [ADR-0067](adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md) §7 diz que entram. `backup::selecionar` (`crates/kentron_ffi/src/backup.rs`) lista obras, agenda, stems e áudio, e não lê `<biblioteca>/comunidade.json`. Medido pela ponte real: uma pessoa cadastrada, backup com tudo marcado, restauração em biblioteca vazia, **0 de 1 pessoa de volta** (`apps/kentron_app/medicoes/ux/provas_test.dart`). Próximo passo, junto com a F0.9: categoria própria no backup, sem as chaves de aparelho (mesma ADR, “Validação”), e prévia na restauração sem sobrescrever em silêncio. No mesmo código, `criar` repete o nome no ZIP e falha inteiro se duas músicas apontarem para a mesma gravação dentro da biblioteca; visto só num acervo montado para teste.
+
 ## 🌐 R2+ (backlog)
 - [ ] **ADR-0022 — identidade, sincronização e backup (ACEITA em 2026-12-11; execução no R2, depois do R1-D).** A sessão ao vivo da LAN saiu por ADR própria (**ADR-0035**, entregue: broadcast medido); o que falta é a parte persistente (Matrix/SSO/backup/chat) e os spikes. Doze pontos abertos na ADR: homeserver, provedor de SSO, destino e escopo do backup, E2EE, conflito, papéis, aba "Conta", transporte LAN, papel do Bluetooth, ingresso por QR e build web. *(R2+ estacionado — executar só depois do R1-D.)*
 - [ ] Spike S4 (Matrix/Push iOS). *(R2+ estacionado — executar só depois do R1-D.)*

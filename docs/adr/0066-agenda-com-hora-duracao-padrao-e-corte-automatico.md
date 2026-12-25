@@ -68,3 +68,4 @@ A decisão desta ADR não fecha a porta a OAuth Google/Apple/Microsoft no futuro
 - [ADR-0068 — `.ics` Kentron, calendário do aparelho e compartilhamento manual](0068-ics-kentron-calendario-e-compartilhamento-manual.md)
 - [E-012 — Banda: membros, funções, liderança e compartilhamento de agenda](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md)
 - Código: `crates/notation_bundle/src/{bundle,bundle_store}.rs`, `crates/kentron_ffi/src/{bridge,agenda_ics,agenda_pacote}.rs`, `apps/kentron_app/lib/src/stage/{agenda_editor_page,agenda_page,home_page,ensaio_page}.dart`.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — o motivo do corte de horário do §3 fica à vista. Vínculo de 2026-12-25; não muda esta decisão.

@@ -46,3 +46,4 @@ A `HomePage` mostrava só a saudação e o cartão **Importar áudio** — mesmo
 
 - [ADR-0024](0024-previa-de-telas-em-mock.md) · [ADR-0054](0054-importacao-em-cinco-etapas.md) · [ADR-0055](0055-wasm-web-sem-ort-e-sem-disco.md) · [E-004](../epics/E-004-previa-navegavel-das-telas.md)
 - [Insight da execução](../insights/2026-12-18-inicio-com-widgets-da-biblioteca-e-agenda.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 2 pergunta sobre abrir no Início e sobre o toque do §4. Vínculo de 2026-12-25; não muda esta decisão.

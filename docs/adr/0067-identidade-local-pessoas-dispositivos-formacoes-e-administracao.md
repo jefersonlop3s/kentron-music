@@ -68,3 +68,4 @@ O dono decidiu em 2026-12-23 (caderno e chat):
 - [ADR-0068 — `.ics` Kentron, calendário do aparelho e compartilhamento manual](0068-ics-kentron-calendario-e-compartilhamento-manual.md)
 - Insights: [membros e papéis](../insights/2026-12-10-membros-e-papeis.md), [banda a partir de contatos e convites](../insights/2026-12-10-banda-contatos-e-convites.md), [ideias para o futuro](../insights/2026-12-10-ideias-para-o-futuro.md)
 - Código: `crates/kentron_ffi/src/banda.rs`, `crates/band_link/src/{host,musico,identidade}.rs`, `apps/kentron_app/lib/src/stage/{banda_page,banda_no_app,pareamento_da_banda,agenda_editor_page,escala_da_agenda}.dart`.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 5 pergunta sobre os nomes do §6, e o [PENDING](../PENDING.md) registra que o §7 ainda não vale no backup. Vínculo de 2026-12-25; não muda esta decisão.

@@ -1,5 +1,12 @@
 # Changelog
 
+## [docs] E-016: auditoria de UX e plano de melhoria em seis fases (2026-12-25)
+
+- **Auditoria:** 36 telas e 256 funções, 144 achados (5 críticos), com foto de hoje, mock e correção de cada um, em [docs/audits/2026-12-24-auditoria-de-ux.md](docs/audits/2026-12-24-auditoria-de-ux.md).
+- **Épico [E-016](docs/epics/E-016-experiencia-de-uso.md):** 55 entregas em seis fases e dez decisões do dono. Não iniciado; nenhum código do app mudou.
+- **Medição repetível:** `flutter test medicoes/ux`, em `apps/kentron_app`, compara o app com os números de 2026-12-24.
+- **Defeito encontrado:** pessoas e formações não entram no backup ([PENDING](docs/PENDING.md)).
+
 ## [docs] Aprendizado: E2E em emulador/simulador é o padrão; aparelho físico só para ação humana ou compatibilidade (2026-12-24)
 
 - **Regra registrada em `AGENTS.md` e skills:** emulador/simulador é o alvo padrão do E2E; o aparelho físico é de uso pessoal do dono, não dispositivo de desenvolvimento, e só se justifica quando exige ação humana da qual o projeto dependa ou compatibilidade específica. Função tratável e testável em E2E não obriga dispositivo físico.

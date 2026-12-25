@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · Auditoria de UX registrada e épico aberto (2026-12-25)
+
+**Status:** 🟢 plano registrado, execução não iniciada. Nenhum código do app mudou.
+
+- **Pedido do dono:** *"avalie cada tela do app, cada função, posição, botão, idealização humana de funcionamento"*, com *"um plano minucioso de melhoria com mocks de cada tela"*; depois, *"Sim, registre o plano como épico E-016, sem push."*
+- **Entrou no repositório:** a [auditoria](audits/2026-12-24-auditoria-de-ux.md) de 36 telas e 256 funções, com 144 achados e a página de fotos e mocks; o [E-016](epics/E-016-experiencia-de-uso.md), com 55 entregas em seis fases, aceites, riscos e dez decisões do dono.
+- **Corrigido antes de registrar:** a primeira versão do plano dizia respeitar tudo o que o dono já tinha decidido, e não respeitava. Cada mock foi conferido com as ADRs, os contratos dos épicos e os pedidos do dono. O que divergia foi corrigido ou virou pergunta.
+- **Medição que se repete:** `flutter test medicoes/ux`, em `apps/kentron_app`, refaz em um minuto 168 cenas, seis tarefas e cinco defeitos provados, e imprime o que mudou desde 2026-12-24. Fica fora da suíte normal. Uma das provas foi testada ao contrário: com capotraste e BPM repassados no código, passou de “sim” para “não” (mudança desfeita).
+- **Defeito novo:** pessoas e formações não entram no backup. Está no [PENDING](PENDING.md).
+- **Limite:** ninguém da banda foi observado, e o ganho do plano é projeção até cada fase ser medida.
+
 ## Transversal · Aprendizado: E2E em emulador/simulador é o padrão; aparelho físico só para ação humana ou compatibilidade (2026-12-24)
 
 **Status:** 🟢 lição registrada em `AGENTS.md` e nas skills `e2e-android-fisico`/`validacao-real-sem-mock`; prova do backup **2/2 no emulador Android `kentron`** e **2/2 no simulador iOS (iPhone 18 Pro, iOS 27.2)** — `BACKUP_LOCAL_PARCIAL_OK obra=santo outra=fora`; dispositivos encerrados por `scripts/encerrar-dispositivos.sh` (`adb devices` e `simctl list devices booted` vazios). Nenhum código de produção alterado.

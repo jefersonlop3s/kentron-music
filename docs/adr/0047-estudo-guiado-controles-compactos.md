@@ -55,3 +55,4 @@ Na visão **Violão**, o bloco “Diagramas dos acordes” passou a ter, logo ab
 
 - [ADR-0046](0046-estudo-guiado-palhetada-e-afinacoes.md) · [ADR-0045](0045-estudo-guiado-teclado-e-ocultar-desenho.md) · [ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md)
 - [Insight da execução](../insights/2026-12-18-estudo-guiado-controles-compactos.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 8 pergunta sobre os três seletores do §1. Vínculo de 2026-12-25; não muda esta decisão.
