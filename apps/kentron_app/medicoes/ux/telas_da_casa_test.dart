@@ -197,19 +197,36 @@ void main() {
       },
     );
   }
-  _tela(
-    'biblioteca-remover-cel',
-    () => LibraryPage(
-      remover: ({required String baseDir, required String id}) async {},
-    ),
-    redmi,
-    antes: (t) async {
-      await menuDaObra(t);
-      await t.tap(find.text('Remover'));
-      await t.pump(const Duration(milliseconds: 500));
-      await t.pump(const Duration(milliseconds: 500));
-    },
-  );
+  // Remove de verdade, e devolve: o acervo é o mesmo nas outras cenas.
+  cena('biblioteca-remover-cel', (tester) async {
+    await montar(
+      tester,
+      LibraryPage(carregarAgenda: ({required String baseDir}) async => const []),
+      tamanho: redmi,
+    );
+    await menuDaObra(tester);
+    await tocar(tester, find.text('Remover'));
+    await foto(tester, 'biblioteca-remover-cel');
+    await tocar(tester, find.text('Desfazer'));
+  });
+  cena('biblioteca-em-evento-cel', (tester) async {
+    await _lerAgenda(tester);
+    final execucao = _culto().execucoes.first;
+    await montar(
+      tester,
+      LibraryPage(
+        listar: ({required String baseDir}) async => <SongSummary>[
+          ...(await listarBiblioteca(baseDir: baseDir)).where(
+            (obra) => obra.id == execucao.songId,
+          ),
+        ],
+      ),
+      tamanho: redmi,
+    );
+    await tocar(tester, find.byIcon(Icons.more_vert).first);
+    await tocar(tester, find.text('Remover'));
+    await foto(tester, 'biblioteca-em-evento-cel');
+  });
 
   // ── Agenda, evento e pessoas ─────────────────────────────────────────────
   _tela(

@@ -226,7 +226,7 @@ Future<void> assentar(WidgetTester tester) async {
       () => Future<void>.delayed(const Duration(milliseconds: 60)),
     );
     await tester.pump(const Duration(milliseconds: 120));
-    if (i > 2 && find.byType(CircularProgressIndicator).evaluate().isEmpty) {
+    if (i > 2 && find.bySubtype<ProgressIndicator>().evaluate().isEmpty) {
       break;
     }
   }

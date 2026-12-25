@@ -21,6 +21,7 @@ import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kentron_app/src/rust/acervo.dart';
+import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
@@ -490,6 +491,38 @@ void main() {
     await removerDaBiblioteca(baseDir: dir.path, id: 'hino-3');
     final restantes = await listarBiblioteca(baseDir: dir.path);
     expect(restantes.map((SongSummary s) => s.title), <String>['Santo']);
+  });
+
+  test('remover tem volta até a pasta ser apagada', () async {
+    final dir = diretorioDeTeste();
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
+    await salvarAnotacaoDaObra(
+      baseDir: dir.path,
+      id: 'santo',
+      texto: 'entrar só no refrão',
+    );
+    Future<List<String>> ids() async => <String>[
+      for (final obra in await listarBiblioteca(baseDir: dir.path)) obra.id,
+    ];
+
+    await removerDaBiblioteca(baseDir: dir.path, id: 'santo');
+    expect(await ids(), isEmpty);
+    await desfazerRemocao(baseDir: dir.path, id: 'santo');
+    expect(await ids(), <String>['santo']);
+    final anotacao = await lerAnotacaoDaObra(baseDir: dir.path, id: 'santo');
+    expect(anotacao.texto, 'entrar só no refrão');
+
+    await removerDaBiblioteca(baseDir: dir.path, id: 'santo');
+    await apagarRemovida(baseDir: dir.path, id: 'santo');
+    await expectLater(
+      desfazerRemocao(baseDir: dir.path, id: 'santo'),
+      throwsA(predicate((Object erro) => '$erro'.contains('não há obra'))),
+    );
+    expect(await ids(), isEmpty);
   });
 
   test('listar_agenda atravessa a ponte e devolve o evento do disco', () async {

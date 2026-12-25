@@ -390,8 +390,8 @@ mod tests {
     #[test]
     fn pelo_ciclo_real_da_obra_a_anotacao_nao_vaza_e_acompanha_a_obra() {
         use crate::bridge::{
-            carregar_da_biblioteca, listar_biblioteca, remover_da_biblioteca, renomear_obra,
-            salvar_cifra_texto, salvar_na_biblioteca,
+            apagar_removida, carregar_da_biblioteca, listar_biblioteca, remover_da_biblioteca,
+            renomear_obra, salvar_cifra_texto, salvar_na_biblioteca,
         };
         const SEGREDO: &str = "SEGREDO-DO-MUSICO-9f3a";
         let s = Scratch::novo("ciclo");
@@ -446,10 +446,13 @@ mod tests {
         );
         listar_biblioteca(s.base()).expect("listar depois de renomear");
 
-        // Remover a obra leva a anotação junto.
+        // Remover a obra leva a anotação junto, e ela some quando o prazo de
+        // desfazer acaba.
         remover_da_biblioteca(s.base(), "obra-a".into()).expect("remover");
         assert!(!s.0.join("obra-a").exists());
         assert!(ler_anotacao_da_obra(s.base(), "obra-a".into()).is_err());
+        apagar_removida(s.base(), "obra-a".into()).expect("apagar");
+        assert!(!s.0.join(".removidas/obra-a").exists());
     }
 
     #[test]

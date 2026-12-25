@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
@@ -485,17 +485,24 @@ Future<String> carregarDaBiblioteca({
 Future<List<SongSummary>> listarBiblioteca({required String baseDir}) =>
     RustLib.instance.api.crateBridgeListarBiblioteca(baseDir: baseDir);
 
-/// Remove uma cifra da biblioteca local.
+/// Tira uma obra da biblioteca, **com volta** (E-016 F0.7).
+///
+/// A pasta inteira (cifra, histórico, anotação e o vínculo da gravação) passa para
+/// `.removidas/<id>`. Dali, [`desfazer_remocao`] a devolve, e [`apagar_removida`] a
+/// apaga. O que sobrar sai na próxima abertura do app ([`garantir_biblioteca`]).
 ///
 /// Recusa a remoção enquanto uma agenda citar a obra: apagar o bundle deixaria
-/// `load_setlists` falhando alto e a agenda inteira ilegível. O índice é
-/// reescrito sem a obra, senão a leitura seguinte acusa bundle ausente.
+/// `load_setlists` falhando alto e a agenda inteira ilegível.
+///
+/// O índice é gravado **antes** de a pasta sair. Um corte no meio deixa uma pasta
+/// que ninguém lista; na ordem contrária, deixaria um índice que cita uma obra
+/// ausente, e a biblioteca inteira não abriria.
 ///
 /// # Errors
 ///
-/// Devolve erro quando o `id` não serve de nome de arquivo, quando a obra é usada
-/// por um evento, quando o índice não pode ser lido ou quando o diretório não
-/// pode ser removido.
+/// Devolve erro quando o `id` não serve de nome de arquivo ou não é de uma obra,
+/// quando a obra é usada por um evento, quando o índice não pode ser lido ou
+/// quando a pasta não pode sair do lugar.
 Future<void> removerDaBiblioteca({
   required String baseDir,
   required String id,
@@ -503,6 +510,26 @@ Future<void> removerDaBiblioteca({
   baseDir: baseDir,
   id: id,
 );
+
+/// Desfaz a remoção: a pasta volta inteira para o lugar, e a obra, para o índice.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando não há obra
+/// removida com ele, quando outra obra já ocupou o lugar ou quando o disco recusa.
+/// Nesses casos nada muda, e a obra continua entre as removidas.
+Future<void> desfazerRemocao({required String baseDir, required String id}) =>
+    RustLib.instance.api.crateBridgeDesfazerRemocao(baseDir: baseDir, id: id);
+
+/// Apaga de vez uma obra removida: é o fim do prazo de desfazer. Obra que já foi
+/// apagada, ou que voltou para a biblioteca, não é erro.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo ou quando a pasta não
+/// pode ser apagada.
+Future<void> apagarRemovida({required String baseDir, required String id}) =>
+    RustLib.instance.api.crateBridgeApagarRemovida(baseDir: baseDir, id: id);
 
 /// Salva a análise de uma música no `analise.json` lateral (F1.3).
 ///
@@ -937,6 +964,9 @@ Future<List<AcordeComPosicoes>> dicionarioDeAcordes({
 /// É o que faz o app **novo** mostrar *"nada ainda"* em vez de *"não foi possível
 /// carregar"*: sem o índice, a leitura reprova por desenho (fail-loud), e o
 /// primeiro uso viraria um erro. Diretório/índice que já existem não são tocados.
+///
+/// É a abertura do app: a obra removida que o app fechou sem apagar sai aqui, porque
+/// o aviso que a devolveria já não existe (E-016 F0.7).
 ///
 /// # Errors
 ///

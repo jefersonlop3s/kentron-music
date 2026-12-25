@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F0.7: remover música tem volta (2026-12-25)
+
+- **“Desfazer” por dez segundos** depois de remover: voltam a cifra, o histórico, a anotação e a gravação. A pasta só é apagada quando o aviso fecha.
+- **Música em evento:** o aviso diz em qual ela está e abre a agenda.
+- **A lista da Biblioteca** não volta mais ao topo quando é relida.
+- **Corrigido:** fechar o app no meio de uma remoção podia deixar a biblioteca sem abrir.
+
 ## [feat] E-016 F0.4: a agenda abre pelo próximo evento (2026-12-25)
 
 - **O próximo evento é o primeiro,** na Agenda, no Início e no Ensaio. O que passou fica embaixo, do mais recente ao mais antigo.

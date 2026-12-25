@@ -2227,20 +2227,42 @@ pub fn listar_biblioteca(base_dir: String) -> Result<Vec<SongSummary>, String> {
     Ok(library.iter().map(summary_do_bundle).collect())
 }
 
-/// Remove uma cifra da biblioteca local.
+/// Onde a obra removida espera, inteira, enquanto a remoção ainda tem volta. A
+/// pasta fica fora do índice e nenhuma leitura da biblioteca ou do backup a trata
+/// como obra: ela não tem `meta.json`.
+const PASTA_DAS_REMOVIDAS: &str = ".removidas";
+
+/// Apaga uma pasta e o que houver dentro. Pasta que não existe já está apagada.
+fn apagar_pasta(pasta: &std::path::Path) -> Result<(), String> {
+    match std::fs::remove_dir_all(pasta) {
+        Err(erro) if erro.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("erro ao apagar {}: {erro}", pasta.display()))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Tira uma obra da biblioteca, **com volta** (E-016 F0.7).
+///
+/// A pasta inteira (cifra, histórico, anotação e o vínculo da gravação) passa para
+/// `.removidas/<id>`. Dali, [`desfazer_remocao`] a devolve, e [`apagar_removida`] a
+/// apaga. O que sobrar sai na próxima abertura do app ([`garantir_biblioteca`]).
 ///
 /// Recusa a remoção enquanto uma agenda citar a obra: apagar o bundle deixaria
-/// `load_setlists` falhando alto e a agenda inteira ilegível. O índice é
-/// reescrito sem a obra, senão a leitura seguinte acusa bundle ausente.
+/// `load_setlists` falhando alto e a agenda inteira ilegível.
+///
+/// O índice é gravado **antes** de a pasta sair. Um corte no meio deixa uma pasta
+/// que ninguém lista; na ordem contrária, deixaria um índice que cita uma obra
+/// ausente, e a biblioteca inteira não abriria.
 ///
 /// # Errors
 ///
-/// Devolve erro quando o `id` não serve de nome de arquivo, quando a obra é usada
-/// por um evento, quando o índice não pode ser lido ou quando o diretório não
-/// pode ser removido.
+/// Devolve erro quando o `id` não serve de nome de arquivo ou não é de uma obra,
+/// quando a obra é usada por um evento, quando o índice não pode ser lido ou
+/// quando a pasta não pode sair do lugar.
 pub fn remover_da_biblioteca(base_dir: String, id: String) -> Result<(), String> {
-    // CRÍTICO: o caminho abaixo vai para `remove_dir_all`; um id com `..` apagaria
-    // diretório arbitrário. O guard tem de vir ANTES de montar o caminho.
+    // CRÍTICO: com um id como `..`, a pasta movida seria outra. O guard tem de vir
+    // ANTES de montar o caminho.
     let id = id_de_arquivo(&id)?;
     let path: &std::path::Path = base_dir.as_ref();
     let song_id =
@@ -2266,14 +2288,78 @@ pub fn remover_da_biblioteca(base_dir: String, id: String) -> Result<(), String>
         ));
     }
 
-    let dir = path.join(&id);
-    if dir.exists() {
-        std::fs::remove_dir_all(&dir).map_err(|e| format!("erro ao remover: {e}"))?;
+    let ids: Vec<_> = library.iter().map(|obra| obra.id().clone()).collect();
+    // `setlists` e `stems` também servem de nome de pasta: só sai o que é obra.
+    if library.remove(&song_id).is_none() {
+        return Err(format!("obra não encontrada: {id}"));
     }
-    library.remove(&song_id);
+    let removidas = path.join(PASTA_DAS_REMOVIDAS);
+    let destino = removidas.join(&id);
+    apagar_pasta(&destino)?;
+    std::fs::create_dir_all(&removidas).map_err(|e| format!("erro ao remover: {e}"))?;
     notation_bundle::bundle_store::save_library(path, &library)
         .map_err(|e| format!("erro ao salvar o índice: {e}"))?;
-    Ok(())
+    std::fs::rename(path.join(&id), &destino).map_err(|erro| {
+        // A pasta não saiu do lugar: a obra continua na biblioteca.
+        match notation_bundle::bundle_store::write_library_ids(path, ids) {
+            Ok(()) => format!("erro ao remover: {erro}"),
+            Err(indice) => format!("erro ao remover: {erro}; e ao refazer o índice: {indice}"),
+        }
+    })
+}
+
+/// Desfaz a remoção: a pasta volta inteira para o lugar, e a obra, para o índice.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando não há obra
+/// removida com ele, quando outra obra já ocupou o lugar ou quando o disco recusa.
+/// Nesses casos nada muda, e a obra continua entre as removidas.
+pub fn desfazer_remocao(base_dir: String, id: String) -> Result<(), String> {
+    let id = id_de_arquivo(&id)?;
+    let path: &std::path::Path = base_dir.as_ref();
+    let removida = path.join(PASTA_DAS_REMOVIDAS).join(&id);
+    if !removida.is_dir() {
+        return Err(format!("não há obra removida com o id {id}"));
+    }
+    let lugar = path.join(&id);
+    if lugar.exists() {
+        return Err(format!("já existe outra obra com o id {id}"));
+    }
+    let mut ids = Vec::new();
+    for outra in notation_bundle::bundle_store::read_library_ids(path)
+        .map_err(|e| format!("erro ao ler o índice: {e}"))?
+        .into_iter()
+        .chain([id])
+    {
+        ids.push(
+            notation_bundle::bundle::SongId::new(outra).map_err(|e| format!("id inválido: {e}"))?,
+        );
+    }
+    std::fs::rename(&removida, &lugar).map_err(|e| format!("erro ao devolver a obra: {e}"))?;
+    notation_bundle::bundle_store::write_library_ids(path, ids).map_err(|erro| {
+        // Fora do índice, a pasta no lugar seria uma obra que ninguém vê.
+        match std::fs::rename(&lugar, &removida) {
+            Ok(()) => format!("erro ao salvar o índice: {erro}"),
+            Err(volta) => format!("erro ao salvar o índice: {erro}; e ao recuar: {volta}"),
+        }
+    })
+}
+
+/// Apaga de vez uma obra removida: é o fim do prazo de desfazer. Obra que já foi
+/// apagada, ou que voltou para a biblioteca, não é erro.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo ou quando a pasta não
+/// pode ser apagada.
+pub fn apagar_removida(base_dir: String, id: String) -> Result<(), String> {
+    let id = id_de_arquivo(&id)?;
+    apagar_pasta(
+        &std::path::Path::new(&base_dir)
+            .join(PASTA_DAS_REMOVIDAS)
+            .join(id),
+    )
 }
 
 // ── Análise persistida: o `analise.json` lateral (E-005 F1.3) ──────────────
@@ -4212,6 +4298,9 @@ pub struct AtribuicaoAgenda {
 /// carregar"*: sem o índice, a leitura reprova por desenho (fail-loud), e o
 /// primeiro uso viraria um erro. Diretório/índice que já existem não são tocados.
 ///
+/// É a abertura do app: a obra removida que o app fechou sem apagar sai aqui, porque
+/// o aviso que a devolveria já não existe (E-016 F0.7).
+///
 /// # Errors
 ///
 /// Devolve erro quando o diretório não pode ser criado ou o índice não pode ser
@@ -4225,6 +4314,9 @@ pub fn garantir_biblioteca(base_dir: String) -> Result<(), String> {
         notation_bundle::bundle_store::save_library(dir, &notation_bundle::bundle::Library::new())
             .map_err(|erro| format!("erro ao criar o índice em {}: {erro}", indice.display()))?;
     }
+    // Uma sobra que o disco não deixa apagar não impede o app de abrir: a próxima
+    // abertura tenta de novo.
+    let _ = apagar_pasta(&dir.join(PASTA_DAS_REMOVIDAS));
     Ok(())
 }
 
@@ -10722,12 +10814,238 @@ mod tests {
         assert!(scratch.path().join("santo/revisoes").is_dir());
 
         remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+        apagar_removida(base.clone(), "santo".to_owned()).expect("apagar");
 
-        assert!(
-            !scratch.path().join("santo").exists(),
+        assert_eq!(
+            arquivos_em(scratch.path()),
+            ["library.json"],
             "nenhum texto de revisão fica para trás"
         );
         assert!(listar_biblioteca(base).expect("listar").is_empty());
+    }
+
+    // ── Remover com volta (E-016 F0.7) ───────────────────────────────────────
+
+    /// Os arquivos de uma pasta, em qualquer nível, pelo caminho relativo a ela.
+    fn arquivos_em(raiz: &Path) -> Vec<String> {
+        fn andar(raiz: &Path, dir: &Path, saida: &mut Vec<String>) {
+            for entrada in std::fs::read_dir(dir).expect("ler o diretório") {
+                let caminho = entrada.expect("entrada").path();
+                if caminho.is_dir() {
+                    andar(raiz, &caminho, saida);
+                } else {
+                    let relativo = caminho.strip_prefix(raiz).expect("dentro da raiz");
+                    saida.push(relativo.to_string_lossy().replace('\\', "/"));
+                }
+            }
+        }
+        let mut saida = Vec::new();
+        andar(raiz, raiz, &mut saida);
+        saida.sort();
+        saida
+    }
+
+    /// Tudo o que há na biblioteca, byte a byte.
+    fn retrato(raiz: &Path) -> Vec<(String, Vec<u8>)> {
+        arquivos_em(raiz)
+            .into_iter()
+            .map(|nome| {
+                let bytes = std::fs::read(raiz.join(&nome)).expect("ler o arquivo");
+                (nome, bytes)
+            })
+            .collect()
+    }
+
+    /// Uma obra com cifra, histórico, anotação e gravação, e outra ao lado.
+    fn biblioteca_com_obra_completa(scratch: &Scratch) -> String {
+        let base = scratch.base_dir();
+        let audio = scratch.path().join("santo.wav");
+        wav_em(&audio, 4_410);
+        grava(&base, "outra", CIFRA_D, None);
+        grava(&base, "santo", CIFRA_A, None);
+        grava(&base, "santo", CIFRA_B, None);
+        crate::anotacao::salvar_anotacao_da_obra(
+            base.clone(),
+            "santo".to_owned(),
+            "entrar só no refrão".to_owned(),
+        )
+        .expect("anotar");
+        anexar_gravacao(
+            base.clone(),
+            "santo".to_owned(),
+            audio.to_string_lossy().into_owned(),
+            Some("ensaio".to_owned()),
+        )
+        .expect("anexar");
+        base
+    }
+
+    #[test]
+    fn undoing_a_removal_brings_back_every_byte_of_the_song() {
+        let scratch = Scratch::new("remover-desfazer");
+        let base = biblioteca_com_obra_completa(&scratch);
+        let antes = retrato(scratch.path());
+        let ids = |base: &str| -> Vec<String> {
+            listar_biblioteca(base.to_owned())
+                .expect("a biblioteca abre")
+                .into_iter()
+                .map(|obra| obra.id)
+                .collect()
+        };
+
+        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+        assert_eq!(ids(&base), ["outra"], "sai da lista na hora");
+        assert!(!scratch.path().join("santo").exists());
+        assert!(
+            crate::backup::selecionar(scratch.path())
+                .expect("catálogo")
+                .iter()
+                .all(|item| !item.caminho_relativo.contains("santo")),
+            "a obra removida não entra no backup"
+        );
+
+        desfazer_remocao(base.clone(), "santo".to_owned()).expect("desfazer");
+        assert_eq!(ids(&base), ["outra", "santo"]);
+        assert_eq!(
+            retrato(scratch.path()),
+            antes,
+            "cifra, histórico, anotação e gravação voltam iguais"
+        );
+        // Apagar depois de desfazer não leva a obra que voltou.
+        apagar_removida(base.clone(), "santo".to_owned()).expect("nada a apagar");
+        assert_eq!(ids(&base), ["outra", "santo"]);
+    }
+
+    #[test]
+    fn a_removed_song_is_only_erased_when_the_undo_ends() {
+        let scratch = Scratch::new("remover-apagar");
+        let base = biblioteca_com_obra_completa(&scratch);
+        let da_obra = |scratch: &Scratch| {
+            arquivos_em(scratch.path())
+                .iter()
+                .any(|nome| nome.contains("santo/"))
+        };
+
+        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+        assert!(da_obra(&scratch), "a pasta espera o fim do aviso");
+        apagar_removida(base.clone(), "santo".to_owned()).expect("apagar");
+        assert!(!da_obra(&scratch), "não fica nada da obra");
+        desfazer_remocao(base.clone(), "santo".to_owned()).expect_err("já não há volta");
+
+        // O app fechou com o aviso na tela: a sobra sai na abertura seguinte.
+        remover_da_biblioteca(base.clone(), "outra".to_owned()).expect("remover");
+        garantir_biblioteca(base.clone()).expect("abrir o app");
+        assert_eq!(arquivos_em(scratch.path()), ["library.json", "santo.wav"]);
+        assert!(listar_biblioteca(base).expect("listar").is_empty());
+    }
+
+    #[test]
+    fn undo_never_overwrites_a_song_that_took_the_place() {
+        let scratch = Scratch::new("remover-ocupada");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+        grava(&base, "santo", CIFRA_C, None);
+
+        let erro = desfazer_remocao(base.clone(), "santo".to_owned()).expect_err("ocupado");
+        assert!(erro.contains("já existe outra obra"), "{erro}");
+        assert_eq!(texto_da_obra(&base, "santo"), canonica(CIFRA_C));
+        assert!(scratch.path().join(".removidas/santo/song.cho").is_file());
+    }
+
+    #[test]
+    fn only_a_song_can_be_removed_and_a_refusal_changes_nothing() {
+        let scratch = Scratch::new("remover-recusas");
+        let base = biblioteca_com_obra_completa(&scratch);
+        std::fs::create_dir_all(scratch.path().join("setlists")).expect("criar");
+        std::fs::write(scratch.path().join("setlists/nota.txt"), "fica").expect("gravar");
+        let antes = retrato(scratch.path());
+
+        // Nome de pasta da biblioteca não é obra.
+        let erro =
+            remover_da_biblioteca(base.clone(), "setlists".to_owned()).expect_err("não é obra");
+        assert!(erro.contains("obra não encontrada"), "{erro}");
+        for id in ["../fora", "..", "a/b", ""] {
+            remover_da_biblioteca(base.clone(), id.to_owned()).expect_err(id);
+            desfazer_remocao(base.clone(), id.to_owned()).expect_err(id);
+            apagar_removida(base.clone(), id.to_owned()).expect_err(id);
+        }
+        assert_eq!(retrato(scratch.path()), antes);
+
+        // Um arquivo no lugar da pasta das removidas: a obra não sai pela metade.
+        std::fs::write(scratch.path().join(".removidas"), "ocupado").expect("gravar");
+        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect_err("sem para onde ir");
+        std::fs::remove_file(scratch.path().join(".removidas")).expect("limpar");
+        assert_eq!(retrato(scratch.path()), antes);
+    }
+
+    /// Por que o índice é gravado antes de a pasta sair: o corte no meio de cada
+    /// ordem, montado à mão.
+    #[test]
+    fn an_index_that_names_a_missing_song_does_not_open() {
+        let scratch = Scratch::new("remover-corte");
+        let base = biblioteca_com_obra_completa(&scratch);
+        let indice = |ids: &[&str]| {
+            notation_bundle::bundle_store::write_library_ids(
+                scratch.path(),
+                ids.iter().map(|id| SongId::new(*id).expect("id")),
+            )
+            .expect("gravar o índice");
+        };
+        // Índice gravado, pasta ainda no lugar: a biblioteca abre.
+        indice(&["outra"]);
+        assert_eq!(listar_biblioteca(base.clone()).expect("abre").len(), 1);
+        // Pasta fora, índice ainda com a obra: nenhuma música aparece.
+        indice(&["outra", "santo"]);
+        std::fs::rename(scratch.path().join("santo"), scratch.path().join("fora")).expect("mover");
+        listar_biblioteca(base).expect_err("o índice cita obra ausente");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_index_that_cannot_be_written_keeps_the_song_in_place() {
+        use std::os::unix::fs::PermissionsExt;
+        let scratch = Scratch::new("remover-indice-travado");
+        let base = biblioteca_com_obra_completa(&scratch);
+        let antes = retrato(scratch.path());
+        let indice = scratch.path().join("library.json");
+        let com = |modo| std::fs::Permissions::from_mode(modo);
+        std::fs::set_permissions(&indice, com(0o444)).expect("travar");
+        // Quem roda como root ignora a permissão, e não há o que provar.
+        if std::fs::OpenOptions::new()
+            .append(true)
+            .open(&indice)
+            .is_ok()
+        {
+            return;
+        }
+
+        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect_err("índice travado");
+        std::fs::set_permissions(&indice, com(0o644)).expect("destravar");
+        assert_eq!(retrato(scratch.path()), antes);
+        assert_eq!(listar_biblioteca(base).expect("a biblioteca abre").len(), 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_song_that_cannot_leave_stays_in_the_library() {
+        use std::os::unix::fs::PermissionsExt;
+        let scratch = Scratch::new("remover-sem-permissao");
+        let base = biblioteca_com_obra_completa(&scratch);
+        let antes = retrato(scratch.path());
+        let removidas = scratch.path().join(".removidas");
+        std::fs::create_dir_all(&removidas).expect("criar");
+        let com = |modo| std::fs::Permissions::from_mode(modo);
+        std::fs::set_permissions(&removidas, com(0o555)).expect("travar");
+        // Quem roda como root ignora a permissão, e não há o que provar.
+        if std::fs::write(removidas.join("sonda"), "").is_ok() {
+            return;
+        }
+
+        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect_err("a pasta não sai");
+        std::fs::set_permissions(&removidas, com(0o755)).expect("destravar");
+        assert_eq!(retrato(scratch.path()), antes);
+        listar_biblioteca(base).expect("a biblioteca abre");
     }
 
     #[test]

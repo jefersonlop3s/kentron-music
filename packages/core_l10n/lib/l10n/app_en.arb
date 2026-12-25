@@ -1439,7 +1439,40 @@
   "bibliotecaRecarregar": "Reload",
   "audioImportCompassoDiscorda": "The time signature and the rhythmic grid disagree: one reads duple and the other triple. The readings above are unchanged; check by ear.",
   "bibliotecaRemoverComAnotacaoTitulo": "Remove this song?",
-  "bibliotecaRemoverComAnotacaoCorpo": "This song has a note of yours. It will be deleted along with the song, and this cannot be undone.",
+  "bibliotecaRemoverComAnotacaoCorpo": "This song has a note of yours, and it goes too. If you change your mind, tap Undo in the notice that follows.",
+  "bibliotecaRemovida": "“{musica}” removed",
+  "@bibliotecaRemovida": {
+    "description": "Notice after removing a song from the library. Has an Undo action.",
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliotecaDesfazerFalhou": "Could not bring “{musica}” back.",
+  "@bibliotecaDesfazerFalhou": {
+    "description": "Undoing the removal of a song failed. Has a Try again action.",
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliotecaEmEvento": "{outros, plural, =0{“{musica}” is in {evento}. Take the song out of the event before removing it.} =1{“{musica}” is in {evento} and 1 more event. Take the song out of them before removing it.} other{“{musica}” is in {evento} and {outros} more events. Take the song out of them before removing it.}}",
+  "@bibliotecaEmEvento": {
+    "description": "Why a song cannot be removed: events use it. {evento} is the name of the nearest one, with its date in parentheses.",
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      },
+      "evento": {
+        "type": "String"
+      },
+      "outros": {
+        "type": "int"
+      }
+    }
+  },
   "studyNotesTitle": "My notes",
   "studyNotesHint": "Write what matters in this rehearsal: entrances, dynamics, fills…",
   "studyNotesLocalOnly": "Only on this device. It does not go to the band.",

@@ -6,6 +6,7 @@ import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
 import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
+import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
@@ -21,6 +22,7 @@ import 'package:kentron_app/src/stage/importar_export_page.dart';
 import 'package:kentron_app/src/stage/importar_pasta_page.dart';
 import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
+import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
@@ -40,6 +42,9 @@ export 'package:kentron_app/src/stage/importar_cifra.dart'
         lerArquivoDeCifra,
         slugDeCifra,
         tituloDeCifra;
+
+/// Quanto tempo o aviso espera pelo toque, com duas frases para ler.
+const Duration _prazoDoAviso = Duration(seconds: 10);
 
 /// Por que não deu para gerar a cifra de uma obra que só tem gravação.
 enum SemCifraDaGravacao { semGravacao, semAnalise }
@@ -103,7 +108,10 @@ class LibraryPage extends StatefulWidget {
     this.abrirEditor = abrirEditorDaCifra,
     this.carregarCifra = carregarDaBiblioteca,
     this.lerAnotacao = lerAnotacaoDaObra,
+    this.carregarAgenda = listarAgenda,
     this.remover = removerDaBiblioteca,
+    this.desfazer = desfazerRemocao,
+    this.apagar = apagarRemovida,
     this.abrirImportarExport,
   });
 
@@ -157,9 +165,19 @@ class LibraryPage extends StatefulWidget {
   })
   lerAnotacao;
 
-  /// Remove a obra da biblioteca; injetável no teste.
+  /// Lê a agenda: música que está em evento não sai. Injetável no teste.
+  final Future<List<EventoAgenda>> Function({required String baseDir})
+  carregarAgenda;
+
+  /// Remover em dois tempos (E-016 F0.7): [remover] tira a obra da lista e guarda a
+  /// pasta; [desfazer] a traz de volta; [apagar] a apaga, quando o aviso fecha.
+  /// Injetáveis no teste.
   final Future<void> Function({required String baseDir, required String id})
   remover;
+  final Future<void> Function({required String baseDir, required String id})
+  desfazer;
+  final Future<void> Function({required String baseDir, required String id})
+  apagar;
 
   /// Abre o importador do export `.xlsx`; `null` usa a tela real.
   final Widget Function()? abrirImportarExport;
@@ -794,43 +812,141 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  Future<void> _removerCifra(String id) async {
-    // Remover leva a pasta da obra inteira, e a anotação mora nela: quem tem
-    // anotação confirma antes, sabendo disso. Sem anotação, o fluxo é o de sempre.
-    if (await _temAnotacao(id)) {
-      if (!mounted) return;
-      final l10n = CoreL10n.of(context);
-      final confirmou = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          key: const Key('biblioteca-remover-com-anotacao'),
-          title: Text(l10n.bibliotecaRemoverComAnotacaoTitulo),
-          content: Text(l10n.bibliotecaRemoverComAnotacaoCorpo),
-          actions: <Widget>[
-            TextButton(
-              key: const Key('biblioteca-remover-cancelar'),
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.comumCancelar),
+  /// Os eventos que usam a música, do próximo em diante. Sem ler a agenda, quem
+  /// decide é o núcleo, que também recusa.
+  Future<List<EventoAgenda>> _eventosCom(String id) async {
+    try {
+      final agenda = await widget.carregarAgenda(baseDir: bibliotecaDir());
+      return AgendaEmOrdem(
+        agenda.where((e) => e.execucoes.any((x) => x.songId == id)),
+        agora(),
+      ).todos;
+    } on Object {
+      return const <EventoAgenda>[];
+    }
+  }
+
+  /// Música que está em evento não sai: diz qual é e leva até a agenda.
+  void _avisarQueEstaEmEvento(String nome, List<EventoAgenda> eventos) {
+    final l10n = CoreL10n.of(context);
+    final navegador = Navigator.of(context);
+    final proximo = eventos.first;
+    final dia = diaDoEvento(proximo);
+    final quando = dia == null
+        ? ''
+        : ' (${MaterialLocalizations.of(context).formatShortMonthDay(dia)})';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('biblioteca-em-evento'),
+          content: Text(
+            l10n.bibliotecaEmEvento(
+              nome,
+              '${proximo.nome}$quando',
+              eventos.length - 1,
             ),
-            TextButton(
-              key: const Key('biblioteca-remover-confirmar'),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.obraRemover),
+          ),
+          duration: _prazoDoAviso,
+          persist: MediaQuery.accessibleNavigationOf(context),
+          action: SnackBarAction(
+            label: l10n.homeAgendaOpen,
+            onPressed: () => navegador.push(
+              MaterialPageRoute<void>(builder: (_) => const AgendaPage()),
             ),
-          ],
+          ),
         ),
       );
-      if (confirmou != true) return;
-    }
+  }
+
+  /// A anotação pessoal mora na pasta da obra e vai junto: quem tem confirma
+  /// antes, sabendo disso (ADR-0060).
+  Future<bool> _confirmaLevarAnotacao() async {
+    final l10n = CoreL10n.of(context);
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('biblioteca-remover-com-anotacao'),
+        title: Text(l10n.bibliotecaRemoverComAnotacaoTitulo),
+        content: Text(l10n.bibliotecaRemoverComAnotacaoCorpo),
+        actions: <Widget>[
+          TextButton(
+            key: const Key('biblioteca-remover-cancelar'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.comumCancelar),
+          ),
+          TextButton(
+            key: const Key('biblioteca-remover-confirmar'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.obraRemover),
+          ),
+        ],
+      ),
+    );
+    return confirmou ?? false;
+  }
+
+  /// Tira a música da lista e deixa a volta no aviso. Ela só é apagada quando o
+  /// aviso fecha sem o toque em "Desfazer", mesmo que a tela já seja outra.
+  Future<void> _removerMusica(SongSummary musica) async {
+    final id = musica.id;
+    final nome = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
+    final eventos = await _eventosCom(id);
+    if (!mounted) return;
+    if (eventos.isNotEmpty) return _avisarQueEstaEmEvento(nome, eventos);
+    final temAnotacao = await _temAnotacao(id);
+    if (!mounted) return;
+    if (temAnotacao && !await _confirmaLevarAnotacao()) return;
+    if (!mounted) return;
+    final l10n = CoreL10n.of(context);
+    final avisos = ScaffoldMessenger.of(context);
+    // Com leitor de tela ou outro apoio ligado, o aviso não fecha sozinho.
+    final esperar = MediaQuery.accessibleNavigationOf(context);
+    final base = bibliotecaDir();
     try {
-      await widget.remover(baseDir: bibliotecaDir(), id: id);
-      await _recarregar();
+      await widget.remover(baseDir: base, id: id);
     } on Object catch (e) {
-      if (!mounted) return;
-      final l10n = CoreL10n.of(context);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$e'))));
+      avisos.showSnackBar(SnackBar(content: Text(l10n.comumErro('$e'))));
+      return;
+    }
+    await _recarregarSeMontada();
+
+    Future<void> desfazer() async {
+      try {
+        await widget.desfazer(baseDir: base, id: id);
+        await _recarregarSeMontada();
+      } on Object {
+        // Este fica até alguém agir: a música de quem desistiu não voltou.
+        avisos.showSnackBar(
+          SnackBar(
+            content: Text(l10n.bibliotecaDesfazerFalhou(nome)),
+            action: SnackBarAction(
+              label: l10n.comumTentarNovamente,
+              onPressed: desfazer,
+            ),
+          ),
+        );
+      }
+    }
+
+    avisos.hideCurrentSnackBar();
+    final aviso = avisos.showSnackBar(
+      SnackBar(
+        key: const Key('biblioteca-removida'),
+        content: Text(l10n.bibliotecaRemovida(nome)),
+        duration: _prazoDoAviso,
+        persist: esperar,
+        action: SnackBarAction(
+          label: l10n.comumDesfazer,
+          onPressed: desfazer,
+        ),
+      ),
+    );
+    if (await aviso.closed == SnackBarClosedReason.action) return;
+    try {
+      await widget.apagar(baseDir: base, id: id);
+    } on Object {
+      // A sobra sai na próxima abertura do app (`garantir_biblioteca`).
     }
   }
 
@@ -942,13 +1058,28 @@ class _LibraryPageState extends State<LibraryPage> {
           ),
         ],
       ),
-      body: _buildBody(),
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          _buildBody(),
+          // Reler não tira a lista da tela: ela fica onde estava.
+          if (_carregando && _todas.isNotEmpty)
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: LinearProgressIndicator(),
+            ),
+        ],
+      ),
     );
   }
 
   Widget _buildBody() {
     final l10n = CoreL10n.of(context);
-    if (_carregando) return const Center(child: CircularProgressIndicator());
+    if (_carregando && _todas.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
     if (_erro != null) {
       return Center(
@@ -1232,7 +1363,7 @@ class _LibraryPageState extends State<LibraryPage> {
       case 'relocalizar':
         _relocalizar(musica);
       case 'remover':
-        _removerCifra(musica.id);
+        _removerMusica(musica);
     }
   }
 
@@ -1306,6 +1437,7 @@ class _LibraryPageState extends State<LibraryPage> {
             title: Text(l10n.obraEditarDados),
           ),
         ),
+        const PopupMenuDivider(),
         PopupMenuItem<String>(
           value: 'remover',
           child: ListTile(

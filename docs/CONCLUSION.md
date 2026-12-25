@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.7: remover música tem volta (2026-12-25)
+
+**Status:** 🟢 entregue (BIB-2).
+
+- **O que era:** “Remover” apagava na hora a pasta da música, com cifra, histórico, anotação e o vínculo da gravação. Só perguntava quando havia anotação.
+- **O que é:** a música some da lista e o aviso traz “Desfazer” por dez segundos. Com leitor de tela, ele espera o toque. A pasta fica guardada em `.removidas/`, fora do índice e do backup, e só é apagada quando o aviso fecha. Se o app fechar antes, a sobra sai na próxima abertura.
+- **Quem tem anotação** continua confirmando antes ([ADR-0060](adr/0060-anotacao-pessoal-por-obra-no-estudo.md) §6), agora sem a frase “não pode ser desfeito”.
+- **Música em evento** não sai, como já era. O aviso diz em qual evento ela está, em quantos mais, e abre a agenda. Antes aparecia o erro do núcleo.
+- **A lista fica onde o dedo estava.** Ela voltava ao topo a cada releitura.
+- **Achado:** se o app fechasse no meio da remoção, o índice citaria uma música ausente e a biblioteca inteira não abriria. Agora o índice é gravado antes de a pasta sair.
+- **Achado:** o núcleo aceitava remover qualquer pasta da biblioteca, como a da agenda. Nenhuma tela pedia isso. Agora só sai o que é música.
+- **Prova:** uma música com cifra, histórico, anotação e gravação volta byte a byte. Seis mutações no núcleo e seis na tela reprovam.
+- **Em aberto:** música usada só em evento passado também não pode ser removida ([PENDING](PENDING.md)).
+
 ## E-016 · F0.4: a agenda abre pelo próximo evento (2026-12-25)
 
 **Status:** 🟢 entregue (AGE-1, AGE-4 e INI-1), com um defeito achado no caminho.
@@ -27,7 +41,7 @@
 
 ## E-016 · F0.3: o Palco diz o nome da música e o que está acontecendo (2026-12-25)
 
-**Status:** 🟢 entregue (PAL-3, PAL-4, PAL-10 e PAL-12), com dois defeitos da sessão achados no caminho.
+**Status:** 🟢 entregue (PAL-3, PAL-4, PAL-10 e PAL-12), com quatro defeitos da sessão achados no caminho.
 
 - **Nome:** a barra de cima levava voltar, setas, contador e quatro ícones, e o nome ficava com 0 px em 360, 375 e 393 px. Agora tem 264 px ou mais e até duas linhas: um nome de 47 letras cabe inteiro, com letra de até 200%.
 - **Estado, embaixo do nome:** “Só neste aparelho”, “Conduzindo, 3 músicos”, “Seguindo Ana”, “Esperando a banda”, “Sem sinal há 12 s”, “Pausado” ou “Por conta própria”. Sem rede, nenhum texto diz “Sincronizado”, nem no Monitor de projeção.
@@ -37,6 +51,7 @@
 - **Achado:** quem conduzia e tocava em Desligar sync continuava levando a banda junto, porque o aparelho publicava a música da tela dele. Agora publica a posição da banda.
 - **Achado:** publicar duas vezes deixava uma publicação fantasma, que Desligar rede não encerrava. O menu deixou de oferecer o que já está ligado.
 - **Achado:** a conta de quem segue zerava a cada publicação, uma vez por segundo. Agora vale quem respondeu a um dos três últimos estados.
+- **Achado:** desligar a rede durante uma pausa deixava a sessão pausada. Agora ela é encerrada.
 - **Medido** com `medicoes/ux`, em 393×851: a rolagem da música da foto era de 905 px na auditoria, 815 depois da F0.1 e é de 766 agora. Botão sem nome, 1 → 0.
 - **Prova:** quatro mutações reprovam (nome em uma linha, estado sem olhar a rede, conta só do último estado, desligar sem soltar a sessão).
 

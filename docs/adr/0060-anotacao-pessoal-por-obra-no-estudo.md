@@ -71,7 +71,7 @@ Entregue em 2026-12-19, em dois commits na `main` local (ponte Rust; cartão e a
 **O que a implementação decidiu além da redação** (revisável pelo dono):
 
 1. **Versão desconhecida** (`versao` ≠ 1, arquivo de um app mais novo): a leitura **recusa com erro**, não move nem sobrescreve, e a tela trava o campo. Tratar como ilegível moveria para `.corrompido` o que é válido para outra versão.
-2. **Confirmação ao remover:** a Biblioteca **não tinha** confirmação nenhuma. Em vez de criar uma para toda remoção (mudaria o fluxo de quem não tem anotação), ela aparece **só quando a obra tem anotação** (ou quando a anotação não pôde ser lida: perguntar a mais custa um toque, apagar sem avisar custa o texto).
+2. **Confirmação ao remover:** a Biblioteca **não tinha** confirmação nenhuma. Em vez de criar uma para toda remoção (mudaria o fluxo de quem não tem anotação), ela aparece **só quando a obra tem anotação** (ou quando a anotação não pôde ser lida: perguntar a mais custa um toque, apagar sem avisar custa o texto). *Desde 2026-12-25 ([E-016](../epics/E-016-experiencia-de-uso.md) F0.7), remover tem volta: “Desfazer” traz a anotação junto com a obra, e a pasta só é apagada quando o aviso fecha. A confirmação continua.*
 3. **Sem `maxLength` no campo:** o Flutter cortaria o texto colado. Acima do teto a tela não grava e diz quanto passou.
 4. **Gate de segurança:** `anotacao.rs` entrou no inventário (`PONTES`); descobriu-se que `revisoes.rs` e `acervo.rs` nunca estiveram, registrado como GAP no PENDING.
 
