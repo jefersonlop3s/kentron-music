@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.13: cinco acertos pequenos (2026-12-25)
+
+**Status:** 🟢 entregue (AGE-5, BIB-3, DAD-1, IMP-2 e EST-3).
+
+- **Agenda:** a lista ganhou espaço no fim, e o último lápis e as setas das páginas ficam acima do “Novo evento”.
+- **Páginas:** a página nova abre no topo, na Biblioteca e na Agenda. As setas se chamam “Página anterior” e “Próxima página”; diziam “Música anterior” e “Próxima música”.
+- **Editar dados:** deixou de ser janela. A tela rola, título, artista e tom vêm primeiro, e o Salvar fica à vista com o teclado aberto. Estourava 1 px em 393×851, 185 px no iPhone 8 e 285 px com o teclado; agora nada estoura. Sair com mudança pergunta, e uma falha ao gravar não apaga o que foi digitado.
+- **Importar áudio:** o botão era só “›”; agora é “Continuar”. “Salvar cifra” fica para a F4.2, quando o botão gravar de fato.
+- **Estudo:** “Excluir stems” e “Excluir stems e separar novamente” foram para “Mais opções”. A área da cifra passou de 240 para 344 px em 393×851 e de 56 para 160 px no iPhone 8.
+- **Limite:** “Sugerir do arquivo” ainda troca o que foi digitado; é a DAD-2, na F2.12.
+- **Prova:** nove mutações, todas reprovadas; suíte do app verde.
+
 ## E-016 · F0.11: toda tela diz o nome, e o Voltar passa pelo Início (2026-12-25)
 
 **Status:** 🟢 entregue (NAV-1, NAV-2 e EVE-6).

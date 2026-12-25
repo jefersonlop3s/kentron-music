@@ -230,6 +230,7 @@ class AcaoDaBarra {
     required this.nome,
     required this.fazer,
     this.fixa = false,
+    this.recolhida = false,
     this.separada = false,
   });
 
@@ -243,6 +244,9 @@ class AcaoDaBarra {
   /// Fica na barra também no celular: a ação que mais se usa na tela.
   final bool fixa;
 
+  /// Fica no menu também na tela larga: a que quase não se usa ou apaga.
+  final bool recolhida;
+
   /// Vem depois de um traço no menu: a que apaga.
   final bool separada;
 }
@@ -255,10 +259,11 @@ List<Widget> acoesDaBarra(
   required Key chaveDoMenu,
 }) {
   final larga = MediaQuery.sizeOf(context).width >= 600;
-  final noMenu = acoes.where((a) => !larga && !a.fixa).toList();
+  bool naBarra(AcaoDaBarra a) => !a.recolhida && (larga || a.fixa);
+  final noMenu = acoes.where((a) => !naBarra(a)).toList();
   return <Widget>[
     for (final a in acoes)
-      if (larga || a.fixa)
+      if (naBarra(a))
         IconButton(
           key: a.chave,
           tooltip: a.nome,
@@ -272,7 +277,7 @@ List<Widget> acoesDaBarra(
         onSelected: (fazer) => fazer(),
         itemBuilder: (_) => <PopupMenuEntry<VoidCallback>>[
           for (final a in noMenu) ...<PopupMenuEntry<VoidCallback>>[
-            if (a.separada) const PopupMenuDivider(),
+            if (a.separada && a != noMenu.first) const PopupMenuDivider(),
             PopupMenuItem<VoidCallback>(
               key: a.chave,
               value: a.fazer,
@@ -540,7 +545,10 @@ class PassosDeFluxo extends StatelessWidget {
                 const Spacer(),
                 FilledButton(
                   onPressed: podeAvancar ? aoAvancar : null,
-                  child: Text(rotuloAvancar ?? '›'),
+                  child: Text(
+                    rotuloAvancar ??
+                        MaterialLocalizations.of(context).continueButtonLabel,
+                  ),
                 ),
               ],
             ),

@@ -501,6 +501,8 @@ void main() {
     final motor = motores.single;
     expect(motor.chamadas, contains('abrir:/tmp/foco-voz.wav'));
 
+    await tester.tap(find.byKey(const Key('estudo-mais')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('estudo-excluir-e-separar-stems')));
     await tester.pumpAndSettle();
     expect(find.text('Excluir stems?'), findsOneWidget);
@@ -511,6 +513,31 @@ void main() {
     // Quem estava no foco volta à mix antes de os stems serem apagados.
     expect(motor.chamadas, contains('abrir:/tmp/mix.wav'));
     expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
+  });
+
+  testWidgets('o que apaga os stems fica no menu, longe da cifra', (
+    tester,
+  ) async {
+    // 590 é celular (menos de 600) com folga para as letras largas do teste.
+    for (final largura in <double>[590, 1440]) {
+      tester.view.physicalSize = Size(largura, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(<MotorDuble>[], stems: _stemsFalsos()));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Excluir stems'), findsNothing);
+      expect(find.byTooltip('Excluir stems'), findsNothing);
+      await tester.tap(find.byKey(const Key('estudo-mais')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Excluir stems'), findsNWidgets(2));
+      await tester.tapAt(const Offset(5, 890));
+      await tester.pumpAndSettle();
+    }
+    // Sem stems não há o que apagar, nem menu.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(<MotorDuble>[]));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('estudo-mais')), findsNothing);
   });
 
   testWidgets('excluir stems sem separar remove o foco e mostra separar', (
@@ -524,6 +551,8 @@ void main() {
         excluirStems: (_) async => true,
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('estudo-mais')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('estudo-excluir-stems')));
     await tester.pumpAndSettle();

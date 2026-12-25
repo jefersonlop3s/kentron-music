@@ -56,7 +56,7 @@ class RodapeDePaginas extends StatelessWidget {
         children: <Widget>[
           IconButton(
             key: Key('$prefixoDaChave-anterior'),
-            tooltip: l10n.stagePreviousSong,
+            tooltip: MaterialLocalizations.of(context).previousPageTooltip,
             onPressed: pagina > 0 ? () => aoMudar(pagina - 1) : null,
             icon: const Icon(Icons.chevron_left),
           ),
@@ -72,7 +72,7 @@ class RodapeDePaginas extends StatelessWidget {
           ),
           IconButton(
             key: Key('$prefixoDaChave-proxima'),
-            tooltip: l10n.stageNextSong,
+            tooltip: MaterialLocalizations.of(context).nextPageTooltip,
             onPressed: pagina < total - 1 ? () => aoMudar(pagina + 1) : null,
             icon: const Icon(Icons.chevron_right),
           ),

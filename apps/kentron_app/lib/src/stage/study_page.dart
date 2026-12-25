@@ -812,15 +812,37 @@ class _StudyPageState extends State<StudyPage> {
     return Scaffold(
       appBar: AppBar(
         title: NomeDaTela(widget.titulo, detalhe: l10n.studyTitle),
-        actions: <Widget>[
+        actions: acoesDaBarra(context, <AcaoDaBarra>[
           if (widget.obraId != null && cifraAtual != null)
-            IconButton(
-              key: const Key('estudo-editar-cifra'),
-              tooltip: l10n.cifraEditar,
-              onPressed: _editarCifra,
-              icon: const Icon(Icons.edit_note),
+            AcaoDaBarra(
+              chave: const Key('estudo-editar-cifra'),
+              icone: Icons.edit_note,
+              nome: l10n.cifraEditar,
+              fazer: _editarCifra,
+              fixa: true,
             ),
-        ],
+          // O que apaga fica no menu, longe da cifra (E-016, EST-3).
+          if (_stems != null) ...<AcaoDaBarra>[
+            AcaoDaBarra(
+              chave: const Key('estudo-excluir-e-separar-stems'),
+              icone: Icons.refresh,
+              nome: l10n.stemsExcluirESeparar,
+              fazer: _separandoStems
+                  ? null
+                  : () => _excluirStems(separarDeNovo: true),
+              recolhida: true,
+            ),
+            AcaoDaBarra(
+              chave: const Key('estudo-excluir-stems'),
+              icone: Icons.delete_outline,
+              nome: l10n.stemsExcluir,
+              fazer: _separandoStems
+                  ? null
+                  : () => _excluirStems(separarDeNovo: false),
+              recolhida: true,
+            ),
+          ],
+        ], chaveDoMenu: const Key('estudo-mais')),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -857,58 +879,28 @@ class _StudyPageState extends State<StudyPage> {
                   aoMarcarB: _marcarLoopB,
                   aoLimparLoop: _limparLoop,
                 ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    if (_stems == null)
-                      Wrap(
-                        spacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          OutlinedButton.icon(
-                            key: const Key('estudo-separar-stems'),
-                            onPressed: _separandoStems ? null : _separarStems,
-                            icon: const Icon(Icons.graphic_eq, size: 18),
-                            label: Text(l10n.audioImportSeparate),
-                          ),
-                          IconButton(
-                            key: const Key('estudo-separacao-info'),
-                            tooltip: l10n.separacaoInfoTitulo,
-                            onPressed: () =>
-                                mostrarInfoSeparacao(context, l10n),
-                            icon: const Icon(Icons.info_outline, size: 20),
-                          ),
-                        ],
-                      )
-                    else ...<Widget>[
+                if (_stems == null) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
                       OutlinedButton.icon(
-                        key: const Key('estudo-excluir-e-separar-stems'),
-                        onPressed: _separandoStems
-                            ? null
-                            : () => _excluirStems(separarDeNovo: true),
-                        icon: const Icon(Icons.refresh, size: 18),
-                        label: Text(l10n.stemsExcluirESeparar),
+                        key: const Key('estudo-separar-stems'),
+                        onPressed: _separandoStems ? null : _separarStems,
+                        icon: const Icon(Icons.graphic_eq, size: 18),
+                        label: Text(l10n.audioImportSeparate),
                       ),
-                      TextButton.icon(
-                        key: const Key('estudo-excluir-stems'),
-                        onPressed: _separandoStems
-                            ? null
-                            : () => _excluirStems(separarDeNovo: false),
-                        icon: const Icon(Icons.delete_outline, size: 18),
-                        label: Text(l10n.stemsExcluir),
+                      IconButton(
+                        key: const Key('estudo-separacao-info'),
+                        tooltip: l10n.separacaoInfoTitulo,
+                        onPressed: () => mostrarInfoSeparacao(context, l10n),
+                        icon: const Icon(Icons.info_outline, size: 20),
                       ),
                     ],
-                    if (_separandoStems)
-                      const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                  ],
-                ),
+                  ),
+                ],
                 if (_separandoStems)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),

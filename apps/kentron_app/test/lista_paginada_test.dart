@@ -25,7 +25,7 @@ SongSummary _obra(int i) => SongSummary(
 EventoAgenda _evento(int i) => EventoAgenda(
   id: 'evento-$i',
   nome: 'Evento ${i.toString().padLeft(3, '0')}',
-  data: '2026-12-${(i + 1).toString().padLeft(2, '0')}',
+  data: DateTime(2026, 12, 1 + i).toIso8601String().substring(0, 10),
   tipo: 'culto',
   execucoes: const <ExecucaoAgenda>[],
   core: 'falso 0.0.0',
@@ -154,11 +154,41 @@ void main() {
       expect(find.text('Obra 025'), findsOneWidget);
       expect(find.text('Obra 000'), findsNothing);
     });
+
+    for (final (tela, tamanho) in const <(String, Size)>[
+      ('celular', Size(393, 851)),
+      ('notebook', Size(1440, 900)),
+    ]) {
+      testWidgets('$tela: a página nova abre no topo', (tester) async {
+        await montar(tester, 60, tamanho: tamanho);
+        final proxima = find.byKey(const Key('biblioteca-pagina-proxima'));
+        final anterior = find.byKey(const Key('biblioteca-pagina-anterior'));
+        await tester.scrollUntilVisible(proxima, 400);
+        await tester.tap(proxima);
+        await tester.pumpAndSettle();
+        expect(find.text('Obra 025').hitTestable(), findsOneWidget);
+
+        await tester.scrollUntilVisible(anterior, 400);
+        await tester.tap(anterior);
+        await tester.pumpAndSettle();
+        expect(find.text('Obra 000').hitTestable(), findsOneWidget);
+      });
+    }
+
+    testWidgets('as setas dizem que viram a página', (tester) async {
+      await montar(tester, 60, tamanho: const Size(390, 6000));
+      expect(find.byTooltip('Página anterior'), findsOneWidget);
+      expect(find.byTooltip('Próxima página'), findsOneWidget);
+    });
   });
 
   group('Agenda', () {
-    Future<void> montar(WidgetTester tester, int quantos) async {
-      tester.view.physicalSize = const Size(390, 9000);
+    Future<void> montar(
+      WidgetTester tester,
+      int quantos, {
+      Size tamanho = const Size(390, 9000),
+    }) async {
+      tester.view.physicalSize = tamanho;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final eventos = List<EventoAgenda>.generate(quantos, _evento);
@@ -192,5 +222,32 @@ void main() {
       expect(find.text('Evento 029'), findsOneWidget);
       expect(find.text('Evento 000'), findsNothing);
     });
+
+    // “Novo evento” flutua sobre a lista: no fim da rolagem, o último lápis e as
+    // setas das páginas têm de ficar acima dele.
+    for (final quantos in const <int>[6, 7, 25, 60]) {
+      testWidgets('com $quantos eventos, “Novo evento” não cobre o último', (
+        tester,
+      ) async {
+        await montar(tester, quantos, tamanho: const Size(393, 851));
+        await tester.drag(find.byType(ListView), const Offset(0, -9000));
+        await tester.pumpAndSettle();
+        final novo = tester.getRect(find.byType(FloatingActionButton));
+        expect(
+          tester.getRect(find.byTooltip('Editar evento').last).bottom,
+          lessThanOrEqualTo(novo.top),
+        );
+        if (quantos <= kItensPorPagina) return;
+        final proxima = find.byKey(const Key('agenda-pagina-proxima'));
+        expect(tester.getRect(proxima).bottom, lessThanOrEqualTo(novo.top));
+        await tester.tap(proxima);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Evento 025').hitTestable(),
+          findsOneWidget,
+          reason: 'a página nova abre no topo',
+        );
+      });
+    }
   });
 }

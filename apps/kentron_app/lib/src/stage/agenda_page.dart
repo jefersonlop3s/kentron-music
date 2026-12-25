@@ -624,6 +624,10 @@ class _AgendaPageState extends State<AgendaPage> {
           child: RefreshIndicator(
             onRefresh: _recarregar,
             child: ListView.builder(
+              // Outra página é outra lista: abre no topo.
+              key: ValueKey<int>(pagina),
+              // O último cartão sobe até sair de baixo do “Novo evento”.
+              padding: const EdgeInsets.only(bottom: 88),
               itemCount: faixa.fim - faixa.inicio + 1,
               itemBuilder: (context, posicao) {
                 if (posicao == faixa.fim - faixa.inicio) {

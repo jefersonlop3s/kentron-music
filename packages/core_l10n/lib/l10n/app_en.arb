@@ -278,9 +278,9 @@
   "@agendaLeaveTitle": {
     "description": "Title of the dialog shown when leaving the event editor with unsaved changes."
   },
-  "agendaLeaveBody": "There are unsaved changes.",
-  "@agendaLeaveBody": {
-    "description": "Body of the dialog shown when leaving the event editor with unsaved changes."
+  "comumMudancasSemSalvar": "There are unsaved changes.",
+  "@comumMudancasSemSalvar": {
+    "description": "Body of the dialog shown when leaving any editing screen with unsaved changes."
   },
   "agendaFormationAdded": "{count, plural, =0{Everyone in the formation is already on the list} =1{1 person added to the list} other{{count} people added to the list}}",
   "@agendaFormationAdded": {
@@ -1273,7 +1273,7 @@
   "estudoRelocalizando": "Relocating the recording…",
   "estudoRelocalizarFalhou": "Could not relocate the recording",
   "obraAbrirEstudo": "Open in Study",
-  "obraTitulo": "Work title",
+  "obraTitulo": "Title",
   "obraRelocalizar": "Relocate recording…",
   "acaoSalvar": "Save",
   "acaoCancelar": "Cancel",
@@ -1321,11 +1321,23 @@
       }
     }
   },
-  "obraEditarDados": "Edit work details",
+  "obraEditarDados": "Edit details",
+  "dadosSairTitulo": "Save the details before leaving?",
+  "@dadosSairTitulo": {
+    "description": "Title of the dialog shown when leaving the song details screen with unsaved changes."
+  },
+  "dadosTituloVazio": "Write the song title.",
+  "@dadosTituloVazio": {
+    "description": "Shown under the title field while it is empty. The song cannot be saved without a title."
+  },
+  "dadosSalvarFalhou": "Could not save. What you typed is still here; try again.",
+  "@dadosSalvarFalhou": {
+    "description": "Shown on top of the song details screen when saving failed."
+  },
   "obraCampoArtista": "Artist",
   "obraCampoAlbum": "Album",
   "obraCampoAno": "Year",
-  "obraDadosSalvos": "Work details saved",
+  "obraDadosSalvos": "Song details saved",
   "obraCampoFaixa": "Track",
   "obraIdiomaDica": "pt-BR, en, es-419",
   "obraCampoIdioma": "Lyric language",

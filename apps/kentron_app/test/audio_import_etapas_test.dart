@@ -190,12 +190,11 @@ Widget _app({
   ),
 );
 
-Finder _continuar() => find
-    .descendant(
-      of: find.byType(PassosDeFluxo),
-      matching: find.byType(FilledButton),
-    )
-    .last;
+/// O botão de avançar, pelo verbo que ele mostra. Era só “›” (E-016, IMP-2).
+Finder _continuar([String verbo = 'Continuar']) => find.descendant(
+  of: find.byType(PassosDeFluxo),
+  matching: find.widgetWithText(FilledButton, verbo),
+);
 
 void main() {
   testWidgets(
@@ -274,7 +273,7 @@ void main() {
       expect(find.text('Resumo das etapas'), findsOneWidget);
       expect(find.text('Arquivo: Concluída'), findsOneWidget);
       expect(find.text('Letra: Não realizada — Sem letra'), findsOneWidget);
-      final finalizar = tester.widget<FilledButton>(_continuar());
+      final finalizar = tester.widget<FilledButton>(_continuar('Finalizar'));
       expect(finalizar.onPressed, isNotNull);
       expect(find.text('Finalizar'), findsOneWidget);
     },

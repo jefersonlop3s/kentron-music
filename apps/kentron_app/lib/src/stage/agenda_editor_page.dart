@@ -15,6 +15,7 @@ import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
+import 'package:kentron_app/src/stage/sair_sem_salvar.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Assinatura de quem grava o evento: ponte no app, dublê no teste.
@@ -715,36 +716,14 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   Future<bool> _podeLargar() async {
     if (!_mudou) return true;
     if (_salvando) return false;
-    // Quando a pergunta fecha, o campo em edição pegaria o foco de volta e a
-    // página rolaria até ele, para longe do motivo de não ter salvado.
-    FocusManager.instance.primaryFocus?.unfocus();
     final CoreL10n l10n = CoreL10n.of(context);
-    final saida = await showDialog<_Saida>(
-      context: context,
-      builder: (dialogo) => AlertDialog(
-        title: Text(l10n.agendaLeaveTitle),
-        content: Text(l10n.agendaLeaveBody),
-        actions: <Widget>[
-          TextButton(
-            key: const Key('agenda-sair-continuar'),
-            onPressed: () => Navigator.of(dialogo).pop(),
-            child: Text(l10n.editorContinuarEditando),
-          ),
-          TextButton(
-            key: const Key('agenda-sair-descartar'),
-            onPressed: () => Navigator.of(dialogo).pop(_Saida.descartar),
-            child: Text(l10n.editorDescartar),
-          ),
-          FilledButton(
-            key: const Key('agenda-sair-salvar'),
-            onPressed: () => Navigator.of(dialogo).pop(_Saida.salvar),
-            child: Text(l10n.agendaSaveEvent),
-          ),
-        ],
-      ),
+    final saida = await perguntarAntesDeSair(
+      context,
+      titulo: l10n.agendaLeaveTitle,
+      salvar: l10n.agendaSaveEvent,
     );
-    if (saida == _Saida.salvar && mounted) await _salvar();
-    return saida == _Saida.descartar;
+    if (saida == Saida.salvar && mounted) await _salvar();
+    return saida == Saida.descartar;
   }
 
   Future<void> _tentarSair() async {
@@ -1210,8 +1189,6 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     );
   }
 }
-
-enum _Saida { descartar, salvar }
 
 /// O seletor de obra: a biblioteca do núcleo, com filtro por título.
 ///

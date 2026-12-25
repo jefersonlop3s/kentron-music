@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F0.13: cinco acertos pequenos (2026-12-25)
+
+- **Editar dados** virou uma tela que rola, com o Salvar sempre à vista e pergunta ao sair com mudança.
+- **Estudo:** apagar stems foi para “Mais opções”, e a cifra ganhou 104 px no celular.
+- **Biblioteca e Agenda:** a página nova abre no topo, e “Novo evento” não cobre mais o último lápis.
+- **Importar áudio:** o botão de avançar diz “Continuar”.
+
 ## [feat] E-016 F0.11: toda tela diz o nome, e o Voltar passa pelo Início (2026-12-25)
 
 - **O nome da tela** aparece inteiro na barra, também no celular. O logotipo fica no menu.

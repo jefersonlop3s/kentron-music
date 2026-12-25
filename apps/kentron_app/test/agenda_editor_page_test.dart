@@ -1204,7 +1204,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(pergunta, findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('agenda-sair-continuar')));
+        await tester.tap(find.byKey(const Key('sair-continuar')));
         await tester.pumpAndSettle();
         expect(find.text('Culto de Natal'), findsOneWidget);
         expect(espiao.chamadas, 0);
@@ -1252,7 +1252,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(Key('agenda-sair-$botao')));
+        await tester.tap(find.byKey(Key('sair-$botao')));
         await tester.pumpAndSettle();
         expect(nomeDoEvento, findsNothing);
         expect(espiao.chamadas, botao == 'salvar' ? 1 : 0);
@@ -1274,7 +1274,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('agenda-sair-salvar')));
+      await tester.tap(find.byKey(const Key('sair-salvar')));
       await tester.pumpAndSettle();
       expect(espiao.chamadas, 0);
       expect(find.textContaining('Name the event before saving.').hitTestable(), findsOneWidget);
@@ -1326,7 +1326,7 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(pergunta, findsOneWidget, reason: 'mudou: $nome');
-        await tester.tap(find.byKey(const Key('agenda-sair-descartar')));
+        await tester.tap(find.byKey(const Key('sair-descartar')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('abrir editor'));
         await tester.pumpAndSettle();

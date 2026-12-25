@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/casar_lote_page.dart';
 import 'package:kentron_app/src/stage/cifra_editavel.dart';
+import 'package:kentron_app/src/stage/dados_da_musica_page.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/estado_da_cifra.dart';
@@ -24,7 +25,6 @@ import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
-import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -649,141 +649,38 @@ class _LibraryPageState extends State<LibraryPage> {
       return;
     }
     if (!mounted) return;
-    final titulo = TextEditingController(text: dados.titulo);
-    final artista = TextEditingController(text: dados.artista ?? '');
-    final album = TextEditingController(text: dados.album ?? '');
-    final ano = TextEditingController(text: dados.ano?.toString() ?? '');
-    final faixa = TextEditingController(text: dados.faixa?.toString() ?? '');
-    // O caminho da gravação permite **decompor** o nome quando os dados vieram
-    // trocados do import antigo (o caso da Aline, 2026-12-02).
-    String? caminhoDaGravacao;
+    String? caminho;
     try {
-      caminhoDaGravacao = (await gravacaoDaObra(obra.id))?.caminho;
+      caminho = (await gravacaoDaObra(obra.id))?.caminho;
     } on Object {
-      caminhoDaGravacao = null;
+      caminho = null;
     }
     if (!mounted) return;
-    final tomPreferido = TextEditingController(text: dados.tomPreferido ?? '');
-    final idioma = TextEditingController(text: dados.idioma ?? '');
-    final adaptador = TextEditingController(text: dados.adaptador ?? '');
-    final obraOriginal = TextEditingController(text: dados.obraOriginal ?? '');
-    final salvar = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.obraEditarDados),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              controller: titulo,
-              autofocus: true,
-              decoration: InputDecoration(labelText: l10n.obraTitulo),
-            ),
-            TextField(
-              controller: artista,
-              decoration: InputDecoration(labelText: l10n.obraCampoArtista),
-            ),
-            TextField(
-              controller: album,
-              decoration: InputDecoration(labelText: l10n.obraCampoAlbum),
-            ),
-            TextField(
-              controller: ano,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l10n.obraCampoAno),
-            ),
-            TextField(
-              controller: faixa,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l10n.obraCampoFaixa),
-            ),
-            TextField(
-              controller: tomPreferido,
-              decoration: InputDecoration(
-                labelText: l10n.obraCampoTomPreferido,
-              ),
-            ),
-            TextField(
-              key: const Key('obra-campo-idioma'),
-              controller: idioma,
-              decoration: InputDecoration(
-                labelText: l10n.obraCampoIdioma,
-                hintText: l10n.obraIdiomaDica,
-              ),
-            ),
-            TextField(
-              key: const Key('obra-campo-adaptador'),
-              controller: adaptador,
-              decoration: InputDecoration(labelText: l10n.obraCampoAdaptador),
-            ),
-            TextField(
-              key: const Key('obra-campo-obra-original'),
-              controller: obraOriginal,
-              decoration: InputDecoration(
-                labelText: l10n.obraCampoObraOriginal,
-              ),
-            ),
-          ],
+    final mensageiro = ScaffoldMessenger.of(context);
+    final salvou = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => DadosDaMusicaPage(
+          dados: dados,
+          caminhoDaGravacao: caminho,
+          salvar: (novos) => editarDadosDaObra(
+            obra.id,
+            titulo: novos.titulo,
+            artista: novos.artista,
+            album: novos.album,
+            ano: novos.ano,
+            faixa: novos.faixa,
+            tomPreferido: novos.tomPreferido,
+            idioma: novos.idioma,
+            adaptador: novos.adaptador,
+            obraOriginal: novos.obraOriginal,
+          ),
         ),
-        actions: <Widget>[
-          if (caminhoDaGravacao != null)
-            TextButton.icon(
-              onPressed: () {
-                final partes = partesDaGravacao(
-                  metadados: const <String, String>{},
-                  caminho: caminhoDaGravacao!,
-                );
-                titulo.text = partes.titulo;
-                artista.text = partes.artista ?? '';
-                album.text = partes.album ?? '';
-                ano.text = partes.ano?.toString() ?? '';
-                faixa.text = partes.faixa?.toString() ?? '';
-              },
-              icon: const Icon(Icons.auto_fix_high, size: 18),
-              label: Text(l10n.obraSugerirDoArquivo),
-            ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.acaoCancelar),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.acaoSalvar),
-          ),
-        ],
       ),
     );
-    if (salvar != true || !mounted) return;
-    try {
-      await editarDadosDaObra(
-        obra.id,
-        titulo: titulo.text,
-        artista: artista.text,
-        album: album.text,
-        ano: int.tryParse(ano.text.trim()),
-        faixa: int.tryParse(faixa.text.trim()),
-        tomPreferido: tomPreferido.text.trim().isEmpty
-            ? null
-            : tomPreferido.text.trim(),
-        idioma: idioma.text.trim().isEmpty ? null : idioma.text.trim(),
-        adaptador: adaptador.text.trim().isEmpty
-            ? null
-            : adaptador.text.trim(),
-        obraOriginal: obraOriginal.text.trim().isEmpty
-            ? null
-            : obraOriginal.text.trim(),
-      );
-      await _recarregar();
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.obraDadosSalvos)));
-    } on Object catch (erro) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$erro')));
-    }
+    if (salvou != true || !mounted) return;
+    await _recarregar();
+    if (!mounted) return;
+    mensageiro.showSnackBar(SnackBar(content: Text(l10n.obraDadosSalvos)));
   }
 
   Future<void> _relocalizar(SongSummary obra) async {
@@ -1211,6 +1108,8 @@ class _LibraryPageState extends State<LibraryPage> {
             child: RefreshIndicator(
               onRefresh: _recarregar,
               child: ListView.builder(
+                // Outra página é outra lista: abre no topo.
+                key: ValueKey<int>(pagina),
                 itemCount: faixa.fim - faixa.inicio + 1,
                 itemBuilder: (context, posicao) {
                   if (posicao == faixa.fim - faixa.inicio) {
@@ -1297,7 +1196,10 @@ class _LibraryPageState extends State<LibraryPage> {
 
     return RefreshIndicator(
       onRefresh: _recarregar,
-      child: ListView(children: <Widget>[cabecalho, conteudo, rodape]),
+      child: ListView(
+        key: ValueKey<int>(pagina),
+        children: <Widget>[cabecalho, conteudo, rodape],
+      ),
     );
   }
 

@@ -94,6 +94,7 @@ Use estas antes de desenhar outra; cada uma já cumpre a regra e tem teste.
 | Nome da tela | `NomeDaTela`, dentro de `KentronAppBar(titulo:)` ou de `AppBar(title:)`. Tela de uma música leva o nome dela, com `detalhe` dizendo o que se faz ali |
 | Ações na barra | `acoesDaBarra`: ícones na tela larga; no celular, “Mais opções” com o nome escrito |
 | Tela de área | `AreaPrincipal`: menu ou barra inferior, e o Voltar que passa pelo Início |
+| Sair com mudança | `perguntarAntesDeSair`, chamado de um `PopScope` |
 | Cifra | `LinhasDaCifra`: acorde preso à sílaba |
 | Falha | `AreaDeErro`: a frase à vista e o texto técnico recolhido |
 

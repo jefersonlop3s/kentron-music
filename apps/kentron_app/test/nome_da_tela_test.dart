@@ -18,6 +18,7 @@ import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/casar_lote_page.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/comunidade_page.dart';
+import 'package:kentron_app/src/stage/dados_da_musica_page.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
@@ -95,6 +96,10 @@ final Map<String, Widget Function(CoreL10n)> _telas =
       'uso': (_) => const UsoPage(),
       'importar-pasta': (_) =>
           ImportarPastaPage(pastaPadrao: ({required baseDir}) async => ''),
+      'dados-da-musica': (_) => DadosDaMusicaPage(
+        dados: const DadosDaObra(titulo: _musica),
+        salvar: (_) async {},
+      ),
       'dicionario': (_) => const ChordDictionaryPage(acordes: <String>['C']),
       'casar-lote': (_) => const CasarLotePage(),
       'palco': (_) => SongReaderPage(input: 'x', ler: (_) async => _cifra),
