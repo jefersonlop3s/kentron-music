@@ -1,5 +1,9 @@
 # Changelog
 
+## [fix] E-016: o aviso de baixo se lê (2026-12-25)
+
+- **“Desfazer” e “Ver”**, nos avisos do pé da tela, quase não apareciam. Agora têm o verde de ação do app, e o texto do aviso usa a mesma letra das telas.
+
 ## [fix] E-016: o ensaio leva capotraste, BPM e compasso do evento (2026-12-25)
 
 - **Iniciar o ensaio por um evento** abre cada música como o evento pediu. Antes, só o tom chegava ao Palco.

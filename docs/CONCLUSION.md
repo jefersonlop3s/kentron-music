@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · O aviso de baixo tem a letra do app, e a ação dele se lê (2026-12-25)
+
+**Status:** 🟢 corrigido no tema, para todos os avisos.
+
+- **O que era:** o texto saía na fonte do aparelho, e a ação (“Desfazer”, “Ver”) em verde-escuro sobre cinza-escuro: contraste de 1,1.
+- **O que é:** letra do app e ação em 8,5. O mínimo do padrão de UX é 4,5.
+- **Correção de registro:** a entrada da fonte, abaixo, diz que nenhuma tela pede mais a fonte do sistema. Faltava este aviso, que nenhuma das 168 cenas da auditoria mostrava.
+- **Para não voltar:** `aviso_de_baixo_test.dart` reprova o tema de antes, e `medicoes/ux` agora lista o texto que sair na fonte do aparelho. Hoje, nenhum.
+
 ## E-016 · F0.5: o ensaio abre com os dados do evento (2026-12-25)
 
 **Status:** 🟢 entregue (ENS-1).

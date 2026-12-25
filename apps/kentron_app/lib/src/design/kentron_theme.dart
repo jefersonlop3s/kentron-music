@@ -192,7 +192,9 @@ abstract final class KentronTheme {
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: KentronColors.surfaceContainerHigh,
-        contentTextStyle: TextStyle(color: KentronColors.textPrimary),
+        contentTextStyle: KentronType.bodyMd,
+        // Sem isto, a ação sai em `onPrimary`: contraste de 1,1 sobre o aviso.
+        actionTextColor: KentronColors.primary,
       ),
       dialogTheme: const DialogThemeData(
         backgroundColor: KentronColors.surfaceContainerLow,

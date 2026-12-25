@@ -270,6 +270,20 @@ const List<String> colunasDasTelas = <String>[
   'estouros', 'janela', 'rolagem',
 ];
 
+const Set<String> _doApp = <String>{
+  KentronType.sans, KentronType.serif, KentronType.mono, 'MaterialIcons', //
+};
+
+/// Textos que saem na fonte do aparelho: o estilo não diz a família, ou pede uma
+/// que não vai no app. O certo é nenhum.
+List<String> _fontesDeFora() => <String>[
+  for (final e in find.byType(RichText).evaluate())
+    if (e.renderObject case final RenderParagraph p)
+      if (p.text.toPlainText().trim().isNotEmpty &&
+          !_doApp.contains(p.text.style?.fontFamily))
+        '“${p.text.toPlainText().trim()}”',
+];
+
 /// Fotografa a tela e guarda as medidas dela com o [nome] dado.
 Future<void> foto(WidgetTester tester, String nome) async {
   final leitor = tester.ensureSemantics();
@@ -290,6 +304,10 @@ Future<void> foto(WidgetTester tester, String nome) async {
   });
   final alvos = _alvos(tester);
   final textos = _textos(cores, pixels.width, pixels.height);
+  final deFora = _fontesDeFora();
+  if (deFora.isNotEmpty) {
+    debugPrint('UX $nome: na fonte do aparelho, ${deFora.join(', ')}');
+  }
   pixels.dispose();
   leitor.dispose();
 
