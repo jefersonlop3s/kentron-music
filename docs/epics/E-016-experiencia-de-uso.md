@@ -142,7 +142,7 @@ Quem chega acha a porta. Quem troca de aparelho não perde nada. Começa quando 
 | ⬜ **F3.5** Nomes dos papéis | BAL-3 | textos dos três idiomas | P | Nenhuma tela diz âncora ou sucessor, “Líder” só aparece como função da pessoa, e cada papel tem uma linha que explica. | — |
 | ⬜ **F3.6** Pessoas em um toque | PES-1, PES-2, PES-3 | `comunidade_page.dart` | P | Cadastrar alguém só com o nome ou direto dos contatos. | — |
 | ⬜ **F3.7** Início que responde “e agora?” | INI-2, INI-3, INI-4 | `home_page.dart`, `tela_inicial.dart` | M | Nos sete dias antes de um evento, o app abre aqui. Cada toque abre exatamente o que foi tocado. O pedido de entrada aparece aqui: aprovar custa 2 toques. | — |
-| ⬜ **F3.8** Backup em um botão | BKP-2, BKP-3, BKP-4 | `backup_page.dart` | P | Backup em até 4 ações, sem rolar, com o tamanho à vista antes de gerar. A data do último aparece em três lugares. | F0.9, backup que sai do aparelho |
+| ⬜ **F3.8** Backup em um botão | BKP-2, BKP-3, BKP-4 | `backup_page.dart` | P | Backup em até 4 ações, sem rolar, com o tamanho à vista antes de gerar. A data do último aparece em três lugares. A tela diz que o arquivo não é cifrado (auditoria de 2026-12-25). | F0.9, backup que sai do aparelho |
 | ⬜ **F3.9** Menu ou barra, à escolha | NAV-3 | `menu_principal.dart`, `ajustes_page.dart` | M | Em Ajustes, a pessoa escolhe menu ou barra inferior. Com a barra, mudar de área custa 1 toque. A escolha continua depois de fechar o app. | — |
 
 ### Fase 4 · Estudar e importar

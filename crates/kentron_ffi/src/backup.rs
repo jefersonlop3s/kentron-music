@@ -997,6 +997,30 @@ pub(crate) fn caminho_seguro(nome: &str) -> Result<PathBuf, String> {
     Ok(caminho.to_path_buf())
 }
 
+/// Recusa o arquivo **solto na raiz** do backup que não seja o das pessoas.
+///
+/// Tudo o mais que o app põe no ZIP mora numa pasta (`<obra>/`, `setlists/`, `stems/`,
+/// `audio/`). Um solto poderia ser o índice da biblioteca, ou as pessoas com outra
+/// grafia (`./comunidade.json`, `COMUNIDADE.JSON`), que seria gravado sem passar por
+/// [`comunidade::restaurar_do_backup`] e traria vínculos de aparelho.
+///
+/// Recusa também a pasta das obras removidas: o app a apaga ao abrir, e uma obra
+/// restaurada ali ficaria no índice sem existir.
+fn recusar_fora_do_lugar(nome: &str) -> Result<(), String> {
+    let mut partes = Path::new(nome).components().filter_map(|c| match c {
+        std::path::Component::Normal(parte) => Some(parte.to_string_lossy()),
+        _ => None,
+    });
+    let pasta = partes.next();
+    if partes.next().is_none() && nome != comunidade::ARQUIVO {
+        return Err(format!("arquivo solto no backup: {nome}"));
+    }
+    if pasta.is_some_and(|p| crate::bridge::e_a_pasta_das_removidas(&p)) {
+        return Err(format!("caminho suspeito no backup: {nome}"));
+    }
+    Ok(())
+}
+
 /// Lê o `manifest.json` do ZIP e confere o esquema.
 ///
 /// # Errors
@@ -1079,6 +1103,7 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaRestauracao, 
 
     for entrada in &manifesto.itens {
         caminho_seguro(&entrada.caminho)?;
+        recusar_fora_do_lugar(&entrada.caminho)?;
         let (recebido, tamanho_recebido) = match sha256_da_entrada(&mut zip, &entrada.caminho) {
             Ok(par) => par,
             Err(_) => {
@@ -3203,13 +3228,16 @@ mod testes_das_pessoas {
     }
     /// Um ZIP com manifesto correto e o conteúdo que o teste quiser.
     fn zip_forjado(s: &Scratch, conteudo: &[u8]) -> PathBuf {
+        zip_forjado_em(s, comunidade::ARQUIVO, conteudo)
+    }
+    fn zip_forjado_em(s: &Scratch, nome: &str, conteudo: &[u8]) -> PathBuf {
         let caminho = s.0.join("forjado.zip");
         let manifesto = Manifesto {
             esquema: ESQUEMA,
             criado_em: "2026-12-25T00:00:00Z".to_owned(),
             programa: "teste".to_owned(),
             itens: vec![EntradaDoManifesto {
-                caminho: comunidade::ARQUIVO.to_owned(),
+                caminho: nome.to_owned(),
                 bytes: conteudo.len() as u64,
                 sha256: sha256_dos_bytes(conteudo),
                 metodo: "store".to_owned(),
@@ -3217,10 +3245,7 @@ mod testes_das_pessoas {
         };
         let mut zip = ZipWriter::new(std::fs::File::create(&caminho).expect("zip"));
         let json = serde_json::to_vec(&manifesto).expect("manifesto");
-        for (nome, bytes) in [
-            ("manifest.json", json.as_slice()),
-            (comunidade::ARQUIVO, conteudo),
-        ] {
+        for (nome, bytes) in [("manifest.json", json.as_slice()), (nome, conteudo)] {
             zip.start_file(nome, SimpleFileOptions::default())
                 .expect("entrada");
             zip.write_all(bytes).expect("bytes");
@@ -3326,6 +3351,38 @@ mod testes_das_pessoas {
         aplicar(&novo, &zip, &[]).expect("aplicar");
         assert_eq!(nomes_em(&novo), ["Ana"]);
         assert_eq!(vinculos_em(&novo), 0);
+    }
+
+    /// O arquivo das pessoas com outra grafia seria gravado como veio, com vínculos: o
+    /// disco do Mac e o do Windows não distinguem maiúsculas, e `./x` é `x` em todos.
+    #[test]
+    fn as_pessoas_com_outra_grafia_no_backup_nao_passam_por_fora() {
+        let s = Scratch::novo("outra-grafia");
+        let base = s.com("lib", &["Ana"]);
+        let antes = std::fs::read(base.join(comunidade::ARQUIVO)).expect("antes");
+        let conteudo = format!(
+            r#"{{"schema_version":1,"pessoas":[{{"id":"p-1","nome":"Outra"}}],"dispositivos":[{{"chave_aparelho":"{CHAVE}","pessoa_id":"p-1"}}]}}"#
+        );
+        for nome in [
+            "./comunidade.json",
+            "././comunidade.json",
+            "COMUNIDADE.JSON",
+            "comunidade.json.",
+            "library.json",
+            "./library.json",
+            ".removidas/meta.json",
+            "./.Removidas/meta.json",
+        ] {
+            let zip = zip_forjado_em(&s, nome, conteudo.as_bytes());
+            conferir(&base, &zip).expect_err(nome);
+            aplicar(&base, &zip, &[nome.to_owned()]).expect_err(nome);
+            assert_eq!(
+                std::fs::read(base.join(comunidade::ARQUIVO)).expect("depois"),
+                antes,
+                "{nome}"
+            );
+            assert!(!base.join("library.json").exists(), "{nome}");
+        }
     }
 
     #[test]

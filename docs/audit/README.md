@@ -49,6 +49,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-25-e011-c2-c3.pdf` (E-011 C2/C3 — revisão assistida das 610 chaves l10n novas desde `3249ec4` (43 correções em es, 2 em pt, 0 em en; 5 ARB consistentes; `flutter test` 1328/7) e **C3 dispensado** pelo responsável em 2026-12-25: sem termo de uso ou cláusulas, só o e-mail de contato `kentronapp@proton.me` em `docs/legal/termo-de-uso.md` (caminho histórico) e registro em `docs/legal/README.md`; 0 achados; P3: assistido não é nativo, não reintroduzir termo sem decisão, E-008 F3 perdeu a dependência de aceite, PENDING/CONCLUSION/CHANGELOG retidos até a sessão de E-016 liberar).
 
+`2026-12-25-e016-fase-0.pdf` (E-016 F0.4, F0.7 e F0.9 — repetir evento, remover com volta e pessoas no backup; **1 médio e 1 baixo achados e corrigidos na entrega**: arquivo das pessoas com outra grafia num backup forjado e obra com o nome da pasta das removidas; 0 em aberto; P2: avisar que o backup não é cifrado; o gerador usa o WebKit do macOS, sem `reportlab`).
+
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
 

@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · auditoria de segurança da fase 0 (2026-12-25)
+
+**Status:** 🟢 entregue (na branch da E-016) — [relatório](audit/2026-12-25-e016-fase-0.pdf)
+
+- **S-1 (médio, corrigido):** um backup forjado com `./comunidade.json`, ou `COMUNIDADE.JSON` em disco que não distingue maiúsculas, era gravado como veio, com vínculos entre aparelho e pessoa. Na raiz do backup só entra `comunidade.json`, com o nome exato; outro arquivo solto (`library.json`, por exemplo) recusa o backup.
+- **S-2 (baixo, corrigido):** uma obra com o id `.removidas` seria apagada na abertura do app e ficaria no índice, e a biblioteca não abriria. O nome é recusado como id e como pasta do backup.
+- **Provas:** os dois testes falhavam antes do conserto; núcleo com 327 testes passando. **Limite:** a revisão foi feita por quem escreveu as mudanças, sem aparelho.
+- **Segue aberto:** dizer na tela que o backup não é cifrado, agora que leva contatos (entrou na F3.8).
+
 ## E-016 · F0.12: frases de erro (2026-12-25)
 
 **Status:** 🟢 entregue (na branch da E-016)

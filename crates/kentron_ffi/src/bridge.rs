@@ -2232,6 +2232,13 @@ pub fn listar_biblioteca(base_dir: String) -> Result<Vec<SongSummary>, String> {
 /// como obra: ela não tem `meta.json`.
 const PASTA_DAS_REMOVIDAS: &str = ".removidas";
 
+/// Este nome abre a [`PASTA_DAS_REMOVIDAS`]? O disco do Mac e o do Windows não
+/// distinguem maiúsculas, e o Windows ignora o ponto e o espaço do fim.
+pub(crate) fn e_a_pasta_das_removidas(nome: &str) -> bool {
+    nome.trim_end_matches(['.', ' '])
+        .eq_ignore_ascii_case(PASTA_DAS_REMOVIDAS)
+}
+
 /// Apaga uma pasta e o que houver dentro. Pasta que não existe já está apagada.
 fn apagar_pasta(pasta: &std::path::Path) -> Result<(), String> {
     match std::fs::remove_dir_all(pasta) {
@@ -4750,7 +4757,13 @@ pub(crate) fn id_de_arquivo(id: &str) -> Result<String, String> {
     if id.is_empty() {
         return Err("id do evento vazio".to_owned());
     }
-    if id == "." || id == ".." || id.contains('/') || id.contains('\\') || id.contains(':') {
+    if id == "."
+        || id == ".."
+        || id.contains('/')
+        || id.contains('\\')
+        || id.contains(':')
+        || e_a_pasta_das_removidas(id)
+    {
         return Err(format!("id do evento não serve de nome de arquivo: {id:?}"));
     }
     Ok(id.to_owned())
@@ -10825,6 +10838,26 @@ mod tests {
     }
 
     // ── Remover com volta (E-016 F0.7) ───────────────────────────────────────
+
+    /// `.removidas` é apagada na abertura do app. Uma obra com esse id sumiria do disco
+    /// e ficaria no índice, e a biblioteca inteira deixaria de abrir.
+    #[test]
+    fn nenhuma_obra_pode_ter_o_nome_da_pasta_das_removidas() {
+        let scratch = Scratch::new("id-das-removidas");
+        let base = scratch.base_dir();
+        garantir_biblioteca(base.clone()).expect("abrir");
+        for id in [".removidas", ".Removidas", " .removidas ", ".removidas."] {
+            salvar_na_biblioteca(
+                base.clone(),
+                id.to_owned(),
+                "{title: X}\n[C]Oi".to_owned(),
+                None,
+            )
+            .expect_err(id);
+        }
+        garantir_biblioteca(base.clone()).expect("abrir de novo");
+        assert!(listar_biblioteca(base).expect("listar").is_empty());
+    }
 
     /// Os arquivos de uma pasta, em qualquer nível, pelo caminho relativo a ela.
     fn arquivos_em(raiz: &Path) -> Vec<String> {

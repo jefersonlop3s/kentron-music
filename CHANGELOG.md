@@ -1,5 +1,10 @@
 # Changelog
 
+## [fix] E-016: backup de terceiro não troca vínculos nem índice (2026-12-25)
+
+- Um backup com arquivo solto na raiz, fora o das pessoas, é recusado inteiro. Antes, o das pessoas escrito com outra grafia trazia vínculos de aparelho.
+- Nenhuma obra pode ter o nome da pasta das removidas, que o app apaga ao abrir.
+
 ## [feat] E-016 F0.12: frases de erro (2026-12-25)
 
 - Quando algo falha, a tela diz o que houve em uma frase, sem código. O texto técnico fica em “Ver detalhe”, com “Copiar”.
