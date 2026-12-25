@@ -78,11 +78,15 @@ Widget _leitor() => SongReaderPage(
   carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
 );
 
-Widget _editor({EventoAgenda? evento}) => AgendaEditorPage(
+Widget _editor({
+  EventoAgenda? evento,
+  SalvarEvento salvar = salvarEventoNoNucleo,
+}) => AgendaEditorPage(
   evento: evento,
   diretorioBase: '/tmp/biblioteca',
   carregarBiblioteca: (String _) async => const <SongSummary>[],
   tons: () async => const <String>['C'],
+  salvar: salvar,
 );
 
 BandaFalsa _numaBanda(CifrasFalsas cifras) => BandaFalsa()
@@ -250,6 +254,49 @@ void main() {
 
       expect(cifras.chamadas, <String>['evento:domingo']);
       expect(find.text('Event and charts sent to the band.'), findsOneWidget);
+    });
+
+    testWidgets('com mudança por salvar, grava antes: a banda recebe a nova', (
+      tester,
+    ) async {
+      final cifras = CifrasFalsas();
+      await tester.pumpWidget(
+        _app(
+          _numaBanda(cifras),
+          _editor(
+            evento: _evento,
+            salvar:
+                ({
+                  required String baseDir,
+                  required String id,
+                  required String nome,
+                  String? data,
+                  String? tipo,
+                  String? horaInicio,
+                  String? horaFim,
+                  String? linksReuniao,
+                  String? ancora,
+                  String? substitutos,
+                  required List<EntradaAgenda> execucoes,
+                  required List<ParticipanteAgenda> participantes,
+                }) async {
+                  cifras.chamadas.add('gravou:$nome');
+                  return _evento;
+                },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Culto de Natal');
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('agenda-enviar-a-banda')));
+      await tester.pumpAndSettle();
+      expect(cifras.chamadas, <String>[
+        'gravou:Culto de Natal',
+        'evento:domingo',
+      ]);
+      expect(find.byType(AgendaEditorPage), findsOneWidget);
     });
 
     testWidgets('o evento novo ainda não está salvo: não há o que enviar', (

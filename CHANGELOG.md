@@ -1,5 +1,12 @@
 # Changelog
 
+## [fix] E-016: o editor de evento não perde trabalho (2026-12-25)
+
+- **Sair com mudança** pergunta se salva, descarta ou continua editando.
+- **Carregar formação** soma à lista de participantes e dá para desfazer.
+- **Dois eventos de mesmo nome no mesmo dia** ficam os dois na agenda. O segundo apagava o primeiro.
+- **Enviar à banda** manda o que está na tela, e não a versão salva antes.
+
 ## [fix] E-016: o aviso de baixo se lê (2026-12-25)
 
 - **“Desfazer” e “Ver”**, nos avisos do pé da tela, quase não apareciam. Agora têm o verde de ação do app, e o texto do aviso usa a mesma letra das telas.

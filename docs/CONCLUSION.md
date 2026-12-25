@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.6: o editor de evento não perde trabalho (2026-12-25)
+
+**Status:** 🟢 entregue (EDE-1 e EDE-5), com dois defeitos achados no caminho.
+
+- **Sair com mudança pergunta:** salvar, descartar ou continuar. Vale para a seta e para o Voltar do Android. No iPhone, o gesto de voltar não sai enquanto houver mudança. Abrir o histórico também pergunta, porque restaurar uma versão descarta a tela.
+- **Salvar que não deu** leva a página até o motivo, que fica no fim dela.
+- **Carregar formação** soma à lista, em vez de trocar, e oferece “Desfazer”. Quem já estava fica como foi digitado.
+- **Achado:** dois eventos com o mesmo nome e a mesma data tinham o mesmo arquivo, e o culto da noite apagava o da manhã. Provado com a ponte real: 2 gravados, 1 na agenda. A hora de criação entra no id.
+- **Achado:** “Enviar à banda” com mudança por salvar mandava a versão antiga. Agora grava antes de enviar.
+- **Prova:** sem a pergunta, 6 testes falham; com a formação substituindo ou o envio sem gravar, falha o teste de cada um. Um deles muda 14 campos, um por vez, e cobra a pergunta em todos.
+- **Não faz:** rascunho automático. Se o sistema fechar o app no meio da edição, o que não foi salvo se perde.
+
 ## E-016 · O aviso de baixo tem a letra do app, e a ação dele se lê (2026-12-25)
 
 **Status:** 🟢 corrigido no tema, para todos os avisos.

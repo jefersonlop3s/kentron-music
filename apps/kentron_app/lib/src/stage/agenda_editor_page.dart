@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
@@ -72,18 +75,20 @@ Future<List<SongSummary>> listarObrasDaBiblioteca(String baseDir) =>
 /// reproduzível no teste.
 DateTime agora() => DateTime.now();
 
-/// O id do evento novo: o slug do nome mais a data — ou mais o relógio, quando
-/// o evento não tem data, para que dois eventos de mesmo nome não se
-/// sobrescrevam. O núcleo só aceita um id que sirva de nome de arquivo.
+/// O id do evento novo: o slug do nome, a data dele (ou a de hoje) e a hora em
+/// que foi criado. A hora separa dois eventos de mesmo nome no mesmo dia, como o
+/// culto da manhã e o da noite: sem ela, o segundo gravava por cima do primeiro.
+/// O núcleo só aceita um id que sirva de nome de arquivo.
 String idDoEvento(String nome, String? data, DateTime agora) {
   final slug = nome
       .toLowerCase()
       .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
-  final base = slug.isEmpty ? 'evento' : slug;
-  if (data != null && data.isNotEmpty) return '$base-$data';
   String par(int valor) => valor.toString().padLeft(2, '0');
-  return '$base-${agora.year}${par(agora.month)}${par(agora.day)}'
+  final dia = data == null || data.isEmpty
+      ? '${agora.year}${par(agora.month)}${par(agora.day)}'
+      : data;
+  return '${slug.isEmpty ? 'evento' : slug}-$dia'
       '-${par(agora.hour)}${par(agora.minute)}${par(agora.second)}';
 }
 
@@ -91,8 +96,8 @@ String idDoEvento(String nome, String? data, DateTime agora) {
 ///
 /// Grava de verdade pelo núcleo (`salvar_evento_agenda`): o evento só muda no
 /// disco quando "Salvar evento" é acionado. Sem [evento] é um evento novo, com
-/// id derivado do nome e da data; com [evento], edita o que já existe — mesmo
-/// id, mesmo arquivo.
+/// id de [idDoEvento]; com [evento], edita o que já existe — mesmo id, mesmo
+/// arquivo.
 class AgendaEditorPage extends StatefulWidget {
   const AgendaEditorPage({
     super.key,
@@ -100,6 +105,7 @@ class AgendaEditorPage extends StatefulWidget {
     this.diretorioBase,
     this.salvar = salvarEventoNoNucleo,
     this.carregarBiblioteca = listarObrasDaBiblioteca,
+    this.carregarComunidade = listarComunidade,
     this.tons = keyChoices,
     this.relogio = agora,
   });
@@ -115,6 +121,10 @@ class AgendaEditorPage extends StatefulWidget {
 
   /// De onde vem a lista de obras do seletor. Default: núcleo Rust.
   final ListarObras carregarBiblioteca;
+
+  /// As pessoas e formações cadastradas neste aparelho.
+  final Future<ComunidadeVista> Function({required String baseDir})
+  carregarComunidade;
 
   /// Os tons oferecidos em cada execução. Default: núcleo Rust.
   final Future<List<String>> Function() tons;
@@ -138,13 +148,59 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   String? _tipo;
   final List<_ExecucaoEditavel> _execucoes = <_ExecucaoEditavel>[];
   final List<_ParticipanteEditavel> _participantes = <_ParticipanteEditavel>[];
+  final ScrollController _rolagem = ScrollController();
   List<String> _tons = const <String>[];
   bool _salvando = false;
   String? _erro;
 
+  /// O evento como está no disco. Outro [_retrato] é mudança por salvar.
+  late String _retratoSalvo;
+  bool _mudou = false;
+
+  /// O que já foi gravado sem sair do editor: quem o abriu recebe na volta.
+  EventoAgenda? _gravado;
+
   String get _diretorio => widget.diretorioBase ?? bibliotecaDir();
 
   bool get _editando => widget.evento != null;
+
+  /// Tudo o que [_gravar] grava, em texto. Campo novo no evento entra aqui também.
+  String _retrato() => jsonEncode(<Object?>[
+    for (final campo in _campos) campo.text.trim(),
+    <Object?>[_tipo, _ancora, _substituto1, _substituto2],
+    for (final execucao in _execucoes)
+      <Object?>[
+        execucao.songId,
+        execucao.tom,
+        execucao.capo,
+        execucao.medley,
+        for (final campo in execucao.campos) campo.text.trim(),
+        for (final MapEntry(:key, :value) in execucao.atribuicoes.entries)
+          if (value.isNotEmpty) <String>[key, ...value.toList()..sort()],
+      ],
+    for (final pessoa in _participantes)
+      if (pessoa.nome.text.trim().isNotEmpty)
+        <String>[for (final campo in pessoa.campos) campo.text.trim()],
+  ]);
+
+  List<TextEditingController> get _campos => <TextEditingController>[
+    _nome,
+    _data,
+    _horaInicio,
+    _horaFim,
+    _linksReuniao,
+  ];
+
+  /// Digitar só reconstrói a tela quando ela passa de igual a mudada, ou volta.
+  void _ouvir(List<TextEditingController> campos) {
+    for (final campo in campos) {
+      campo.addListener(() {
+        if (mounted && (_retrato() != _retratoSalvo) != _mudou) {
+          setState(() {});
+        }
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -193,6 +249,10 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         ),
       );
     }
+    _retratoSalvo = _retrato();
+    _ouvir(_campos);
+    _execucoes.map((execucao) => execucao.campos).forEach(_ouvir);
+    _participantes.map((pessoa) => pessoa.campos).forEach(_ouvir);
     _carregarTons();
   }
 
@@ -203,12 +263,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     _horaInicio.dispose();
     _horaFim.dispose();
     _linksReuniao.dispose();
+    _rolagem.dispose();
     for (final _ExecucaoEditavel execucao in _execucoes) {
       execucao.dispose();
     }
     for (final _ParticipanteEditavel pessoa in _participantes) {
-      pessoa.nome.dispose();
-      pessoa.papeis.dispose();
+      pessoa.dispose();
     }
     super.dispose();
   }
@@ -270,16 +330,14 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       ),
     );
     if (escolhida == null || !mounted) return;
-    setState(() {
-      _execucoes.add(
-        _ExecucaoEditavel(
-          songId: escolhida.id,
-          titulo: escolhida.title,
-          versao: null,
-          tom: escolhida.key,
-        ),
-      );
-    });
+    final execucao = _ExecucaoEditavel(
+      songId: escolhida.id,
+      titulo: escolhida.title,
+      versao: null,
+      tom: escolhida.key,
+    );
+    _ouvir(execucao.campos);
+    setState(() => _execucoes.add(execucao));
   }
 
   void _removerExecucao(int indice) {
@@ -313,20 +371,16 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   }
 
   void _adicionarParticipante() {
-    setState(() {
-      _participantes.add(
-        _ParticipanteEditavel(
-          nome: TextEditingController(),
-          papeis: TextEditingController(),
-        ),
-      );
-    });
+    final pessoa = _ParticipanteEditavel(
+      nome: TextEditingController(),
+      papeis: TextEditingController(),
+    );
+    _ouvir(pessoa.campos);
+    setState(() => _participantes.add(pessoa));
   }
 
   void _removerParticipante(int indice) {
-    final _ParticipanteEditavel pessoa = _participantes.removeAt(indice);
-    pessoa.nome.dispose();
-    pessoa.papeis.dispose();
+    _participantes.removeAt(indice).dispose();
     setState(() {});
   }
 
@@ -476,8 +530,8 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   /// Abre o histórico do evento (ADR-0043); se o músico voltar a outra versão,
   /// o editor fecha com o evento que o núcleo gravou para a agenda recarregar.
   Future<void> _abrirHistorico() async {
-    final evento = widget.evento;
-    if (evento == null) return;
+    final evento = _gravado ?? widget.evento;
+    if (evento == null || !await _podeLargar() || !mounted) return;
     final salvo = await Navigator.of(context).push<EventoAgenda>(
       MaterialPageRoute<EventoAgenda>(
         builder: (_) => RevisoesDoEventoPage(evento: evento),
@@ -486,43 +540,69 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     if (salvo != null && mounted) Navigator.of(context).pop(salvo);
   }
 
+  /// Diz por que não gravou, no fim da página, junto do botão de salvar.
+  bool _recusar(String motivo) {
+    setState(() {
+      _salvando = false;
+      _erro = motivo;
+    });
+    _irAoFim();
+    return false;
+  }
+
+  /// A lista mede a altura aos poucos: repete até o fim parar de crescer.
+  void _irAoFim() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!_rolagem.hasClients) return;
+    final double fim = _rolagem.position.maxScrollExtent;
+    if (_rolagem.offset >= fim) return;
+    _rolagem.jumpTo(fim);
+    _irAoFim();
+  });
+
   Future<void> _salvar() async {
+    // O evento salvo volta para a agenda: ela recarrega e mostra o que o núcleo
+    // gravou, em vez de a tela adivinhar o resultado.
+    if (await _gravar() && mounted) Navigator.of(context).pop(_gravado);
+  }
+
+  /// A banda recebe o que está na tela, não a versão de antes da mudança.
+  Future<void> _enviar(CifrasDaBanda cifras) async {
+    if (_mudou && !await _gravar()) return;
+    if (!mounted) return;
+    await enviarEventoAaBanda(context, cifras, widget.evento!.id);
+  }
+
+  /// Grava o que está na tela. `false` = não gravou, e o motivo está na página.
+  Future<bool> _gravar() async {
     final CoreL10n l10n = CoreL10n.of(context);
     final String nome = _nome.text.trim();
     if (nome.isEmpty) {
-      setState(() => _erro = l10n.agendaNameRequired);
-      return;
+      return _recusar(l10n.agendaNameRequired);
     }
     final String data = _data.text.trim();
     if (data.isNotEmpty && !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(data)) {
-      setState(() => _erro = l10n.agendaDateInvalid);
-      return;
+      return _recusar(l10n.agendaDateInvalid);
     }
     final String horaInicio = _horaInicio.text.trim();
     final String horaFim = _horaFim.text.trim();
     if (horaInicio.isEmpty && horaFim.isNotEmpty) {
-      setState(() => _erro = l10n.agendaEndNeedsStart);
-      return;
+      return _recusar(l10n.agendaEndNeedsStart);
     }
     if (horaInicio.isNotEmpty) {
       if (data.isEmpty) {
-        setState(() => _erro = l10n.agendaTimeNeedsDate);
-        return;
+        return _recusar(l10n.agendaTimeNeedsDate);
       }
       final int? inicio = minutosDeHora(horaInicio);
       if (inicio == null) {
-        setState(() => _erro = l10n.agendaTimeInvalid);
-        return;
+        return _recusar(l10n.agendaTimeInvalid);
       }
       if (horaFim.isNotEmpty) {
         final int? fim = minutosDeHora(horaFim);
         if (fim == null) {
-          setState(() => _erro = l10n.agendaTimeInvalid);
-          return;
+          return _recusar(l10n.agendaTimeInvalid);
         }
         if (fim <= inicio) {
-          setState(() => _erro = l10n.agendaEndAfterStart);
-          return;
+          return _recusar(l10n.agendaEndAfterStart);
         }
       }
     }
@@ -531,14 +611,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       if (bpmTexto.isNotEmpty) {
         final int? bpm = int.tryParse(bpmTexto);
         if (bpm == null || bpm < 20 || bpm > 400) {
-          setState(() => _erro = l10n.agendaBpmInvalid);
-          return;
+          return _recusar(l10n.agendaBpmInvalid);
         }
       }
       final String compasso = execucao.compasso.text.trim();
       if (compasso.isNotEmpty && !_compassoValido(compasso)) {
-        setState(() => _erro = l10n.agendaCompassoInvalid);
-        return;
+        return _recusar(l10n.agendaCompassoInvalid);
       }
     }
 
@@ -616,19 +694,59 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
             )
             .toList(growable: false),
       );
-      if (!mounted) return;
-      // O evento salvo volta para a agenda: ela recarrega e mostra o que o
-      // núcleo gravou, em vez de a tela adivinhar o resultado.
-      Navigator.of(context).pop(salvo);
-    } on Object catch (erro) {
-      if (!mounted) return;
-      // Fail-loud: a recusa do núcleo aparece na tela com a mensagem, e o que
-      // foi digitado continua ali para ser corrigido.
+      if (!mounted) return false;
       setState(() {
         _salvando = false;
-        _erro = erro.toString();
+        _gravado = salvo;
+        _retratoSalvo = _retrato();
       });
+      return true;
+    } on Object catch (erro) {
+      // Fail-loud: a recusa do núcleo aparece na tela com a mensagem, e o que
+      // foi digitado continua ali para ser corrigido.
+      return mounted && _recusar(erro.toString());
     }
+  }
+
+  /// Com mudança por salvar, pergunta o que fazer com ela: salvar, descartar ou
+  /// continuar. `true` = pode seguir sem ela.
+  Future<bool> _podeLargar() async {
+    if (!_mudou) return true;
+    if (_salvando) return false;
+    // Quando a pergunta fecha, o campo em edição pegaria o foco de volta e a
+    // página rolaria até ele, para longe do motivo de não ter salvado.
+    FocusManager.instance.primaryFocus?.unfocus();
+    final CoreL10n l10n = CoreL10n.of(context);
+    final saida = await showDialog<_Saida>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: Text(l10n.agendaLeaveTitle),
+        content: Text(l10n.agendaLeaveBody),
+        actions: <Widget>[
+          TextButton(
+            key: const Key('agenda-sair-continuar'),
+            onPressed: () => Navigator.of(dialogo).pop(),
+            child: Text(l10n.editorContinuarEditando),
+          ),
+          TextButton(
+            key: const Key('agenda-sair-descartar'),
+            onPressed: () => Navigator.of(dialogo).pop(_Saida.descartar),
+            child: Text(l10n.editorDescartar),
+          ),
+          FilledButton(
+            key: const Key('agenda-sair-salvar'),
+            onPressed: () => Navigator.of(dialogo).pop(_Saida.salvar),
+            child: Text(l10n.agendaSaveEvent),
+          ),
+        ],
+      ),
+    );
+    if (saida == _Saida.salvar && mounted) await _salvar();
+    return saida == _Saida.descartar;
+  }
+
+  Future<void> _tentarSair() async {
+    if (await _podeLargar() && mounted) Navigator.of(context).pop(_gravado);
   }
 
   List<String> get _nomesParticipantes => _participantes
@@ -666,7 +784,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     try {
-      final vista = await listarComunidade(baseDir: _diretorio);
+      final vista = await widget.carregarComunidade(baseDir: _diretorio);
       if (!mounted) return;
       if (vista.formacoes.isEmpty) {
         mensageiro.showSnackBar(
@@ -693,27 +811,45 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       );
       if (escolhida == null || !mounted) return;
       final pessoas = <String, Pessoa>{for (final p in vista.pessoas) p.id: p};
-      setState(() {
-        for (final p in _participantes) {
-          p.nome.dispose();
-          p.papeis.dispose();
-        }
-        _participantes.clear();
-        for (final id in escolhida.integrantes) {
-          final pessoa = pessoas[id];
-          if (pessoa == null) continue;
-          final papeis = <String>[
-            if (pessoa.principal != null) pessoa.principal!,
-            ...pessoa.funcoes.where((f) => f != pessoa.principal),
-          ];
-          _participantes.add(
-            _ParticipanteEditavel(
-              nome: TextEditingController(text: pessoa.nome),
-              papeis: TextEditingController(text: papeis.join(', ')),
-            ),
-          );
-        }
-      });
+      // Soma à lista: quem já está nela fica como foi digitado.
+      final jaNaLista = _nomesDaEscala;
+      final novos = <_ParticipanteEditavel>[];
+      for (final id in escolhida.integrantes) {
+        final pessoa = pessoas[id];
+        if (pessoa == null) continue;
+        if (jaNaLista.contains(pessoa.nome.trim().toLowerCase())) continue;
+        final papeis = <String>[
+          if (pessoa.principal != null) pessoa.principal!,
+          ...pessoa.funcoes.where((f) => f != pessoa.principal),
+        ];
+        novos.add(
+          _ParticipanteEditavel(
+            nome: TextEditingController(text: pessoa.nome),
+            papeis: TextEditingController(text: papeis.join(', ')),
+          ),
+        );
+      }
+      novos.map((pessoa) => pessoa.campos).forEach(_ouvir);
+      setState(() => _participantes.addAll(novos));
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text(l10n.agendaFormationAdded(novos.length)),
+          persist: false,
+          action: novos.isEmpty
+              ? null
+              : SnackBarAction(
+                  label: l10n.comumDesfazer,
+                  onPressed: () {
+                    if (!mounted) return;
+                    setState(
+                      () => novos
+                          .where(_participantes.remove)
+                          .forEach((pessoa) => pessoa.dispose()),
+                    );
+                  },
+                ),
+        ),
+      );
     } on Object catch (erro) {
       if (mounted) {
         mensageiro.showSnackBar(
@@ -730,7 +866,13 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     final CifrasDaBanda? cifras = _editando
         ? cifrasDaBandaDaTela(context)
         : null;
-    return Scaffold(
+    _mudou = _retrato() != _retratoSalvo;
+    return PopScope(
+      canPop: !_mudou && _gravado == null,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu) unawaited(_tentarSair());
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(_editando ? l10n.agendaEditEvent : l10n.agendaNewEvent),
         actions: <Widget>[
@@ -745,13 +887,13 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
             IconButton(
               key: const Key('agenda-enviar-a-banda'),
               tooltip: l10n.bandaEnviarEvento,
-              onPressed: () =>
-                  enviarEventoAaBanda(context, cifras, widget.evento!.id),
+              onPressed: _salvando ? null : () => _enviar(cifras),
               icon: const Icon(Icons.send_outlined),
             ),
         ],
       ),
       body: ListView(
+        controller: _rolagem,
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           TextField(
@@ -1060,9 +1202,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
           ),
         ],
       ),
+      ),
     );
   }
 }
+
+enum _Saida { descartar, salvar }
 
 /// O seletor de obra: a biblioteca do núcleo, com filtro por título.
 ///
@@ -1265,11 +1410,17 @@ class _ExecucaoEditavel {
   /// A escala **desta música**: papel → nomes. Vazio = escala do evento.
   Map<String, Set<String>> atribuicoes;
 
+  List<TextEditingController> get campos => <TextEditingController>[
+    versao,
+    bpm,
+    compasso,
+    notaTransicao,
+  ];
+
   void dispose() {
-    versao.dispose();
-    bpm.dispose();
-    compasso.dispose();
-    notaTransicao.dispose();
+    for (final campo in campos) {
+      campo.dispose();
+    }
   }
 }
 
@@ -1464,4 +1615,14 @@ class _ParticipanteEditavel {
 
   final TextEditingController nome;
   final TextEditingController papeis;
+
+  List<TextEditingController> get campos => <TextEditingController>[
+    nome,
+    papeis,
+  ];
+
+  void dispose() {
+    nome.dispose();
+    papeis.dispose();
+  }
 }

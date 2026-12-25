@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -224,8 +225,9 @@ void main() {
 
     expect(espiao.chamadas, 1);
     expect(espiao.baseDir, '/tmp/biblioteca');
-    // O id vem do nome e da data: o núcleo exige um id que sirva de arquivo.
-    expect(espiao.id, 'culto-da-noite-2026-11-29');
+    // O id vem do nome, da data e da hora: o núcleo exige um id que sirva de
+    // arquivo, e dois cultos no mesmo dia não podem ter o mesmo.
+    expect(espiao.id, 'culto-da-noite-2026-11-29-193005');
     expect(espiao.nome, 'Culto da noite');
     expect(espiao.data, '2026-11-29');
     expect(espiao.tipo, 'ensaio');
@@ -236,7 +238,7 @@ void main() {
 
     // O editor fechou devolvendo o evento: a agenda recarrega com o que foi salvo.
     expect(find.text('abrir editor'), findsOneWidget);
-    expect(devolvido?.id, 'culto-da-noite-2026-11-29');
+    expect(devolvido?.id, 'culto-da-noite-2026-11-29-193005');
   });
 
   testWidgets('a execução começa no tom que a biblioteca declara hoje', (
@@ -1149,5 +1151,254 @@ void main() {
     await preencher(inicio: '17:00', fim: '18:99');
     expect(find.text('Invalid time — use HH:MM.'), findsOneWidget);
     expect(espiao.chamadas, 0);
+  });
+
+  test('dois cultos no mesmo dia não gravam um por cima do outro', () {
+    final manha = DateTime(2026, 12, 25, 9);
+    expect(
+      idDoEvento('Culto', '2026-12-27', manha),
+      isNot(
+        idDoEvento(
+          'Culto',
+          '2026-12-27',
+          manha.add(const Duration(minutes: 2)),
+        ),
+      ),
+    );
+  });
+
+  group('sair com mudança por salvar', () {
+    final nomeDoEvento = find.widgetWithText(TextField, 'Event name');
+    final pergunta = find.byType(AlertDialog);
+
+    AgendaEditorPage editor(
+      SalvarEspiao espiao, {
+      EventoAgenda? evento = eventoNaAgenda,
+      ComunidadeVista? comunidade,
+    }) => AgendaEditorPage(
+      evento: evento,
+      diretorioBase: '/tmp/biblioteca',
+      carregarBiblioteca: _biblioteca,
+      carregarComunidade: ({required String baseDir}) async => comunidade!,
+      tons: _tons,
+      relogio: () => DateTime.utc(2026, 11, 27, 19, 30, 5),
+      salvar: espiao.chamar,
+    );
+
+    for (final (caminho, sair)
+        in <(String, Future<void> Function(WidgetTester))>[
+          ('seta', (tester) => tester.tap(find.byType(BackButton))),
+          (
+            'Voltar do Android',
+            (tester) => tester.binding.handlePopRoute(),
+          ),
+        ]) {
+      testWidgets('$caminho pergunta, e continuar mantém o que foi digitado', (
+        tester,
+      ) async {
+        final espiao = SalvarEspiao();
+        await _abrirEditor(tester, editor(espiao));
+        await tester.enterText(nomeDoEvento, 'Culto de Natal');
+        await tester.pump();
+        await sair(tester);
+        await tester.pumpAndSettle();
+        expect(pergunta, findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('agenda-sair-continuar')));
+        await tester.pumpAndSettle();
+        expect(find.text('Culto de Natal'), findsOneWidget);
+        expect(espiao.chamadas, 0);
+      });
+    }
+
+    testWidgets(
+      'no iPhone, o gesto só sai quando não há o que perder',
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      (tester) async {
+        await _abrirEditor(tester, editor(SalvarEspiao()));
+        await tester.enterText(nomeDoEvento, 'Culto de Natal');
+        await tester.pump();
+        await tester.dragFrom(const Offset(5, 700), const Offset(900, 0));
+        await tester.pumpAndSettle();
+        expect(find.text('Culto de Natal'), findsOneWidget);
+
+        await tester.enterText(nomeDoEvento, eventoNaAgenda.nome);
+        await tester.pump();
+        await tester.dragFrom(const Offset(5, 700), const Offset(900, 0));
+        await tester.pumpAndSettle();
+        expect(nomeDoEvento, findsNothing);
+      },
+    );
+
+    testWidgets('sem mudança, sai direto', (tester) async {
+      await _abrirEditor(tester, editor(SalvarEspiao()));
+      await tester.enterText(nomeDoEvento, 'Culto de Natal');
+      await tester.enterText(nomeDoEvento, eventoNaAgenda.nome);
+      await tester.pump();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(pergunta, findsNothing);
+      expect(nomeDoEvento, findsNothing);
+    });
+
+    testWidgets('descartar sai sem gravar; salvar grava e devolve o evento', (
+      tester,
+    ) async {
+      final espiao = SalvarEspiao();
+      final devolvidos = <EventoAgenda?>[];
+      await _abrirEditor(tester, editor(espiao), aoVoltar: devolvidos.add);
+      for (final botao in <String>['descartar', 'salvar']) {
+        await tester.enterText(nomeDoEvento, 'Culto de Natal');
+        await tester.pump();
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key('agenda-sair-$botao')));
+        await tester.pumpAndSettle();
+        expect(nomeDoEvento, findsNothing);
+        expect(espiao.chamadas, botao == 'salvar' ? 1 : 0);
+        if (botao == 'salvar') continue;
+        await tester.tap(find.text('abrir editor'));
+        await tester.pumpAndSettle();
+      }
+      expect(devolvidos.map((e) => e?.nome), <String?>[null, 'Culto de Natal']);
+    });
+
+    testWidgets('salvar sem o nome fica no editor e mostra o motivo', (
+      tester,
+    ) async {
+      final espiao = SalvarEspiao();
+      await _abrirEditor(tester, editor(espiao));
+      tester.view.physicalSize = const Size(375, 667);
+      await tester.pumpAndSettle();
+      await tester.enterText(nomeDoEvento, '');
+      await tester.pump();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('agenda-sair-salvar')));
+      await tester.pumpAndSettle();
+      expect(espiao.chamadas, 0);
+      expect(find.textContaining('Name the event before saving.').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('mudar qualquer coisa do evento conta como mudança', (
+      tester,
+    ) async {
+      Future<void> digitar(Finder campo, String texto) async {
+        await tester.ensureVisible(campo);
+        await tester.enterText(campo, texto);
+      }
+
+      Future<void> escolher(Finder lista, String opcao) async {
+        await tester.ensureVisible(lista);
+        await tester.tap(lista);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(opcao).last);
+        await tester.pumpAndSettle();
+      }
+
+      Finder campo(String rotulo) => find.widgetWithText(TextField, rotulo);
+      Finder chave(String nome) => find.byKey(Key('agenda-$nome'));
+      final mudancas = <String, Future<void> Function()>{
+        'data': () => digitar(campo('Date'), '2026-12-24'),
+        'tipo': () =>
+            escolher(find.byType(DropdownButton<String>).first, 'Rehearsal'),
+        'início': () => digitar(chave('hora-inicio'), '18:00'),
+        'fim': () => digitar(chave('hora-fim'), '20:00'),
+        'link': () => digitar(chave('links-reuniao'), 'https://exemplo.test'),
+        'versão': () => digitar(campo('Version'), 'ao vivo'),
+        'tom': () => escolher(find.byType(DropdownButton<String>).last, 'E'),
+        'capo': () => escolher(chave('capo-santo'), '2'),
+        'BPM': () => digitar(chave('bpm-santo'), '92'),
+        'compasso': () => digitar(chave('compasso-santo'), '3/4'),
+        'transição': () => digitar(chave('transicao-santo'), 'emendar'),
+        'medley': () => tester.tap(chave('medley-santo')),
+        'músicas': () => tester.tap(find.byTooltip('Remove song')),
+        'participantes': () async {
+          await tester.tap(find.text('Add participant'));
+          await tester.pumpAndSettle();
+          await digitar(campo('Name'), 'Ana');
+        },
+      };
+      await _abrirEditor(tester, editor(SalvarEspiao()));
+      for (final MapEntry(key: nome, value: mudar) in mudancas.entries) {
+        await mudar();
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(pergunta, findsOneWidget, reason: 'mudou: $nome');
+        await tester.tap(find.byKey(const Key('agenda-sair-descartar')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('abrir editor'));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('a formação soma à lista, e desfazer tira só quem ela pôs', (
+      tester,
+    ) async {
+      Pessoa pessoa(String id, String nome) => Pessoa(
+        id: id,
+        nome: nome,
+        telefones: const <String>[],
+        emails: const <String>[],
+        funcoes: const <String>['teclado'],
+        lider: false,
+        administrador: false,
+      );
+      final espiao = SalvarEspiao();
+      await _abrirEditor(
+        tester,
+        editor(
+          espiao,
+          evento: const EventoAgenda(
+            id: 'culto-1',
+            nome: 'Culto da manhã',
+            execucoes: <ExecucaoAgenda>[],
+            participantes: <ParticipanteAgenda>[
+              ParticipanteAgenda(nome: 'Ana', papeis: <String>['voz']),
+            ],
+            core: 'falso 0.0.0',
+          ),
+          comunidade: ComunidadeVista(
+            pessoas: <Pessoa>[pessoa('p-1', 'Ana'), pessoa('p-2', 'Beto')],
+            formacoes: const <Formacao>[
+              Formacao(
+                id: 'f-1',
+                bandaId: 'b-1',
+                nome: 'Domingo',
+                integrantes: <String>['p-1', 'p-2'],
+              ),
+            ],
+            dispositivos: const <VinculoDispositivo>[],
+          ),
+        ),
+      );
+      Future<void> carregar() async {
+        await tester.tap(find.byKey(const Key('agenda-carregar-formacao')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Domingo'));
+        await tester.pumpAndSettle();
+      }
+
+      await carregar();
+      expect(find.text('1 person added to the list'), findsOneWidget);
+      expect(find.text('Beto'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Beto'), findsNothing);
+
+      await carregar();
+      await tester.tap(find.text('Save event'));
+      await tester.pumpAndSettle();
+      expect(
+        <String, List<String>>{
+          for (final p in espiao.participantes!) p.nome: p.papeis,
+        },
+        <String, List<String>>{
+          'Ana': <String>['voz'],
+          'Beto': <String>['teclado'],
+        },
+      );
+    });
   });
 }

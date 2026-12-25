@@ -211,6 +211,23 @@
   "@agendaSaveEvent": {
     "description": "Writes the event into the library through the core."
   },
+  "agendaLeaveTitle": "Save the event before leaving?",
+  "@agendaLeaveTitle": {
+    "description": "Title of the dialog shown when leaving the event editor with unsaved changes."
+  },
+  "agendaLeaveBody": "There are unsaved changes.",
+  "@agendaLeaveBody": {
+    "description": "Body of the dialog shown when leaving the event editor with unsaved changes."
+  },
+  "agendaFormationAdded": "{count, plural, =0{Everyone in the formation is already on the list} =1{1 person added to the list} other{{count} people added to the list}}",
+  "@agendaFormationAdded": {
+    "description": "Notice after loading a formation in the event editor. The people are added to the current list, which is kept.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "agendaSaveFailed": "Could not save the event",
   "@agendaSaveFailed": {
     "description": "Shown when the core refuses or fails to write the event. The core's message appears next to it."
@@ -1380,6 +1397,10 @@
   "ajustesModelosValor": "Own and third-party",
   "ajustesPrivacidade": "Privacy",
   "ajustesPrivacidadeTexto": "Analysis runs on your device. Nothing is uploaded.",
+  "comumDesfazer": "Undo",
+  "@comumDesfazer": {
+    "description": "Generic undo action, used in notices that offer to revert what was just done."
+  },
   "comumCancelar": "Cancel",
   "comumSalvar": "Save",
   "comumTentarNovamente": "Try again",
