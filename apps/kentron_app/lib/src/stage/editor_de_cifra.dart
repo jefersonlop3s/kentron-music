@@ -713,7 +713,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
       maxLines: null,
       minLines: 12,
       keyboardType: TextInputType.multiline,
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+      style: const TextStyle(fontFamily: KentronType.mono, fontSize: 12),
       decoration: const InputDecoration(border: OutlineInputBorder()),
     ),
     if (_erroJson != null)
@@ -749,7 +749,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
       maxLines: null,
       minLines: 10,
       keyboardType: TextInputType.multiline,
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
+      style: const TextStyle(fontFamily: KentronType.mono, fontSize: 14),
       decoration: const InputDecoration(border: OutlineInputBorder()),
     ),
     if (_erroSintaxe != null)

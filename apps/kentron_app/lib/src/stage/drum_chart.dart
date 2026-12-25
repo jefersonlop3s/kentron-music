@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -101,7 +102,7 @@ class DrumChart extends StatelessWidget {
           Text(
             resumo!,
             style: TextStyle(
-              fontFamily: 'monospace',
+              fontFamily: KentronType.mono,
               fontSize: 12,
               color: cores.onSurfaceVariant,
             ),

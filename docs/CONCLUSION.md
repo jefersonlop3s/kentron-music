@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · A fonte da cifra é a do app em todas as telas (2026-12-25)
+
+**Status:** 🟢 entregue. Parte da resposta 6 do dono (letra em IBM Plex Sans, acorde em JetBrains Mono, iguais em todo aparelho).
+
+- **O que era:** editor, versões, partitura, dicionário, pauta do baixo, bateria, linha do baixo e importação pediam a mono pelo nome do sistema, e cada aparelho punha outra no lugar.
+- **Achado no caminho:** sete textos desenhados à mão (fórmula de compasso, acordes da partitura, notas do baixo, casa do acorde, números da grade de mixagem) não diziam fonte nenhuma. O tema do app não chega a esse tipo de desenho, então quem escolhia era o aparelho.
+- **Como não volta:** `test/fontes_do_app_test.dart` varre o código e reprova os dois casos. No código de antes, acusou 22 pontos em 10 arquivos; no de agora, nenhum.
+- **Exceção:** a clave de fá da pauta não existe nas fontes do app e continua vindo do aparelho.
+
 ## E-016 · F0.1: o acorde não sai mais de cima da sílaba (2026-12-25)
 
 **Status:** 🟢 entregue. Primeiro dos cinco achados críticos da auditoria (PAL-1).

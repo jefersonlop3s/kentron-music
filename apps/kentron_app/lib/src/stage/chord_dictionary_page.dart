@@ -352,7 +352,10 @@ class _PosicaoNoBraco extends StatelessWidget {
             ),
           ),
         ),
-        Text(leitura(posicao), style: const TextStyle(fontFamily: 'monospace')),
+        Text(
+          leitura(posicao),
+          style: const TextStyle(fontFamily: KentronType.mono),
+        ),
         Text(
           l10n.dicionarioFingers(posicao.dedos),
           style: TextStyle(fontSize: 12, color: cores.onSurfaceVariant),
@@ -459,7 +462,11 @@ class _BracoNoPainel extends CustomPainter {
       final texto = TextPainter(
         text: TextSpan(
           text: '$baseª',
-          style: TextStyle(color: tinta, fontSize: 11),
+          style: TextStyle(
+            color: tinta,
+            fontFamily: KentronType.mono,
+            fontSize: 11,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

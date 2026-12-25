@@ -60,7 +60,6 @@ Future<void> _carregarFontes() async {
   for (final (familia, arquivo) in <(String, String)>[
     ('IBMPlexSans', 'IBMPlexSans-Regular'),
     ('JetBrainsMono', 'JetBrainsMono-SemiBold'),
-    ('monospace', 'JetBrainsMono-Regular'),
   ]) {
     await (FontLoader(
       familia,

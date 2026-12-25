@@ -1080,7 +1080,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
                       : Text(
                           texto,
                           style: const TextStyle(
-                            fontFamily: 'monospace',
+                            fontFamily: KentronType.mono,
                             fontSize: 13,
                           ),
                         ),

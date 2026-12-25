@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -221,6 +222,7 @@ class _ScoreStaffPainter extends CustomPainter {
         '${resumo.compassoNum}',
         TextStyle(
           color: tintas.nota,
+          fontFamily: KentronType.mono,
           fontSize: 15,
           fontWeight: FontWeight.w700,
           height: 1,
@@ -230,6 +232,7 @@ class _ScoreStaffPainter extends CustomPainter {
         '${resumo.compassoDen}',
         TextStyle(
           color: tintas.nota,
+          fontFamily: KentronType.mono,
           fontSize: 15,
           fontWeight: FontWeight.w700,
           height: 1,
@@ -251,7 +254,11 @@ class _ScoreStaffPainter extends CustomPainter {
 
         final numero = _texto(
           '${indice + 1}',
-          TextStyle(color: tintas.aviso, fontSize: 9, fontFamily: 'monospace'),
+          TextStyle(
+            color: tintas.aviso,
+            fontSize: 9,
+            fontFamily: KentronType.mono,
+          ),
         );
         numero.paint(canvas, Offset(xBarra + 2, topo));
 
@@ -270,6 +277,7 @@ class _ScoreStaffPainter extends CustomPainter {
               evento.acorde!,
               TextStyle(
                 color: tintas.acorde,
+                fontFamily: KentronType.mono,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -334,7 +342,11 @@ class _ScoreStaffPainter extends CustomPainter {
       if (deslocamento != 0) {
         final marca = _texto(
           deslocamento > 0 ? '8vb' : '8va',
-          TextStyle(color: tintas.aviso, fontSize: 10, fontFamily: 'monospace'),
+          TextStyle(
+            color: tintas.aviso,
+            fontSize: 10,
+            fontFamily: KentronType.mono,
+          ),
         );
         marca.paint(canvas, Offset(xFim - marca.width - 2, pautaBase + 8));
       }
@@ -492,7 +504,7 @@ class _ScoreTabPainter extends CustomPainter {
             TextStyle(
               color: tintas.aviso,
               fontSize: 9,
-              fontFamily: 'monospace',
+              fontFamily: KentronType.mono,
             ),
           );
           nome.paint(canvas, Offset(8, y - nome.height / 2));
@@ -514,7 +526,11 @@ class _ScoreTabPainter extends CustomPainter {
         final xBarra = xIni + j * larguraBarra;
         final numero = _texto(
           '${indice + 1}',
-          TextStyle(color: tintas.aviso, fontSize: 9, fontFamily: 'monospace'),
+          TextStyle(
+            color: tintas.aviso,
+            fontSize: 9,
+            fontFamily: KentronType.mono,
+          ),
         );
         numero.paint(canvas, Offset(xBarra + 2, topo));
 
@@ -533,6 +549,7 @@ class _ScoreTabPainter extends CustomPainter {
               evento.acorde!,
               TextStyle(
                 color: tintas.acorde,
+                fontFamily: KentronType.mono,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -558,7 +575,7 @@ class _ScoreTabPainter extends CustomPainter {
                 color: tintas.nota,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                fontFamily: 'monospace',
+                fontFamily: KentronType.mono,
                 height: 1,
               ),
             );

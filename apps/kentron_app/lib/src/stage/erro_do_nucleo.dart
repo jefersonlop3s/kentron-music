@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A falha do núcleo **na tela**: o que a operação era e a mensagem que veio dele.
@@ -72,7 +73,7 @@ class AreaDeErro extends StatelessWidget {
                     detalheTecnico!,
                     style: const TextStyle(
                       fontSize: 11,
-                      fontFamily: 'JetBrainsMono',
+                      fontFamily: KentronType.mono,
                     ),
                     textAlign: TextAlign.center,
                   ),

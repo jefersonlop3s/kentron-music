@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -89,7 +90,7 @@ class BassChart extends StatelessWidget {
           Text(
             resumo!,
             style: TextStyle(
-              fontFamily: 'monospace',
+              fontFamily: KentronType.mono,
               fontSize: 12,
               color: cores.onSurfaceVariant,
             ),
@@ -158,7 +159,11 @@ class _PautaDoBaixo extends CustomPainter {
       final marca = TextPainter(
         text: TextSpan(
           text: deslocamento > 0 ? '8vb' : '8va',
-          style: TextStyle(color: tinta, fontSize: 10, fontFamily: 'monospace'),
+          style: TextStyle(
+            color: tinta,
+            fontSize: 10,
+            fontFamily: KentronType.mono,
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -190,7 +195,11 @@ class _PautaDoBaixo extends CustomPainter {
         final nome = TextPainter(
           text: TextSpan(
             text: trecho.nota,
-            style: const TextStyle(fontSize: 9, color: Colors.black87),
+            style: const TextStyle(
+              fontFamily: KentronType.mono,
+              fontSize: 9,
+              color: Colors.black87,
+            ),
           ),
           textDirection: TextDirection.ltr,
         )..layout();

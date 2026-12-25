@@ -126,9 +126,7 @@ Future<void> _fontes() async {
   final mono = pesos('JetBrainsMono', quatro);
   await carregar('IBMPlexSerif', pesos('IBMPlexSerif', quatro.sublist(2)));
   await carregar('MaterialIcons', <String>['fonts/MaterialIcons-Regular.otf']);
-  for (final f in <String>['JetBrainsMono', 'monospace']) {
-    await carregar(f, mono);
-  }
+  await carregar('JetBrainsMono', mono);
   // Sem isto, o texto sem família sai na fonte de teste, com largura falsa.
   for (final f in <String>[
     'IBMPlexSans', 'Roboto', 'Ahem', 'FlutterTest', 'Arial', 'Helvetica', //

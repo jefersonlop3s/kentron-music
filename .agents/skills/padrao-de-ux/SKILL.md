@@ -31,7 +31,8 @@ espaço com ela e perde.
 - **A cifra em uso manda em tudo o que mostra acorde:** texto, faixa agora e depois, diagramas. A análise do
   áudio dá o tempo, não o nome ([ADR-0044](../../../docs/adr/0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md), emenda 1).
 - **Letra em IBM Plex Sans, acorde em JetBrains Mono.** As duas vão no app. Pedir a fonte do sistema
-  (`fontFamily: 'monospace'`) faz a cifra mudar de aparelho para aparelho.
+  (`fontFamily: 'monospace'`) faz a cifra mudar de aparelho para aparelho. Texto desenhado à mão
+  (`TextPainter`) também diz a fonte, porque o tema não chega lá. `fontes_do_app_test.dart` reprova os dois.
 
 ## 2. Nada mente, apaga ou some
 

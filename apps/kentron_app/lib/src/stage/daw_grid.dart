@@ -1,3 +1,4 @@
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Um canal da **grade** (E-005 F3.4): o nome já localizado e o envelope de
@@ -218,7 +219,11 @@ class _GradePintada extends CustomPainter {
             final numero = TextPainter(
               text: TextSpan(
                 text: '${indice ~/ batidasNoCompasso + 1}',
-                style: TextStyle(color: tinta.withValues(alpha: 0.7), fontSize: 9),
+                style: TextStyle(
+                  color: tinta.withValues(alpha: 0.7),
+                  fontFamily: KentronType.mono,
+                  fontSize: 9,
+                ),
               ),
               textDirection: TextDirection.ltr,
             )..layout();

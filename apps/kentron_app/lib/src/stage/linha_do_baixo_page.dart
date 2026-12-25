@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -85,7 +86,7 @@ class _CelulaDaNota extends StatelessWidget {
           notas[indice].nota,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontFamily: 'monospace',
+            fontFamily: KentronType.mono,
             fontWeight: FontWeight.w600,
           ),
         ),

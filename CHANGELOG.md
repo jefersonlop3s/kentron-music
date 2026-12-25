@@ -1,5 +1,10 @@
 # Changelog
 
+## [fix] E-016: a fonte é a do app em todas as telas (2026-12-25)
+
+- **Editor, versões da cifra, partitura, dicionário de acordes, baixo, bateria, importação e grade de mixagem** usam a JetBrains Mono do app. Antes cada aparelho punha a fonte dele, e a mesma tela mudava de um para outro.
+- **Teste novo** reprova qualquer arquivo que volte a pedir a fonte do sistema.
+
 ## [feat] E-016 F0.1: o acorde fica preso à sílaba em qualquer tela (2026-12-25)
 
 - **Cifra:** quando a linha quebra, o acorde desce junto com a sílaba dele. Vale no Palco, no Estudo, no editor e na importação, de 320 a 1440 px e com a letra do aparelho em até 200%. Antes, no celular, o acorde do fim da frase ia parar sobre a primeira palavra.

@@ -76,15 +76,8 @@ Future<void> _fontes() async {
   final icones = FontLoader('MaterialIcons')
     ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
   await icones.load();
-  // A cifra e o dicionário pedem `monospace`; os seletores sem família
-  // explícita caem no Ahem do harness de teste. Registrar os dois com as
-  // fontes do app mantém a captura fiel à tela real.
-  final monoFallback = FontLoader('monospace')
-    ..addFont(rootBundle.load('assets/fonts/JetBrainsMono-Regular.ttf'))
-    ..addFont(rootBundle.load('assets/fonts/JetBrainsMono-Medium.ttf'))
-    ..addFont(rootBundle.load('assets/fonts/JetBrainsMono-SemiBold.ttf'))
-    ..addFont(rootBundle.load('assets/fonts/JetBrainsMono-Bold.ttf'));
-  await monoFallback.load();
+  // Os seletores sem família explícita caem no Ahem do harness de teste.
+  // Registrá-lo com a fonte do app mantém a captura fiel à tela real.
   for (final familia in <String>['Roboto', 'Ahem']) {
     final fallback = FontLoader(familia)
       ..addFont(rootBundle.load('assets/fonts/IBMPlexSans-Regular.ttf'))
