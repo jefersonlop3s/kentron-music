@@ -88,13 +88,16 @@ class _ProjecaoDoNucleoState extends State<_ProjecaoDoNucleo> {
       future: _cifra,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
+          // No telão não há quem toque em “Ver detalhe”: o texto técnico vai
+          // para o registro do navegador.
+          debugPrint('projeção: ${snapshot.error}');
           return Scaffold(
             backgroundColor: _slateInk,
             body: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  '${CoreL10n.of(context).stageLoadFailed}: ${snapshot.error}',
+                  CoreL10n.of(context).stageLoadFailed,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: _paperWhite),
                 ),

@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tokens do DESIGN.md usados na projeção.
@@ -45,7 +46,8 @@ class ProjectionPage extends StatefulWidget {
   State<ProjectionPage> createState() => _ProjectionPageState();
 }
 
-class _ProjectionPageState extends State<ProjectionPage> {
+class _ProjectionPageState extends State<ProjectionPage>
+    with MantemTelaAcesa<ProjectionPage> {
   late int _indice = _limitarSecao(widget.initialSection);
   late int _subPagina = widget.initialSubPage;
 

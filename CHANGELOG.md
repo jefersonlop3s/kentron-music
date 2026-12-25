@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F0.2: a tela não apaga no Palco, no Ensaio e na projeção (2026-12-25)
+
+- Enquanto uma dessas telas está aberta, o aparelho não apaga a tela; ao sair, volta ao tempo dele. Android, iOS, macOS, Windows e navegador; no Linux ainda apaga.
+- A projeção não mostra mais texto técnico no telão quando a cifra não carrega.
+
 ## [fix] E-016: backup de terceiro não troca vínculos nem índice (2026-12-25)
 
 - Um backup com arquivo solto na raiz, fora o das pessoas, é recusado inteiro. Antes, o das pessoas escrito com outra grafia trazia vínculos de aparelho.

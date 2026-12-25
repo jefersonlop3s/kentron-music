@@ -9,6 +9,7 @@ import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
+import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A tela de **ensaio**: a sessão pode partir de um evento da agenda — o ensaio
@@ -41,7 +42,8 @@ class EnsaioPage extends StatefulWidget {
   State<EnsaioPage> createState() => _EnsaioPageState();
 }
 
-class _EnsaioPageState extends State<EnsaioPage> {
+class _EnsaioPageState extends State<EnsaioPage>
+    with MantemTelaAcesa<EnsaioPage> {
   List<EventoAgenda> _eventos = const <EventoAgenda>[];
   List<SongSummary> _musicas = const <SongSummary>[];
   final Set<String> _selecionadas = <String>{};

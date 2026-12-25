@@ -25,6 +25,7 @@ import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
+import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tokens do DESIGN.md usados no Modo Palco. O fundo é o preto absoluto.
@@ -255,7 +256,8 @@ class SongReaderPage extends StatefulWidget {
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
 
-class _SongReaderPageState extends State<SongReaderPage> {
+class _SongReaderPageState extends State<SongReaderPage>
+    with MantemTelaAcesa<SongReaderPage> {
   SongDetail? _cifra;
   List<String> _tons = const <String>[];
   Object? _erro;

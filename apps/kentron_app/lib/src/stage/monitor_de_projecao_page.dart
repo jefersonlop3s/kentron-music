@@ -4,6 +4,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/foh_telemetria.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
+import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// **Monitor de projeção** (E-006 F4.1): mostra, no app, o que cada saída do
@@ -38,7 +39,8 @@ class MonitorDeProjecaoPage extends StatefulWidget {
   State<MonitorDeProjecaoPage> createState() => _MonitorDeProjecaoPageState();
 }
 
-class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage> {
+class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage>
+    with MantemTelaAcesa<MonitorDeProjecaoPage> {
   late int _secao = widget.song.sections.isEmpty
       ? 0
       : widget.secaoInicial.clamp(0, widget.song.sections.length - 1);

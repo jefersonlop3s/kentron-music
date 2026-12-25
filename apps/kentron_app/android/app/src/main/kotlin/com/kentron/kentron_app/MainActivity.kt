@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.ContactsContract
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -57,6 +58,11 @@ class MainActivity : FlutterActivity() {
                             contatoPendente = null
                             result.error("contato", erro.message, null)
                         }
+                    }
+                    "manterTelaAcesa" -> {
+                        val sinal = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        if (call.arguments == true) window.addFlags(sinal) else window.clearFlags(sinal)
+                        result.success(null)
                     }
                     "consumirIcsRecebido" -> {
                         val texto = icsPendente

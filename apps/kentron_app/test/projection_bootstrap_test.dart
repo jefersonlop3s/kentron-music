@@ -9,9 +9,7 @@ const _cifra = SongDetail(
   sections: <SongSection>[
     SongSection(
       name: 'Verse',
-      lines: <SongLine>[
-        SongLine(text: 'Santo, santo', chords: <ChordMark>[]),
-      ],
+      lines: <SongLine>[SongLine(text: 'Santo, santo', chords: <ChordMark>[])],
     ),
   ],
   core: 'falso',
@@ -25,9 +23,7 @@ const _duasSecoes = SongDetail(
   sections: <SongSection>[
     SongSection(
       name: 'Verse',
-      lines: <SongLine>[
-        SongLine(text: 'Santo, santo', chords: <ChordMark>[]),
-      ],
+      lines: <SongLine>[SongLine(text: 'Santo, santo', chords: <ChordMark>[])],
     ),
     SongSection(
       name: 'Chorus',
@@ -44,11 +40,7 @@ Future<SongDetail> _lerDuas(String _) async => _duasSecoes;
 void main() {
   testWidgets('abre direto na projeção', (tester) async {
     await tester.pumpWidget(
-      const ProjecaoApp(
-        chordpro: 'ignorado',
-        ler: _ler,
-        locale: Locale('en'),
-      ),
+      const ProjecaoApp(chordpro: 'ignorado', ler: _ler, locale: Locale('en')),
     );
     await tester.pumpAndSettle();
 
@@ -90,6 +82,10 @@ void main() {
       throw StateError('ponte caiu');
     }
 
+    final registro = <String>[];
+    final antes = debugPrint;
+    debugPrint = (texto, {wrapWidth}) => registro.add(texto ?? '');
+
     await tester.pumpWidget(
       ProjecaoApp(
         chordpro: 'ignorado',
@@ -98,12 +94,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    debugPrint = antes;
 
     expect(
       find.textContaining('Could not load the chord chart'),
       findsOneWidget,
     );
-    expect(find.textContaining('ponte caiu'), findsOneWidget);
+    // O telão não mostra o texto técnico; ele vai para o registro.
+    expect(find.textContaining('ponte caiu'), findsNothing);
+    expect(registro.join('\n'), contains('ponte caiu'));
   });
 
   // ── Segunda tela: duas projeções independentes mostram o mesmo ────────

@@ -22,7 +22,7 @@ List<String> textoTecnicoNaTela(String fonte) {
       .map((l) => l.trimLeft().startsWith('//') ? '' : l)
       .join('\n');
   const cru =
-      r'(?:\$\{?_?(?:erro\w*|falha\b|(?:e|err)\b(?!\.))|\b_erro\w*!|\berro\.toString\(\))';
+      r'(?:\$\{?(?:snapshot\.)?_?(?:erro\w*|falha\b|(?:e|err)\b(?!\.))|\b_erro\w*!|\berro\.toString\(\))';
   // `Text(` só com texto dentro: até o fim da expressão, sem chamar outro widget.
   final padroes = <RegExp>[
     RegExp(
@@ -67,6 +67,7 @@ void main() {
       r"SnackBar(content: Text('${l10n.falhou}: $erro'))",
       r"Text(l10n.comumErro('$erro'))",
       'Text(_erro!, style: estilo)',
+      r"Text('${CoreL10n.of(c).falhou}: ${snapshot.error}')",
       r"Text('Falhou: ${erro.message}')",
       'Text(l10n.comumErro(erro.toString()))',
       'AreaDeErro(mensagem: m, motivo: _erro!)',

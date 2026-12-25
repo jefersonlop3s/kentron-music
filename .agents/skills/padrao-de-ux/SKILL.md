@@ -96,6 +96,7 @@ Use estas antes de desenhar outra; cada uma já cumpre a regra e tem teste.
 | Tela de área | `AreaPrincipal`: menu ou barra inferior, e o Voltar que passa pelo Início |
 | Sair com mudança | `perguntarAntesDeSair`, chamado de um `PopScope` |
 | Cifra | `LinhasDaCifra`: acorde preso à sílaba |
+| Tela que se lê sem tocar no aparelho | `MantemTelaAcesa`, no `State`: a tela não apaga enquanto está aberta |
 | Falha que ocupa a tela | `AreaDeErro`: a frase à vista e o texto técnico recolhido |
 | Falha no meio da tela ou no rodapé | `FraseDeErro` e `avisarErro`: a frase, e o texto técnico em “Ver detalhe”. Com um diálogo aberto, a falha vai **dentro** dele: o rodapé fica atrás |
 | Recusa que a pessoa resolve | `fraseDoNucleo`: diz o que fazer; recusa nova entra ali e em `bridge_test.dart` |

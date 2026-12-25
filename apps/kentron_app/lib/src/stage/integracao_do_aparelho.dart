@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 
 /// Canal nativo `kentron/nativo`: contatos/calendário no Android (Kotlin em
 /// `MainActivity.kt`) e no iOS (`AppDelegate.swift`); desktop/navegador não
-/// implementam e respondem com falha explícita em vez de fingir sucesso.
+/// implementam e respondem com falha explícita em vez de fingir sucesso. A tela
+/// acesa (`tela_acesa.dart`) usa o mesmo canal e vale também no macOS
+/// (`MainFlutterWindow.swift`).
 const MethodChannel canalNativo = MethodChannel('kentron/nativo');
 
 class ContatoDoAparelho {

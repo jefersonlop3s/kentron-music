@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.2: tela acesa (2026-12-25)
+
+**Status:** 🟡 no código; falta a prova de quinze minutos no Android e no iOS
+
+- **O que mudou:** Palco, Ensaio, projeção e monitor pedem ao sistema que a tela não apague. O pedido sai ao fechar a última dessas telas ou quando o app some da frente. Abrir o Palco a partir do Ensaio e voltar não apaga nada.
+- **Sem pacote novo:** o previsto era `wakelock_plus`. Ele depende do `dbus`, de licença MPL-2.0, que `tools/verificar_licencas_dart.py` recusa. O app já tinha um canal nativo no Android e no iOS; o pedido entrou nele e no macOS. O Windows usa uma função do sistema; o navegador, a Screen Wake Lock.
+- **Se o sistema recusar,** a tela só apaga como antes, e a recusa vai para o registro do app.
+- **Achado no caminho, corrigido:** a projeção mostrava o erro técnico no telão. O verificador da F0.12 não conhecia `snapshot.error`; agora conhece.
+- **Provas:** no macOS, com o app rodando, `pmset -g assertions` mostrou o pedido por 12 s e o viu sair ao fechar a tela. O código do Android e o do iOS compilam. Suíte com 1588 testes passando; 8 mutações, todas pegas.
+- **Limites:** nada foi visto em celular. No Windows, só a análise do Dart. No navegador, a sequência foi conferida com um substituto, porque o embutido nega a permissão. No Linux a tela ainda apaga.
+
 ## E-016 · auditoria de segurança da fase 0 (2026-12-25)
 
 **Status:** 🟢 entregue — [relatório](audit/2026-12-25-e016-fase-0.pdf)

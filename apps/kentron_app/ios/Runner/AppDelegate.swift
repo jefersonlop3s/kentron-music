@@ -38,6 +38,9 @@ private final class KentronNativo: NSObject, CNContactPickerDelegate {
       escolherContato(result: result)
     case "adicionarAoCalendario":
       adicionarAoCalendario(call: call, result: result)
+    case "manterTelaAcesa":
+      UIApplication.shared.isIdleTimerDisabled = call.arguments as? Bool ?? false
+      result(nil)
     case "consumirIcsRecebido":
       result(nil)
     default:
