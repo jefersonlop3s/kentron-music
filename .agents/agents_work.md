@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e011-c3-contato — C3 dispensado: apenas e-mail de contato, sem termo de uso
+- **Início**: 2026-12-25 15:25 (UTC) · **Última atualização**: 2026-12-25 15:25 (UTC)
+- **Repositórios**: app-music (`main` local em `a4aff8d0`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e011-c3-contato` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-25): *"Sobre esse registro jurídico realmente é necessário? Melhor constar apenas o email para contato.. a responsabilidade já é inferida por meio do dono do repositório e publicação na loja"*.
+- **Paths sob edição**: `docs/legal/termo-de-uso.md` (reduzir a e-mail de contato), `docs/legal/README.md`, `docs/README.md`, `docs/epics/E-011-*`, `docs/epics/E-008-*`, `docs/epics/E-014-*`, `docs/epics/README.md`, `docs/runbooks/2026-12-15-dossie-das-lojas-da-banda.md`, `docs/audit/2026-12-25-e011-c2-c3.{py,pdf}`, `docs/audit/README.md`. **Não tocar** em `apps/kentron_app/lib/src/stage/`, `docs/epics/E-016-*`, `docs/audits/2026-12-24-auditoria-de-ux*`, `.agents/skills/padrao-de-ux/`, ARB, `crates/**`, `apps/kentron_app/lib/src/rust/**`; **PENDING/CONCLUSION/CHANGELOG retidos** enquanto a sessão de E-016 os editar.
+- **Status**: em andamento — C3 passa a dispensado por decisão do responsável: sem termo de uso ou cláusulas, só o e-mail `kentronapp@proton.me`; atualizar E-011/E-008/E-014, página legal e auditoria; registrar a decisão nos arquivos centrais quando o E-016 liberar.
+- **PRs**: nenhum
+
 ### claude/e-016-respostas-do-dono — registrar as dez respostas do dono no E-016 e nas ADRs
 - **Início**: 2026-12-25 12:28 (UTC) · **Última atualização**: 2026-12-25 13:14 (UTC)
 - **Repositórios**: `app-music`
