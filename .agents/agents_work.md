@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/e-016-respostas-do-dono — registrar as dez respostas do dono no E-016 e nas ADRs
+- **Início**: 2026-12-25 12:28 (UTC) · **Última atualização**: 2026-12-25 12:28 (UTC)
+- **Repositórios**: `app-music`
+- **Branches**: `claude/e-016-respostas-do-dono` · **Worktrees**: `.claude/worktrees/ux-respostas`
+- **Demanda**: o dono respondeu às dez decisões do [E-016](../docs/epics/E-016-experiencia-de-uso.md) em 2026-12-25. Registrar no épico, emendar as ADRs que mudam e acertar página, mocks e pendências. Só documentos e medição: nenhum código do app, sem push.
+- **Paths sob edição**: `docs/epics/E-016-*`, `docs/epics/E-004-*`, `docs/epics/E-011-*`, `docs/adr/` (0023, 0038, 0044, 0046, 0047, 0054, 0056, 0060, 0067, 0070), `docs/audits/2026-12-24-auditoria-de-ux*`, `DESIGN.md`, `docs/PENDING.md`, `docs/ROADMAP.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `apps/kentron_app/medicoes/ux/`
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ## ⏸️ Interrompido
 
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
