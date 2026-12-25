@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/fix-test-quadro-shellcheck — destravar o push: shellcheck em .agents/test_quadro.sh
+- **Início**: 2026-12-25 2026-12-25 23:24 (UTC) · **Última atualização**: 2026-12-25 2026-12-25 23:24 (UTC)
+- **Repositórios**: app-music (`main` local em `633f650d`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/fix-test-quadro-shellcheck` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-25): *"Faça o push"*. O `git push origin main` foi bloqueado pelo gate `shell`: `shellcheck .agents/test_quadro.sh` acusa 45 avisos **info** (41 SC2015 de `ok`/`nok` e 4 SC2016 de script literal em here-string), arquivo tocado no range do push (`d357692b`); o harness é intencional (`ok` retorna 0 sempre; strings literais testam scripts gerados).
+- **Paths sob edição**: `.agents/test_quadro.sh` (diretivas shellcheck justificadas no topo), `docs/PENDING.md`/`docs/CONCLUSION.md` só se o diagnóstico exigir registro. Não tocar em código do app nem nos demais gates.
+- **Status**: em andamento — corrigir o arquivo e repetir o push sem escape (`HARNESS_SKIP` não será usado).
+- **PRs**: nenhum
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
