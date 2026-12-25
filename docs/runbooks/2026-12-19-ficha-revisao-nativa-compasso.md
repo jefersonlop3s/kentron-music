@@ -1,5 +1,7 @@
 # Ficha de revisão nativa — chaves de l10n do compasso (2026-12-19)
 
+**Cobertura em 2026-12-25:** as 12 chaves desta ficha entraram no aceite assistido da E-011 C2 ([runbook](2026-12-25-revisao-assistida-l10n.md)); só `audioImportCompassoEscolhido` precisou de correção em es (`cifra` → `cifrado`). **Nenhum falante nativo revisou**; a coluna de revisão abaixo continua vazia e a pergunta de "clic/click" segue sem revisor nativo.
+
 **Para quem revisa:** falante nativo de cada idioma. Marque cada linha como **ok** ou escreva a **correção**. Nada aqui muda o motor; são textos de tela do seletor de compasso (importação) e da seção Compasso em Ajustes.
 
 **Como aplicar:** corrija o valor no `app_<idioma>.arb` (pt/en/es em `packages/core_l10n/lib/l10n/`), rode `flutter gen-l10n` em `packages/core_l10n`, depois `python3 tools/check_arb.py` e `python3 tools/verificar_l10n.py --tudo`. Marcar a revisão no PENDING (linha das traduções) só depois de preenchida.

@@ -1,14 +1,14 @@
-# Termo de uso — minuta para revisão jurídica
+# Termo de uso — Kentron Music Hub
 
-> **Este documento é uma MINUTA.** Não é parecer jurídico e não está pronto para publicação: foi escrito para ser revisado pelo jurídico do dono, que decide o que entra, o que sai e como fica. Onde houver `<...>`, falta decisão do dono.
+> **Sem revisão jurídica por advogado.** Este documento não é parecer jurídico. O responsável pelo projeto decidiu (2026-12-25) que o projeto é operado por **pessoa física** e que não contratou advogados; o texto foi fechado nessa condição. Dúvidas sobre direitos autorais ou sobre este termo devem ser tratadas com profissional habilitado.
 
-**Versão:** 0.1 (minuta) · **Data:** 2026-11-21 · **Base:** pesquisas registradas na [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md) e no [CONCLUSION](../CONCLUSION.md)
+**Versão:** 1.0 · **Data:** 2026-12-25 · **Base:** pesquisas registradas na [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md), no [CONCLUSION](../CONCLUSION.md) e na [Política de Privacidade](politica-de-privacidade.md)
 
 ---
 
 ## 1. Quem somos e o que este produto é
 
-1.1. **<Razão social>** ("nós", "o produto") oferece uma **ferramenta** para músicos e equipes de louvor: analisar áudio, montar cifra a partir do que soa, alinhar a letra fornecida ao tempo da música e projetar.
+1.1. **Jeferson Lopes**, pessoa física, responsável pelo projeto **Kentron Music Hub** ("nós", "o produto"), oferece uma **ferramenta** para músicos e equipes de louvor: analisar áudio, montar cifra a partir do que soa, alinhar a letra fornecida ao tempo da música e projetar.
 
 1.2. **O produto não é fonte de letra, nem catálogo de repertório.** Ele **nasce vazio**: não traz músicas, letras ou cifras de terceiros embutidas. Quem alimenta é o usuário — com o áudio dele e com a letra que ele fornece ou que ele próprio extrai.
 
@@ -25,13 +25,13 @@
 | **Cifra gerada** | resultado da análise do áudio (acordes, estrutura, andamento, dinâmica) e do posicionamento da letra sobre ele |
 | **Output** | tudo que a ferramenta produz: cifra, relatório, alinhamento, projeção |
 
-## 3. Aceite, capacidade e conta
+## 3. Aceite e capacidade
 
 3.1. O uso implica aceite desta versão. Se não concordar, não use.
 
 3.2. É necessário ter capacidade legal plena. Menor de idade depende de representante legal. Quem aceita **em nome de uma instituição** (igreja, banda, ministério) declara **ter poderes para isso**.
 
-3.3. O usuário é responsável pela guarda das credenciais e por tudo que for feito com a conta dele.
+3.3. O Kentron **não tem conta, cadastro nem login**. O usuário é responsável pelos arquivos e backups que mantém no próprio aparelho.
 
 ## 4. O que o usuário declara ao usar (declarações e garantias)
 
@@ -71,9 +71,9 @@
 
 7.4. **Não faz consumo passivo de música.** É ferramenta para músicos — não é serviço de escuta, catálogo ou rádio.
 
-7.5. **Não é serviço de arquivamento.** <Definir por quanto tempo guardamos o que o usuário envia — decisão do dono.>
+7.5. **Não é serviço de arquivamento.** O desenvolvedor não opera servidor nem guarda o que o usuário envia: áudios, letras, cifras, anotações e registros ficam no próprio aparelho e permanecem até que o usuário os apague, limpe os dados do app ou o desinstale. Modelos baixados ficam até serem removidos; arquivos compartilhados seguem o destino escolhido pelo usuário.
 
-7.6. **Transcrição de letra por áudio é recurso experimental — decisão do dono (2026-11-27).** Quando existir no produto, ela entra **declarada como experimental**: **não há garantia de sucesso**, o resultado **pode errar sem avisar**, e o **tempo de processamento varia por música** (medição de referência: ~63 s por faixa com separação de voz; **erro medido entre 0,94 e 1,07 de WER** em 17 músicas do repertório — ver [nota técnica](../runbooks/transcricao-de-letra-experimental.md)). **O recurso pode ser revisto, alterado ou removido** em versão futura. A escolha de produto é **preferir erro a silêncio**: quando o motor não tem certeza, ele **tenta** em vez de devolver vazio — e por isso **a conferência humana é obrigatória** antes de qualquer uso público.
+7.6. **Transcrição de letra por áudio é recurso experimental.** Declarado pelo responsável em 2026-11-27, quando existir no produto ela entra **declarada como experimental**: **não há garantia de sucesso**, o resultado **pode errar sem avisar**, e o **tempo de processamento varia por música** (medição de referência: ~63 s por faixa com separação de voz; **erro medido entre 0,94 e 1,07 de WER** em 17 músicas do repertório — ver [nota técnica](../runbooks/transcricao-de-letra-experimental.md)). **O recurso pode ser revisto, alterado ou removido** em versão futura. A escolha de produto é **preferir erro a silêncio**: quando o motor não tem certeza, ele **tenta** em vez de devolver vazio — e por isso **a conferência humana é obrigatória** antes de qualquer uso público.
 
 ## 8. Isenção e indenidade
 
@@ -87,41 +87,41 @@
 
 ## 9. Notificação de violação e retirada de conteúdo
 
-9.1. Quem entender que conteúdo de usuário viola seus direitos pode notificar em **<canal de notificação: e-mail e/ou formulário>**, descrevendo o fato, **indicando as URLs** e **comprovando a titularidade** por meios idôneos.
+9.1. Quem entender que conteúdo de usuário viola seus direitos pode notificar em **kentronapp@proton.me**, descrevendo o fato, indicando onde o conteúdo está (aparelho, grupo, arquivo, canal ou URL) e **comprovando a titularidade** por meios idôneos.
 
-9.2. Podemos **retirar conteúdo mesmo sem ordem judicial** quando houver indício de violação grave, por boa-fé e prevenção de dano. Isso é **prerrogativa nossa, não obrigação** — e não implica assumir responsabilidade pelo que permaneceu no ar antes da notificação.
+9.2. O desenvolvedor **não hospeda conteúdo de usuário**. Quando houver conteúdo sob nosso controle (por exemplo, em canais oficiais do projeto), podemos **retirá-lo mesmo sem ordem judicial** diante de indício de violação grave, por boa-fé e prevenção de dano. Isso é **prerrogativa nossa, não obrigação** — e não implica assumir responsabilidade pelo que permaneceu disponível antes da notificação.
 
-9.3. O usuário cujo conteúdo for retirado **será notificado** e poderá se defender. A retirada **não gera direito a indenização**.
+9.3. O usuário cujo conteúdo for retirado, quando identificável, **será notificado** e poderá se defender. A retirada **não gera direito a indenização**.
 
 9.4. Requisições de autoridade competente são atendidas conforme a lei.
 
 ## 10. Registro do ato
 
-10.1. A ferramenta **registra quem acionou cada operação, quando, com qual modelo e em qual escopo de circulação** — é a trilha que documenta o ato do usuário e protege quem agiu de boa-fé.
+10.1. A ferramenta **registra localmente o aceite deste termo e quem acionou cada operação, quando, com qual modelo e em qual escopo de circulação** — é a trilha que documenta o ato do usuário e protege quem agiu de boa-fé. Esses registros ficam no aparelho e não são enviados ao desenvolvedor.
 
-10.2. Mediante requisição legal, os registros podem ser entregues à autoridade competente.
+10.2. Mediante requisição legal, os registros locais podem ser entregues à autoridade competente pelo próprio usuário ou pelo responsável do aparelho, conforme a lei aplicável.
 
 ## 11. Proibições
 
-11.1. É vedado: (a) violar direitos de terceiros; (b) **extrair dados** do serviço por prospecção, varredura ou raspagem; (c) fazer engenharia reversa, contornar controle de acesso ou limite de uso; (d) apresentar o serviço como se fosse seu; (e) usá-lo para atividade ilícita; (f) compartilhar credenciais fora do grupo autorizado.
+11.1. É vedado: (a) violar direitos de terceiros; (b) **extrair dados** do serviço por prospecção, varredura ou raspagem; (c) fazer engenharia reversa, contornar controle de acesso ou limite de uso; (d) apresentar o serviço como se fosse seu; (e) usá-lo para atividade ilícita; (f) compartilhar chaves ou dados da banda com quem não está autorizado.
 
-11.2. O descumprimento pode levar à suspensão ou ao encerramento da conta, sem prejuízo das sanções cabíveis.
+11.2. O descumprimento pode levar à suspensão do uso dos canais oficiais do projeto ou à adoção das medidas cabíveis, sem prejuízo das sanções legais.
 
 ## 12. Privacidade e dados
 
 12.1. Tratamos dados pessoais conforme a **LGPD (Lei 13.709/2018)** e a nossa [Política de Privacidade](politica-de-privacidade.md).
 
-12.2. **O áudio é processado localmente** <quando a função for local: transcrição no dispositivo, análise no dispositivo>. Não recebemos, transmitimos nem armazenamos o áudio do usuário quando o processamento é local.
+12.2. **O áudio é processado localmente no aparelho do usuário**: análise, separação de stems e transcrição rodam no dispositivo. Não recebemos, transmitimos nem armazenamos o áudio do usuário em servidor do desenvolvedor. A função Banda troca dados apenas na rede local do grupo.
 
 12.3. **Não treinamos modelos com o conteúdo do usuário** — nem o áudio, nem a letra, nem as correções que ele faz. Se um dia mudar, muda por decisão explícita do dono, com aviso prévio e consentimento, nunca por padrão.
 
-12.4. O usuário pode solicitar acesso, correção e exclusão dos dados de conta, na forma da lei.
+12.4. Como o app não tem conta e os dados principais ficam no aparelho, o acesso, a correção e a exclusão desses dados são feitos pelo próprio usuário no app. Pedidos relativos a mensagens enviadas ao canal de contato são atendidos nos termos da LGPD.
 
 ## 13. Alterações, lei e foro
 
 13.1. Este termo pode ser atualizado; **alteração material terá aviso** e o uso continuado implica aceite da versão vigente.
 
-13.2. Aplica-se a **lei brasileira**. Foro: **<comarca — decisão do dono>**, salvo foro privilegiado por lei.
+13.2. Aplica-se a **lei brasileira**. Fica eleito o foro da comarca do domicílio do responsável pelo projeto, salvo foro privilegiado por lei.
 
 ## 14. Cláusula que não se pode omitir
 
