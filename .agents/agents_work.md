@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### claude/e-016-experiencia-de-uso — registrar a auditoria de UX e abrir o épico E-016
-- **Início**: 2026-12-25 06:11 (UTC) · **Última atualização**: 2026-12-25 06:11 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/e-016-experiencia-de-uso` · **Worktrees**: `.claude/worktrees/ux`
-- **Demanda**: dono (2026-12-25): *"Sim, registre o plano como épico E-016, sem push."* — levar para o repositório a auditoria das 36 telas (144 GAPs, mocks, plano em 6 fases) e os testes que a mediram. **O E-016 está reservado.** Nenhum código de produção muda aqui.
-- **Paths sob edição**: `docs/epics/{E-016-*,README}.md`, `docs/audits/**`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`, referências em `docs/adr/`, `apps/kentron_app/test/ux/**` (novo).
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
@@ -57,6 +50,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/e-016-experiencia-de-uso — registrar a auditoria de UX e abrir o épico E-016
+- **Início**: 2026-12-25 06:11 (UTC) · **Conclusão**: 2026-12-25 07:00 (UTC)
+- **Entregue na `main` local**, sem push (pedido do dono): `007c263d` (página e medidas da auditoria), `ac52f48e` (medição repetível em `apps/kentron_app/medicoes/ux/`) e `22a6633e` ([E-016](../docs/epics/E-016-experiencia-de-uso.md), registros e vínculos em 15 ADRs). Nenhum código do app mudou.
+- **Conferido**: `flutter test` 1318 verdes e 7 pulados; `flutter analyze`, semgrep, gitleaks, trivy, referências, ADRs, textos e licenças verdes.
+- **Fica aberto** no `docs/PENDING.md`: as seis fases, dez decisões do dono e o defeito novo (pessoas e formações fora do backup).
+- **Para quem mexer em `song_reader_page.dart`**: dez entregas do E-016 passam por ele; combinar aqui antes.
+- **Status**: 🟢 concluído · **PRs**: nenhum.
+
 
 ### claude/adr-0071-aceite — registrar o aceite da ADR-0071
 - **Início**: 2026-12-24 22:11 (UTC)
