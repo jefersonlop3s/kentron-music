@@ -2,6 +2,7 @@
 
 **Atualização 2026-12-18 (ADR-0048):** as escolhas de visão, afinação, capotraste e palhetada agora persistem no `ajustes.json`; ver [ADR-0048](0048-estudo-guiado-preferencias-persistidas.md).
 
+**Atualização 2026-12-25 ([ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md), emenda 1):** visualização, afinação e capotraste (§1) vão para os ajustes do Estudo, com as mesmas opções, quando o player descer (E-016, F4.1).
 **Status**: **Aceito pelo dono em 2026-12-18** ("A parte de afinação, diagrama, poderia ser um submenu no ensaio ou serem um select para ocupar menos espaço"). Implementado com seletores compactos.
 **Data**: 2026-12-18
 **Repositório(s) afetado(s)**: kentron-music
@@ -55,4 +56,4 @@ Na visão **Violão**, o bloco “Diagramas dos acordes” passou a ter, logo ab
 
 - [ADR-0046](0046-estudo-guiado-palhetada-e-afinacoes.md) · [ADR-0045](0045-estudo-guiado-teclado-e-ocultar-desenho.md) · [ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md)
 - [Insight da execução](../insights/2026-12-18-estudo-guiado-controles-compactos.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
-- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 8 pergunta sobre os três seletores do §1. Vínculo de 2026-12-25; não muda esta decisão.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a resposta 8 do dono muda o lugar dos três seletores do §1; ver a atualização de 2026-12-25 no topo.

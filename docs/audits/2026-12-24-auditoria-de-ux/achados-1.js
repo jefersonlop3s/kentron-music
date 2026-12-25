@@ -20,7 +20,7 @@ T.push({ g: 'Tocar', id: 'PAL', nome: 'Palco', arq: 'song_reader_page.dart',
     [2, '“Abrir no Modo Palco” não abre no modo palco', 'Abre a leitura comum; o fundo preto é outro toque, na lua [[song_reader_page.dart:254]].', 'Entrar já com fundo preto.', 0, 'P'],
     [2, 'O erro mostra código', 'Quando Ouvir ou os links falham, a frase começa com “Closure: (String) => String” [[song_reader_page.dart:343]].', 'Frase curta com o que fazer.', 0, 'P'],
     [2, 'O botão de voltar não tem nome', 'O leitor de tela encontra um botão sem rótulo nas 16 capturas do Palco.', 'Rótulo “Voltar”.', 0, 'P'],
-    [1, 'A sua anotação não aparece no palco', 'Ela vive só no Estudo, como a ADR-0060 decidiu.', 'Uma linha acima da cifra, desligada até a pessoa querer.', 1, 'P', 1],
+    [1, 'A sua anotação não aparece no palco', 'Ela vive só no Estudo, como a ADR-0060 decidiu.', 'Uma linha acima da cifra, desligada até a pessoa querer. É de quem toca: o modo de direção não a mostra.', 1, 'P', 1],
   ],
   fn: `Voltar | topo, 1º ícone, 48×48 | muda | Ganha nome para o leitor de tela.
 Próxima (de cima) | topo, 2º ícone, 48×48 | sai | Repete a do rodapé e toma o lugar do nome da música.
@@ -45,9 +45,9 @@ T.push({ g: 'Tocar', id: 'LID', nome: 'Palco de quem lidera', arq: 'song_reader_
   veredito: 'Avisar a banda funciona, mas toma a tela na hora em que a cifra mais importa.',
   pensa: 'Quem lidera decide em um segundo, tocando e cantando: “repete o refrão”. Precisa de um alvo grande, sem ler lista, e de saber se a banda recebeu.',
   bom: 'Os sete avisos são curtos e falam de música, não de sistema.',
-  ordem: 'h0 h1 p0',
+  ordem: 'h0 h1 p0 p1',
   hoje: [['palco-lider-cel', 'Hoje, conduzindo', [[1, 372, 790], [3, 160, 750]]], ['palco-lider-cel-cues', 'Hoje, avisando a banda', [[2, 316, 282]]]],
-  prop: [['palcoLider', 'Proposta, avisando a banda']],
+  prop: [['palcoLider', 'Proposta, avisando a banda'], ['palcoLiderI8', 'Proposta, no iPhone 8']],
   gaps: [
     [2, 'Duas fileiras de botões comem a cifra', 'A janela da cifra cai para 495 de 851 px no celular e 311 de 667 no iPhone 8. Com um aviso no ar, 285 px (43%).', 'Um botão “Avisar” abre uma folha baixa; a cifra continua visível em cima.', 1, 'M', 1],
     [2, 'O diálogo de avisos cobre a cifra', 'Sete linhas de 280×36 px no meio da tela.', 'Folha na metade de baixo, botões de 56 px em duas colunas. Na tela dividida os avisos continuam fixos, como você já decidiu.', 1, 'M', 1],

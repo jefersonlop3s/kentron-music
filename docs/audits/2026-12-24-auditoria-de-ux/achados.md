@@ -35,7 +35,7 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 | [PAL-10](index.html#PAL-10) | Médio | **“Abrir no Modo Palco” não abre no modo palco.** Abre a leitura comum; o fundo preto é outro toque, na lua (`song_reader_page.dart:254`). | Entrar já com fundo preto. | F0.3 | P |
 | [PAL-11](index.html#PAL-11) | Médio | **O erro mostra código.** Quando Ouvir ou os links falham, a frase começa com “Closure: (String) => String” (`song_reader_page.dart:343`). | Frase curta com o que fazer. | F0.12 | P |
 | [PAL-12](index.html#PAL-12) | Médio | **O botão de voltar não tem nome.** O leitor de tela encontra um botão sem rótulo nas 16 capturas do Palco. | Rótulo “Voltar”. | F0.3 | P |
-| [PAL-13](index.html#PAL-13) | Baixo | **A sua anotação não aparece no palco.** Ela vive só no Estudo, como a ADR-0060 decidiu. | Uma linha acima da cifra, desligada até a pessoa querer. *Depende de decisão do dono.* | F1.8 | P |
+| [PAL-13](index.html#PAL-13) | Baixo | **A sua anotação não aparece no palco.** Ela vive só no Estudo, como a ADR-0060 decidiu. | Uma linha acima da cifra, desligada até a pessoa querer. É de quem toca: o modo de direção não a mostra. *Decidido pelo dono em 2026-12-25.* | F1.8 | P |
 
 ### LID · Palco de quem lidera
 
@@ -45,8 +45,8 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 
 | ID | Gravidade | Achado e evidência | Correção | Entrega | Porte |
 |---|---|---|---|---|---|
-| [LID-1](index.html#LID-1) | Médio | **Duas fileiras de botões comem a cifra.** A janela da cifra cai para 495 de 851 px no celular e 311 de 667 no iPhone 8. Com um aviso no ar, 285 px (43%). | Um botão “Avisar” abre uma folha baixa; a cifra continua visível em cima. *Depende de decisão do dono.* | F1.5 | M |
-| [LID-2](index.html#LID-2) | Médio | **O diálogo de avisos cobre a cifra.** Sete linhas de 280×36 px no meio da tela. | Folha na metade de baixo, botões de 56 px em duas colunas. Na tela dividida os avisos continuam fixos, como o dono já decidiu. *Depende de decisão do dono.* | F1.5 | M |
+| [LID-1](index.html#LID-1) | Médio | **Duas fileiras de botões comem a cifra.** A janela da cifra cai para 495 de 851 px no celular e 311 de 667 no iPhone 8. Com um aviso no ar, 285 px (43%). | Um botão “Avisar” abre uma folha baixa; a cifra continua visível em cima. *Decidido pelo dono em 2026-12-25.* | F1.5 | M |
+| [LID-2](index.html#LID-2) | Médio | **O diálogo de avisos cobre a cifra.** Sete linhas de 280×36 px no meio da tela. | Folha na metade de baixo, botões de 56 px em duas colunas. Na tela dividida os avisos continuam fixos, como o dono já decidiu. *Decidido pelo dono em 2026-12-25.* | F1.5 | M |
 | [LID-3](index.html#LID-3) | Médio | **“0 em sync” não ajuda quem lidera.** O aviso enviado responde “0 ACK”. | “3 de 4 acompanham”; um toque mostra quem falta. | F1.5 | P |
 
 ### GRD · Palco no tablet e no notebook
@@ -143,7 +143,7 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 | [EDE-5](index.html#EDE-5) | Médio | **Carregar formação troca os participantes sem avisar.** A lista atual é apagada e substituída (`agenda_editor_page.dart:701`). | Somar à lista e oferecer “Desfazer”. | F0.6 | P |
 | [EDE-6](index.html#EDE-6) | Baixo | **Data digitada como 2026-12-27.** Campo de texto livre, com um calendário ao lado. | Atalhos: próximo domingo, o seguinte, outra data. | F2.7 | P |
 | [EDE-7](index.html#EDE-7) | Baixo | **Código interno na lista de músicas.** “obra-000 · G”, com o artista antes do título. | Título em cima; artista e tom embaixo. | F2.4 | P |
-| [EDE-8](index.html#EDE-8) | Baixo | **“Âncora do evento”, “Substituto 1”.** Nomes de rede, não de banda. | “Aparelho principal” e “Reserva”. *Depende de decisão do dono.* | F2.4 | P |
+| [EDE-8](index.html#EDE-8) | Baixo | **“Âncora do evento”, “Substituto 1”.** Nomes de rede, não de banda. | “Aparelho principal” e “Reserva”. *Decidido pelo dono em 2026-12-25.* | F2.4 | P |
 
 ### ENS · Ensaio
 
@@ -184,7 +184,7 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 | [BIB-4](index.html#BIB-4) | Médio | **Cinco ícones sem nome.** Agenda já está no menu; Recarregar é trabalho do app; a ordem em uso não aparece em lugar nenhum. | Etiquetas que mostram o estado: “Com áudio · 79”, “Por artista”. | F2.2 | P |
 | [BIB-5](index.html#BIB-5) | Baixo | **O mesmo toque abre telas diferentes.** Música só com gravação abre o Estudo; com cifra, o Palco (`library_page.dart:1206`). Nada na linha avisa qual das duas vem. | “sem cifra” escrito na linha; o toque abre a cifra e ▶ abre o Estudo. | F2.2 | P |
 | [BIB-6](index.html#BIB-6) | Médio | **Sinais sem explicação.** Borda dourada na letra, a palavra “áudio” cortada em 8 de 12 linhas e um botão Anexar em toda linha. | ▶ aceso quando há gravação, apagado quando não há. Anexar vai para o ⋮. | F2.2 | P |
-| [BIB-7](index.html#BIB-7) | Médio | **Importar áudio não está no “+”.** Está no Início e no fim de Ajustes, não aqui, onde a pessoa procura. | Primeiro item de “Adicionar”. *Depende de decisão do dono.* | F2.2 | P |
+| [BIB-7](index.html#BIB-7) | Médio | **Importar áudio não está no “+”.** Está no Início e no fim de Ajustes, não aqui, onde a pessoa procura. | Primeiro item de “Adicionar”. *Decidido pelo dono em 2026-12-25.* | F2.2 | P |
 | [BIB-8](index.html#BIB-8) | Baixo | **Na tela grande, quatro colunas vazias.** Álbum, Ano, Faixa e Tom preferido mostram “—”. Os títulos das colunas não ordenam. | Lista e música lado a lado. | F5.5 | M |
 | [BIB-9](index.html#BIB-9) | Baixo | **Vazia, só ensina ChordPro.** “Adicione cifras colando texto ChordPro.” | As mesmas seis origens de “Adicionar”. | F2.1 | P |
 
@@ -246,7 +246,7 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 
 | ID | Gravidade | Achado e evidência | Correção | Entrega | Porte |
 |---|---|---|---|---|---|
-| [IMP-1](index.html#IMP-1) | Alto | **Dá para concluir sem cifra e ganhar “Parabéns”.** “Confirmo a cifra e o tom” aceita cifra vazia; o resumo diz “Cifra: Não realizada”. | Só confirmar cifra que existe, e dizer no fim o que ainda falta. Ver a cifra antes de salvar é decisão do dono. *Depende de decisão do dono.* | F4.2 | M |
+| [IMP-1](index.html#IMP-1) | Alto | **Dá para concluir sem cifra e ganhar “Parabéns”.** “Confirmo a cifra e o tom” aceita cifra vazia; o resumo diz “Cifra: Não realizada”. | Mostrar a cifra antes de salvar, só confirmar cifra que existe e dizer no fim o que ainda falta. *Decidido pelo dono em 2026-12-25.* | F4.2 | M |
 | [IMP-2](index.html#IMP-2) | Alto | **O botão de avançar é só “›”.** Em quatro das cinco etapas (`lib/src/design/kentron_widgets.dart:403`). | Verbo no botão: Analisar, Continuar, Salvar cifra. | F0.13 | P |
 | [IMP-3](index.html#IMP-3) | Médio | **Na letra, o maior botão é o mais técnico.** “Medir aderência” é dourado e ocupa a linha; “Sem letra”, que destrava a etapa, é o menor. | Três escolhas: colar, deixar para depois, transcrever. | F4.2 | P |
 | [IMP-4](index.html#IMP-4) | Médio | **Três botões dourados iguais na cifra.** Salvar, Medir afinação e Ver dicionário têm o mesmo peso. Embaixo, duas caixas que se excluem. | “Salvar cifra” e “Em revisão”; o resto vira texto. | F4.2 | P |
@@ -297,7 +297,7 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 
 | ID | Gravidade | Achado e evidência | Correção | Entrega | Porte |
 |---|---|---|---|---|---|
-| [EST-1](index.html#EST-1) | Alto | **A cifra fica com 28% da tela.** 240 de 851 px. No iPhone 8 sobram 56 px (8%), menos de duas linhas. | Player compacto, para uma mão; as ferramentas vão para o ícone de ajustes. *Depende de decisão do dono.* | F4.1 | M |
+| [EST-1](index.html#EST-1) | Alto | **A cifra fica com 28% da tela.** 240 de 851 px. No iPhone 8 sobram 56 px (8%), menos de duas linhas. | Player compacto, para uma mão; as ferramentas vão para o ícone de ajustes. O que está tocando fica escrito, com as opções de ouvir a um toque. *Decidido pelo dono em 2026-12-25.* | F4.1 | M |
 | [EST-2](index.html#EST-2) | Médio | **Sem tempo e sem “voltar 5 segundos”.** A barra não mostra minuto nem duração. | 0:14 de 4:12, com botões de −5 e +5. | F4.1 | P |
 | [EST-3](index.html#EST-3) | Médio | **O maior botão da tela é “Excluir stems e separar novamente”.** 294×48 px, logo acima da cifra. Ele confirma antes, mas está no lugar errado. | Vai para “O que ouvir”, no fim. | F0.13 | P |
 | [EST-4](index.html#EST-4) | Médio | **Linha comprida some à direita.** “…já conhece essa con”: o acorde que vem depois não aparece. | Quebrar com o acorde preso, como no Palco. | F4.1 | P |
@@ -372,7 +372,7 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 |---|---|---|---|---|---|
 | [BAL-1](index.html#BAL-1) | Alto | **“Aprovar” fica fora da tela.** O botão está a 1.268 px do topo; a tela tem 851. O QR aberto empurra o resto para baixo. | Pedido no topo, com o número grande. Depois, aviso também no menu e no Início. | F0.8 | P |
 | [BAL-2](index.html#BAL-2) | Médio | **O convite só copia texto.** O app já tem a função de compartilhar do sistema (`pubspec.yaml:36`). | “Enviar por mensagem”, além do QR. | F3.3 | P |
-| [BAL-3](index.html#BAL-3) | Médio | **Âncora, condutor e sucessor.** Três papéis com nome de rede, em 24 textos do app. | “Aparelho principal”, “quem conduz” e “reserva”, com uma linha que explica cada um. “Líder” fica para a pessoa. Código e ADRs não mudam. *Depende de decisão do dono.* | F3.5 | P |
+| [BAL-3](index.html#BAL-3) | Médio | **Âncora, condutor e sucessor.** Três papéis com nome de rede, em 24 textos do app. | “Aparelho principal”, “quem conduz” e “reserva”, com uma linha que explica cada um. “Líder” fica para a pessoa. Código e ADRs não mudam. *Decidido pelo dono em 2026-12-25.* | F3.5 | P |
 | [BAL-4](index.html#BAL-4) | Médio | **“Cifras da banda” mostra o código da música.** A frase usa o identificador interno, não o título (`enviar_a_banda.dart:334`). | Nome da música e de quem enviou. | F3.3 | P |
 | [BAL-5](index.html#BAL-5) | Baixo | **Títulos em maiúsculas espaçadas.** “MINHAS BANDAS E CORAIS”, “CONVIDAR UM MÚSICO”. | Títulos comuns, maiores. | F3.3 | P |
 
@@ -408,7 +408,7 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 
 | ID | Gravidade | Achado e evidência | Correção | Entrega | Porte |
 |---|---|---|---|---|---|
-| [PRI-1](index.html#PRI-1) | Alto | **Quem recebeu um convite não acha a porta.** Nenhum dos três passos fala em banda. No ensaio, todos menos quem lidera chegam assim. | “Entrar na minha banda” é a primeira resposta. *Depende de decisão do dono.* | F3.1 | M |
+| [PRI-1](index.html#PRI-1) | Alto | **Quem recebeu um convite não acha a porta.** Nenhum dos três passos fala em banda. No ensaio, todos menos quem lidera chegam assim. | “Entrar na minha banda” é a primeira resposta. *Decidido pelo dono em 2026-12-25.* | F3.1 | M |
 | [PRI-2](index.html#PRI-2) | Médio | **Quem trocou de aparelho também não.** Restaurar backup não aparece. | “Trazer um backup”. | F3.1 | P |
 | [PRI-3](index.html#PRI-3) | Médio | **A primeira pergunta é técnica.** “Anglo-americano, Latino, Alemão, Nashville”. | Segundo passo, com exemplo: C D E, Dó Ré Mi, 1 2 3. | F3.1 | P |
 | [PRI-4](index.html#PRI-4) | Baixo | **No iPhone 8, o quarto cartão fica escondido.** O passo 2 rola, sem sinal de que há mais. | Quatro respostas que cabem em 667 px. | F3.1 | P |
@@ -424,9 +424,9 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 | ID | Gravidade | Achado e evidência | Correção | Entrega | Porte |
 |---|---|---|---|---|---|
 | [INI-1](index.html#INI-1) | Alto | **Mostra os eventos errados.** Pega os dois primeiros da lista (`home_page.dart:409`): em 24 de dezembro, um casamento de fevereiro e um culto de novembro. | O próximo evento pela data, com “Abrir no palco”. | F0.4 | P |
-| [INI-2](index.html#INI-2) | Médio | **O toque não abre o que foi tocado.** No evento, abre a Agenda (`home_page.dart:472`); na música, a Biblioteca (`home_page.dart:332`). | Abrir o evento; abrir a cifra. *Depende de decisão do dono.* | F3.7 | P |
-| [INI-3](index.html#INI-3) | Médio | **Três músicas sem critério.** São as três primeiras da biblioteca (`home_page.dart:263`). | As últimas que você abriu, com onde parou. *Depende de decisão do dono.* | F3.7 | M |
-| [INI-4](index.html#INI-4) | Médio | **Quem tem repertório não vê o Início.** Com uma música ou mais, o app abre na Biblioteca (`tela_inicial.dart:16`). | Abrir no Início quando há evento nos próximos sete dias. *Depende de decisão do dono.* | F3.7 | P |
+| [INI-2](index.html#INI-2) | Médio | **O toque não abre o que foi tocado.** No evento, abre a Agenda (`home_page.dart:472`); na música, a Biblioteca (`home_page.dart:332`). | Abrir o evento; abrir a cifra. *Decidido pelo dono em 2026-12-25.* | F3.7 | P |
+| [INI-3](index.html#INI-3) | Médio | **Três músicas sem critério.** São as três primeiras da biblioteca (`home_page.dart:263`). | As últimas que você abriu, com onde parou. *Decidido pelo dono em 2026-12-25.* | F3.7 | M |
+| [INI-4](index.html#INI-4) | Médio | **Quem tem repertório não vê o Início.** Com uma música ou mais, o app abre na Biblioteca (`tela_inicial.dart:16`). | Abrir no Início quando há evento nos próximos sete dias. *Decidido pelo dono em 2026-12-25.* | F3.7 | P |
 
 ### NAV · Menu e navegação
 
@@ -438,7 +438,7 @@ Porte **P** é uma mudança pequena numa tela; **M** mexe em mais de um ponto ou
 |---|---|---|---|---|---|
 | [NAV-1](index.html#NAV-1) | Médio | **Treze telas escondem o próprio nome no celular.** Abaixo de 430 px a barra mostra só o logotipo (`lib/src/design/kentron_widgets.dart:121`). Outras quinze telas mostram o título. | Nome da tela na barra, sempre. O logotipo fica no menu. | F0.11 | P |
 | [NAV-2](index.html#NAV-2) | Médio | **O Voltar do Android fecha o app.** Testado: depois de trocar de área pelo menu não há para onde voltar (`menu_principal.dart:57`). | Voltar leva ao Início; no Início, sai. | F0.11 | P |
-| [NAV-3](index.html#NAV-3) | Médio | **Dois toques para mudar de área.** No notebook já existe barra inferior; no celular, menu. | O plano inteiro funciona com o menu. A barra fica como opção. *Depende de decisão do dono.* | F3.9 | M |
+| [NAV-3](index.html#NAV-3) | Médio | **Dois toques para mudar de área.** No notebook já existe barra inferior; no celular, menu. | Menu ou barra inferior: a pessoa escolhe em Ajustes. *Decidido pelo dono em 2026-12-25.* | F3.9 | M |
 
 ### AJU · Ajustes
 

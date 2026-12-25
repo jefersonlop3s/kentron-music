@@ -107,6 +107,11 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
   - **Palco:** a cifra é o centro; cue/compasso/BPM/próximo num **bloco só**; a contagem mostra os **acordes andando** (agora + depois); **uma linha** do músico com instrumento, timbre e pressão sonora; "Band Performance" vira **botão** (dado do maestro); cues só em **tela larga e dividida**, nunca abaixo da cifra.
   - **Ajustes:** extrair o melhor do mock (5 eixos, diagnóstico, reiniciar onboarding, sobre) e manter os secundários ali.
 
+  **Revisto pelo dono em 2026-12-25** ([E-016](E-016-experiencia-de-uso.md), respostas 1, 3 e 9). Muda só o que está aqui:
+  - **Navegação:** no celular, a pessoa escolhe em Ajustes entre menu e barra inferior. *"De opção de exibição em ajustes. O usuário decide"* ([ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md), emenda 1).
+  - **Importar áudio:** entra também no “+” da Biblioteca, além de Ajustes. *"Boa, concordo"*.
+  - **Avisos no celular:** folha com no máximo 40% da tela, só para quem conduz e só enquanto escolhe, com a cifra à vista. *"meu receio era não enchergar a cifra que é o principal"*. Em tela larga e dividida, nada muda.
+
   **Implementado no mock (2026-12-11):** notação em **radios** (onboarding e Ajustes); passo 2 sem o "colar" (não existe no app); passo 3 com **participantes e playlist**; banda com **sessão avulsa × parte do evento**; palco redesenhado (cabeçalho único, acordes agora/depois, linha do músico, nós sob demanda, cues em split na largura); navegação responsiva (barra ≥ 700 px, menu abaixo); Ajustes com acesso a Importar/Backup. **Testes:** `preview_test` verde; `flutter test` 276.
 
   **Deltas para o produto** (no PENDING): navegação real (barra/hambúrguer + secundários em Ajustes), redesenho do leitor/Modo Palco na mesma hierarquia, **sessão de ensaio** ligada (ou não) ao evento, **participantes/escala** (agenda v3) e os **4 sistemas de notação** no Ajustes real (hoje há só acidentes).

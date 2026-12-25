@@ -12,8 +12,9 @@ Precisão matemática unida à vibração acústica. A interface deve ser invis�
 
 ## 3. Typography
 - **Headings:** `IBM Plex Serif` (Bold) - Para títulos de músicas e seções.
-- **Body:** `IBM Plex Sans` (Regular/Medium) - Para menus e configurações.
-- **Notation/Code:** `IBM Plex Mono` - Para cifras, tablaturas e logs.
+- **Body:** `IBM Plex Sans` (Regular/Medium) - Para menus, configurações e a letra das músicas.
+- **Notation/Code:** `JetBrains Mono` - Para acordes, tablaturas e logs. *(Decisão do dono, 2026-12-25: [ADR-0023](docs/adr/0023-inventario-de-telas-e-navegacao.md), emenda 1.)*
+- **Origem:** as três famílias vão dentro do app. Tela nenhuma deve pedir a fonte do sistema.
 
 ## 4. Core Components
 - **Chord Card:** Bordas arredondadas (4px), fundo contrastante, tipografia Mono centralizada.
@@ -23,4 +24,5 @@ Precisão matemática unida à vibração acústica. A interface deve ser invis�
 ## 5. Interaction Principles
 - **No Slop:** Sem sombras excessivas ou gradientes genéricos. Bordas nítidas, transições rápidas.
 - **High-Contrast Mode:** Alternância rápida entre "Estúdio" (cinza suave) e "Palco" (preto absoluto/alto contraste).
-- **Touch Targets:** Mínimo de 48x48px para qualquer interação em modo de performance.
+- **Touch Targets:** Mínimo de 48x48px para qualquer interação.
+- **Comportamento das telas:** o que cada tela precisa cumprir, e como medir, está na skill [`padrao-de-ux`](.agents/skills/padrao-de-ux/SKILL.md).

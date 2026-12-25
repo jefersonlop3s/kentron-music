@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · Dez respostas do dono registradas e épico iniciado (2026-12-25)
+
+**Status:** 🟢 respostas registradas; 🟡 épico em andamento, a começar pela Fase 0.
+
+- **O que o dono decidiu:** a tabela do [E-016](epics/E-016-experiencia-de-uso.md) traz pergunta, resposta com as palavras dele, o que passa a valer e onde ficou registrado. Oito ADRs ganharam emenda.
+- **Pergunta 6, sobre a fonte, respondida com conferência:** a IBM Plex Sans não está nas listas oficiais de Windows 10 e 11, macOS, iOS e Android. O app já a leva no pacote, a licença permite, e ela cobre os acentos dos três idiomas. Não precisa de substituta.
+- **Erro corrigido:** o épico dizia que importar áudio fica “só em Ajustes”. O Início, o primeiro uso e o “Anexar áudio” da música também abrem a importação. A resposta 3 acrescenta o “+” da Biblioteca.
+- **Assumido até o dono corrigir:** o menu continua sendo o padrão no celular; a resposta 6, que veio como pergunta, vale como sim; a cifra aparece na própria etapa da importação.
+- **Dois defeitos novos** no [PENDING](PENDING.md): os acordes que passam no Estudo não seguem a cifra salva (provado com a ponte real), e a licença das fontes não vai dentro do app (conferido no IPA do alpha).
+
 ## E-016 · Padrão de UX vira skill do projeto (2026-12-25)
 
 **Status:** 🟢 entregue.

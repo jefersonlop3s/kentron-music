@@ -7,7 +7,9 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
+import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +18,26 @@ import 'medidor.dart';
 
 void _anotar(String achado, {required bool acontece, required String visto}) =>
     registrar(achado, <Object>[if (acontece) 'sim' else 'não', visto]);
+
+/// O que a análise ouviu: G e D/F#, dois segundos e meio cada.
+class _Analise extends Fake implements ResumoAnalise {
+  @override
+  double get bpm => 96;
+  @override
+  List<TrechoAcorde> get acordes => <TrechoAcorde>[
+    for (final (i, nome) in <String>['G', 'D/F#'].indexed)
+      TrechoAcorde(
+        inicioS: i * 2.5,
+        fimS: (i + 1) * 2.5,
+        acorde: nome,
+        acordeAvancado: nome,
+        extensoes: const <ExtensaoResumo>[],
+        micro: false,
+        confianca: 0.8,
+        origemTerca: 'croma',
+      ),
+  ];
+}
 
 void main() {
   preparar('provas', colunas: const <String>['achado', 'acontece', 'visto']);
@@ -98,7 +120,71 @@ void main() {
     _anotar('COL-1', acontece: acordes < 4, visto: '$acordes de 4 acordes');
   });
 
-  // Visto em 2026-12-25, fora dos 144 achados (PENDING, E-016).
+  // Os dois a seguir são de 2026-12-25, fora dos 144 achados (PENDING, E-016).
+  cena('ESTUDO-CIFRA: os acordes que passam não seguem a cifra salva', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final antes = await carregarDaBiblioteca(baseDir: acervo, id: rua);
+      await salvarCifraTexto(
+        baseDir: acervo,
+        id: rua,
+        chordpro: antes.replaceFirst('[G]Eu deixei', '[Em7]Eu deixei'),
+      );
+    });
+    // Sem som: o player do aparelho responde vazio.
+    final canais = tester.binding.defaultBinaryMessenger;
+    canais.allMessagesHandler = (canal, responder, mensagem) =>
+        canal.startsWith('com.ryanheise')
+        ? Future<ByteData?>.value(
+            const StandardMethodCodec().encodeSuccessEnvelope(
+              const <Object?, Object?>{},
+            ),
+          )
+        : responder?.call(mensagem);
+    addTearDown(() => canais.allMessagesHandler = null);
+    await montar(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => abrirEstudoDaObra(
+            context,
+            id: rua,
+            titulo: 'Rua da Estação',
+            lerGravacao: (_) async => const GravacaoDaVersao(
+              caminho: 'silencio.wav',
+              hash: 'exemplo',
+              existe: true,
+            ),
+            lerAnalise: (_) async => _Analise(),
+          ),
+          child: const Text('Abrir o Estudo'),
+        ),
+      ),
+      tamanho: redmi,
+    );
+    await tocar(tester, find.text('Abrir o Estudo'));
+    final salva = tester
+        .widget<CifraRenderizada>(find.byType(CifraRenderizada))
+        .cifra;
+    final faixa = find.ancestor(
+      of: find.text('Agora'),
+      matching: find.byType(Row),
+    );
+    final agora = tester
+        .widgetList<Text>(
+          find.descendant(of: faixa.first, matching: find.byType(Text)),
+        )
+        .elementAt(1)
+        .data;
+    final escrito = salva.sections.first.lines.first.chords.first.chord;
+    _anotar(
+      'ESTUDO-CIFRA',
+      acontece: agora != escrito,
+      visto: 'cifra salva $escrito e acorde que passa $agora',
+    );
+  });
+
   cena('BACKUP-PESSOAS: pessoas não voltam do backup', (tester) async {
     late int voltaram;
     await tester.runAsync(() async {

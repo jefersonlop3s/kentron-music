@@ -1,8 +1,8 @@
 # E-016 · Experiência de uso: da auditoria ao app
 
-**Aberto em 2026-12-25** a pedido do dono (*"Sim, registre o plano como épico E-016, sem push."*). Repositório: `kentron-music`. O dono responde às dez decisões abaixo; a sessão de engenharia executa as entregas.
+**Aberto em 2026-12-25** a pedido do dono (*"Sim, registre o plano como épico E-016, sem push."*). Repositório: `kentron-music`. A sessão de engenharia executa as entregas; o dono decide o que mudar no plano.
 
-**Situação:** registrado, **não iniciado**. Nenhum código do app mudou. A Fase 0 não espera por nenhuma das dez decisões.
+**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A Fase 0 vem primeiro.
 
 ## Resultado e escopo
 
@@ -22,31 +22,40 @@
 
 **Exclusões:** função que não responda a um achado; mudança de identidade visual; busca por trecho da letra, que pede índice no núcleo; troca de nomes em código, protocolo, arquivos ou ADRs.
 
-**Pressupostos:** os [mocks](../audits/2026-12-24-auditoria-de-ux/index.html) dão a direção, não o pixel final. Onde um mock e uma ADR divergirem, vale a ADR até o dono responder.
+**Pressupostos:** os [mocks](../audits/2026-12-24-auditoria-de-ux/index.html) dão a direção, não o pixel final. Onde um mock e uma ADR divergirem, vale a ADR, já com as emendas de 2026-12-25.
 
 ## Origem e decisões
 
 - **Auditoria:** [síntese](../audits/2026-12-24-auditoria-de-ux.md), [achados por tela](../audits/2026-12-24-auditoria-de-ux/achados.md) e [página com fotos e mocks](../audits/2026-12-24-auditoria-de-ux/index.html).
 - **Ensaio do alpha:** a Fase 0 prepara o [roteiro do ensaio](../runbooks/2026-12-15-ensaio-do-alpha-da-banda.md), portão da [ADR-0070](../adr/0070-portao-e-escopo-do-alpha-da-banda.md).
 - **Épicos vizinhos:** [E-004](E-004-previa-navegavel-das-telas.md) F8.2 (o que só existe na prévia), [E-006](E-006-palco-conectado.md) (contrato de sync da F2.6, avisos da F3.2 e deltas de Banda e Workstation), [E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md) (revisão nativa dos textos) e [E-012](E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) (pessoas e formações).
-- **ADRs:** nenhuma muda agora. Resposta do dono que contrarie uma ADR vira emenda antes do código.
+- **Padrão:** a skill [`padrao-de-ux`](../../.agents/skills/padrao-de-ux/SKILL.md) guarda as regras que toda tela nova ou mexida segue, e como conferir cada uma.
+- **ADRs:** as respostas do dono viraram emendas, listadas na tabela abaixo. Mudança nova que contrarie uma ADR segue o mesmo caminho: emenda antes do código.
 
-### Dez decisões do dono
+### As dez respostas do dono (2026-12-25)
 
-Enquanto não houver resposta, vale a coluna “Até lá”.
+A terceira coluna traz as palavras dele; a quarta, o que passa a valer.
 
-| # | Pergunta | O que vale hoje | Recomendação | Até lá | Entrega |
+| # | Pergunta | Resposta | O que passa a valer | Registro | Entrega |
 |---|---|---|---|---|---|
-| 1 | Barra inferior também no celular? | Menu no celular, barra em tela larga ([E-004](E-004-previa-navegavel-das-telas.md), 2026-12-11) | Manter o menu e perguntar à banda depois da Fase 3 | Nada muda | F3.9 |
-| 2 | Abrir no Início quando há evento próximo? | Com acervo, o app abre na Biblioteca. O Início mostra três músicas, e o toque leva à lista ([ADR-0056](../adr/0056-inicio-com-widgets-da-biblioteca-e-agenda.md) §1 e §4) | Sim, nos sete dias antes do evento. O toque abre o que foi tocado, e as músicas são as últimas abertas | O Início só passa a mostrar os eventos na ordem da data (F0.4) | F3.7 |
-| 3 | Importar áudio também no “+” da Biblioteca? | Cada destino num lugar só; este fica em Ajustes ([E-004](E-004-previa-navegavel-das-telas.md), 2026-12-11) | Sim: é onde a pessoa procura | Continua só em Ajustes | F2.2 |
-| 4 | A anotação pessoal aparece no Palco? | Só no Estudo ([ADR-0060](../adr/0060-anotacao-pessoal-por-obra-no-estudo.md) §7) | Sim, em uma linha, desligada até a pessoa querer | Só no Estudo | F1.8 |
-| 5 | “Aparelho principal”, “reserva” e “música” no lugar de “âncora”, “sucessor” e “obra”? | Os nomes técnicos aparecem na tela ([ADR-0067](../adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md) §6, [ADR-0038](../adr/0038-funcao-do-musico-perfil-evento-e-lider.md)) | Sim, só nos textos. “Líder” continua sendo a função da pessoa | Textos como estão | F2.4, F2.13, F3.5 |
-| 6 | Letra do palco em IBM Plex Sans? | Fonte mono na cifra inteira ([DESIGN.md](../../DESIGN.md) §3, [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) §5) | Sim, com o acorde em JetBrains Mono: cabem 37 letras de 20 px, contra 35 de 16 px hoje | Os cinco tamanhos entram com a fonte atual | F1.1 |
-| 7 | Na importação, ver a cifra antes de salvar? | Primeiro salvar, depois ver ([ADR-0054](../adr/0054-importacao-em-cinco-etapas.md), emenda 1) | Sim: a etapa pede para confirmar uma cifra que ainda não apareceu | A ordem fica. Só se confirma cifra que existe, e a frase final diz o que falta | F4.2 |
-| 8 | Player do Estudo embaixo, no celular? | Player fixo no topo ([ADR-0044](../adr/0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md) §1), palhetada no cabeçalho ([ADR-0046](../adr/0046-estudo-guiado-palhetada-e-afinacoes.md) §2) e três seletores numa linha ([ADR-0047](../adr/0047-estudo-guiado-controles-compactos.md) §1) | Sim, pelo alcance do polegar | Player compacto no topo. A cifra ganha o mesmo espaço | F4.1 |
-| 9 | No celular, avisos numa folha sobre a metade de baixo? | Avisos em tela larga e dividida, nunca abaixo da cifra ([E-004](E-004-previa-navegavel-das-telas.md), 2026-12-11) | Sim, só para quem conduz e só enquanto escolhe | Continuam na janela atual | F1.5 |
-| 10 | “Entrar na minha banda” na primeira tela? | Onboarding, importar e restaurar, sem outros atalhos por enquanto ([ADR-0070](../adr/0070-portao-e-escopo-do-alpha-da-banda.md) §7) | Sim, depois do alpha | As três telas atuais, com a declaração de licença ([ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md)) | F3.1 |
+| 1 | Barra inferior também no celular? | *"De opção de exibição em ajustes. O usuário decide"* | Ajustes ganha a escolha entre menu e barra, em “Exibição” | [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md), emenda 1 | F3.9 |
+| 2 | Abrir no Início quando há evento próximo? | *"Sim, bacana e traz informações relevantes"* | Nos sete dias antes de um evento, o app abre no Início; fora disso, na Biblioteca. O toque abre o que foi tocado, e as músicas são as últimas abertas | [ADR-0056](../adr/0056-inicio-com-widgets-da-biblioteca-e-agenda.md), emenda 1 | F3.7 |
+| 3 | Importar áudio também no “+” da Biblioteca? | *"Boa, concordo"* | É o primeiro item do “+”. A entrada em Ajustes continua | [E-004](E-004-previa-navegavel-das-telas.md), revisão de 2026-12-25 | F2.2 |
+| 4 | A anotação pessoal aparece no Palco? | *"Sim, vale a pena e é útil ao músico.. podemos ter informações que o modo maestro/direção não mostraria"* | Uma linha acima da cifra, desligada até a pessoa querer. É de quem toca: o modo de direção não a mostra. Começa pela anotação; o instrumento entra quando a pessoa já disse quem é no evento | [ADR-0060](../adr/0060-anotacao-pessoal-por-obra-no-estudo.md), emenda 1 | F1.8 |
+| 5 | “Aparelho principal”, “reserva” e “música” no lugar de “âncora”, “sucessor” e “obra”? | *"Sim.. melhor opções que os nomes de hoje"* | Mudam só os textos da tela. “Líder” continua sendo a função da pessoa, e “obra” fica só em direito autoral | [ADR-0067](../adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md) e [ADR-0038](../adr/0038-funcao-do-musico-perfil-evento-e-lider.md), emenda 1 | F2.4, F2.13, F3.5 |
+| 6 | Letra do palco em IBM Plex Sans? | *"Essa fonte de letra é universal para qualquer s.o., podemos redistribuir junto ou todos os s.o. já possuem hoje em dia? Se não houver, qual a substitui?"* | Letra em IBM Plex Sans e acorde em JetBrains Mono. As duas já vão dentro do app, então não há substituta a escolher; a conferência está abaixo | [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md), emenda 1, e [DESIGN.md](../../DESIGN.md) §3 | F1.1 |
+| 7 | Na importação, ver a cifra antes de salvar? | *"Sim, acho importante.. salvar uma cifra também deve-se ser a exibida no modo estudo e nos acordes que são percorridos."* | A cifra aparece na etapa, antes do botão que salva. A cifra salva manda no Estudo inteiro: texto, acordes que passam e diagramas | [ADR-0054](../adr/0054-importacao-em-cinco-etapas.md), emenda 2, e [ADR-0044](../adr/0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md), emenda 1 | F4.2 e uma correção na Fase 0 |
+| 8 | Player do Estudo embaixo, no celular? | *"Sim, só não podemos perder as opções de ouvir as stems"* | O player desce. O que está tocando fica sempre escrito acima da cifra, e um toque abre as sete opções de ouvir | [ADR-0044](../adr/0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md), emenda 1, com nota na [ADR-0046](../adr/0046-estudo-guiado-palhetada-e-afinacoes.md) e na [ADR-0047](../adr/0047-estudo-guiado-controles-compactos.md) | F4.1 |
+| 9 | No celular, avisos numa folha sobre a metade de baixo? | *"Excelente, vamos mudar pois é usabilidade e eu não tinha está noção/visão e meu receio era não enchergar a cifra que é o principal"* | Folha só para quem conduz e só enquanto escolhe. Cobre no máximo 40% da tela, para a estrofe em uso continuar à vista | [E-004](E-004-previa-navegavel-das-telas.md), revisão de 2026-12-25 | F1.5 |
+| 10 | “Entrar na minha banda” na primeira tela? | *"Faz total sentido também. Recomendado"* | Entra depois do alpha. Até lá, a primeira abertura fica como está | [ADR-0070](../adr/0070-portao-e-escopo-do-alpha-da-banda.md), emenda 1 | F3.1 |
+
+**A fonte da pergunta 6.** Nenhum sistema traz a IBM Plex Sans: ela não está nas listas oficiais de Windows 10 e 11, macOS, iOS e Android, conferidas em 2026-12-25. Não faz falta. O app já leva as duas fontes no pacote, e a licença delas, SIL OFL 1.1, permite redistribuir com o programa. Assim a cifra fica igual em todo aparelho. Hoje ela varia, porque o Palco e mais oito arquivos (editor, versões, partitura e outros) pedem a fonte mono do sistema. As duas cobrem os acentos de português, inglês e espanhol; só ♯ e ♭ vêm do aparelho, e o app escreve # e b.
+
+**Leituras da engenharia, a confirmar.** O dono não disse, e o plano assume até ele corrigir:
+
+- **1:** quem não mexer em Ajustes continua com o menu. Em tela larga, a barra fica como está.
+- **6:** a resposta veio como pergunta. Vale como sim, porque a condição dele se cumpre.
+- **7:** a cifra aparece na própria etapa, como no mock, e não numa janela.
 
 ### O que o dono já pediu e o plano mantém
 
@@ -55,7 +64,7 @@ Enquanto não houver resposta, vale a coluna “Até lá”.
 - **Backup:** seleção item a item, com áudio e stems desmarcados e o total antes de gerar ([ADR-0034](../adr/0034-backup-restauracao-e-agenda-no-calendario.md) §2 e §3); caminho do arquivo e lixeira de stems à vista.
 - **Banda:** a lista de grupos e o grupo ativo ([ADR-0063](../adr/0063-varias-bandas-por-musico.md) §3).
 - **Biblioteca:** a lista em páginas. Ao remover, a anotação vai junto, e o aviso diz isso ([ADR-0060](../adr/0060-anotacao-pessoal-por-obra-no-estudo.md) §6); “Desfazer” traz as duas de volta.
-- **Estudo e importação:** o foco de escuta à vista, a opção “Em revisão” e a linha do baixo por batida.
+- **Estudo e importação:** as sete opções de ouvir (mix completa, bateria, baixo, voz, violão e guitarra, teclado, outros), a opção “Em revisão” e a linha do baixo por batida.
 
 ## Fases e dependências
 
@@ -83,20 +92,22 @@ Nada no app pode mentir, apagar ou sumir no meio de um ensaio. Começa antes do 
 
 **Junto com a F0.9:** pessoas e formações não entram no backup, embora a [ADR-0067](../adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md) §7 diga que entram. O defeito apareceu em 2026-12-25, depois da auditoria, e está no [PENDING](../PENDING.md). Pronto quando um cadastro vai e volta no backup.
 
+**Também na Fase 0:** no Estudo, os acordes que passam não seguem a cifra salva. O texto é o salvo, mas “Agora”, “Depois” e os diagramas vêm da análise da gravação. Provado em 2026-12-25 com a ponte real: cifra salva com Em7 e a faixa mostrando G. A resposta 7 pede que sejam os mesmos. Pronto quando trocar um acorde e salvar muda também a faixa e os diagramas.
+
 ### Fase 1 · Palco
 
 Ler e conduzir sem mirar na tela. Começa depois do ensaio, com o que ele mostrar. São 8 entregas e 15 achados.
 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
-| ⬜ **F1.1** Tamanho da letra | PAL-5, AJU-2 | `song_reader_page.dart`, `ajustes_page.dart` | M | Cinco tamanhos. A escolha continua depois de fechar o app. | F0.1, acorde preso à sílaba |
+| ⬜ **F1.1** Tamanho da letra | PAL-5, AJU-2 | `song_reader_page.dart`, `ajustes_page.dart` | M | Cinco tamanhos, com a letra em IBM Plex Sans e o acorde em JetBrains Mono, iguais em todo aparelho. A escolha continua depois de fechar o app. | F0.1, acorde preso à sílaba |
 | ⬜ **F1.2** Virar sem mirar | PAL-6 | `song_reader_page.dart` | M | Tocar na metade de baixo, seta ou pedal avança meia página, e a última linha lida continua visível. | — |
 | ⬜ **F1.3** Mais cifra na tela | PAL-7, PAL-9 | `song_reader_page.dart` | P | A cifra ocupa 70% da altura ou mais em 393×851 e 65% ou mais em 375×667. | — |
 | ⬜ **F1.4** Seguir com um toque | PAL-8 | `song_reader_page.dart`, `banda_page.dart` | M | Do Início ao palco, seguindo quem conduz, em 2 toques. | — |
-| ⬜ **F1.5** Avisar sem esconder a cifra | LID-1, LID-2, LID-3 | `song_reader_page.dart` | M | Com a folha de avisos aberta, a estrofe em uso continua visível. | Decisão 9, para a folha no celular |
+| ⬜ **F1.5** Avisar sem esconder a cifra | LID-1, LID-2, LID-3 | `song_reader_page.dart` | M | A folha de avisos cobre no máximo 40% da tela, e a estrofe em uso continua visível, em 393×851 e em 375×667. | — |
 | ⬜ **F1.6** Tela grande de verdade | GRD-1 | `song_reader_page.dart` | M | A música da foto cabe inteira em 1280×800, sem rolar. | F0.1, acorde preso à sílaba |
 | ⬜ **F1.7** Quem acompanha e o que vem | GRD-2, GRD-3 | `song_reader_page.dart` | M | A lista mostra nome e estado, e muda quando um aparelho sai da rede. | Já é pendência registrada |
-| ⬜ **F1.8** Detalhes do palco | OUV-1, TRA-4, PAL-13 | `links_de_audio.dart`, `song_reader_page.dart` | P | A gravação do aparelho vem primeiro. Avisar, virar e aprovar vibram. A nota só aparece quando ligada. | Decisão 4, para a nota |
+| ⬜ **F1.8** Detalhes do palco | OUV-1, TRA-4, PAL-13 | `links_de_audio.dart`, `song_reader_page.dart` | P | A gravação do aparelho vem primeiro. Avisar, virar e aprovar vibram. A linha de quem toca só aparece quando ligada, e nunca no modo de direção. | — |
 
 ### Fase 2 · Achar e preparar
 
@@ -105,9 +116,9 @@ Menos toques entre a ideia e a lista pronta. Cuida do dia a dia de quem monta o 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
 | ⬜ **F2.1** Busca na Biblioteca | BIB-1, BIB-9 | `library_page.dart` | M | Qualquer uma das 313 músicas em até 3 ações. | Trecho da letra fica para depois: pede índice no núcleo |
-| ⬜ **F2.2** Linhas e filtros que se explicam | BIB-4, BIB-5, BIB-6, BIB-7 | `library_page.dart` | P | Nenhuma palavra cortada. A ordem em uso está escrita. ▶ aceso quer dizer que tem gravação. | Decisão 3, para importar áudio |
+| ⬜ **F2.2** Linhas e filtros que se explicam | BIB-4, BIB-5, BIB-6, BIB-7 | `library_page.dart` | P | Nenhuma palavra cortada. A ordem em uso está escrita. ▶ aceso quer dizer que tem gravação. O “+” começa por importar áudio. | — |
 | ⬜ **F2.3** Colar do jeito que vier | COL-1, COL-2, COL-3, COL-4 | leitor de cifra no núcleo, `library_page.dart` | M | As duas formas da mesma música dão os mesmos acordes. Título repetido pergunta antes de gravar. | — |
-| ⬜ **F2.4** Montar o evento | EDE-2, EDE-3, EDE-4, EDE-7, EDE-8 | `agenda_editor_page.dart` | M | Seis músicas em até 18 ações, com Salvar sempre à vista. | Decisão 5, para os nomes dos papéis |
+| ⬜ **F2.4** Montar o evento | EDE-2, EDE-3, EDE-4, EDE-7, EDE-8 | `agenda_editor_page.dart` | M | Seis músicas em até 18 ações, com Salvar sempre à vista. | — |
 | ⬜ **F2.5** Agenda que responde | AGE-2, AGE-3, AGE-6, AGE-7 | `agenda_page.dart` | P | O próximo evento é o maior cartão. Nenhum ícone sem nome. | F0.4, ordem da data |
 | ⬜ **F2.6** Evento legível no celular | EVE-1, EVE-2, EVE-3, EVE-4, EVE-6 | `evento_da_agenda_page.dart` | P | Tom, capo e BPM de cada música aparecem em 360 px, sem rolar de lado. | — |
 | ⬜ **F2.7** Datas por extenso | EVE-5, EDE-6, REC-1, TRA-6 | uma função de data, usada em quatro telas | P | Nenhuma data aparece como 2026-12-27, nos três idiomas. | — |
@@ -116,7 +127,7 @@ Menos toques entre a ideia e a lista pronta. Cuida do dia a dia de quem monta o 
 | ⬜ **F2.10** Projeção limpa | PRO-2 | `projection_page.dart` | P | Três segundos sem toque e só a letra fica na tela. | — |
 | ⬜ **F2.11** Ajustes pela ordem de uso | AJU-1, AJU-3, AJU-4 | `ajustes_page.dart` | P | Importar, Backup e Pessoas na primeira tela. | — |
 | ⬜ **F2.12** Dados da música | DAD-2, DAD-3 | `library_page.dart` | P | “Completar” nunca troca o que foi digitado. | — |
-| ⬜ **F2.13** Uma palavra para cada coisa | TRA-3 | textos dos três idiomas | P | “Obra” só aparece em direito autoral. | Decisão 5 |
+| ⬜ **F2.13** Uma palavra para cada coisa | TRA-3 | textos dos três idiomas | P | “Obra” só aparece em direito autoral. | — |
 
 ### Fase 3 · Entrar e não perder
 
@@ -124,15 +135,15 @@ Quem chega acha a porta. Quem troca de aparelho não perde nada. Começa quando 
 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
-| ⬜ **F3.1** Primeiro uso por propósito | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6 | `onboarding_page.dart` | M | Quem tem convite chega à câmera em 1 toque. As quatro respostas cabem em 375×667. | Decisão 10, para a porta da banda |
+| ⬜ **F3.1** Primeiro uso por propósito | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6 | `onboarding_page.dart` | M | Quem tem convite chega à câmera em 1 toque. As quatro respostas cabem em 375×667. | Fim do alpha da banda |
 | ⬜ **F3.2** Entrar pela câmera | ENT-1, ENT-2 | `banda_page.dart` | M | Ler o QR e confirmar o nome: nada mais antes do pedido. | — |
 | ⬜ **F3.3** Convidar e receber | BAL-2, BAL-4, BAL-5 | `banda_page.dart`, `enviar_a_banda.dart` | P | O convite sai por mensagem ou por QR. A cifra que chega tem nome, não código. | — |
 | ⬜ **F3.4** Banda de quem participa | BAM-1 | `banda_page.dart` | M | “Seguir” aparece sempre que alguém conduz. | F1.4, seguir com um toque |
-| ⬜ **F3.5** Nomes dos papéis | BAL-3 | textos dos três idiomas | P | Nenhuma tela diz âncora ou sucessor, “Líder” só aparece como função da pessoa, e cada papel tem uma linha que explica. | Decisão 5 |
+| ⬜ **F3.5** Nomes dos papéis | BAL-3 | textos dos três idiomas | P | Nenhuma tela diz âncora ou sucessor, “Líder” só aparece como função da pessoa, e cada papel tem uma linha que explica. | — |
 | ⬜ **F3.6** Pessoas em um toque | PES-1, PES-2, PES-3 | `comunidade_page.dart` | P | Cadastrar alguém só com o nome ou direto dos contatos. | — |
-| ⬜ **F3.7** Início que responde “e agora?” | INI-2, INI-3, INI-4 | `home_page.dart`, `tela_inicial.dart` | M | Cada toque abre exatamente o que foi tocado. O pedido de entrada aparece aqui: aprovar custa 2 toques. | Decisão 2 |
+| ⬜ **F3.7** Início que responde “e agora?” | INI-2, INI-3, INI-4 | `home_page.dart`, `tela_inicial.dart` | M | Nos sete dias antes de um evento, o app abre aqui. Cada toque abre exatamente o que foi tocado. O pedido de entrada aparece aqui: aprovar custa 2 toques. | — |
 | ⬜ **F3.8** Backup em um botão | BKP-2, BKP-3, BKP-4 | `backup_page.dart` | P | Backup em até 4 ações, sem rolar, com o tamanho à vista antes de gerar. A data do último aparece em três lugares. | F0.9, backup que sai do aparelho |
-| ⬜ **F3.9** Barra inferior no celular | NAV-3 | `menu_principal.dart` | M | Mudar de área em 1 toque. | Decisão 1; só se o dono quiser |
+| ⬜ **F3.9** Menu ou barra, à escolha | NAV-3 | `menu_principal.dart`, `ajustes_page.dart` | M | Em Ajustes, a pessoa escolhe menu ou barra inferior. Com a barra, mudar de área custa 1 toque. A escolha continua depois de fechar o app. | — |
 
 ### Fase 4 · Estudar e importar
 
@@ -140,8 +151,8 @@ Tirar uma música com uma mão no instrumento. Começa quando o palco estiver fi
 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
-| ⬜ **F4.1** Estudo com a cifra grande | EST-1, EST-2, EST-4, EST-5, EST-6 | `study_page.dart` | M | A cifra ocupa 65% ou mais em 393×851 e 55% ou mais em 375×667. Voltar e avançar 5 s têm alvo de 48 px. | F0.1, acorde preso à sílaba. Decisão 8, para o lugar do player |
-| ⬜ **F4.2** Importar áudio em língua de ensaio | IMP-1, IMP-3, IMP-4, IMP-5, IMP-6 | `audio_import_page.dart` | M | Um botão cheio por etapa. Ninguém lê “Parabéns” sem cifra. | Decisão 7, para ver a cifra antes de salvar |
+| ⬜ **F4.1** Estudo com a cifra grande | EST-1, EST-2, EST-4, EST-5, EST-6 | `study_page.dart` | M | A cifra ocupa 65% ou mais em 393×851 e 55% ou mais em 375×667. Voltar e avançar 5 s têm alvo de 48 px. Com stems, o que está tocando fica sempre escrito, e as sete opções de ouvir abrem em 1 toque. | F0.1, acorde preso à sílaba |
+| ⬜ **F4.2** Importar áudio em língua de ensaio | IMP-1, IMP-3, IMP-4, IMP-5, IMP-6 | `audio_import_page.dart` | M | Um botão cheio por etapa. A cifra aparece antes do botão que salva. Ninguém lê “Parabéns” sem cifra. | — |
 | ⬜ **F4.3** Editor de cifra | EDC-1, EDC-2, EDC-3, EDC-4, EDC-5 | `editor_de_cifra.dart` | M | Dez trocas e dez ↶ devolvem a cifra idêntica. Dá para corrigir uma palavra sem ver código. | — |
 | ⬜ **F4.4** Versões em palavras | HIS-1, HIS-2 | `revisoes_da_cifra_page.dart` | M | Dá para entender a diferença sem conhecer ChordPro. | — |
 | ⬜ **F4.5** Pasta, planilha e áudios | PAS-1, PAS-2, PAS-3, PLA-1, CAS-1, CAS-2, CAS-3 | três telas de importação | M | Nenhum caminho interno na tela. Só vem marcado o par com nome e duração. Parar mantém o que já entrou. | — |
@@ -195,7 +206,7 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 
 - Se o ensaio for marcado antes do fim da Fase 0, entram primeiro as entregas que o roteiro usa: F0.1, F0.2, F0.3, F0.4, F0.5 e F0.8.
 - A Fase 1 começa depois do ensaio. O que ele mostrar pode mudar a ordem dentro dela.
-- Entrega que depende de decisão para na coluna “Até lá” e retoma com a ADR emendada.
+- Nenhuma entrega espera decisão do dono. A F3.1 espera o fim do alpha.
 
 ## Riscos abertos
 

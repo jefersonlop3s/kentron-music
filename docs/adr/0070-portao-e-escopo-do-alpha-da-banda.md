@@ -1,6 +1,7 @@
 # ADR-0070: Portão e escopo do alpha da banda (ensaio em LAN real, Wi-Fi no pareamento)
 
 **Status**: **Aceita pelo dono em 2026-12-24** (respostas 1–8 às perguntas da E-006/alpha respondidas no chat nesta data)
+**Emenda 1 (decisão do dono, 2026-12-25):** *"Faz total sentido também. Recomendado"*. O §7 vale até o fim do alpha. Depois dele, a primeira tela pergunta o que a pessoa veio fazer, e “Entrar na minha banda” é a primeira resposta. A declaração de licença ([ADR-0012](0012-letra-fonte-alinhamento-e-limites.md)) continua e passa a acompanhar a primeira importação. E-016, F3.1.
 **Data**: 2026-12-24
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md)
@@ -42,4 +43,4 @@ O mapa do alpha da banda ([ROADMAP · Alpha da banda](../ROADMAP.md), [E-006 · 
 - [runbook do ensaio do alpha](../runbooks/2026-12-15-ensaio-do-alpha-da-banda.md) — roteiro e números.
 - [ADR-0009](0009-portao-inicial-da-r1-alpha-antes-do-piloto.md), [ADR-0010](0010-piloto-automatizado-antes-do-uso-ao-vivo.md), [ADR-0021](0021-estagios-de-entrega-build-alpha-release.md) — estágios e portões.
 - [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md), [ADR-0038](0038-funcao-do-musico-perfil-evento-e-lider.md), [ADR-0061](0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md), [ADR-0069](0069-votacao-de-emergencia-do-ancora-restrita-a-candidatos-com-copia.md).
-- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a Fase 0 prepara o ensaio, e a decisão 10 pergunta sobre a primeira tela do §7. Vínculo de 2026-12-25; não muda esta decisão.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a Fase 0 prepara o ensaio, e a resposta 10 do dono virou a emenda 1 (primeira tela por propósito, depois do alpha). Vínculo de 2026-12-25.

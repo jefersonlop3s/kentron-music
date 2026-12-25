@@ -2,6 +2,7 @@
 
 **Atualização 2026-12-18 (ADR-0047):** os `ChoiceChip`s de afinação foram substituídos por um seletor compacto (`estudo-afinacao`), mantendo as quatro opções e o mesmo recálculo pelo motor; ver [ADR-0047](0047-estudo-guiado-controles-compactos.md).
 
+**Atualização 2026-12-25 ([ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md), emenda 1):** a palhetada sai do cabeçalho fixo (§2) e passa a aparecer para quem a ligar nos ajustes do Estudo, quando o player descer (E-016, F4.1). Padrões e sincronia não mudam.
 **Status**: **Aceito pelo dono em 2026-12-18** ("Prossiga nas próximas etapas" e "E mostre acordes em Drop D, DADGAD também", na sequência da ADR-0044/ADR-0045). Implementado.
 **Data**: 2026-12-18
 **Repositório(s) afetado(s)**: kentron-music
@@ -66,4 +67,4 @@ Novo `apps/kentron_app/lib/src/stage/palhetada_do_estudo.dart`:
 - [ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md) · [ADR-0045](0045-estudo-guiado-teclado-e-ocultar-desenho.md) · [ADR-0026](0026-afinador-por-corda.md)
 - [E-005 · Integração do motor no app](../epics/E-005-integracao-do-motor-no-app.md)
 - [Insight da execução](../insights/2026-12-18-estudo-guiado-palhetada-e-afinacoes.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
-- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 8 pergunta sobre o cabeçalho do §2. Vínculo de 2026-12-25; não muda esta decisão.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a resposta 8 do dono muda o lugar da palhetada do §2; ver a atualização de 2026-12-25 no topo.

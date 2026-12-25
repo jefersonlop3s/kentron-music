@@ -1,5 +1,12 @@
 # Changelog
 
+## [docs] E-016: as dez respostas do dono viram emendas e o épico começa (2026-12-25)
+
+- **Respostas registradas**, com as palavras do dono, na tabela do [épico](docs/epics/E-016-experiencia-de-uso.md). Nenhuma entrega espera decisão.
+- **ADRs emendadas:** 0023, 0038, 0044, 0054, 0056, 0060, 0067 e 0070, com nota na 0012, na 0046 e na 0047. Revistos também o [E-004](docs/epics/E-004-previa-navegavel-das-telas.md) (navegação, importar e avisos no celular) e o [guia visual](DESIGN.md) (letra em IBM Plex Sans, acorde em JetBrains Mono).
+- **Mocks novos na [página](docs/audits/2026-12-24-auditoria-de-ux/index.html):** a escolha entre menu e barra, as opções de ouvir os stems no Estudo e a folha de avisos no iPhone 8.
+- **Defeitos encontrados** ([PENDING](docs/PENDING.md)): os acordes que passam no Estudo não seguem a cifra salva, e a licença das fontes não vai dentro do app.
+
 ## [docs] Skill `padrao-de-ux`: as regras que toda tela do app segue (2026-12-25)
 
 - **Pedido do dono:** *"Esse novo padrão de UX deverá ter uma skill para o projeto"*. A [skill](.agents/skills/padrao-de-ux/SKILL.md) traz seis grupos de regras, com o número que cada uma cobra, os tamanhos de tela a conferir, o comando que mede antes e depois e a lista de checagem da entrega.

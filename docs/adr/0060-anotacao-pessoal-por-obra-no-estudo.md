@@ -1,6 +1,7 @@
 # ADR-0060: Anotação pessoal por obra no Estudo: texto livre, só neste aparelho
 
 **Status**: **Aceito** pelo dono em 2026-12-19 ("Aceito a ADR-0060 como está"), **sem alterar a redação**: os três pontos de "O que o dono decide" ficam **como recomendados** (limite de 20 000 caracteres; a anotação entra no backup; obra inteira, sem âncora). Proposto no mesmo dia, a pedido dele ("Abra a ADR só da anotação pessoal por obra. Sim... Fechamos só com anotações locais, do músico para ele mesmo"). **Implementado em 2026-12-19** (seção "Estado da implementação" ao fim).
+**Emenda 1 (decisão do dono, 2026-12-25):** *"Sim, vale a pena e é útil ao músico.. podemos ter informações que o modo maestro/direção não mostraria"*. A anotação ganha um segundo lugar além do Estudo (§7): o **Palco**, em uma linha acima da cifra, desligada até a pessoa ligar. A linha é de quem toca, e o modo de direção não a mostra. Começa pela anotação; o instrumento da pessoa no evento entra quando ela já disse quem é. Timbre e pressão sonora, pedidos em 2026-12-11 ([E-004](../epics/E-004-previa-navegavel-das-telas.md)), esperam o app ter esses dados. O §4 e o §8 não mudam: nada disso sai do aparelho. E-016, F1.8.
 **Data**: 2026-12-19
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-005](../epics/E-005-integracao-do-motor-no-app.md) (delta (b) da prévia: "notas de ensaio" do Estudo)
@@ -78,4 +79,4 @@ Entregue em 2026-12-19, em dois commits na `main` local (ponte Rust; cartão e a
 
 - Origem: brief de frontend de 2026-11-30, telas "Estudo, ensaio pessoal" e "Banda, conexão P2P" (fora do repositório, em `Develop/Projects/brief - kentron/`).
 - [PENDING](../PENDING.md) (delta (b) da prévia, E-005) · [CHANGELOG](../../CHANGELOG.md)
-- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 4 pergunta sobre mostrar a anotação no Palco (§7). Vínculo de 2026-12-25; não muda esta decisão.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a resposta 4 do dono virou a emenda 1 (a anotação também no Palco). Vínculo de 2026-12-25.

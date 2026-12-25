@@ -1,6 +1,7 @@
 # ADR-0056: Início como painel — widgets da Biblioteca e da Agenda com acervo
 
 **Status**: **Aceito pelo dono em 2026-12-18** ("A página inicial, quando houver biblioteca, agendas, devem mostrar widgets destes e não apenas o botão importar áudio"). Implementado. Sem dependências novas.
+**Emenda 1 (decisão do dono, 2026-12-25):** *"Sim, bacana e traz informações relevantes"*. **(a) §4:** com evento nos próximos sete dias, o app abre no Início; fora disso, continua abrindo na Biblioteca quando há acervo. **(b) §1:** o toque numa música ou num evento abre aquela música ou aquele evento, e não a lista. **(c) §1:** as músicas do Início passam a ser as últimas abertas. E-016, F3.7.
 **Data**: 2026-12-18
 **Repositório(s) afetado(s)**: kentron-music
 **Relaciona-se com**: [ADR-0024](0024-previa-de-telas-em-mock.md) (identidade visual/kit), [ADR-0054](0054-importacao-em-cinco-etapas.md) (importação em etapas) e [E-004](../epics/E-004-previa-navegavel-das-telas.md).
@@ -46,4 +47,4 @@ A `HomePage` mostrava só a saudação e o cartão **Importar áudio** — mesmo
 
 - [ADR-0024](0024-previa-de-telas-em-mock.md) · [ADR-0054](0054-importacao-em-cinco-etapas.md) · [ADR-0055](0055-wasm-web-sem-ort-e-sem-disco.md) · [E-004](../epics/E-004-previa-navegavel-das-telas.md)
 - [Insight da execução](../insights/2026-12-18-inicio-com-widgets-da-biblioteca-e-agenda.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
-- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 2 pergunta sobre abrir no Início e sobre o toque do §4. Vínculo de 2026-12-25; não muda esta decisão.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a resposta 2 do dono virou a emenda 1 (abrir no Início perto de um evento; o toque do §1). Vínculo de 2026-12-25.

@@ -1,6 +1,7 @@
 # ADR-0038: A função do músico e a liderança da banda: o perfil dá o padrão, o evento define, os líderes restringem
 
 **Status**: **Aceito** pelo dono em 2026-12-15 ("ADR-0038, aceita"); proposto em 2026-12-14 e ampliado no mesmo dia com a regra dos vários líderes. As **regras** são do dono, ditas em conversa e transcritas abaixo. **O aceite cobre as regras e a Decisão (itens 1 a 3); os nove pontos de "O que esta ADR ainda não decide" seguem em aberto: o dono não os respondeu**, e as "minhas leituras, a confirmar" continuam sendo só leituras. Nada foi implementado.
+**Emenda 1 (decisão do dono, 2026-12-25):** só nomes de tela. “Líder” continua sendo a função desta ADR; o aparelho que hospeda a sessão passa a aparecer como **“Aparelho principal”**, e quem o substitui, como **“Reserva”**. Regras, código e protocolo não mudam. Detalhe na [ADR-0067](0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md), emenda 1.
 **Data**: 2026-12-14
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md)
@@ -122,7 +123,7 @@ O que eu recomendo para cada ponto, para o dono responder de uma vez. **Nenhuma 
 - [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md), item 1 da Decisão e pontos P3 e P8; e o [insight da fatia B](../insights/2026-12-14-ponte-e-transporte-do-pareamento.md): a chave do par que autentica o que chega ao membro.
 - [E-006](../epics/E-006-palco-conectado.md): os cues "só teclado/pad", "banda completa" (F3.2) são o primeiro consumidor da função; ficam **fora do alpha proposto**.
 - [E-012 — Banda: membros, funções, liderança e compartilhamento](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) — vínculo criado na triagem do PENDING de 2026-12-19.
-- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 5 pergunta sobre os nomes dos papéis na tela. Vínculo de 2026-12-25; não muda esta decisão.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a resposta 5 do dono virou a emenda 1 (nomes dos papéis na tela). Vínculo de 2026-12-25.
 
 ## Nota de 2026-12-24
 

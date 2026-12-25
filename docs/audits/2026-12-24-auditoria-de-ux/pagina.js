@@ -32,7 +32,7 @@ const PAL = T[0];
 $('#capa-fotos').innerHTML = fotoHoje(PAL, [PAL.hoje[0][0], 'Palco hoje', PAL.hoje[0][2]], 236) + fotoMock(PAL, ['palco', 'Palco proposto'], 236);
 
 // ---------- Telas ----------
-const linhaGap = (id, g, i) => `<li id="${id}"><span class="no">${i + 1}</span><div><b class="q">${g[1]}</b><span class="ev">${cod(g[2])}</span></div><div class="co2">${cod(g[3])}</div><div class="mt">${gv(g[0])}<span>Fase ${g[4]}, porte ${g[5]}</span>${g[6] ? '<a href="#decisoes">decisão sua</a>' : ''}</div></li>`;
+const linhaGap = (id, g, i) => `<li id="${id}"><span class="no">${i + 1}</span><div><b class="q">${g[1]}</b><span class="ev">${cod(g[2])}</span></div><div class="co2">${cod(g[3])}</div><div class="mt">${gv(g[0])}<span>Fase ${g[4]}, porte ${g[5]}</span>${g[6] ? '<a href="#decisoes">sua resposta</a>' : ''}</div></li>`;
 const funcoes = (t) => {
   const l = t.fn.split('\n').map((x) => x.split(' | ')), c = { fica: 0, muda: 0, sai: 0, entra: 0 };
   l.forEach((x) => c[x[2]]++);
@@ -80,7 +80,7 @@ document.addEventListener('pointerover', mostra); document.addEventListener('foc
 
 // ---------- Ensaio e decisões ----------
 $('#t-ensaio').innerHTML = `<thead><tr><th style="width:23%">Passo do roteiro</th><th>O que hoje pode estragar</th><th style="width:15%">GAPs</th><th style="width:31%">O que fazer até lá</th></tr></thead><tbody>${ENSAIO.map(([a, b, c, d]) => `<tr><td>${a}</td><td data-l="Hoje">${b}</td><td data-l="GAPs">${link(c)}</td><td data-l="Até lá">${d}</td></tr>`).join('')}</tbody>`;
-$('#dec').innerHTML = DECISOES.map(([q, r, g]) => `<li><b>${q}</b><span>${r} ${link(g)}</span></li>`).join('');
+$('#dec').innerHTML = DECISOES.map(([q, r, v, g]) => `<li><b>${q}</b><div><q>${r}</q><span>${v} ${link(g)}</span></div></li>`).join('');
 
 // ---------- Demonstração: acorde solto × acorde preso ----------
 const partir = (l) => { let t = '', m, r = /\[([^\]]*)\]|([^[]+)/g; const a = []; while ((m = r.exec(l))) { if (m[1] !== undefined) a.push([t.length, EM_LA[m[1]] || m[1]]); else t += m[2]; } return { t, a }; };

@@ -39,6 +39,8 @@ Os cinco críticos:
 
 **Achado depois da auditoria (2026-12-25), fora dos 144:** pessoas e formações não entram no backup, embora a [ADR-0067](../adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md) §7 diga que entram. Provado com a ponte real: uma pessoa cadastrada, backup com tudo marcado, restauração numa biblioteca vazia, nenhuma pessoa de volta.
 
+**Outro, do mesmo dia:** no Estudo, os acordes que passam vêm da análise da gravação, e não da cifra salva. Provado com a ponte real: cifra salva com Em7 e a faixa “Agora” mostrando G, com o texto certo logo abaixo.
+
 ## O que já está bom e deve ficar
 
 - **Contraste e tamanho de alvo:** 88% dos alvos têm 44 px ou mais nos dois lados. Texto com pouco contraste é quase só o de botão apagado.
@@ -55,7 +57,7 @@ Os cinco críticos:
 A primeira versão da página dizia que os mocks respeitavam tudo o que o dono já tinha decidido. **Não respeitavam.** Antes de o plano virar épico, cada mock foi conferido com as ADRs e com os pedidos registrados. O resultado:
 
 - **Corrigido no plano:** nomes de papéis e textos de botão; Biblioteca em páginas; “Importar agenda”, lixeira de stems e caminho do backup à vista; comandos Pausar, Desligar sync e ReSync; “Enviar à banda” na leitura.
-- **Virou pergunta:** dez pontos em que a recomendação contraria uma decisão. Estão no [épico](../epics/E-016-experiencia-de-uso.md), com o que vale até o dono responder. Nenhum trava a Fase 0.
+- **Virou pergunta:** dez pontos em que a recomendação contrariava uma decisão. **O dono respondeu a todos em 2026-12-25**; as respostas estão no [épico](../epics/E-016-experiencia-de-uso.md) e nas ADRs que elas emendam, e três mocks novos mostram o que ele pediu: onde se escolhe menu ou barra, as opções de ouvir os stems e a folha de avisos no iPhone 8.
 - **Entrou na conta:** duas funções que a auditoria não tinha listado, “Enviar à banda” na leitura e a lixeira de stems no Backup.
 
 ## Suspeitas que caíram

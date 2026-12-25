@@ -120,11 +120,11 @@ T.push({ g: 'Casa', id: 'NAV', nome: 'Menu e navegação', arq: 'menu_principal.
   pensa: '“Onde estou? Como volto?” Ninguém deveria precisar pensar nisso.',
   bom: 'Cinco áreas, sempre as mesmas, com alvos de 304×52 px.',
   hoje: [['ajustes-cel', 'Hoje: que tela é esta?', [[1, 104, 56]]], ['menu-cel', 'Hoje, menu aberto', [[2, 270, 134], [3, 270, 186]]]],
-  prop: [['menu', 'Proposta, com o menu que você escolheu'], ['menuBarra', 'Alternativa: barra inferior']],
+  prop: [['menu', 'Proposta: menu, o padrão'], ['menuBarra', 'Proposta: barra, para quem escolher'], ['areasDoApp', 'Onde se escolhe, em Ajustes']],
   gaps: [
     [2, 'Treze telas escondem o próprio nome no celular', 'Abaixo de 430 px a barra mostra só o logotipo [[lib/src/design/kentron_widgets.dart:121]]. Outras quinze telas mostram o título.', 'Nome da tela na barra, sempre. O logotipo fica no menu.', 0, 'P'],
     [2, 'O Voltar do Android fecha o app', 'Testei: depois de trocar de área pelo menu não há para onde voltar [[menu_principal.dart:57]].', 'Voltar leva ao Início; no Início, sai.', 0, 'P'],
-    [2, 'Dois toques para mudar de área', 'No notebook já existe barra inferior; no celular, menu.', 'O plano inteiro funciona com o menu. A barra fica como opção.', 3, 'M', 1],
+    [2, 'Dois toques para mudar de área', 'No notebook já existe barra inferior; no celular, menu.', 'Menu ou barra inferior: a pessoa escolhe em Ajustes.', 3, 'M', 1],
   ],
   fn: `Início, Biblioteca, Agenda, Banda, Ajustes | 304×52 cada | fica | Nomes e ordem certos.
 Logotipo na barra | todas as telas principais | muda | Só no menu; na barra entra o nome da tela.
@@ -146,7 +146,8 @@ Acidentes | duas linhas de 56 px | muda | Uma linha: “Acidentes · bemóis”.
 Sistema de notação | quatro linhas de 72 px | muda | Uma linha: “Notação · C D E”.
 Aceitar sozinho a atualização da banda | chave | muda | Vai para a tela da Banda.
 Contagem regressiva do aviso | chave | muda | “No palco”.
-Guardar escolhas de compasso | chave e botão | muda | “Leitura”, com “Desfazer” ao apagar.
+Guardar escolhas de compasso | chave e botão | muda | “Exibição”, com “Desfazer” ao apagar.
+Menu ou barra inferior | não existe | entra | “Exibição”: a pessoa decide como trocar de área.
 Versão, licença, diagnóstico, privacidade | meio da página | muda | “Ajuda e sobre”, último item.
 Importar áudio, Backup, Restaurar, Stems, Pessoas | fim da página | muda | Primeira seção.
 Refazer o primeiro uso, Glossário | fim da página | muda | “Ajuda e sobre”.

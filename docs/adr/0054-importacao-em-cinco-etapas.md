@@ -2,6 +2,7 @@
 
 **Status**: **Aceito pelo dono em 2026-12-10** (decisão de produto do fluxo em etapas, insight "Telas em ETAPAS, não rolagem") e **reexecutado a pedido em 2026-12-18** ("Prossiga com a resolução da importação em 5 etapas"). Implementado.
 **Emenda 1 (decisão do dono, 2026-12-23):** no uso real do fluxo, a etapa 2 passou a mostrar progresso/erro inline e rolar até **Ver os cinco stems** (o cartão nascia abaixo da tela); a etapa 4 passou a ter **Salvar cifra** como ação inicial, seguida de **Ver cifra com grade** (modal de visualização com **Corrigir cifra** no rodapé) e **Extrair novamente e salvar**; a cifra não fica inline; a etapa 5 mostra **Parabéns! Importação concluída.** + **Resumo das etapas** (Concluída/Falhou/Não realizada) e o rodapé vira **Finalizar**, que leva à tela inicial (Início), mantendo **Ir para o Estudo**. A trava da etapa 2 continua opcional (stems não bloqueiam o fluxo desde 2026-12-20) e a etapa 4 segue exigindo confirmação ou "em revisão".
+**Emenda 2 (decisão do dono, 2026-12-25):** *"Sim, acho importante.. salvar uma cifra também deve-se ser a exibida no modo estudo e nos acordes que são percorridos."* A ordem da etapa 4 se inverte: a cifra aparece na própria etapa, e só depois vem **Salvar cifra**. Da emenda 1 saem “Salvar cifra como ação inicial” e “a cifra não fica inline”; **Corrigir cifra**, **Extrair novamente e salvar** e a confirmação ou “em revisão” continuam. A cifra salva aqui é a que o Estudo mostra e percorre ([ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md), emenda 1). E-016, F4.2.
 **Data**: 2026-12-18
 **Repositório(s) afetado(s)**: kentron-music
 **Relaciona-se com**: [ADR-0024](0024-previa-de-telas-em-mock.md) (fluxo em etapas no mock) e [insight do fluxo em etapas](../insights/2026-12-10-fluxo-em-etapas.md).
@@ -49,4 +50,4 @@ O `PassosDeFluxo` e o `_etapaArquivo` existiam desde 2026-12-10, mas o `AudioImp
 
 - [Insight do fluxo em etapas](../insights/2026-12-10-fluxo-em-etapas.md) · [ADR-0024](0024-previa-de-telas-em-mock.md) · [ADR-0055](0055-wasm-web-sem-ort-e-sem-disco.md)
 - [Insight da execução](../insights/2026-12-18-importacao-em-etapas-e-wasm-web.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
-- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a decisão 7 pergunta sobre a ordem da emenda 1. Vínculo de 2026-12-25; não muda esta decisão.
+- [E-016 — Experiência de uso](../epics/E-016-experiencia-de-uso.md) — a resposta 7 do dono virou a emenda 2 (ver a cifra antes de salvar). Vínculo de 2026-12-25.
