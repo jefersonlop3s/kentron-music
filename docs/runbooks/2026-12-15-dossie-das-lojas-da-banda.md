@@ -76,8 +76,9 @@ provável depende de o app ter ou não um espaço público; **hoje não tem**. S
 loja exigir, o ponto de partida é: o líder já pode remover o membro; falta um
 **denunciar** e um **ignorar o envio de um músico** (não existem).
 
-**O termo de uso precisa dizer** (rascunho para o dono; é minuta em
-[docs/legal](../legal/termo-de-uso.md)): que enviar à banda é ato do usuário, que
+**Atualização 2026-12-25:** o responsável dispensou o termo de uso; o projeto mantém só o e-mail de contato em [docs/legal](../legal/termo-de-uso.md). O trecho abaixo fica como registro histórico do dossiê de 2026-12-15.
+
+**O termo de uso precisava dizer** (rascunho de 2026-12-15; substituído em 2026-12-25): que enviar à banda é ato do usuário, que
 a letra que ele envia é a que ele possui (ADR-0012), que o envio fica dentro da
 banda, e que sair da banda não apaga o que já chegou ao aparelho dele.
 
