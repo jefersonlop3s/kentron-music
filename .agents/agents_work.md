@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e011-registros-centrais — registrar E-011 fechado nos registros centrais após o fim do E-016
+- **Início**: 2026-12-25 2026-12-25 22:54 (UTC) · **Última atualização**: 2026-12-25 2026-12-25 22:54 (UTC)
+- **Repositórios**: app-music (`main` local em `b51f74fc`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e011-registros-centrais` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-25): *"Atualize o que for pertinente de sua sessão"* — o E-016 encerrou e liberou `PENDING`/`CONCLUSION`/`CHANGELOG`/`ROADMAP`; registrar o fechamento da E-011 (C2 aceite assistido, C3 dispensado: só e-mail de contato) e limpar menções antigas a termo/revisão nativa.
+- **Paths sob edição**: `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/ROADMAP.md`, `docs/epics/E-016-experiencia-de-uso.md` (só as menções à E-011), `docs/audit/2026-12-25-e011-c2-c3.{py,pdf}`, `docs/audit/README.md`. Não mexer em código, ARB, `docs/legal/*` nem outros épicos.
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ## ⏸️ Interrompido
 
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
