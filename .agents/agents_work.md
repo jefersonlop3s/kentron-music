@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e016/prova-em-aparelho — testes de aparelho e quinze minutos de tela acesa (F0.2)
+- **Início**: 2026-12-25 23:40 (UTC) · **Última atualização**: 2026-12-25 23:40 (UTC)
+- **Repositórios**: app-music (checkout principal, só para compilar e rodar) · **Branches**: nenhuma · **Worktrees**: nenhum
+- **Demanda**: dono (2026-12-25): *"Sim, rode no emulador Android e no simulador de iPhone"*
+- **Paths sob edição**: `apps/kentron_app/integration_test/` (arquivos temporários, não commitados)
+- **Aparelhos em uso**: emulador `kentron` (`emulator-5554`) e simulador iPhone 18 Pro (`39FCCD17`). **Não desligar os aparelhos nem compilar o app no checkout principal enquanto esta entrada estiver aqui.**
+- **Status**: em andamento · **PRs**: nenhum
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
