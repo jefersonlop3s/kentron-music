@@ -2,7 +2,7 @@
 
 ## E-016 · auditoria de segurança da fase 0 (2026-12-25)
 
-**Status:** 🟢 entregue (na branch da E-016) — [relatório](audit/2026-12-25-e016-fase-0.pdf)
+**Status:** 🟢 entregue — [relatório](audit/2026-12-25-e016-fase-0.pdf)
 
 - **S-1 (médio, corrigido):** um backup forjado com `./comunidade.json`, ou `COMUNIDADE.JSON` em disco que não distingue maiúsculas, era gravado como veio, com vínculos entre aparelho e pessoa. Na raiz do backup só entra `comunidade.json`, com o nome exato; outro arquivo solto (`library.json`, por exemplo) recusa o backup.
 - **S-2 (baixo, corrigido):** uma obra com o id `.removidas` seria apagada na abertura do app e ficaria no índice, e a biblioteca não abriria. O nome é recusado como id e como pasta do backup.
@@ -11,7 +11,7 @@
 
 ## E-016 · F0.12: frases de erro (2026-12-25)
 
-**Status:** 🟢 entregue (na branch da E-016)
+**Status:** 🟢 entregue
 
 - **O que havia:** 95 lugares, em 27 telas, juntavam à frase o texto do núcleo ou do sistema (`Bad state: …`, nome de arquivo, “Closure”). O épico contava 39 avisos; a contagem de agora inclui o que aparece no corpo das telas.
 - **O que mudou:** `avisarErro` (rodapé) e `FraseDeErro` (no meio da tela) mostram a frase e o botão “Ver detalhe”, que abre o texto técnico com “Copiar”. Nada do motivo se perde.
