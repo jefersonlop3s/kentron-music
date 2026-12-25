@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Auditoria de UX Kentron</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
+<link rel="stylesheet" href="mocks.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="capa"><div class="faixa capa-g">
+  <div>
+    <p class="de">Kentron Music Hub 0.1.0-alpha.2, código de 24 de dezembro de 2026</p>
+    <h1>Auditoria de&nbsp;UX, tela&nbsp;por&nbsp;tela</h1>
+    <p class="lead">O app já lê, transpõe e conduz a banda. Falta confiança no palco e caminho curto até a música.</p>
+    <p class="p">Foram 36 telas e 256 funções avaliadas, com 144 pontos a melhorar. Cinco podem estragar uma apresentação ou apagar trabalho. Os cinco se resolvem na primeira fase: três são mudanças pequenas, duas são médias, e nenhuma refaz a arquitetura.</p>
+    <p class="acoes"><a class="botao" href="#plano">Ver o plano</a><a href="#decisoes">Dez decisões suas</a></p>
+  </div>
+  <div class="capa-fotos sem-pinos" id="capa-fotos" tabindex="0" role="group" aria-label="Palco hoje e palco proposto"></div>
+</div></header>
+
+<nav class="nav" aria-label="Seções"><div class="faixa scroll">
+  <a href="#criticos">Críticos</a><a href="#telas">Telas</a><a href="#todas">Em todas as telas</a><a href="#plano">Plano</a><a href="#ganho">Ganho</a><a href="#ensaio">Ensaio</a><a href="#decisoes">Decisões</a><a href="#fortes">Pontos fortes</a><a href="#metodo">Método</a><a href="#lista">Lista completa</a>
+</div></nav>
+
+<main class="faixa">
+<section class="bl" id="criticos">
+  <h2 class="t">Cinco pontos que não esperam</h2>
+  <p class="p l">São os que atingem alguém no meio da música ou apagam o que a pessoa fez. Nenhum deles aparece em teste automático, porque o app funciona: é a pessoa que perde.</p>
+  <ol class="cr">
+    <li><h3>O acorde sai da sílaba</h3><p><b>Hoje</b>Acorde e letra são dois textos que quebram cada um por si. No celular, 7% das linhas de 7 cifras reais mudam acorde de lugar. No iPhone 8, 12%.</p><p><b>Correção</b>O acorde passa a morar na sílaba. Se a linha quebra, os dois descem juntos. <a class="gp" href="#PAL-1">PAL-1</a></p></li>
+    <li><h3>A tela apaga no meio da música</h3><p><b>Hoje</b>Nenhuma parte do app pede para manter a tela ligada. Sem toque, ela apaga no tempo que o aparelho tiver.</p><p><b>Correção</b>Tela ligada em Palco, Ensaio e Projeção; ao sair, o aparelho volta ao normal. <a class="gp" href="#PAL-2">PAL-2</a></p></li>
+    <li><h3>Voltar apaga o evento digitado</h3><p><b>Hoje</b>No editor de evento, a seta de voltar descarta tudo, sem pergunta. O editor de cifra já se protege disso.</p><p><b>Correção</b>Rascunho guardado sozinho e pergunta ao sair com mudança. <a class="gp" href="#EDE-1">EDE-1</a></p></li>
+    <li><h3>Remover apaga a música na hora</h3><p><b>Hoje</b>“Remover” fica colado em “Editar dados” e só pergunta quando há anotação. Não existe volta.</p><p><b>Correção</b>A música some da lista com “Desfazer”. O arquivo só é apagado depois. <a class="gp" href="#BIB-2">BIB-2</a></p></li>
+    <li><h3>O backup mora no aparelho que pode sumir</h3><p><b>Hoje</b>No celular, o arquivo fica na pasta do próprio app. Quem perde o aparelho perde o backup junto.</p><p><b>Correção</b>O backup termina em “Salvar em…”, para a nuvem ou outro lugar. <a class="gp" href="#BKP-1">BKP-1</a></p></li>
+  </ol>
+
+  <div class="demo" id="demo">
+    <h3 class="t">Veja o acorde sair do lugar</h3>
+    <p class="p" style="margin-top:8px">Mude a largura e o tamanho da letra. “Hoje” usa o método atual do app; “Proposta” prende o acorde à sílaba. É por isso que esta correção vem antes do botão de aumentar a letra.</p>
+    <div class="demo-c">
+      <label><span>Largura da tela: <output id="d-lo">393 px</output></span><input type="range" id="d-l" min="320" max="760" step="1" value="393"></label>
+      <label><span>Tamanho da letra: <output id="d-to">16 px</output></span><input type="range" id="d-t" min="14" max="30" step="1" value="16"></label>
+    </div>
+    <div class="demo-g">
+      <div><h4>Hoje <span class="n m" id="d-ch"></span></h4><div class="tela-demo" id="d-h"></div></div>
+      <div><h4>Proposta <span class="n m" id="d-cp"></span></h4><div class="tela-demo" id="d-p"></div></div>
+    </div>
+    <p class="m n" style="margin:14px 0 0">Em vermelho, o acorde que não está sobre a sua sílaba. A música foi inventada para esta auditoria.</p>
+  </div>
+</section>
+
+<section class="bl" id="telas">
+  <h2 class="t">As 36 telas</h2>
+  <p class="p l">Cada tela traz o que a pessoa pensa ao chegar, a foto de hoje, o mock proposto, os GAPs com evidência e cada função com o destino sugerido.</p>
+  <p class="p">Os números em <span class="pt h">1</span> marcam o problema na foto de hoje. Os números em <span class="pt v">1</span> mostram onde o mock resolve o mesmo problema. Sem número na foto, o problema não é visível nela. Toque numa imagem para ampliar.</p>
+  <div class="ler">
+    <dl class="def">
+      <div><dt><span class="gv g4">Crítico</span></dt><dd>Pode estragar uma apresentação ou apagar trabalho. São 5.</dd></div>
+      <div><dt><span class="gv g3">Alto</span></dt><dd>Trava, atrasa ou engana numa tarefa frequente. São 25.</dd></div>
+      <div><dt><span class="gv g2">Médio</span></dt><dd>Custa esforço ou gera dúvida. São 70.</dd></div>
+      <div><dt><span class="gv g1">Baixo</span></dt><dd>Acabamento. São 44.</dd></div>
+    </dl>
+    <dl class="def">
+      <div><dt>Porte P</dt><dd>Mudança pequena, em geral num arquivo só. São 108 dos 144.</dd></div>
+      <div><dt>Porte M</dt><dd>Alguns arquivos, um componente novo ou o núcleo em Rust. São 36.</dd></div>
+      <div><dt>Fase</dt><dd>De 0 a 5, na ordem do <a href="#plano">plano</a>.</dd></div>
+      <div><dt>Arquivo:linha</dt><dd>Onde o comportamento está no código avaliado.</dd></div>
+    </dl>
+  </div>
+  <p class="p">No índice, o número ao lado do nome é a quantidade de GAPs da tela.</p>
+  <div class="idx" id="idx"></div>
+  <label class="alternar"><input type="checkbox" id="pinos" checked>Mostrar os números nas imagens</label>
+  <div id="lista-telas"></div>
+</section>
+
+<section class="bl" id="todas">
+  <h2 class="t">O que atravessa todas as telas</h2>
+  <p class="p">Seis pontos que se resolvem uma vez e valem para o app inteiro.</p>
+  <ol class="gaps" id="tra"></ol>
+</section>
+
+<section class="bl" id="plano">
+  <h2 class="t">Plano de melhoria</h2>
+  <p class="p l">São 55 entregas em seis fases. Cada GAP está em uma única entrega, e cada entrega diz quando está pronta. Esta página é o retrato de 24 de dezembro; o andamento fica no épico E-016, com os mesmos códigos.</p>
+  <p class="p">A ordem segue uma regra: primeiro o que engana ou apaga, depois o palco, depois o preparo, e só então o acabamento. A Fase 0 sozinha fecha os 5 críticos e 10 dos 25 altos.</p>
+  <div class="scroll"><table class="tab" id="resumo-fases"></table></div>
+  <div id="fases"></div>
+</section>
+
+<section class="bl" id="ganho">
+  <h2 class="t">Quanto isso ajuda</h2>
+  <p class="p l">O ganho aparece em três medidas: ações por tarefa, espaço para a cifra e o que o ensaio da banda consegue provar.</p>
+  <h3 class="t" style="margin-top:32px">Ações por tarefa</h3>
+  <p class="p" style="margin-top:8px">Ação é um toque, uma rolagem ou uma palavra digitada. “Hoje” foi contado dirigindo o app real com 313 músicas, num celular de 393×851. “Proposta” foi contada nos mocks, então é projeção: a medida de verdade vem depois de cada fase.</p>
+  <div class="leg"><span><i></i>Hoje</span><span><i class="v"></i>Proposta</span></div>
+  <div id="g-tarefas"></div>
+  <h3 class="t" style="margin-top:44px">Quanto da tela é cifra</h3>
+  <p class="p" style="margin-top:8px">A parte pintada é a janela em que a cifra aparece, na posição real. O maior salto está no Estudo: no iPhone 8, a janela de hoje mostra menos de duas linhas.</p>
+  <div class="leg"><span><i></i>Hoje</span><span><i class="v"></i>Proposta</span></div>
+  <div class="jan" id="g-janelas"></div>
+  <p class="m n">No mock, a altura já desconta a barra de estado do celular; na foto de hoje, não. O ganho real tende a ser um pouco maior.</p>
+  <h3 class="t" style="margin-top:44px">Para o projeto</h3>
+  <ul class="lst">
+    <li><b>O ensaio da banda mede o que deve medir</b><span>A Fase 0 limpa dois dos seis passos do roteiro e melhora outros dois. A tabela <a href="#ensaio">do ensaio</a> mostra passo a passo.</span></li>
+    <li><b>Peças que se pagam várias vezes</b><span>O acorde preso à sílaba serve ao Palco, ao Estudo, a Colar cifra, à Importação e à Biblioteca. A busca serve à Biblioteca, ao evento, ao ensaio e a Juntar áudios. A data por extenso serve a quatro telas, e a frase de erro, a 39 avisos.</span></li>
+    <li><b>Critério que vira teste</b><span>“Nome inteiro em 360 px” e “nada de rolagem lateral” se conferem sozinhos a cada mudança. A mesma medição desta auditoria, com 168 cenas, pode rodar depois de cada fase.</span></li>
+    <li><b>Menos explicação para quem entra</b><span>Um músico novo hoje precisa de alguém ao lado para achar onde ler o convite. Com o primeiro uso por propósito, a primeira pergunta do app já é a dele.</span></li>
+    <li><b>Risco baixo</b><span>108 dos 144 pontos são de porte P. As entregas que tocam o núcleo em Rust são quatro: repetir evento, remover com volta, colar cifra e a grafia do dicionário.</span></li>
+  </ul>
+</section>
+
+<section class="bl" id="ensaio">
+  <h2 class="t">O ensaio da banda</h2>
+  <p class="p">O roteiro do ensaio do alpha já existe e ainda não foi executado. Estes são os passos em que a tela, e não a rede, pode estragar o resultado.</p>
+  <table class="tab stack" id="t-ensaio"></table>
+</section>
+
+<section class="bl" id="decisoes">
+  <h2 class="t">Dez decisões suas</h2>
+  <p class="p">Cada ponto muda algo que você já decidiu ou pede uma decisão nova. A recomendação vem ao lado, e nenhum deles trava a Fase 0.</p>
+  <ol class="dec" id="dec"></ol>
+</section>
+
+<section class="bl" id="fortes">
+  <h2 class="t">O que já está bom e deve ficar</h2>
+  <ul class="lst">
+    <li><b>Contraste e tamanho de alvo</b><span>88% dos 1.950 alvos medidos têm 44 px ou mais nos dois lados. Texto com pouco contraste é quase só o de botão apagado.</span></li>
+    <li><b>Estudo que acompanha a gravação</b><span>O acorde da vez aceso e a faixa “Agora, Depois” são o melhor recurso do app.</span></li>
+    <li><b>Avisos por tecla no notebook</b><span>De 1 a 7, sem tirar o olho do palco.</span></li>
+    <li><b>Mostrar antes de gravar</b><span>Planilha, evento recebido e restauração já trazem prévia. O plano leva esse cuidado para as outras telas.</span></li>
+    <li><b>Entrada segura na banda</b><span>O número igual nos dois aparelhos, confirmado por quem lidera.</span></li>
+    <li><b>Honestidade</b><span>“Busca por título e artista”, “não realizada”, “sem medição”: o app não promete o que não fez.</span></li>
+    <li><b>Tudo no aparelho</b><span>Sem conta, sem cadastro e sem rede para tocar.</span></li>
+    <li><b>Identidade</b><span>Verde e dourado sobre preto, com acorde que se acha de longe. Os mocks usam as mesmas cores e fontes.</span></li>
+  </ul>
+</section>
+
+<section class="bl" id="metodo">
+  <h2 class="t">Como foi avaliado e até onde vai</h2>
+  <div class="duas" style="align-items:start">
+    <div><h4>O que foi feito</h4><p>O código do app foi executado e fotografado em 168 cenas, com dados inventados: 313 músicas, 8 eventos e uma banda de 5. Celular de 393×851, iPhone 8 de 375×667, tablet de 1280×800 e notebook de 1440×900, além do celular deitado.</p></div>
+    <div><h4>O que foi medido</h4><p>1.950 alvos de toque, 3.976 textos com tamanho e contraste, e sete tarefas contadas ação por ação. Os critérios são as dez heurísticas de Nielsen, a WCAG 2.2, as leis de Fitts e de Hick e o contexto de palco: mãos ocupadas, um metro de distância, pouca luz.</p></div>
+  </div>
+  <h3 class="t" style="font-size:22px;margin-top:8px">O que esta auditoria não prova</h3>
+  <ul class="lst um">
+    <li>Ninguém da banda foi observado usando o app. A parte “como a pessoa pensa” é hipótese de quem avaliou; confirme com três a cinco músicos.</li>
+    <li>Nenhum aparelho físico foi usado. Que a tela apaga vem do código, que não pede o contrário, e não de um teste no celular.</li>
+    <li>O leitor de tela foi avaliado pela árvore de acessibilidade, não com TalkBack ou VoiceOver.</li>
+    <li>Windows e navegador ficaram de fora. O passo “importar áudio” foi contado no fluxo fotografado.</li>
+    <li>A primeira versão, de 24 de dezembro, dizia que os mocks respeitavam tudo o que você já decidiu. Não respeitavam. A conferência com as ADRs e com os seus pedidos, no dia 25, trocou nomes de papéis e textos de botão, manteve a Biblioteca em páginas, devolveu “Importar agenda”, a lixeira de stems e o caminho do backup, e abriu as decisões 7 a 10.</li>
+    <li>A conta de acordes fora do lugar usa 7 cifras e 95 linhas. Serve para mostrar que acontece, não para dizer a taxa do seu repertório.</li>
+  </ul>
+  <h3 class="t" style="font-size:22px;margin-top:28px">Suspeitas que caíram na conferência</h3>
+  <ul class="lst um">
+    <li>O tom errado pelo Ensaio: chega certo. O que se perde é capotraste, BPM e compasso.</li>
+    <li>Título repetido sem aviso: o app avisa, só que depois de gravar.</li>
+    <li>“Termina às 21:00” sem ninguém ter digitado: é a regra de 4 horas que você aprovou na ADR-0066.</li>
+    <li>Projeção sem teclado e editor sem calendário: os dois existem.</li>
+    <li>Quadrado no lugar da clave e a faixa listrada na edição de dados: são do ambiente de teste, não do app instalado.</li>
+  </ul>
+</section>
+
+<section class="bl" id="lista">
+  <h2 class="t">Lista completa</h2>
+  <p class="p">Os 144 pontos, para filtrar e levar ao quadro. O botão copia o que estiver na tela.</p>
+  <form class="fil" id="fil">
+    <label>Gravidade<select id="f-g"><option value="">Todas</option><option value="4">Crítico</option><option value="3">Alto</option><option value="2">Médio</option><option value="1">Baixo</option></select></label>
+    <label>Fase<select id="f-f"><option value="">Todas</option></select></label>
+    <label>Área<select id="f-a"><option value="">Todas</option></select></label>
+    <label>Palavra<input type="search" id="f-q" placeholder="ex.: capotraste" autocomplete="off"></label>
+    <button type="button" class="botao" id="copiar">Copiar em Markdown</button>
+    <output id="f-n"></output>
+  </form>
+  <table class="tab stack" id="t-lista"></table>
+</section>
+</main>
+<footer><div class="faixa">As fotos usam só músicas inventadas. Nada aqui foi alterado no app: o código continua como estava.</div></footer>
+<dialog class="lupa" id="lupa" aria-label="Imagem ampliada"><div class="lupa-b"><p id="lupa-t"></p><button type="button" id="l-a">Anterior</button><button type="button" id="l-p">Próxima</button><button type="button" id="l-f">Fechar</button></div><div class="lupa-c" id="lupa-c"></div></dialog>
+<div id="dica" role="status"></div>
+<script src="imagens.js"></script>
+<script src="mocks-base.js"></script><script src="mocks-tocar.js"></script><script src="mocks-preparar.js"></script><script src="mocks-repertorio.js"></script><script src="mocks-estudar.js"></script><script src="mocks-banda.js"></script><script src="mocks-casa.js"></script>
+<script src="achados-1.js"></script><script src="achados-2.js"></script><script src="achados-3.js"></script><script src="plano.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>
