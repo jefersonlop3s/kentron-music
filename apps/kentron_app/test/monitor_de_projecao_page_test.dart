@@ -26,13 +26,22 @@ const _cifra = SongDetail(
         SongLine(text: 'Aleluia, aleluia', chords: <ChordMark>[]),
       ],
     ),
+    SongSection(
+      name: 'Solo',
+      lines: <SongLine>[
+        SongLine(
+          text: '',
+          chords: <ChordMark>[ChordMark(position: 0, chord: 'C')],
+        ),
+      ],
+    ),
   ],
   core: 'falso 0.0.0',
 );
 
-Widget _app(Widget filho) => MaterialApp(
+Widget _app(Widget filho, {String idioma = 'en'}) => MaterialApp(
   theme: KentronTheme.dark(),
-  locale: const Locale('en'),
+  locale: Locale(idioma),
   localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
     CoreL10n.delegate,
     ...GlobalMaterialLocalizations.delegates,
@@ -68,18 +77,83 @@ void main() {
     expect(find.text('Aleluia, aleluia'), findsWidgets);
     expect(find.text('Santo, santo'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('monitor-blackout')));
-    await tester.pumpAndSettle();
-    expect(find.text('Black slide (blackout)'), findsWidgets);
-    expect(find.text('Aleluia, aleluia'), findsNothing);
-    await tester.tap(find.byKey(const Key('monitor-blackout')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const Key('monitor-limpar')));
-    await tester.pumpAndSettle();
-    expect(find.text('Clear lyrics'), findsWidgets);
-    expect(find.text('Aleluia, aleluia'), findsNothing);
+    // O retorno de palco traz a letra e, ao lado do nome, o estado.
+    final retorno = find.byKey(const Key('monitor-stage-return'));
+    Finder noRetorno(String texto) =>
+        find.descendant(of: retorno, matching: find.text(texto));
+    expect(noRetorno('Aleluia, aleluia'), findsOneWidget);
+    expect(noRetorno('Synced'), findsOneWidget);
   });
+
+  testWidgets('nada na tela parece mandar no telão', (tester) async {
+    await tester.pumpWidget(_app(const MonitorDeProjecaoPage(song: _cifra)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not the main screen'), findsOneWidget);
+    expect(find.textContaining('Black slide'), findsNothing);
+    expect(find.textContaining('Clear lyrics'), findsNothing);
+
+    // Tudo o que se toca aqui muda o que se vê aqui: só as duas setas.
+    final tocaveis = find.byWidgetPredicate(
+      (w) =>
+          w is IconButton ||
+          w is TextButton ||
+          w is FilledButton ||
+          w is OutlinedButton ||
+          w is Switch ||
+          w is RawChip,
+    );
+    expect(
+      tester.widgetList(tocaveis).map((w) => w.key),
+      const <Key>[Key('monitor-secao-anterior'), Key('monitor-secao-proxima')],
+    );
+    String secao() =>
+        tester.widget<Text>(find.byKey(const Key('monitor-secao'))).data!;
+    expect(secao(), contains('1 / 3'));
+    await tester.tap(find.byKey(const Key('monitor-secao-proxima')));
+    await tester.pumpAndSettle();
+    expect(secao(), contains('2 / 3'));
+    await tester.tap(find.byKey(const Key('monitor-secao-anterior')));
+    await tester.pumpAndSettle();
+    expect(secao(), contains('1 / 3'));
+  });
+
+  testWidgets('seção sem letra diz isso, e não que falta a sessão', (
+    tester,
+  ) async {
+    final sessao = SessaoDePalco(musicas: const <String>['santo'])
+      ..mudarRede(ligada: true);
+    addTearDown(sessao.dispose);
+    await tester.pumpWidget(
+      _app(
+        MonitorDeProjecaoPage(song: _cifra, sessao: sessao, secaoInicial: 2),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('This section has no lyrics.'), findsNWidgets(3));
+    expect(find.textContaining('No stage session'), findsNothing);
+  });
+
+  for (final idioma in const <String>['pt', 'en', 'es']) {
+    testWidgets('cabe no celular estreito com letra a 200% ($idioma)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        _app(const MonitorDeProjecaoPage(song: _cifra), idioma: idioma),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('monitor-stage-return')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('acompanha pausa e contagem da sessão de palco', (tester) async {
     final sessao = SessaoDePalco(musicas: const <String>['santo'])
@@ -134,23 +208,23 @@ void main() {
     expect(find.byType(MonitorDeProjecaoPage), findsOneWidget);
   });
 
-  testWidgets('telemetria FOH sem medição abstém em vez de inventar LUFS', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app(const MonitorDeProjecaoPage(song: _cifra)));
-    await tester.pumpAndSettle();
-    final rolagem = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('monitor-foh-telemetria')),
-      300,
-      scrollable: rolagem,
-    );
-    expect(find.byKey(const Key('monitor-foh-telemetria')), findsOneWidget);
-    expect(
-      find.text('No stage audio measurement — LUFS abstains'),
-      findsOneWidget,
-    );
-  });
+  for (final (nome, medida) in <(String, FohTelemetria?)>[
+    ('ausente', null),
+    ('sem linhas', FohTelemetria()),
+  ]) {
+    testWidgets('telemetria FOH $nome não vira cartão vazio', (tester) async {
+      tester.view.physicalSize = const Size(400, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(MonitorDeProjecaoPage(song: _cifra, fohTelemetria: medida)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('monitor-stage-return')), findsOneWidget);
+      expect(find.byKey(const Key('monitor-foh-telemetria')), findsNothing);
+      expect(find.textContaining('LUFS'), findsNothing);
+    });
+  }
 
   testWidgets('telemetria FOH mostra LUFS, abstenção por linha, mute e cena', (
     tester,

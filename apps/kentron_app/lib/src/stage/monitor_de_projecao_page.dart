@@ -13,8 +13,10 @@ import 'package:material_ui/material_ui.dart';
 /// Não abre socket nem fala com o OBS: é o monitor local do operador, que
 /// recebe a cifra já lida pelo núcleo e a [SessaoDePalco] do leitor. As saídas
 /// são **abstrações de tela** (o mesmo conteúdo que a projeção manual mostra),
-/// sem inventar letra: seção sem texto fica vazia, e blackout/clear são estados
-/// explícitos do operador.
+/// sem inventar letra: seção sem texto diz que não tem letra.
+///
+/// Nada aqui manda no telão, então nada aqui parece mandar (E-016 F0.10).
+/// Apagar a tela e tirar a letra voltam quando a projeção receber o comando.
 class MonitorDeProjecaoPage extends StatefulWidget {
   const MonitorDeProjecaoPage({
     super.key,
@@ -28,8 +30,8 @@ class MonitorDeProjecaoPage extends StatefulWidget {
   final SessaoDePalco? sessao;
   final int secaoInicial;
 
-  /// Telemetria FOH opcional (F4.4). `null` = sem medição de áudio no palco;
-  /// a tela diz que abstém em vez de inventar LUFS.
+  /// Telemetria FOH opcional (F4.4). Sem linha medida não há o que mostrar, e o
+  /// cartão não aparece.
   final FohTelemetria? fohTelemetria;
 
   @override
@@ -40,8 +42,6 @@ class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage> {
   late int _secao = widget.song.sections.isEmpty
       ? 0
       : widget.secaoInicial.clamp(0, widget.song.sections.length - 1);
-  bool _blackout = false;
-  bool _limpar = false;
 
   @override
   void initState() {
@@ -139,6 +139,14 @@ class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
+                  l10n.monitorSoNestaTela,
+                  key: const Key('monitor-so-nesta-tela'),
+                  style: KentronType.bodyMd.copyWith(
+                    color: KentronColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
                   '${l10n.fohMonitorSessao}: ${_estadoDaSessao(l10n)}',
                   key: const Key('monitor-sessao'),
                   style: KentronType.labelSm,
@@ -147,33 +155,11 @@ class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage> {
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: <Widget>[
-              FilterChip(
-                key: const Key('monitor-blackout'),
-                selected: _blackout,
-                label: Text(l10n.fohBlackout),
-                onSelected: (v) => setState(() => _blackout = v),
-              ),
-              FilterChip(
-                key: const Key('monitor-limpar'),
-                selected: _limpar,
-                label: Text(l10n.fohClearLyrics),
-                onSelected: (v) => setState(() => _limpar = v),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           _SaidaDeMonitor(
             key: const Key('monitor-telao'),
             titulo: l10n.fohMainScreen,
             detalhe: l10n.fohMainScreenDetail,
-            linhas: _blackout || _limpar ? const <String>[] : linhas,
-            estado: _blackout
-                ? l10n.fohBlackout
-                : (_limpar ? l10n.fohClearLyrics : null),
+            linhas: linhas,
             grande: true,
           ),
           const SizedBox(height: 12),
@@ -181,29 +167,24 @@ class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage> {
             key: const Key('monitor-lower-third'),
             titulo: l10n.fohLiveLowerThird,
             detalhe: l10n.fohLowerThirdDetail,
-            linhas: _blackout || _limpar
-                ? const <String>[]
-                : linhas.take(2).toList(growable: false),
-            estado: _blackout
-                ? l10n.fohBlackout
-                : (_limpar ? l10n.fohClearLyrics : null),
+            linhas: linhas.take(2).toList(growable: false),
           ),
           const SizedBox(height: 12),
           _SaidaDeMonitor(
             key: const Key('monitor-stage-return'),
             titulo: l10n.fohStageReturn,
-            detalhe: '${l10n.fohMonitorSessao} · $nomeSecao',
-            linhas: _blackout || _limpar ? const <String>[] : linhas,
-            estado: _blackout
-                ? l10n.fohBlackout
-                : (_limpar ? l10n.fohClearLyrics : _estadoDaSessao(l10n)),
+            detalhe: _estadoDaSessao(l10n),
+            linhas: linhas,
           ),
-          const SizedBox(height: 12),
-          _TelemetriaFoh(
-            telemetria: widget.fohTelemetria,
-            l10n: l10n,
-            onMudou: () => setState(() {}),
-          ),
+          if (widget.fohTelemetria case final medida?
+              when medida.linhas.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            _TelemetriaFoh(
+              telemetria: medida,
+              l10n: l10n,
+              onMudou: () => setState(() {}),
+            ),
+          ],
         ],
       ),
     );
@@ -216,14 +197,12 @@ class _SaidaDeMonitor extends StatelessWidget {
     required this.titulo,
     required this.detalhe,
     required this.linhas,
-    this.estado,
     this.grande = false,
   });
 
   final String titulo;
   final String detalhe;
   final List<String> linhas;
-  final String? estado;
   final bool grande;
 
   @override
@@ -233,27 +212,23 @@ class _SaidaDeMonitor extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Text(titulo, style: KentronType.titleMd),
-              const Spacer(),
-              Text(detalhe, style: KentronType.labelSm),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 4,
+              children: <Widget>[
+                Text(titulo, style: KentronType.titleMd),
+                Text(detalhe, style: KentronType.labelSm),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
-          if (estado != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-              decoration: BoxDecoration(
-                color: KentronColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(estado!, style: KentronType.titleMd),
-            )
-          else if (linhas.isEmpty)
+          if (linhas.isEmpty)
             Text(
-              l10n.fohMonitorSemSessao,
+              l10n.monitorSecaoSemLetra,
               style: KentronType.bodyMd.copyWith(
                 color: KentronColors.onSurfaceVariant,
               ),
@@ -282,7 +257,7 @@ class _TelemetriaFoh extends StatelessWidget {
     required this.onMudou,
   });
 
-  final FohTelemetria? telemetria;
+  final FohTelemetria telemetria;
   final CoreL10n l10n;
   final VoidCallback onMudou;
 
@@ -296,68 +271,58 @@ class _TelemetriaFoh extends StatelessWidget {
         children: <Widget>[
           Text(l10n.fohTelemetryTitle, style: KentronType.titleMd),
           const SizedBox(height: 8),
-          if (t == null || t.linhas.isEmpty)
-            Text(
-              l10n.fohTelemetryNoMeasurement,
-              key: const Key('monitor-foh-sem-medicao'),
-              style: KentronType.bodyMd.copyWith(
-                color: KentronColors.onSurfaceVariant,
-              ),
-            )
-          else ...<Widget>[
-            for (var i = 0; i < t.linhas.length; i++)
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      t.linhas[i].nome,
-                      style: KentronType.bodyMd,
-                    ),
+          for (var i = 0; i < t.linhas.length; i++)
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    t.linhas[i].nome,
+                    style: KentronType.bodyMd,
                   ),
-                  Text(
-                    t.linhas[i].lufs == null
-                        ? l10n.fohTelemetryLufsAbstain
-                        : '${t.linhas[i].lufs!.toStringAsFixed(1)} LUFS',
-                    key: Key('monitor-foh-lufs-$i'),
-                    style: KentronType.labelSm.copyWith(
-                      color: t.linhas[i].lufs == null
-                          ? KentronColors.onSurfaceVariant
-                          : KentronColors.textPrimary,
-                    ),
+                ),
+                Text(
+                  t.linhas[i].lufs == null
+                      ? l10n.fohTelemetryLufsAbstain
+                      : '${t.linhas[i].lufs!.toStringAsFixed(1)} LUFS',
+                  key: Key('monitor-foh-lufs-$i'),
+                  style: KentronType.labelSm.copyWith(
+                    color: t.linhas[i].lufs == null
+                        ? KentronColors.onSurfaceVariant
+                        : KentronColors.textPrimary,
                   ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    key: Key('monitor-foh-mudo-$i'),
-                    label: Text(l10n.fohTelemetryMute),
-                    selected: t.linhas[i].mudo,
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  key: Key('monitor-foh-mudo-$i'),
+                  label: Text(l10n.fohTelemetryMute),
+                  selected: t.linhas[i].mudo,
+                  onSelected: (_) {
+                    t.alternarMudo(i);
+                    onMudou();
+                  },
+                ),
+              ],
+            ),
+          if (t.cenas.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Text(l10n.fohTelemetryScene, style: KentronType.labelSm),
+                for (final cena in t.cenas)
+                  ChoiceChip(
+                    key: Key('monitor-foh-cena-$cena'),
+                    label: Text(cena),
+                    selected: t.cena == cena,
                     onSelected: (_) {
-                      t.alternarMudo(i);
+                      t.definirCena(cena);
                       onMudou();
                     },
                   ),
-                ],
-              ),
-            if (t.cenas.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  Text(l10n.fohTelemetryScene, style: KentronType.labelSm),
-                  for (final cena in t.cenas)
-                    ChoiceChip(
-                      key: Key('monitor-foh-cena-$cena'),
-                      label: Text(cena),
-                      selected: t.cena == cena,
-                      onSelected: (_) {
-                        t.definirCena(cena);
-                        onMudou();
-                      },
-                    ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ],
         ],
       ),

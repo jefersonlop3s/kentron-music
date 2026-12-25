@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.10: o monitor de projeção só mostra o que é verdade (2026-12-25)
+
+**Status:** 🟢 entregue (MON-1 e MON-4).
+
+- **“Slide preto” e “Limpar letra” saíram.** Só mudavam o desenho desta tela; o telão continuava igual. Voltam, com nomes comuns, quando a projeção receber o comando.
+- **As setas** escolhem a seção que a tela mostra, e uma linha diz que elas não mudam o telão.
+- **Telemetria:** o cartão dizia sempre que não havia medição. Agora só aparece quando houver linha medida.
+- **Achado:** o “Retorno de palco” nunca mostrava a letra, porque o estado ocupava o lugar dela. Agora traz a letra, com o estado ao lado do nome.
+- **Achado:** seção sem letra, como um solo, dizia “Sem sessão de palco”. Agora diz que não tem letra.
+- **Achado:** o telão era descrito como “1080p”, medida que o app não faz. Saiu.
+- **Prova:** oito dos treze testes falham na tela antiga, e um botão a mais que nada muda reprova. Em 360 px com letra a 200%, a tela antiga estourava nas três línguas.
+
 ## E-016 · F0.7: remover música tem volta (2026-12-25)
 
 **Status:** 🟢 entregue (BIB-2).

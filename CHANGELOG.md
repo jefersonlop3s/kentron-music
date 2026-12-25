@@ -1,5 +1,11 @@
 # Changelog
 
+## [fix] E-016 F0.10: o monitor de projeção só mostra o que é verdade (2026-12-25)
+
+- **Saíram** “Slide preto”, “Limpar letra” e o cartão de telemetria vazio: nenhum mudava o telão nem media nada.
+- **Retorno de palco** mostra a letra, com o estado ao lado do nome.
+- **Seção sem letra** diz que não tem letra.
+
 ## [feat] E-016 F0.7: remover música tem volta (2026-12-25)
 
 - **“Desfazer” por dez segundos** depois de remover: voltam a cifra, o histórico, a anotação e a gravação. A pasta só é apagada quando o aviso fecha.
