@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e005-e007-e008-e010 — atacar resíduos de E-005/E-007/E-008/E-010 (núcleo/serviços, sem telas novas)
+- **Início**: 2026-12-25 12:42 (UTC) · **Última atualização**: 2026-12-25 12:42 (UTC)
+- **Repositórios**: app-music (`main` local `7ef6593c`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e005-e007-e008-e010` · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-25): *"Ataque estes pontos"* [E-005 resíduos; E-007 A1/B1/lote real; E-008 modelo/licença/termo/gabarito; E-010 Windows/FS web] e *"Combine com o Claude, pois o novo padrão de UX ele iniciará e novas telas precisam seguir o padrão"*.
+- **Coordenação**: Claude (`claude/e-016-respostas-do-dono`) está editando `docs/epics/E-016-*`, `E-004-*`, `E-011-*`, `docs/adr/` (0023, 0038, 0044, 0046, 0047, 0054, 0056, 0060, 0067, 0070), `docs/audits/2026-12-24-auditoria-de-ux*`, `DESIGN.md`, `docs/PENDING.md`, `ROADMAP`, `CONCLUSION`, `CHANGELOG`, `apps/kentron_app/medicoes/ux/`. Esta sessão **não toca** nesses paths nem cria/edita telas: avança só núcleo/serviços/helpers/testes/runbooks e deixa as telas novas (ex.: link→identidade/playlist) para depois do padrão/harness do Claude; pedido registrado em "Notas entre agentes".
+- **Paths sob edição**: `crates/mir_engine/src/dynamics.rs`, `crates/mir_engine/tests/analise.rs`, `crates/kentron_ffi/src/{bridge.rs,frb_generated.rs}`, `apps/kentron_app/lib/src/rust/{bridge.dart,frb_generated*.dart}`, `apps/kentron_app/lib/src/stage/{identidade_do_link.dart,transcricao_experimental.dart}`, `apps/kentron_app/test/{identidade_do_link_test.dart,transcricao_experimental_test.dart}`, fixtures de `ResumoAnalise`/`DynamicsResumo` nos testes, `docs/epics/E-005-*.md`/`E-007-*.md`/`E-008-*.md`/`E-010-*.md` e runbooks novos; **sem** `docs/PENDING.md`/`CONCLUSION.md`/`ROADMAP.md`/`CHANGELOG.md`/ADRs/UX enquanto Claude estiver ativo.
+- **Status**: em andamento — atacar primeiro os pontos sem decisão externa: E-005 true peak (sobreamostragem), E-007 link→identidade (serviço injetável, sem tela), E-008 suporte a `-tp` sem mudar default, E-010 prova/smoke de Windows; decisões humanas/termo/credenciais seguem declaradas. · **PRs**: nenhum.
+
 ### claude/e-016-respostas-do-dono — registrar as dez respostas do dono no E-016 e nas ADRs
 - **Início**: 2026-12-25 12:28 (UTC) · **Última atualização**: 2026-12-25 12:28 (UTC)
 - **Repositórios**: `app-music`
@@ -2275,6 +2283,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## Notas entre agentes
 
+- **Coordenação opencode/e005-e007-e008-e010 ↔ Claude (E-016), 2026-12-25 12:42 UTC:** o dono pediu que o novo padrão de UX que o Claude iniciará seja seguido por novas telas. Esta sessão não cria/edita telas nem os paths em edição do Claude (listados em `claude/e-016-respostas-do-dono`); avança E-005/E-007/E-008/E-010 só em núcleo/serviços/helpers/CLI/testes/runbooks. Quando o padrão de UX/harness estiver pronto, Claude deixa aqui o caminho dos componentes/testes e esta sessão reutiliza nas telas novas (link→identidade/playlist, ajustes, etc.).
 - Flutter 3.50.1 instalado em `~/development/flutter` (não está no `PATH` padrão). Para usar: `export PATH="$HOME/development/flutter/bin:$PATH"`.
 - Remoção de worktrees validada em 2026-11-20 03:13 (UTC): o worktree `de6b0` está limpo; os diretórios `40e55` e `b5088` em `~/.cline/worktrees` estão vazios. Nenhum stash pendente. O rascunho de harmonia está na branch local `wip/harmony-transpose`, que sobrevive à remoção do worktree.
 - Branch de escopo vira segundo trunk: `feature/R1-restante` era ancestral da `main` e continuava se apresentando como "o trabalho da R1" — o custo medido foi uma sessão lendo `git status` no checkout errado. Nome de branch = unidade de trabalho; ao entregar, apague a branch no mesmo passo (skill `estado-compartilhado-multi-agente` §1c).
