@@ -98,21 +98,28 @@ void main() {
       );
       await tester.pumpAndSettle();
       // Se a navegação errou, falha aqui — não captura a tela errada.
+      final leitor = find.byKey(const Key('leitura-nome'));
       expect(
-        find.byTooltip('Projetar'),
+        leitor,
         findsOneWidget,
         reason: 'o toque na obra deveria abrir o leitor',
       );
       await _foto(tester, '03-leitor');
 
-      await tester.tap(find.byTooltip('Projetar'));
+      // No celular, as ações da música ficam no menu.
+      final menu = find.byKey(const Key('leitura-mais'));
+      if (menu.evaluate().isNotEmpty) {
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('leitura-projetar')));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Projetar'), findsNothing);
+      expect(leitor, findsNothing);
       await _foto(tester, '04-palco');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(
-        find.byTooltip('Projetar'),
+        leitor,
         findsOneWidget,
         reason: 'Esc deveria voltar do Palco para o leitor',
       );

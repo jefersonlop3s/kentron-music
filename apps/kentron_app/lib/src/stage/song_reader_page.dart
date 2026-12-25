@@ -13,8 +13,6 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/cues_de_palco.dart';
-import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
-    show CifrasDaBanda;
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
@@ -27,8 +25,8 @@ import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Tokens do DESIGN.md usados no Modo Palco.
-const _slateInk = Color(0xFF0B0F14);
+/// Tokens do DESIGN.md usados no Modo Palco. O fundo é o preto absoluto.
+const _pretoDoPalco = Color(0xFF000000);
 const _paperWhite = Color(0xFFF2F5F7);
 const _vibrantGold = Color(0xFFE0B341);
 
@@ -137,6 +135,7 @@ class SongReaderPage extends StatefulWidget {
     this.tempoSemSync = const Duration(seconds: 3),
     this.abrirEditor = abrirEditorDaCifra,
     this.lerContagemDeCue = carregarContagemDeCue,
+    this.fundoPreto = false,
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -247,6 +246,9 @@ class SongReaderPage extends StatefulWidget {
   /// para o teste não depender do `ajustes.json` do usuário.
   final Future<bool> Function() lerContagemDeCue;
 
+  /// Abre já com o fundo preto do palco. Quem lê em casa liga pelo botão.
+  final bool fundoPreto;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
@@ -255,7 +257,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   SongDetail? _cifra;
   List<String> _tons = const <String>[];
   Object? _erro;
-  bool _palco = false;
+  late bool _palco = widget.fundoPreto;
   bool _trocandoTom = false;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
 
@@ -660,8 +662,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
           );
           return;
         }
+        // Uma rede por vez: quem seguia e vai publicar deixa de seguir.
+        await _desligarRede();
+        if (!mounted) return;
         transporte = TransporteEmprestado(real);
-        _bandaVigiada?.removeListener(_aoMudarBanda);
         _bandaVigiada = banda;
         _transporteVigiado = real;
         banda.addListener(_aoMudarBanda);
@@ -678,11 +682,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
           device: _deviceId,
           intervalo: widget.intervaloRede,
         );
-        // Redesenha só quando a **contagem de ACK** ou **quem está sem a obra**
+        // Redesenha só quando **quantos seguem** ou **quem está sem a obra**
         // muda: o snapshot de 1 Hz não pode virar frame a cada segundo (o teste
         // de tela não assentaria).
         publicador.addListener(() {
-          final emSync = publicador.emSync;
+          final emSync = publicador.seguindo;
           final semAObra = publicador.semAObra.join('\u0000');
           final cue = publicador.ultimoCue?.seq ?? -1;
           final ackCue = publicador.emSyncCue;
@@ -704,6 +708,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
           if (mounted) setState(() {});
         });
         setState(() => _publicador = publicador);
+        sessao.mudarRede(ligada: true);
       } else {
         final seguidor = SeguidorDeSessao(
           transporte: transporte,
@@ -733,12 +738,14 @@ class _SongReaderPageState extends State<SongReaderPage> {
           final semSync =
               ultimaEm == null ||
               DateTime.now().difference(ultimaEm) > widget.tempoSemSync;
-          if (semSync != _semSync) setState(() => _semSync = semSync);
+          // Sem sinal, a barra conta há quanto tempo.
+          if (semSync || _semSync) setState(() => _semSync = semSync);
         });
         setState(() {
           _seguidor = seguidor;
           _semSync = true;
         });
+        sessao.mudarRede(ligada: true);
       }
     } on Object catch (erro) {
       if (!mounted) return;
@@ -764,7 +771,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     final indice = _idsDaLista().indexOf(mensagem.musica ?? '');
     if (indice < 0) {
       // A obra do líder não está neste aparelho: não abre a música errada.
-      setState(() {});
+      setState(() => _semSync = false);
       return;
     }
     sessao.aplicarRemoto(
@@ -813,6 +820,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     _cueTimer?.cancel();
     _cueTimer = null;
     _cueContagem = null;
+    widget.sessao?.mudarRede(ligada: false);
     await _transporte?.fechar();
     _transporte = null;
     if (mounted) setState(() {});
@@ -971,7 +979,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
               },
               child: Text(l10n.sessaoIrParaBanda),
             ),
-          if (publica)
+          if (publica && _publicador == null)
             TextButton(
               onPressed: () {
                 Navigator.of(dialogo).pop();
@@ -979,7 +987,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
               },
               child: Text(l10n.sessaoPublicar),
             ),
-          if (segue)
+          if (segue && _seguidor == null)
             TextButton(
               onPressed: () {
                 Navigator.of(dialogo).pop();
@@ -1061,113 +1069,56 @@ class _SongReaderPageState extends State<SongReaderPage> {
     final titulo = (cifra?.title.isNotEmpty ?? false)
         ? cifra!.title
         : l10n.docChordChart;
+    final estado = _estado(l10n);
+    final detalhe = <String>[
+      if (_mostraNavegacao) l10n.stagePosition(_indiceBiblioteca + 1, _total),
+      ?estado,
+    ].join(' · ');
+    // O nome cabe em duas linhas, e a barra cresce com a letra do aparelho até
+    // onde o `AppBar` deixa o título crescer.
+    final altura = MediaQuery.textScalerOf(
+      context,
+    ).clamp(minScaleFactor: 1, maxScaleFactor: 1.34).scale(kToolbarHeight);
     return Scaffold(
-      backgroundColor: _palco ? _slateInk : null,
+      backgroundColor: _palco ? _pretoDoPalco : null,
       appBar: AppBar(
-        backgroundColor: _palco ? _slateInk : null,
+        backgroundColor: _palco ? _pretoDoPalco : null,
         foregroundColor: _palco ? _paperWhite : null,
-        title: Text(titulo),
-        // Voltar + anterior + próxima não cabem nos 56px do `leading` padrão: sem
-        // largura declarada o `Row` estoura 40px com duas obras na lista (medido
-        // no teste de widget). 3 × 48 = a largura que os três botões pedem.
-        leadingWidth: _mostraNavegacao ? 144 : null,
-        leading: _mostraNavegacao
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  if (_temAnterior)
-                    IconButton(
-                      icon: const Icon(Icons.chevron_left),
-                      tooltip: l10n.stagePreviousSong,
-                      onPressed: _anterior,
-                    ),
-                  if (_temProxima)
-                    IconButton(
-                      icon: const Icon(Icons.chevron_right),
-                      tooltip: l10n.stageNextSong,
-                      onPressed: _proxima,
-                    ),
-                ],
-              )
-            : null,
-        actions: <Widget>[
-          if (_mostraNavegacao)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Center(
-                child: Text(
-                  '${_indiceBiblioteca + 1} / $_total',
-                  style: const TextStyle(fontSize: 14),
-                ),
+        toolbarHeight: altura,
+        centerTitle: false,
+        // Só a largura do botão: o resto é do nome.
+        leadingWidth: kMinInteractiveDimension,
+        titleSpacing: Navigator.canPop(context) ? 0 : null,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              titulo,
+              key: const Key('leitura-nome'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          if (_cifra != null &&
-              widget.biblioteca != null &&
-              widget.diretorioBase != null &&
-              _idDaObra(_indiceBiblioteca) != null)
-            IconButton(
-              key: const Key('leitura-editar-cifra'),
-              tooltip: l10n.cifraEditar,
-              onPressed: _editarCifra,
-              icon: const Icon(Icons.edit_note),
-            ),
-          IconButton(
-            tooltip: l10n.ouvirTitulo,
-            onPressed: _cifra == null || _idDaObra(_indiceBiblioteca) == null
-                ? null
-                : _ouvir,
-            icon: const Icon(Icons.play_circle_outline),
-          ),
-          if (cifrasDaBandaDaTela(context) case final CifrasDaBanda cifras
-              when _idDaObra(_indiceBiblioteca) != null)
-            IconButton(
-              key: const Key('leitura-enviar-a-banda'),
-              tooltip: l10n.bandaEnviarCifra,
-              onPressed: _cifra == null
-                  ? null
-                  : () => enviarObraAaBanda(
-                      context,
-                      cifras,
-                      _idDaObra(_indiceBiblioteca)!,
-                    ),
-              icon: const Icon(Icons.send_outlined),
-            ),
-          IconButton(
-            key: const Key('leitura-monitor-projecao'),
-            tooltip: l10n.fohMonitor,
-            onPressed: _cifra == null
-                ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => MonitorDeProjecaoPage(
-                        song: _cifra!,
-                        sessao: widget.sessao,
-                      ),
-                    ),
-                  ),
-            icon: const Icon(Icons.monitor_outlined),
-          ),
-          IconButton(
-            tooltip: l10n.stageProject,
-            onPressed: _cifra == null ? null : _abrirProjecao,
-            icon: const Icon(Icons.slideshow),
-          ),
-          if (kIsWeb)
-            IconButton(
-              tooltip: l10n.stageCopyProjectionLink,
-              onPressed: _cifra == null ? null : _copiarLink,
-              icon: const Icon(Icons.link),
-            ),
-          IconButton(
-            tooltip: l10n.stageContrast,
-            onPressed: () => setState(() => _palco = !_palco),
-            icon: Icon(_palco ? Icons.light_mode : Icons.dark_mode),
-          ),
-        ],
+            if (detalhe.isNotEmpty)
+              Text(
+                detalhe,
+                key: const Key('leitura-estado'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.3,
+                  color: _semSync ? Theme.of(context).colorScheme.error : null,
+                ),
+              ),
+          ],
+        ),
+        actions: _acoes(context, l10n),
       ),
       body: _erro != null
           ? _ErroDoNucleo(erro: _erro!)
@@ -1182,6 +1133,142 @@ class _SongReaderPageState extends State<SongReaderPage> {
     );
   }
 
+  /// O que este aparelho está fazendo na banda agora, ou `null` fora de evento e
+  /// ensaio. Sem rede ninguém segue nem sincroniza, e a tela diz isso.
+  String? _estado(CoreL10n l10n) {
+    final sessao = widget.sessao;
+    if (sessao == null) return null;
+    if (!sessao.emRede) return l10n.stageOnlyHere;
+    if (_seguidor != null && _semSync) {
+      final ultima = _seguidor!.ultimaEm;
+      if (ultima == null) return l10n.stageWaiting;
+      final silencio = DateTime.now().difference(ultima);
+      return l10n.stageNoSignal(
+        silencio.inSeconds < 60
+            ? '${silencio.inSeconds} s'
+            : '${silencio.inMinutes} min',
+      );
+    }
+    if (sessao.pausado) return l10n.sessaoPausada;
+    if (sessao.livre) return l10n.stageOnMyOwn;
+    if (_publicador != null) return l10n.stageConducting(_publicador!.seguindo);
+    return l10n.stageFollowing(
+      _quemConduz(BandaScope.maybeOf(context)) ?? l10n.stageTheBand,
+    );
+  }
+
+  /// O nome de quem conduz a banda; sem condutor escolhido, é quem a criou.
+  String? _quemConduz(BandaDaTela? banda) {
+    if (banda == null) return null;
+    final chave = banda.condutor;
+    return banda.membros
+            .where((m) => chave == null ? m.ehHost : m.chave == chave)
+            .firstOrNull
+            ?.nome ??
+        chave;
+  }
+
+  void _abrirMonitor() => unawaited(
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            MonitorDeProjecaoPage(song: _cifra!, sessao: widget.sessao),
+      ),
+    ),
+  );
+
+  /// As ações da música aberta. No celular vão para o menu “⋮” e a barra fica com
+  /// o nome da música; na tela larga cabem as duas coisas.
+  List<Widget> _acoes(BuildContext context, CoreL10n l10n) {
+    final id = _idDaObra(_indiceBiblioteca);
+    final pronta = _cifra != null;
+    final cifras = cifrasDaBandaDaTela(context);
+    final acoes = <({Key chave, IconData icone, String nome, VoidCallback? fazer})>[
+      if (pronta &&
+          id != null &&
+          widget.biblioteca != null &&
+          widget.diretorioBase != null)
+        (
+          chave: const Key('leitura-editar-cifra'),
+          icone: Icons.edit_note,
+          nome: l10n.cifraEditar,
+          fazer: _editarCifra,
+        ),
+      if (id != null)
+        (
+          chave: const Key('leitura-ouvir'),
+          icone: Icons.play_circle_outline,
+          nome: l10n.ouvirTitulo,
+          fazer: pronta ? _ouvir : null,
+        ),
+      if (id != null && cifras != null)
+        (
+          chave: const Key('leitura-enviar-a-banda'),
+          icone: Icons.send_outlined,
+          nome: l10n.bandaEnviarCifra,
+          fazer: pronta ? () => enviarObraAaBanda(context, cifras, id) : null,
+        ),
+      (
+        chave: const Key('leitura-monitor-projecao'),
+        icone: Icons.monitor_outlined,
+        nome: l10n.fohMonitor,
+        fazer: pronta ? _abrirMonitor : null,
+      ),
+      (
+        chave: const Key('leitura-projetar'),
+        icone: Icons.slideshow,
+        nome: l10n.stageProject,
+        fazer: pronta ? _abrirProjecao : null,
+      ),
+      if (kIsWeb)
+        (
+          chave: const Key('leitura-copiar-link'),
+          icone: Icons.link,
+          nome: l10n.stageCopyProjectionLink,
+          fazer: pronta ? _copiarLink : null,
+        ),
+      (
+        chave: const Key('leitura-fundo-preto'),
+        icone: _palco ? Icons.light_mode : Icons.dark_mode,
+        nome: _palco ? l10n.stageGray : l10n.stageContrast,
+        fazer: () => setState(() => _palco = !_palco),
+      ),
+    ];
+    if (MediaQuery.sizeOf(context).width >= 600) {
+      return <Widget>[
+        for (final a in acoes)
+          IconButton(
+            key: a.chave,
+            tooltip: a.nome,
+            onPressed: a.fazer,
+            icon: Icon(a.icone),
+          ),
+      ];
+    }
+    return <Widget>[
+      PopupMenuButton<VoidCallback>(
+        key: const Key('leitura-mais'),
+        tooltip: l10n.stageMore,
+        onSelected: (fazer) => fazer(),
+        itemBuilder: (_) => <PopupMenuEntry<VoidCallback>>[
+          for (final a in acoes)
+            PopupMenuItem<VoidCallback>(
+              key: a.chave,
+              value: a.fazer,
+              enabled: a.fazer != null,
+              child: Row(
+                children: <Widget>[
+                  Icon(a.icone),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(a.nome)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+
   Widget _corpo(SongDetail? cifra, {required bool dividido}) {
     final l10n = CoreL10n.of(context);
     // A regência (F3.3): quem conduz e se houve failover vêm da banda real.
@@ -1192,19 +1279,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     if (banda != null && banda.papel != PapelNaBanda.nenhum) {
       if (banda.possoPublicar) {
         conducaoTexto = l10n.sessaoVoceConduz;
-      } else {
-        final chave = banda.condutor;
-        final nome = chave != null
-            ? (banda.membros
-                      .where((MembroVisto m) => m.chave == chave)
-                      .firstOrNull
-                      ?.nome ??
-                  chave)
-            : (banda.membros
-                      .where((MembroVisto m) => m.ehHost)
-                      .firstOrNull
-                      ?.nome ??
-                  l10n.bandaEhAncora);
+      } else if (_quemConduz(banda) case final String nome) {
         conducaoTexto = l10n.sessaoConducao(nome);
       }
       if (banda.failovers > 0) {
@@ -1214,9 +1289,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     if (cifra == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    // `_palco` liga o fundo de papel escuro (fundo _slateInk) e a letra clara.
-    // No modo normal o fundo é o do tema escuro: a letra tem de ser `onSurface`,
-    // não `_slateInk` — a letra ficava quase preta sobre preto (E2E de 2026-12-06).
+    // Os dois fundos são escuros: a letra é clara nos dois (E2E de 2026-12-06).
     final cor = _palco ? _paperWhite : Theme.of(context).colorScheme.onSurface;
     final tom = cifra.key;
     final compassoEvento = _compassoDoEvento(_indiceBiblioteca);
@@ -1404,15 +1477,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 Icon(Icons.hub_outlined, size: 14, color: cor),
-                Text(
-                  _rotuloDaSessao(l10n, widget.sessao!.estado),
-                  style: _mono.copyWith(color: cor, fontSize: 11),
-                ),
                 if (!dividido && conducaoTexto != null)
                   Text(
                     conducaoTexto,
                     key: const Key('sessao-conducao'),
-                    style: _mono.copyWith(color: cor, fontSize: 11),
+                    style: _mono.copyWith(color: cor, fontSize: 12),
                   ),
                 if (failoverTexto != null)
                   Text(
@@ -1420,13 +1489,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     key: const Key('sessao-failover'),
                     style: _mono.copyWith(
                       color: Theme.of(context).colorScheme.secondary,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
-                  ),
-                if (_publicador != null)
-                  Text(
-                    l10n.sessaoEmSync(_publicador!.emSync),
-                    style: _mono.copyWith(color: cor, fontSize: 11),
                   ),
                 if (_publicador != null && _publicador!.semAObra.isNotEmpty)
                   Tooltip(
@@ -1435,7 +1499,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
                       l10n.sessaoSemAObra(_publicador!.semAObra.length),
                       style: _mono.copyWith(
                         color: Theme.of(context).colorScheme.error,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -1444,13 +1508,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     l10n.sessaoFaltaAMusica(_seguidor!.faltaA!),
                     style: _mono.copyWith(
                       color: Theme.of(context).colorScheme.error,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
-                  )
-                else if (_seguidor != null)
-                  Text(
-                    _semSync ? l10n.sessaoSemSync : l10n.sessaoEmSync(1),
-                    style: _mono.copyWith(color: cor, fontSize: 11),
                   ),
                 TextButton(
                   onPressed: _menuDaRede,
@@ -1468,7 +1527,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     onPressed: _abrirDialogoDeTalkback,
                     child: Text(l10n.sessaoTalkback),
                   ),
-                if (widget.sessao!.sincronizado) ...<Widget>[
+                // Sem rede não há de quem sair nem a quem voltar.
+                if (!widget.sessao!.emRede)
+                  const SizedBox.shrink()
+                else if (widget.sessao!.sincronizado) ...<Widget>[
                   TextButton(
                     onPressed: widget.sessao!.pausar,
                     child: Text(l10n.sessaoPausar),
@@ -1558,13 +1620,6 @@ class _SongReaderPageState extends State<SongReaderPage> {
       sessao.retomar();
     }
   }
-
-  String _rotuloDaSessao(CoreL10n l10n, EstadoDaSessao estado) =>
-      switch (estado) {
-        EstadoDaSessao.sincronizado => l10n.sessaoSincronizada,
-        EstadoDaSessao.livre => l10n.sessaoLivre,
-        EstadoDaSessao.pausado => l10n.sessaoPausada,
-      };
 }
 
 /// Uma seção: o nome entre colchetes e as linhas com acorde sobre a letra.

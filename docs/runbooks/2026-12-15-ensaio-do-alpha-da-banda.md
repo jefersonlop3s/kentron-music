@@ -66,13 +66,15 @@ obrigatórios para a V1.
    mesmo número de nomes em todos os aparelhos.
 2. **Sessão.** O líder abre uma obra, liga **Rede** e publica. Os músicos tocam
    em **Seguir a banda**. O líder muda de música três vezes. *Esperado:* os
-   seguidores acompanham; o líder vê quantos estão em sync.
+   seguidores acompanham; embaixo do nome da música, o líder lê “Conduzindo,
+   N músicos” e cada músico, “Seguindo” e o nome do líder.
 3. **Quem não tem a música.** Um músico sem a terceira obra: deve ver o aviso e
    o líder deve ver "1 sem a música".
 4. **Enviar à banda.** O músico que tem a obra a mais abre a leitura e toca em
-   **Enviar à banda**. Em cada outro aparelho abrir a tela Banda e tocar em
-   **Buscar agora** (a busca também roda sozinha a cada 30 s). *Esperado:* a obra
-   aparece na biblioteca e o cartão diz "1 cifra ou evento recebido".
+   **Enviar à banda** (no celular, dentro do menu ⋮). Em cada outro aparelho
+   abrir a tela Banda e tocar em **Buscar agora** (a busca também roda sozinha a
+   cada 30 s). *Esperado:* a obra aparece na biblioteca e o cartão diz "1 cifra
+   ou evento recebido".
 5. **Retida.** Num aparelho, editar a obra recebida (mudar o tom). O músico
    envia de novo a versão original. *Esperado:* o aparelho editado **não troca**
    a obra; o cartão diz "1 recebido difere do que você tem e não foi aplicado".

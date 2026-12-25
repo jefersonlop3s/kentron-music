@@ -17,7 +17,70 @@
       }
     }
   },
-  "stageContrast": "Contrast",
+  "stagePosition": "{atual} of {total}",
+  "@stagePosition": {
+    "description": "Line under the song name on stage: where the song is in the setlist.",
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stageOnlyHere": "On this device only",
+  "@stageOnlyHere": {
+    "description": "Stage state when the device is not connected to any band session."
+  },
+  "stageConducting": "{n, plural, =0{Conducting} =1{Conducting, 1 musician} other{Conducting, {n} musicians}}",
+  "@stageConducting": {
+    "description": "Stage state when this device leads the band session. n is how many devices follow it.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stageFollowing": "Following {nome}",
+  "@stageFollowing": {
+    "description": "Stage state when this device follows whoever conducts. nome is a member name, or stageTheBand when unknown.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "stageTheBand": "the band",
+  "@stageTheBand": {
+    "description": "Fills stageFollowing when the name of who conducts is unknown."
+  },
+  "stageWaiting": "Waiting for the band",
+  "@stageWaiting": {
+    "description": "Stage state when this device joined the session but has not heard from who conducts yet."
+  },
+  "stageNoSignal": "No signal for {tempo}",
+  "@stageNoSignal": {
+    "description": "Stage state when this device follows the session but stopped hearing from who conducts. tempo is like 12 s or 3 min.",
+    "placeholders": {
+      "tempo": {
+        "type": "String"
+      }
+    }
+  },
+  "stageOnMyOwn": "On your own",
+  "@stageOnMyOwn": {
+    "description": "Stage state when the musician turned off the sync and walks through the songs alone."
+  },
+  "stageMore": "More options",
+  "@stageMore": {
+    "description": "Tooltip of the menu that holds the actions of the open song on phones."
+  },
+  "stageGray": "Gray background",
+  "@stageGray": {
+    "description": "Action that leaves the black stage background and goes back to the app background."
+  },
+  "stageContrast": "Black background",
   "@stageContrast": {
     "description": "Toggle between the normal and the high-contrast theme in Stage Mode."
   },
@@ -1638,14 +1701,6 @@
   "sessaoPublicar": "Publish this session",
   "sessaoEntrar": "Join the band session",
   "sessaoDesligarRede": "Turn off network",
-  "sessaoEmSync": "{n} in sync",
-  "@sessaoEmSync": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "sessaoSemAObra": "{n} without the song",
   "@sessaoSemAObra": {
     "placeholders": {

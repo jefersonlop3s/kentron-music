@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F0.3: o Palco diz o nome da música e o que está acontecendo (2026-12-25)
+
+- **O nome da música aparece inteiro no celular.** Antes não sobrava espaço para ele.
+- **Embaixo do nome, o estado de verdade:** só neste aparelho, conduzindo, seguindo quem, ou sem sinal e há quanto tempo. Sem rede, a tela não diz mais “Sincronizado”.
+- **No celular, as ações da música** ficam em “Mais opções”, com o nome escrito. O Palco abre com fundo preto.
+- **Quem conduz e desliga o sync** não leva mais a banda junto, e Desligar rede encerra tudo o que o aparelho publicava.
+
 ## [fix] E-016: o editor de evento não perde trabalho (2026-12-25)
 
 - **Sair com mudança** pergunta se salva, descarta ou continua editando.

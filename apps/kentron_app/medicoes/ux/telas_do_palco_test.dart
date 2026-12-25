@@ -39,6 +39,7 @@ Future<void> _abrirPalco(
       intervaloRede: const Duration(hours: 1),
       tempoSemSync: const Duration(hours: 2),
       lerContagemDeCue: () async => false,
+      fundoPreto: true,
     ),
     tamanho: tamanho,
     texto: texto,
@@ -67,10 +68,10 @@ void main() {
     await _abrirPalco(tester, const Size(393, 2600));
     await foto(tester, 'palco-inteira-cel');
   });
-  cena('palco-escuro-cel', (tester) async {
+  cena('palco-menu-cel', (tester) async {
     await _abrirPalco(tester, redmi);
-    await tocar(tester, find.byIcon(Icons.dark_mode).first);
-    await foto(tester, 'palco-escuro-cel');
+    await tocar(tester, find.byKey(const Key('leitura-mais')));
+    await foto(tester, 'palco-menu-cel');
   });
   cena('palco-tom-cel', (tester) async {
     await _abrirPalco(tester, redmi);

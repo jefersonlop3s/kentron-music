@@ -45,7 +45,8 @@ void main() {
   testWidgets('mostra as três saídas lendo a seção e o estado do palco', (
     tester,
   ) async {
-    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    final sessao = SessaoDePalco(musicas: const <String>['santo'])
+      ..mudarRede(ligada: true);
     addTearDown(sessao.dispose);
     await tester.pumpWidget(
       _app(MonitorDeProjecaoPage(song: _cifra, sessao: sessao)),
@@ -81,7 +82,8 @@ void main() {
   });
 
   testWidgets('acompanha pausa e contagem da sessão de palco', (tester) async {
-    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    final sessao = SessaoDePalco(musicas: const <String>['santo'])
+      ..mudarRede(ligada: true);
     addTearDown(sessao.dispose);
     await tester.pumpWidget(
       _app(MonitorDeProjecaoPage(song: _cifra, sessao: sessao)),
@@ -101,6 +103,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('No stage session'), findsWidgets);
     expect(find.text('Santo, santo'), findsWidgets);
+  });
+
+  testWidgets('sem rede o monitor diz que é só este aparelho', (tester) async {
+    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    addTearDown(sessao.dispose);
+    await tester.pumpWidget(
+      _app(MonitorDeProjecaoPage(song: _cifra, sessao: sessao)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('On this device only'), findsWidgets);
+    expect(find.textContaining('Synced'), findsNothing);
   });
 
   testWidgets('o leitor abre o monitor de projeção', (tester) async {

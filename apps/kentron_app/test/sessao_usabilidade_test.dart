@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,22 +65,29 @@ void main() {
                 '{title: Santo}\\n[C]Santo\\n',
             carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
             sessao: sessao,
+            abrirTransporte: () async => TransporteEmMemoria.par().$1,
           ),
         ),
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('1 de 2 · Só neste aparelho'), findsOneWidget);
+      await tester.tap(find.text('Rede'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entrar na sessão da banda'));
+      await tester.pumpAndSettle();
+
       expect(tester.takeException(), isNull, reason: 'sem estouro no $nome');
-      expect(find.text('Sincronizado'), findsOneWidget);
+      expect(find.text('1 de 2 · Esperando a banda'), findsOneWidget);
       expect(find.text('Pausar'), findsOneWidget);
       expect(find.text('Desligar sync'), findsOneWidget);
       expect(find.text('Anterior'), findsOneWidget);
       expect(find.text('Próxima'), findsOneWidget);
 
-      // Alvo de toque de botão (o Material pede ≥ 48; o texto+padding garante).
+      // O dedo acerta: 48 px de altura, com a folga que o botão já traz.
       for (final rotulo in <String>['Pausar', 'Desligar sync', 'Próxima']) {
         final alvo = tester.getSize(find.widgetWithText(TextButton, rotulo));
-        expect(alvo.height, greaterThanOrEqualTo(40), reason: rotulo);
+        expect(alvo.height, greaterThanOrEqualTo(48), reason: rotulo);
       }
     });
   }

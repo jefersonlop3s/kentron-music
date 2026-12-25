@@ -993,6 +993,11 @@ class PublicadorDeSessao extends ChangeNotifier {
 
   /// Quantos seguidores estão no **último** estado publicado, com a obra aberta.
   int get emSync => _acks.values.where((seq) => seq == _seq).length;
+
+  /// Quantos seguem: confirmaram o estado atual ou um dos dois anteriores, como
+  /// em [semAObra]. Contar só o atual zeraria o número a cada publicação, até a
+  /// resposta chegar.
+  int get seguindo => _acks.values.where((seq) => _seq - seq <= 2).length;
   int get seq => _seq;
 
   /// O último cue disparado e quantos nós já responderam ACK a ele.
@@ -1009,7 +1014,7 @@ class PublicadorDeSessao extends ChangeNotifier {
   /// estados atrás: o seguidor repete o aviso a cada estado que recebe, então
   /// quem parou de avisar saiu da lista sozinho.
   List<String> get semAObra {
-    final musica = sessao.musicaLocal;
+    final musica = sessao.musicaDaSessao;
     return <String>[
       for (final MapEntry<String, ({int seq, String musica})> falta
           in _faltas.entries)
@@ -1062,8 +1067,10 @@ class PublicadorDeSessao extends ChangeNotifier {
     return true;
   }
 
+  /// Publica a posição **da banda**: quem conduz e lê sozinho, ou pausou, não a
+  /// leva junto.
   void publicar() {
-    final musica = sessao.musicaLocal;
+    final musica = sessao.musicaDaSessao;
     if (musica == null) return;
     _seq += 1;
     transporte.enviar(
@@ -1072,7 +1079,7 @@ class PublicadorDeSessao extends ChangeNotifier {
         lider: device,
         seq: _seq,
         musica: musica,
-        indice: sessao.local,
+        indice: sessao.canonico,
         pausado: sessao.pausado,
         contagem: sessao.contagem,
       ).codificar(),

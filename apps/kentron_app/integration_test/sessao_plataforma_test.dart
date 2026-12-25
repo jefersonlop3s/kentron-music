@@ -43,7 +43,8 @@ Future<SongDetail> _transpor(String _, String tom) async => SongDetail(
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('a sessão pausa, retoma, desliga e reSync', (tester) async {
+  testWidgets('quem segue pausa, retoma, desliga e reSync', (tester) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
     final sessao = SessaoDePalco(
       musicas: const <String>['santo', 'arranjo-coral'],
     );
@@ -61,23 +62,43 @@ void main() {
               '{title: Santo}\n[C]Santo\n',
           carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
           sessao: sessao,
+          abrirTransporte: () async => ladoSeguidor,
+          intervaloRede: const Duration(hours: 1),
+          // Quem conduz fala uma vez só: o sinal não pode vencer no meio.
+          tempoSemSync: const Duration(hours: 1),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('1 de 2 · Só neste aparelho'), findsOneWidget);
 
-    expect(find.text('Sincronizado'), findsOneWidget);
+    await tester.tap(find.text('Rede'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entrar na sessão da banda'));
+    await tester.pumpAndSettle();
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'lider',
+        seq: 1,
+        musica: 'santo',
+        indice: 0,
+      ).codificar(),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 de 2 · Seguindo a banda'), findsOneWidget);
+
     await tester.tap(find.text('Pausar'));
     await tester.pumpAndSettle();
-    expect(find.text('Pausado'), findsOneWidget);
+    expect(find.text('1 de 2 · Pausado'), findsOneWidget);
 
     await tester.tap(find.text('Retomar com sync'));
     await tester.pumpAndSettle();
-    expect(find.text('Sincronizado'), findsOneWidget);
+    expect(find.text('1 de 2 · Seguindo a banda'), findsOneWidget);
 
     await tester.tap(find.text('Desligar sync'));
     await tester.pumpAndSettle();
-    expect(find.text('Livre'), findsOneWidget);
+    expect(find.text('1 de 2 · Por conta própria'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(TextButton, 'Próxima'));
     await tester.pumpAndSettle();
@@ -87,7 +108,7 @@ void main() {
     await tester.tap(find.text('ReSync com a banda'));
     await tester.pumpAndSettle();
     expect(sessao.local, 0);
-    expect(find.text('Sincronizado'), findsOneWidget);
+    expect(find.text('1 de 2 · Seguindo a banda'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -133,6 +154,6 @@ void main() {
       ).codificar(),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('1 em sync'), findsOneWidget);
+    expect(find.text('Conduzindo, 1 músico'), findsOneWidget);
   });
 }

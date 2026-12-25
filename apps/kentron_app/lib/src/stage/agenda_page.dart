@@ -113,6 +113,7 @@ Widget abrirSetlistNoPalco(
   diretorioBase: diretorio,
   // A sessão nasce com a ordem do evento/ensaio; é local até o mesh (E-006).
   sessao: SessaoDePalco(musicas: ids),
+  fundoPreto: true,
 );
 
 /// Abre as músicas de [evento] com tudo o que ele declarou para cada uma: tom,

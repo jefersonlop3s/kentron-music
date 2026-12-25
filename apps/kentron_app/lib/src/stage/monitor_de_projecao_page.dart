@@ -84,6 +84,7 @@ class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage> {
   String _estadoDaSessao(CoreL10n l10n) {
     final sessao = widget.sessao;
     if (sessao == null) return l10n.fohMonitorSemSessao;
+    if (!sessao.emRede) return l10n.stageOnlyHere;
     final estado = switch (sessao.estado) {
       EstadoDaSessao.sincronizado => l10n.sessaoSincronizada,
       EstadoDaSessao.livre => l10n.sessaoLivre,

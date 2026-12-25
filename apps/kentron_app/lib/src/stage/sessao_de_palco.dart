@@ -29,8 +29,26 @@ class SessaoDePalco extends ChangeNotifier {
   EstadoDaSessao _estado = EstadoDaSessao.sincronizado;
   int? _contagem;
   Timer? _relogioContagem;
+  bool _emRede = false;
 
   List<String> get musicas => _musicas;
+
+  /// Há rede com a banda. Sem ela a sessão é só deste aparelho: não há com quem
+  /// estar sincronizado, nem de quem sair.
+  bool get emRede => _emRede;
+
+  /// Liga ou desliga a rede. Ao desligar vale o que está na tela: sem banda não
+  /// há pausa, contagem nem lugar para onde voltar.
+  void mudarRede({required bool ligada}) {
+    if (_emRede == ligada) return;
+    _emRede = ligada;
+    if (!ligada) {
+      _cancelarContagem();
+      _canonico = _local;
+      _estado = EstadoDaSessao.sincronizado;
+    }
+    notifyListeners();
+  }
 
   /// O que o músico está lendo agora.
   int get local => _local;

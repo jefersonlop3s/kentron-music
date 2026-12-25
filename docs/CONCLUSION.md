@@ -1,5 +1,20 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.3: o Palco diz o nome da música e o que está acontecendo (2026-12-25)
+
+**Status:** 🟢 entregue (PAL-3, PAL-4, PAL-10 e PAL-12), com dois defeitos da sessão achados no caminho.
+
+- **Nome:** a barra de cima levava voltar, setas, contador e quatro ícones, e o nome ficava com 0 px em 360, 375 e 393 px. Agora tem 264 px ou mais e até duas linhas: um nome de 47 letras cabe inteiro, com letra de até 200%.
+- **Estado, embaixo do nome:** “Só neste aparelho”, “Conduzindo, 3 músicos”, “Seguindo Ana”, “Esperando a banda”, “Sem sinal há 12 s”, “Pausado” ou “Por conta própria”. Sem rede, nenhum texto diz “Sincronizado”, nem no Monitor de projeção.
+- **Ações:** no celular, Editar, Ouvir, Enviar à banda, Monitor, Projetar e o fundo ficam no menu “Mais opções”, com o nome escrito. Na tela larga continuam na barra. Nenhuma saiu.
+- **Fundo preto** ao abrir por evento ou ensaio, no preto absoluto do `DESIGN.md`. Da Biblioteca, a música abre no fundo do app. O menu troca.
+- **Sem rede,** Pausar e Desligar sync não aparecem: não mudavam nada.
+- **Achado:** quem conduzia e tocava em Desligar sync continuava levando a banda junto, porque o aparelho publicava a música da tela dele. Agora publica a posição da banda.
+- **Achado:** publicar duas vezes deixava uma publicação fantasma, que Desligar rede não encerrava. O menu deixou de oferecer o que já está ligado.
+- **Achado:** a conta de quem segue zerava a cada publicação, uma vez por segundo. Agora vale quem respondeu a um dos três últimos estados.
+- **Medido** com `medicoes/ux`, em 393×851: a rolagem da música da foto era de 905 px na auditoria, 815 depois da F0.1 e é de 766 agora. Botão sem nome, 1 → 0.
+- **Prova:** quatro mutações reprovam (nome em uma linha, estado sem olhar a rede, conta só do último estado, desligar sem soltar a sessão).
+
 ## E-016 · F0.6: o editor de evento não perde trabalho (2026-12-25)
 
 **Status:** 🟢 entregue (EDE-1 e EDE-5), com dois defeitos achados no caminho.

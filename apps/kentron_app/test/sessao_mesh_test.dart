@@ -42,6 +42,60 @@ void main() {
     expect(MensagemDeSessao.decodificar('{"t":"outro","v":1}'), isNull);
   });
 
+  test('o líder que lê sozinho ou pausou não leva a banda junto', () async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final recebidas = <MensagemDeSessao>[];
+    ladoSeguidor.recebidas.listen(
+      (texto) => recebidas.add(MensagemDeSessao.decodificar(texto)!),
+    );
+    final sessao = _sessao();
+    final lider = PublicadorDeSessao(
+      transporte: ladoLider,
+      sessao: sessao,
+      device: 'lider',
+      sessaoId: 's1',
+      intervalo: const Duration(hours: 1),
+    );
+    Future<(String?, int?, bool)> daBanda() async {
+      await Future<void>.delayed(Duration.zero);
+      final m = recebidas.last;
+      return (m.musica, m.indice, m.pausado);
+    }
+
+    sessao
+      ..desligarSync()
+      ..proxima();
+    expect(sessao.musicaLocal, 'b');
+    expect(await daBanda(), ('a', 0, false), reason: 'livre: a banda fica');
+
+    sessao
+      ..reSync()
+      ..proxima();
+    expect(await daBanda(), ('b', 1, false), reason: 'conduzindo: ela vai');
+
+    sessao
+      ..pausar()
+      ..proxima();
+    expect(sessao.musicaLocal, 'c');
+    expect(await daBanda(), ('b', 1, true), reason: 'pausado: a banda fica');
+
+    // Quem não tem a música é contado pela da banda, não pela que ele lê.
+    ladoSeguidor.enviar(
+      MensagemDeSessao.falta(
+        sessao: 's1',
+        device: 'baixo',
+        seq: recebidas.last.seq,
+        musica: 'b',
+      ).codificar(),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(lider.semAObra, <String>['baixo']);
+
+    lider.dispose();
+    await ladoLider.fechar();
+    await ladoSeguidor.fechar();
+  });
+
   test('o líder publica a posição e conta o ACK do seguidor', () async {
     final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
     final sessao = _sessao();

@@ -202,8 +202,6 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        // A barra de cima ainda estoura em 320 px com letra grande (F0.3).
-        tester.takeException();
         erros.addAll(
           _defeitos(tester, largura).map((d) => '${(letra * 100).round()}% $d'),
         );

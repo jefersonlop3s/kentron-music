@@ -36,6 +36,23 @@ void main() {
     expect(s.estado, EstadoDaSessao.sincronizado);
   });
 
+  test('sair da rede: fica a música da tela, sem pausa nem contagem', () {
+    final s = _sessao()
+      ..mudarRede(ligada: true)
+      ..desligarSync()
+      ..proxima()
+      ..retomarParaTodos();
+    addTearDown(s.dispose);
+    expect(s.contagem, 4);
+
+    s.mudarRede(ligada: false);
+    expect(s.emRede, isFalse);
+    expect(s.local, 1, reason: 'a música que está na tela');
+    expect(s.canonico, 1, reason: 'não há banda para onde voltar');
+    expect(s.contagem, isNull);
+    expect(s.estado, EstadoDaSessao.sincronizado);
+  });
+
   test('pausado: a canônica congela; retomar volta para ela', () {
     final s = _sessao()..pausar();
     s.proxima();

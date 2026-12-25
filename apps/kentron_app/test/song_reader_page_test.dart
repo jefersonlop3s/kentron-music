@@ -59,6 +59,28 @@ Widget _montar(Widget filho) => MaterialApp(
   home: filho,
 );
 
+/// Entra na sessão e recebe a primeira mensagem de quem conduz.
+Future<void> _entrarNaSessao(
+  WidgetTester tester,
+  TransporteEmMemoria ladoLider,
+) async {
+  await tester.tap(find.text('Network'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Join the band session'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+  ladoLider.enviar(
+    MensagemDeSessao.estado(
+      sessao: 's1',
+      lider: 'lider',
+      seq: 1,
+      musica: 'santo',
+      indice: 0,
+    ).codificar(),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('desenha título, seção, acorde e letra', (tester) async {
     await tester.pumpWidget(
@@ -144,13 +166,13 @@ void main() {
 
     expect(tester.widget<AppBar>(find.byType(AppBar)).backgroundColor, isNull);
 
-    await tester.tap(find.byTooltip('Contrast'));
+    await tester.tap(find.byTooltip('Black background'));
     await tester.pumpAndSettle();
 
-    // Mesmo tom de Slate Ink do corpo: nada de barra clara sobre fundo escuro.
+    // O preto do corpo: nada de barra clara sobre fundo escuro.
     expect(
       tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
-      const Color(0xFF0B0F14),
+      const Color(0xFF000000),
     );
   });
 
@@ -486,7 +508,7 @@ void main() {
       expect(tomMostrado(tester), 'D');
 
       // A segunda não tem tom no evento: abre como está salva.
-      await tester.tap(find.byTooltip('Next'));
+      await tester.tap(find.widgetWithText(TextButton, 'Next'));
       await tester.pumpAndSettle();
       expect(pedidos, <String>['D']);
       expect(tomMostrado(tester), 'C');
@@ -505,7 +527,7 @@ void main() {
         montarComTons(tonsDoEvento: const <String?>['C', ''], transpor: espiao),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Next'));
+      await tester.tap(find.widgetWithText(TextButton, 'Next'));
       await tester.pumpAndSettle();
 
       expect(pedidos, isEmpty);
@@ -527,7 +549,7 @@ void main() {
 
       // A primeira obra ainda espera o núcleo transpor para D; o músico já
       // passou para a segunda, que não tem tom no evento.
-      await tester.tap(find.byTooltip('Next'));
+      await tester.tap(find.widgetWithText(TextButton, 'Next'));
       await tester.pumpAndSettle();
       expect(tomMostrado(tester), 'C');
 
@@ -582,7 +604,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1 / 2'), findsWidgets);
-    await tester.tap(find.byTooltip('Next'));
+    await tester.tap(find.widgetWithText(TextButton, 'Next'));
     await tester.pumpAndSettle();
 
     // A segunda leitura da abertura é o título da próxima, no topo.
@@ -992,6 +1014,7 @@ void main() {
   testWidgets('a sessão mostra os controles e pausa/retoma com sync', (
     tester,
   ) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
     final sessao = SessaoDePalco(
       musicas: const <String>['santo', 'arranjo-coral'],
     );
@@ -1008,24 +1031,28 @@ void main() {
               '{title: Santo}\n[C]x\n',
           carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
           sessao: sessao,
+          abrirTransporte: () async => ladoSeguidor,
+          intervaloRede: const Duration(hours: 1),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Synced'), findsOneWidget);
+    await _entrarNaSessao(tester, ladoLider);
+    expect(find.text('1 of 2 · Following the band'), findsOneWidget);
 
     await tester.tap(find.text('Pause'));
     await tester.pumpAndSettle();
-    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('1 of 2 · Paused'), findsOneWidget);
 
     await tester.tap(find.text('Resume with sync'));
     await tester.pumpAndSettle();
-    expect(find.text('Synced'), findsOneWidget);
+    expect(find.text('1 of 2 · Following the band'), findsOneWidget);
   });
 
   testWidgets('desligar sync libera a leitura e o reSync volta à banda', (
     tester,
   ) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
     final sessao = SessaoDePalco(
       musicas: const <String>['santo', 'arranjo-coral'],
     );
@@ -1042,14 +1069,17 @@ void main() {
               '{title: Santo}\n[C]x\n',
           carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
           sessao: sessao,
+          abrirTransporte: () async => ladoSeguidor,
+          intervaloRede: const Duration(hours: 1),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    await _entrarNaSessao(tester, ladoLider);
 
     await tester.tap(find.text('Turn off sync'));
     await tester.pumpAndSettle();
-    expect(find.text('Free'), findsOneWidget);
+    expect(find.text('1 of 2 · On your own'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(TextButton, 'Next'));
     await tester.pumpAndSettle();
@@ -1059,7 +1089,7 @@ void main() {
     await tester.tap(find.text('ReSync with the band'));
     await tester.pumpAndSettle();
     expect(sessao.local, 0);
-    expect(find.text('Synced'), findsOneWidget);
+    expect(find.text('1 of 2 · Following the band'), findsOneWidget);
   });
 
   testWidgets('o líder publica e conta o ACK do seguidor', (tester) async {
@@ -1105,7 +1135,7 @@ void main() {
       ).codificar(),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('1 in sync'), findsOneWidget);
+    expect(find.text('1 of 2 · Conducting, 1 musician'), findsOneWidget);
   });
 
   testWidgets('o líder retoma com contagem regressiva na tela', (
@@ -1142,7 +1172,7 @@ void main() {
 
     await tester.tap(find.text('Pause'));
     await tester.pumpAndSettle();
-    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('1 of 2 · Paused'), findsOneWidget);
     await tester.tap(find.text('Resume with sync'));
     await tester.pump();
     expect(find.byKey(const Key('sessao-contagem')), findsOneWidget);
@@ -1152,7 +1182,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();
     expect(find.byKey(const Key('sessao-contagem')), findsNothing);
-    expect(find.text('Synced'), findsOneWidget);
+    expect(find.text('1 of 2 · Conducting'), findsOneWidget);
   });
 
   testWidgets('o seguidor aplica a posição que veio do líder', (tester) async {
@@ -1204,9 +1234,8 @@ void main() {
 
     expect(sessao.local, 1, reason: 'o seguidor acompanhou o líder');
     expect(pedidos, contains('arranjo-coral'));
-    expect(find.text('1 in sync'), findsOneWidget);
     expect(find.text('Count-in 2'), findsOneWidget, reason: 'contagem pelo mesh');
-    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('2 of 2 · Paused'), findsOneWidget);
 
     // O líder termina a contagem: o seguidor retoma sincronizado.
     ladoLider.enviar(
@@ -1220,7 +1249,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('sessao-contagem')), findsNothing);
-    expect(find.text('Synced'), findsOneWidget);
+    expect(find.text('2 of 2 · Following the band'), findsOneWidget);
     expect(sessao.sincronizado, isTrue);
 
     await ladoLider.fechar();
@@ -1282,7 +1311,7 @@ void main() {
       find.text('This song is missing on this device: hino-3'),
       findsOneWidget,
     );
-    expect(find.text('1 in sync'), findsNothing);
+    expect(find.textContaining('No signal'), findsNothing);
 
     await ladoLider.fechar();
     await ladoSeguidor.fechar();
@@ -1334,7 +1363,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('1 without the song'), findsOneWidget);
-    expect(find.text('0 in sync'), findsOneWidget);
+    expect(find.text('1 of 2 · Conducting'), findsOneWidget);
   });
 
   testWidgets('a tela do líder acompanha quem falta mesmo quando o número em '
@@ -1377,10 +1406,10 @@ void main() {
       ).codificar(),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('1 in sync'), findsOneWidget);
+    expect(find.text('Conducting, 1 musician'), findsOneWidget);
     expect(find.text('1 without the song'), findsNothing);
 
-    // A guitarra avisa que não tem a obra: o número em sync **não muda** (1),
+    // A guitarra avisa que não tem a obra: o número de quem segue **não muda** (1),
     // e a tela tem que mostrar mesmo assim.
     ladoSeguidor.enviar(
       MensagemDeSessao.falta(
@@ -1391,11 +1420,11 @@ void main() {
       ).codificar(),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('1 in sync'), findsOneWidget);
+    expect(find.text('Conducting, 1 musician'), findsOneWidget);
     expect(find.text('1 without the song'), findsOneWidget);
   });
 
-  testWidgets('sem mensagem do líder por um tempo, o seguidor diz "sem sync"', (
+  testWidgets('sem mensagem do líder por um tempo, o seguidor diz que está sem sinal', (
     tester,
   ) async {
     final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
@@ -1425,7 +1454,7 @@ void main() {
     await tester.tap(find.text('Join the band session'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('not synced'), findsOneWidget, reason: 'sem mensagem');
+    expect(find.text('Waiting for the band'), findsOneWidget);
 
     ladoLider.enviar(
       MensagemDeSessao.estado(
@@ -1437,16 +1466,16 @@ void main() {
       ).codificar(),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('1 in sync'), findsOneWidget);
+    expect(find.text('Following the band'), findsOneWidget);
 
-    // O líder para de publicar: o timeout devolve "sem sync". O relógio da
+    // O líder para de publicar: a barra conta há quanto tempo. O relógio da
     // checagem é o real (`DateTime.now`), então o teste deixa o tempo passar de
     // verdade e depois dispara o timer com o `pump`.
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 500)),
     );
     await tester.pump(const Duration(milliseconds: 1500));
-    expect(find.text('not synced'), findsOneWidget);
+    expect(find.textContaining('No signal for'), findsOneWidget);
 
     ladoLider.enviar(
       MensagemDeSessao.estado(
@@ -1458,7 +1487,7 @@ void main() {
       ).codificar(),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('1 in sync'), findsOneWidget);
+    expect(find.text('Following the band'), findsOneWidget);
   });
 
   testWidgets(
@@ -1502,15 +1531,15 @@ void main() {
         ).codificar(),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('1 in sync'), findsOneWidget);
+      expect(find.text('1 of 2 · Following the band'), findsOneWidget);
       expect(sessao.musicaLocal, 'santo');
 
-      // O líder antigo cala; a tela mostra "sem sync" (o relógio é o real).
+      // O líder antigo cala; a tela diz que perdeu o sinal (o relógio é o real).
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 500)),
       );
       await tester.pump(const Duration(milliseconds: 1500));
-      expect(find.text('not synced'), findsOneWidget);
+      expect(find.textContaining('No signal for'), findsOneWidget);
 
       // O líder novo recomeça o `seq` em 1, com outra sessão: assume.
       ladoLider.enviar(
@@ -1523,7 +1552,7 @@ void main() {
         ).codificar(),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('1 in sync'), findsOneWidget);
+      expect(find.text('2 of 2 · Following the band'), findsOneWidget);
       expect(sessao.musicaLocal, 'outra');
     },
   );
@@ -1581,7 +1610,7 @@ void main() {
         ).codificar(),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Synced'), findsOneWidget, reason: 'retomou com todos');
+      expect(find.text('Following the band'), findsOneWidget);
     },
   );
 }

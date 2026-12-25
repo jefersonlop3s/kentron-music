@@ -199,7 +199,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(cena.sessao.local, 1, reason: 'o seguidor acompanhou o condutor');
-      expect(find.text('1 in sync'), findsOneWidget);
+      expect(find.textContaining('Following'), findsOneWidget);
     });
   });
 
@@ -294,6 +294,54 @@ void main() {
       await tester.tap(find.text('Turn off network'));
       await tester.pumpAndSettle();
       expect(cena.transporte.fechamentos, 0);
+    });
+
+    testWidgets('desligar cala de vez, mesmo de quem tentou publicar outra vez', (
+      tester,
+    ) async {
+      final cena = await _montar(tester, naBanda: true, conduz: true);
+      for (var i = 0; i < 2; i++) {
+        await _abrirMenuDaRede(tester);
+        final publicar = find.text('Publish this session');
+        if (publicar.evaluate().isEmpty) {
+          await _fecharMenu(tester);
+          continue;
+        }
+        await tester.tap(publicar);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await _abrirMenuDaRede(tester);
+      expect(
+        find.text('Publish this session'),
+        findsNothing,
+        reason: 'já publica: o menu só oferece desligar',
+      );
+      await tester.tap(find.text('Turn off network'));
+      await tester.pumpAndSettle();
+
+      final depois = <String>[];
+      cena.outroLado.recebidas.listen(depois.add);
+      cena.sessao.proxima();
+      await tester.pumpAndSettle();
+      expect(depois, isEmpty, reason: 'nada mais sai deste aparelho');
+    });
+
+    testWidgets('quem seguia e recebe a condução publica no lugar de seguir', (
+      tester,
+    ) async {
+      final cena = await _montar(tester, naBanda: true);
+      await _abrirMenuDaRede(tester);
+      await tester.tap(find.text('Follow the band'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('1 of 2 · Waiting for the band'), findsOneWidget);
+
+      cena.banda.mudar(() => cena.banda.possoPublicar = true);
+      await _abrirMenuDaRede(tester);
+      await tester.tap(find.text('Publish this session'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 of 2 · Conducting'), findsOneWidget);
     });
 
     testWidgets('sair da leitura também não o fecha', (tester) async {
