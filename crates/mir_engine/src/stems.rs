@@ -176,15 +176,16 @@ fn dinamica_por_stem(diretorio: &Path) -> Result<Vec<StemDinamica>, String> {
     for caminho in caminhos {
         let audio = crate::wav::ler_arquivo(&caminho)
             .map_err(|e| format!("stem ilegível {caminho:?}: {e}"))?;
-        let dinamica = crate::dynamics::analyze(&audio.amostras, audio.taxa);
+        let (lufs_integrado, lra_lu, pico_amostra_dbfs) =
+            crate::dynamics::analisar_para_stem(&audio.amostras, audio.taxa);
         saida.push(StemDinamica {
             nome: caminho.file_stem().map_or_else(
                 || caminho.to_string_lossy().into_owned(),
                 |s| s.to_string_lossy().into_owned(),
             ),
-            lufs_integrado: dinamica.lufs_integrado,
-            lra_lu: dinamica.lra_lu,
-            pico_amostra_dbfs: dinamica.pico_amostra_dbfs,
+            lufs_integrado,
+            lra_lu,
+            pico_amostra_dbfs,
         });
     }
     Ok(saida)

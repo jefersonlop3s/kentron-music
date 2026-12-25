@@ -45,6 +45,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-24-restaurar-backup-local-e-parcial.pdf` (E-005 / ADR-0034 — Backup: escolher `.zip` local pelo `file_selector`, restauração parcial por item (`ItemDaRestauracao`/`aplicar_selecao`/`backup_aplicar` com `selecionar`), caminho completo visível na lista de backups e ação **Salvar cópia**; 0 achados crítico/alto/médio/baixo/informativo; seleção validada contra a prévia, escrita restrita aos caminhos do manifesto do recorte, rótulos lidos com limite de 256 KiB e fallback, bindings FRB 2.13.0 regenerados; provas Rust 307, Flutter 1318, ponte real e integração macOS 2/2 + emulador Android `kentron` 2/2 + simulador iOS 2/2 com `BACKUP_LOCAL_PARCIAL_OK`; P3: toque humano no seletor nativo/folha do sistema não é requisito de E2E — emulador/simulador é o padrão, físico só para ação humana dependente ou compatibilidade).
 
+`2026-12-25-e005-e007-e008-e010.pdf` (E-005/E-007/E-008/E-010 — pico verdadeiro dBTP em `Dynamics`/ponte, link→identidade via YouTube Data API v3 com `KENTRON_YOUTUBE_API_KEY` só no ambiente/erro sanitizado/followRedirects=false e servidor HTTP local, parâmetro `-tp` validado/normalizado sem mudar default, e smoke do instalador `v0.1.0-alpha.2` na VM `windows11` com sha256 conferido, processo vivo e desinstalação limpa; 0 achados; P3: primeira chamada ao vivo com a chave real do dono, dBTP não é medidor certificado, Authenticode/visual do Windows e W2/W3 do E-010 dependem do dono).
+
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
 

@@ -8327,12 +8327,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DynamicsResumo dco_decode_dynamics_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return DynamicsResumo(
       lufs: dco_decode_f_32(arr[0]),
       lraLu: dco_decode_f_32(arr[1]),
       picoDbfs: dco_decode_f_32(arr[2]),
+      picoVerdadeiroDbfs: dco_decode_opt_box_autoadd_f_32(arr[3]),
     );
   }
 
@@ -11020,10 +11021,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_lufs = sse_decode_f_32(deserializer);
     var var_lraLu = sse_decode_f_32(deserializer);
     var var_picoDbfs = sse_decode_f_32(deserializer);
+    var var_picoVerdadeiroDbfs = sse_decode_opt_box_autoadd_f_32(deserializer);
     return DynamicsResumo(
       lufs: var_lufs,
       lraLu: var_lraLu,
       picoDbfs: var_picoDbfs,
+      picoVerdadeiroDbfs: var_picoVerdadeiroDbfs,
     );
   }
 
@@ -14378,6 +14381,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.lufs, serializer);
     sse_encode_f_32(self.lraLu, serializer);
     sse_encode_f_32(self.picoDbfs, serializer);
+    sse_encode_opt_box_autoadd_f_32(self.picoVerdadeiroDbfs, serializer);
   }
 
   @protected

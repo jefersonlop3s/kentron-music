@@ -29,6 +29,10 @@ Triagem de 2026-12-19: itens 54, 62 e 64 da lista do [PENDING](../PENDING.md). D
 - **(b)** Web: Biblioteca/gravação funcionam com FS virtual quando aprovado, ou o alvo declara explicitamente o limite (sem fallback silencioso); leitura por URL continua verde.
 - **(c)** Presença web só existe com as seis decisões registradas e hospedagem com `_headers`; nenhum custo/endereço presumido.
 
+## Entregas
+
+- **2026-12-25 · W1 (smoke do instalador `v0.1.0-alpha.2` na VM):** baixado o ativo do rascunho `Kentron-v0.1.0-alpha.2-windows-x64-setup.exe` (sha256 `a46bac81d9a61eba8462bd140298784a26d4071b009c9836c81b1ec891c0629c`) e rodado o novo `apps/kentron_app/windows/installer/smoke-instalador.ps1` na VM `windows11` (Windows 10.0.28000), via `scp/ssh` pelo Terminal.app (o shell do agente não alcança a LAN): instalação silenciosa exit 0 em `C:\Users\Jeferson\AppData\Local\Programs\Kentron Music Hub\kentron_app.exe`, `ProductVersion`/`FileVersion` `0.1.0-alpha.2+2`, processo vivo após 8 s, desinstalação exit 0, `SMOKE_LEFTOVER=0`; instalador/script removidos da VM. Guia reproduzível em `docs/runbooks/2026-12-25-windows-instalador-alpha2.md`. **Limites:** sem Authenticode (SignPath/P2 pendente do dono), janela não inspecionada visualmente por SSH (RDP/visual do dono), emenda formal à ADR-0015 ainda do dono; W2 (FS virtual/OPFS no web) e W3 (presença web) seguem condicionadas às decisões do dono (ADR-0055/ADR-0018).
+
 ## Encerramento
 
 Fecha por fase ou por recusa expressa do dono; registros em [CONCLUSION](../CONCLUSION.md) e CHANGELOG.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-005/E-007/E-008/E-010: pico verdadeiro dBTP, link→identidade oficial, `-tp` e smoke Windows (2026-12-25)
+
+- **E-005:** `dynamics::analyze` separa `pico_amostra_dbfs` de `pico_verdadeiro_dbfs` (sobreamostragem 4× sinc × Blackman, 33 taps/fase); stems não pagam o custo (`analisar_para_stem`); `DynamicsResumo.pico_verdadeiro_dbfs: Option<f32>` com `serde(default)`, bindings FRB 2.13.0 regenerados, `report` com os dois campos. Testes `mir_engine dynamics` 3/3 (fs/4 fase 45°: −4,95 dBFS × −1,94 dBTP; silêncio; grave), workspace **803 verdes (3 ignorados)**, Flutter **1328 verdes (7 pulados)**.
+- **E-007:** `identidade_do_link.dart` — parser puro YouTube e resolvedor da YouTube Data API v3 com `KENTRON_YOUTUBE_API_KEY` por ambiente, `followRedirects=false`, erro sanitizado, duração ISO-8601 e versão do título; testes com servidor HTTP local real. **Sem tela** (aguarda `padrao-de-ux`/E-016); A1 já tem asset/fichas/CLI/gate. Chamada ao vivo com a chave real fica pendente.
+- **E-008:** `temperaturaDePrompt` opcional no Whisper; `0.4` é candidato documentado, default preservado (sem `-tp`); valida [0,1]/NaN e normaliza `-0.0`; testes novos.
+- **E-010:** `smoke-instalador.ps1` + runbook do instalador `v0.1.0-alpha.2` na VM `windows11`: sha256 `a46bac81…`, instalação/desinstalação 0, `0.1.0-alpha.2+2`, processo vivo 8 s, `LEFTOVER=0`; sem Authenticode/visual por SSH (limites do dono).
+- **Coordenação com a sessão do E-016:** nenhuma tela/ARB nova; `padrao-de-ux` registrado; auditoria `docs/audit/2026-12-25-e005-e007-e008-e010.pdf` (0 achados).
+
 ## [docs] E-016: as dez respostas do dono viram emendas e o épico começa (2026-12-25)
 
 - **Respostas registradas**, com as palavras do dono, na tabela do [épico](docs/epics/E-016-experiencia-de-uso.md). Nenhuma entrega espera decisão.

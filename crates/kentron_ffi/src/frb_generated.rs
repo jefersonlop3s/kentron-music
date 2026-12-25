@@ -8532,10 +8532,12 @@ impl SseDecode for crate::bridge::DynamicsResumo {
         let mut var_lufs = <f32>::sse_decode(deserializer);
         let mut var_lraLu = <f32>::sse_decode(deserializer);
         let mut var_picoDbfs = <f32>::sse_decode(deserializer);
+        let mut var_picoVerdadeiroDbfs = <Option<f32>>::sse_decode(deserializer);
         return crate::bridge::DynamicsResumo {
             lufs: var_lufs,
             lra_lu: var_lraLu,
             pico_dbfs: var_picoDbfs,
+            pico_verdadeiro_dbfs: var_picoVerdadeiroDbfs,
         };
     }
 }
@@ -12078,6 +12080,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::DynamicsResumo {
             self.lufs.into_into_dart().into_dart(),
             self.lra_lu.into_into_dart().into_dart(),
             self.pico_dbfs.into_into_dart().into_dart(),
+            self.pico_verdadeiro_dbfs.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -14502,6 +14505,7 @@ impl SseEncode for crate::bridge::DynamicsResumo {
         <f32>::sse_encode(self.lufs, serializer);
         <f32>::sse_encode(self.lra_lu, serializer);
         <f32>::sse_encode(self.pico_dbfs, serializer);
+        <Option<f32>>::sse_encode(self.pico_verdadeiro_dbfs, serializer);
     }
 }
 

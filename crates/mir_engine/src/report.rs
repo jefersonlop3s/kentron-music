@@ -225,8 +225,11 @@ impl Report {
             }
         }
         texto.push_str(&format!(
-            "dinâmica  {:.1} LUFS · LRA {:.1} LU · pico {:.1} dBFS\n",
-            self.dynamics.lufs_integrado, self.dynamics.lra_lu, self.dynamics.pico_amostra_dbfs
+            "dinâmica  {:.1} LUFS · LRA {:.1} LU · pico {:.1} dBFS · pico verdadeiro {:.1} dBTP\n",
+            self.dynamics.lufs_integrado,
+            self.dynamics.lra_lu,
+            self.dynamics.pico_amostra_dbfs,
+            self.dynamics.pico_verdadeiro_dbfs
         ));
         texto.push_str(&format!(
             "          mais alto em {:.1} s · mais baixo em {:.1} s\n",

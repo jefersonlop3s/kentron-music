@@ -21,7 +21,7 @@
 const MEIA_JANELA: isize = 64;
 
 /// `sinc(t) = sin(πt)/(πt)`, com `sinc(0) = 1`.
-fn sinc(t: f64) -> f64 {
+pub(crate) fn sinc(t: f64) -> f64 {
     if t.abs() < 1e-9 {
         1.0
     } else {
@@ -31,7 +31,7 @@ fn sinc(t: f64) -> f64 {
 }
 
 /// Janela de Blackman sobre `u ∈ [-1, 1]` (fora da janela devolve 0).
-fn blackman(u: f64) -> f64 {
+pub(crate) fn blackman(u: f64) -> f64 {
     if u.abs() > 1.0 {
         return 0.0;
     }

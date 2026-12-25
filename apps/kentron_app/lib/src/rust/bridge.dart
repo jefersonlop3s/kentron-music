@@ -1956,14 +1956,23 @@ class DynamicsResumo {
   final double lraLu;
   final double picoDbfs;
 
+  /// Pico verdadeiro estimado (4×), em dBTP. `None` em análise salva antes
+  /// deste campo; o app não deve converter ausência em 0 dBTP.
+  final double? picoVerdadeiroDbfs;
+
   const DynamicsResumo({
     required this.lufs,
     required this.lraLu,
     required this.picoDbfs,
+    this.picoVerdadeiroDbfs,
   });
 
   @override
-  int get hashCode => lufs.hashCode ^ lraLu.hashCode ^ picoDbfs.hashCode;
+  int get hashCode =>
+      lufs.hashCode ^
+      lraLu.hashCode ^
+      picoDbfs.hashCode ^
+      picoVerdadeiroDbfs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1972,7 +1981,8 @@ class DynamicsResumo {
           runtimeType == other.runtimeType &&
           lufs == other.lufs &&
           lraLu == other.lraLu &&
-          picoDbfs == other.picoDbfs;
+          picoDbfs == other.picoDbfs &&
+          picoVerdadeiroDbfs == other.picoVerdadeiroDbfs;
 }
 
 /// O que a tela declara para uma execução: a obra e a versão/tom daquele evento.

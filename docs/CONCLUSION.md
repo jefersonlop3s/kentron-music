@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-005/E-007/E-008/E-010 · Pico verdadeiro, link→identidade, `-tp` e smoke Windows (2026-12-25)
+
+**Status:** 🟢 entregue e provado no que não depende de decisão do dono; nenhuma tela nova (coordenação com a sessão do E-016: `padrao-de-ux`). **Limites:** chave real do YouTube para chamada ao vivo, default de `-tp`, Authenticode/visual do Windows e W2/W3 do E-010 dependem do dono.
+
+- **E-005 · pico verdadeiro (dBTP):** `dynamics::analyze` separa `pico_amostra_dbfs` de `pico_verdadeiro_dbfs` (sobreamostragem 4× sinc × Blackman, 33 taps/fase); stems usam `analisar_para_stem` sem o custo; `DynamicsResumo.pico_verdadeiro_dbfs: Option<f32>` (`serde(default)` para análise antiga abrir como `null`), bindings FRB 2.13.0 regenerados; `report` mostra os dois. Testes `mir_engine dynamics` **3/3** (fs/4 fase 45°: amostra −4,95 dBFS × verdadeiro −1,94 dBTP; silêncio −∞; grave); `cargo test --workspace --lib` **803 verdes (3 ignorados)**, clippy/fmt verdes; `flutter test` **1328 verdes (7 pulados)**.
+- **E-007 · link→identidade (sem tela):** `identidade_do_link.dart`: parser puro YouTube e resolvedor oficial (YouTube Data API v3) com `KENTRON_YOUTUBE_API_KEY` só no ambiente, leitor HTTP/endpoint injetáveis, `followRedirects=false`, erro sanitizado sem a chave, duração ISO-8601 e versão extraída do título; falha alto para chave/link/JSON inválidos. Testes `identidade_do_link_test.dart` com servidor HTTP local real (chave fictícia). Tela de link/playlist aguarda `padrao-de-ux`/E-016; A1 já tem asset/fichas/CLI/gate. Primeira chamada ao vivo com a chave do dono fica pendente.
+- **E-008 · `-tp` preparado:** `temperaturaDePrompt` opcional em `argumentosDoWhisper`/`transcreverComWhisper`/`repararJanelasDoWhisper`; `temperaturaDePromptCandidata = 0.4` documenta o candidato medido, **sem mudar o default** (sem `-tp`); valida [0,1]/NaN e normaliza `-0.0`. Testes novos em `transcricao_experimental_test.dart`. Modelo/licença/termo/gabarito seguem com o dono.
+- **E-010 · smoke Windows:** novo `apps/kentron_app/windows/installer/smoke-instalador.ps1` e runbook `docs/runbooks/2026-12-25-windows-instalador-alpha2.md`; ativo `v0.1.0-alpha.2` (sha256 `a46bac81…`) rodado na VM `windows11` (via Terminal.app): instalação/desinstalação exit 0, `0.1.0-alpha.2+2`, processo vivo 8 s, `SMOKE_LEFTOVER=0`, temporários removidos. **Limites:** sem Authenticode (SignPath/P2), sem inspeção visual por SSH/RDP, sem emenda formal à ADR-0015; W2/W3 dependem de ADR-0055/ADR-0018.
+- **Auditoria:** esta entrega em `docs/audit/2026-12-25-e005-e007-e008-e010.pdf` (0 achados; P3: chave real ao vivo, dBTP não certificado, Authenticode/visual e decisões W2/W3). **Coordenação:** resposta da sessão do E-016 em 2026-12-25 registrou o padrão de UX e liberou PENDING/CONCLUSION/CHANGELOG; crates/FFI seguem reservados até o fim desta sessão (F0.4/F0.7 aguardam).
+
 ## E-016 · Dez respostas do dono registradas e épico iniciado (2026-12-25)
 
 **Status:** 🟢 respostas registradas; 🟡 épico em andamento, a começar pela Fase 0.

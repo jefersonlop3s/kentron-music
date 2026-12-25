@@ -162,11 +162,28 @@ bool faltaModeloWhisper() =>
 /// apontou). Um caminho absoluto nunca começa com `-`; o que vem do seletor de
 /// arquivo já é absoluto, e o relativo é resolvido contra o diretório corrente.
 /// Existe como função pura para o teste provar o **sentido negativo**.
+/// Candidato medido para `-tp` (temperatura do prompt): melhor braço em
+/// 17 músicas (0,847 → 0,796) e 3/3 fora da amostra. Ainda **não é padrão**:
+/// o default fica com o dono; o parâmetro existe para medir e para a tela
+/// decidir depois (E-008 F1).
+const double temperaturaDePromptCandidata = 0.4;
+
 List<String> argumentosDoWhisper(
   String caminhoAudio,
   String caminhoModelo, {
   String lingua = 'pt',
+  double? temperaturaDePrompt,
 }) {
+  if (temperaturaDePrompt != null &&
+      (!temperaturaDePrompt.isFinite ||
+          temperaturaDePrompt < 0 ||
+          temperaturaDePrompt > 1)) {
+    throw ArgumentError.value(
+      temperaturaDePrompt,
+      'temperaturaDePrompt',
+      'precisa ser um número entre 0 e 1',
+    );
+  }
   final audio = File(caminhoAudio).absolute.path;
   final modelo = File(caminhoModelo).absolute.path;
   // `-sns` (suppress non-speech) é **obrigatório** em voz cantada: sem ele o
@@ -182,6 +199,12 @@ List<String> argumentosDoWhisper(
   // terceira 13× a 5× (o texto muda; não há verdade de letra para comparar).
   return <String>[
     '-m', modelo, '-f', audio, '-l', lingua, '-np', '-sns', '-mc', '0', //
+    if (temperaturaDePrompt != null) ...<String>[
+      '-tp',
+      // `-0.0` é igual a zero mas o `toString` começa com `-`; normaliza para
+      // o argv nunca carregar um token com cara de flag.
+      '${temperaturaDePrompt == 0 ? 0.0 : temperaturaDePrompt}',
+    ],
   ];
 }
 
@@ -206,6 +229,7 @@ Future<ResultadoTranscricao> transcreverComWhisper(
   String? caminhoWhisper,
   String? caminhoModelo,
   PerfilVocal? perfilVocal,
+  double? temperaturaDePrompt,
 }) async {
   final resolvido = caminhoWhisper != null
       ? File(caminhoWhisper).absolute.path
@@ -239,7 +263,12 @@ Future<ResultadoTranscricao> transcreverComWhisper(
     for (final lingua in linguagensDaTranscricao) {
       final saida = File('${pasta.path}/transcricao_$lingua');
       final resultado = await Process.run(binario, <String>[
-        ...argumentosDoWhisper(caminhoAudio, modelo, lingua: lingua),
+        ...argumentosDoWhisper(
+          caminhoAudio,
+          modelo,
+          lingua: lingua,
+          temperaturaDePrompt: temperaturaDePrompt,
+        ),
         '-oj',
         '-ojf',
         '-of',
@@ -289,6 +318,7 @@ Future<ResultadoTranscricao> transcreverComWhisper(
         textoJson: melhorJson,
         pasta: pasta.path,
         perfil: perfilVocal,
+        temperaturaDePrompt: temperaturaDePrompt,
       );
       final doJson = textoDoJsonDoWhisper(conteudo);
       if (doJson.isNotEmpty) melhorTexto = doJson;
@@ -757,6 +787,7 @@ Future<String> repararJanelasDoWhisper({
   required String textoJson,
   required String pasta,
   PerfilVocal? perfil,
+  double? temperaturaDePrompt,
 }) async {
   var atual = textoJson;
   final tentadas = <JanelaSuspeita>{};
@@ -773,7 +804,12 @@ Future<String> repararJanelasDoWhisper({
     final duracao = pedaco.ateMs - de + 500;
     final saida = '$pasta/reparo_${lingua}_${i++}';
     final r = await Process.run(binario, <String>[
-      ...argumentosDoWhisper(audio, modelo, lingua: lingua),
+      ...argumentosDoWhisper(
+        audio,
+        modelo,
+        lingua: lingua,
+        temperaturaDePrompt: temperaturaDePrompt,
+      ),
       '-ot',
       '$de',
       '-d',

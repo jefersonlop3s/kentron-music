@@ -45,6 +45,39 @@ void main() {
     expect(args[args.indexOf('-mc') + 1], '0');
   });
 
+  test('o -tp fica fora do padrão e entra só quando pedido (E-008)', () {
+    final padrao = argumentosDoWhisper('/tmp/musica.wav', '/tmp/modelo.bin');
+    expect(padrao, isNot(contains('-tp')));
+    final comTp = argumentosDoWhisper(
+      '/tmp/musica.wav',
+      '/tmp/modelo.bin',
+      temperaturaDePrompt: temperaturaDePromptCandidata,
+    );
+    expect(comTp[comTp.indexOf('-tp') + 1], '0.4');
+    final zeroNegativo = argumentosDoWhisper(
+      '/tmp/musica.wav',
+      '/tmp/modelo.bin',
+      temperaturaDePrompt: -0.0,
+    );
+    expect(zeroNegativo[zeroNegativo.indexOf('-tp') + 1], '0.0');
+    expect(
+      () => argumentosDoWhisper(
+        '/tmp/musica.wav',
+        '/tmp/modelo.bin',
+        temperaturaDePrompt: 1.5,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => argumentosDoWhisper(
+        '/tmp/musica.wav',
+        '/tmp/modelo.bin',
+        temperaturaDePrompt: double.nan,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('junta subtokens em palavras com o segundo de cada uma', () {
     // Forma real do JSON do whisper.cpp (`-ojf`): offsets em ms, palavra nova
     // quando o token começa com espaço, pontuação cola, especial sai.

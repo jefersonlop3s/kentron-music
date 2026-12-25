@@ -176,6 +176,10 @@ pub struct DynamicsResumo {
     pub lufs: f32,
     pub lra_lu: f32,
     pub pico_dbfs: f32,
+    /// Pico verdadeiro estimado (4×), em dBTP. `None` em análise salva antes
+    /// deste campo; o app não deve converter ausência em 0 dBTP.
+    #[serde(default)]
+    pub pico_verdadeiro_dbfs: Option<f32>,
 }
 
 /// Um trecho do **baixo** lido pelo motor (F3.4): a nota que sustenta o trecho.
@@ -733,6 +737,7 @@ fn resumo_de_analise(
             lufs: relatorio.dynamics.lufs_integrado as f32,
             lra_lu: relatorio.dynamics.lra_lu as f32,
             pico_dbfs: relatorio.dynamics.pico_amostra_dbfs as f32,
+            pico_verdadeiro_dbfs: Some(relatorio.dynamics.pico_verdadeiro_dbfs as f32),
         },
         textura: relatorio
             .textura
@@ -6631,6 +6636,7 @@ mod tests {
                 lufs: -14.0,
                 lra_lu: 6.0,
                 pico_dbfs: -1.0,
+                pico_verdadeiro_dbfs: Some(-0.8),
             },
             baixo: Vec::new(),
             linha_baixo: Vec::new(),
@@ -8863,6 +8869,14 @@ mod tests {
             resumo.duracao_s
         );
         assert_eq!(resumo.taxa, 44_100);
+        assert!(
+            resumo.dynamics.pico_verdadeiro_dbfs.is_some(),
+            "a análise nova traz o pico verdadeiro (dBTP)"
+        );
+        assert!(
+            resumo.dynamics.pico_verdadeiro_dbfs.unwrap() >= resumo.dynamics.pico_dbfs - 0.05,
+            "o pico verdadeiro não pode ficar abaixo do pico de amostra"
+        );
         assert!(
             resumo.motor.starts_with("mir_engine "),
             "o resumo declara o motor: {}",
