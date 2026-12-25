@@ -12,3 +12,5 @@ arquivo	(^|/)tests?/|\.spec\.|_test\.	hermeticidade-de-teste — o teste spawna 
 diff	(base_dir|novo_id|caminho:)	auditoria-de-seguranca — caminho/id na ponte: confirme contenção (sem `..`, sem escapar o base-dir)
 diff	<\?xml	auditoria-de-seguranca — saída XML montada à mão: escape do texto do usuário
 arquivo	^docs/audit/	auditoria-de-seguranca — relatório de segurança: sem segredo no PDF; achados acionáveis viram issues
+arquivo	apps/kentron_app/lib/src/stage/[a-z_]+_page\.dart$	padrao-de-ux — tela mexida: rode `flutter test medicoes/ux` e olhe as fotos em 375×667 e 393×851
+diff	fontSize:[[:space:]]*(8|9|10|11)([^0-9]|$)|fontFamily:[[:space:]]*'monospace'	padrao-de-ux §1 e §4 — texto abaixo de 12 px, ou fonte do sistema no lugar da do app

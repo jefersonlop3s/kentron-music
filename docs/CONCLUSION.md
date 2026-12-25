@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · Padrão de UX vira skill do projeto (2026-12-25)
+
+**Status:** 🟢 entregue.
+
+- **Pedido do dono:** *"Esse novo padrão de UX deverá ter uma skill para o projeto ... Já crie e inicie este épico"*.
+- **O que é:** [`padrao-de-ux`](../.agents/skills/padrao-de-ux/SKILL.md), lida antes de criar ou mexer em qualquer tela. As regras saíram dos 144 achados da [auditoria](audits/2026-12-24-auditoria-de-ux.md) e das respostas do dono, e os números são os mesmos dos aceites do [E-016](epics/E-016-experiencia-de-uso.md).
+- **Como não fica só no papel:** o radar do push aponta a skill quando uma página muda, e cada entrega do épico transforma a regra que atende em teste.
+- **Achado no caminho:** nove arquivos do app, e não só o Palco, pedem a fonte mono do sistema. Entra na correção de fontes da Fase 0.
+
 ## E-016 · Auditoria de UX registrada e épico aberto (2026-12-25)
 
 **Status:** 🟢 plano registrado, execução não iniciada. Nenhum código do app mudou.

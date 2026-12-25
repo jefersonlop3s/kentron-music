@@ -1,0 +1,118 @@
+---
+name: padrao-de-ux
+description: O padrão de experiência de uso das telas do app — a cifra é o principal, nada mente nem se perde, o dedo acerta, o olho lê de longe e as palavras são do músico —, com o número que cada regra cobra, onde o dono decidiu e como medir antes e depois. Carregar SEMPRE antes de criar ou mexer em tela, componente, texto, aviso, navegação ou mock do app, em toda entrega do E-016 e ao revisar uma tela pronta.
+---
+
+# Padrão de UX: a tela serve a quem está com o instrumento na mão
+
+Origem: a [auditoria de 2026-12-24](../../../docs/audits/2026-12-24-auditoria-de-ux.md) passou por 36 telas e
+256 funções e achou 144 problemas, cinco deles capazes de estragar uma apresentação ou apagar trabalho. Em
+2026-12-25 o dono respondeu às dez perguntas que sobraram e pediu: *"Esse novo padrão de UX deverá ter uma
+skill para o projeto"*. O [E-016](../../../docs/epics/E-016-experiencia-de-uso.md) corrige o que existe; esta
+skill impede que volte.
+
+**A pessoa do outro lado:** mãos ocupadas, aparelho a um metro, pouca luz e uma música que não para. Tela boa
+é a que se usa sem mirar e sem ler duas vezes.
+
+**Quando dois documentos divergirem:** vale a ADR com suas emendas, depois o E-016, depois o mock. O mock dá a
+direção, não o pixel. Cores e fontes estão no [DESIGN.md](../../../DESIGN.md).
+
+## 1. A cifra é o principal
+
+O medo do dono, ao tirar coisas da tela, era *"não enchergar a cifra que é o principal"*. Tudo o mais disputa
+espaço com ela e perde.
+
+- **Palco:** a cifra ocupa 70% da altura ou mais em 393×851, e 65% ou mais em 375×667. **Estudo:** 65% e 55%.
+- **Folha por cima** cobre no máximo 40% da tela, e a estrofe em uso continua à vista. Menu e janela no meio da
+  tela não servem durante a música.
+- **O acorde começa onde começa a sílaba dele**, em qualquer largura e com a letra do aparelho de 100% a 200%.
+  Nunca em dois textos separados: cada um quebra num ponto e o acorde anda (skill `cifra-acorde-por-silaba`).
+- **A cifra em uso manda em tudo o que mostra acorde:** texto, faixa agora e depois, diagramas. A análise do
+  áudio dá o tempo, não o nome ([ADR-0044](../../../docs/adr/0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md), emenda 1).
+- **Letra em IBM Plex Sans, acorde em JetBrains Mono.** As duas vão no app. Pedir a fonte do sistema
+  (`fontFamily: 'monospace'`) faz a cifra mudar de aparelho para aparelho.
+
+## 2. Nada mente, apaga ou some
+
+- O que o app não sabe, ele não afirma. Sem sessão, nenhum texto diz “Sincronizado”.
+- Controle sem efeito não aparece. Botão que não faz nada é pior que botão ausente.
+- Sair com mudança **pergunta**: pela seta, pelo gesto e pelo Voltar do Android. Os três, sempre.
+- Remover oferece **Desfazer**, e o arquivo só some quando o aviso fecha. Pergunta antes, só para o que não
+  tem volta.
+- O que a pessoa já informou chega preenchido na tela seguinte (capo e BPM do evento, no ensaio).
+- Mostrar antes de gravar: prévia primeiro, botão que salva depois.
+- Falha diz **o que houve e o que fazer**. O texto técnico fica recolhido em “Detalhes técnicos”
+  (`AreaDeErro`); nome de classe, função ou caminho nunca vai para a frase.
+
+## 3. O dedo acerta
+
+- Alvo de toque de **48×48 px** ou mais, também em ícone de linha de lista e em controle de partitura.
+- O que se repete fica onde o polegar alcança: embaixo, no celular.
+- **Um botão cheio por etapa**, com verbo no nome: “Salvar cifra”, não “OK” nem “Continuar”.
+- O que apaga fica longe do que se usa toda hora, e nunca é o maior botão da tela.
+- A ação da tela fica à vista sem rolar, inclusive em 375×667 e com o teclado aberto.
+
+## 4. O olho lê de longe
+
+- Texto de **12 px** ou mais em etiqueta e 14 ou mais em leitura. Contraste de **4,5:1**.
+- O nome da tela aparece sempre, em 360 px também. O nome da música aparece inteiro.
+- Nada cortado e nada rolando de lado em 360 px. Se não coube, a frase está longa ou sobra coisa na tela.
+- **Dourado** é acorde, valor musical (tom, BPM, compasso) e aviso. **Verde** é ação e escolha. Dourado nunca é
+  botão, e cor nunca é o único sinal.
+
+## 5. As palavras são do músico
+
+- **“Música”** é a peça, **“cifra”** é o texto com acordes. “Obra” só em direito autoral.
+- **“Aparelho principal”** e **“Reserva”** são papéis do aparelho. **“Líder”** é função da pessoa. Âncora,
+  sucessor, ponte, núcleo e nome de modelo ficam no código e nas ADRs.
+- Data por extenso no idioma da pessoa (“domingo, 27 de dezembro”), nunca 2026-12-27.
+- Ícone sozinho só quando todo mundo conhece (voltar, fechar, tocar). Os outros têm palavra, e todos têm
+  `tooltip`.
+- Frase nova entra em português, inglês e espanhol no mesmo commit, só nos ARB, com `pt_PT` e `es_ES` onde a
+  forma mudar.
+
+## 6. A navegação não surpreende
+
+- O toque abre **o que foi tocado**: aquela música, aquele evento, e não a lista onde eles estão.
+- O primeiro da lista é o que a pessoa quer agora: o próximo evento, a última música aberta.
+- Voltar volta um passo. Na raiz, passa pelo Início antes de sair do app.
+- **Gosto vira opção em Ajustes**, com o valor atual escrito na linha. *"O usuário decide"*. O padrão tem de
+  servir a quem nunca abriu Ajustes.
+- **Esconder atrás de um toque, sim; tirar, não.** Ao compactar, o dono quer continuar achando as opções
+  (*"só não podemos perder as opções de ouvir as stems"*): o que está em uso fica escrito, e um toque abre as
+  outras.
+
+## Como conferir
+
+```bash
+cd apps/kentron_app
+flutter test medicoes/ux        # cerca de um minuto; telas e ponte reais, acervo inventado
+```
+
+Imprime só o que mudou desde 2026-12-24: alvos, textos pequenos, contraste, cortes, altura da cifra, ações por
+tarefa e defeitos provados. As fotos ficam em `build/ux/fotos/`. **Abra as fotos:** número não vê desalinho nem
+hierarquia ruim. Tela nova ganha uma cena no arquivo da área dela, em `medicoes/ux/`.
+
+| Tamanho | Por quê |
+|---|---|
+| 375×667 | iPhone 8, o menor aparelho da banda. É onde a tela quebra primeiro |
+| 393×851 | o celular de referência da auditoria |
+| 360 de largura | o mais estreito que os aceites do E-016 cobram. A cifra vai a 320 |
+| 1280×800 e 1440×900 | tablet e notebook, no pedestal ou na mesa |
+
+Confira também com a letra do aparelho em 200%. O instrumento mede e compara, não reprova: o que uma entrega
+corrige ganha teste em `test/`, que falha sem a mudança.
+
+## Antes de entregar uma tela
+
+1. Qual achado ou pedido ela atende? Função que não responde a nenhum não entra.
+2. Contradiz uma ADR? Emenda do dono antes do código.
+3. A cifra perdeu altura? Então a mudança custa mais do que parece.
+4. Rodou `medicoes/ux`, olhou as fotos nos dois celulares e anotou o antes e o depois?
+5. Nada do que a auditoria listou como bom piorou? São os sete pontos de “O que já está
+   bom e deve ficar”, no relatório.
+6. O teste falha sem a mudança? Provado, não suposto.
+7. Marcou a linha no E-016 e fechou PENDING, CONCLUSION e CHANGELOG?
+
+**Regra nova ou mudança de regra** é do dono: entra aqui com a data e as palavras dele, e emenda a ADR que
+contrariar. As dez respostas de 2026-12-25 estão na tabela do E-016.

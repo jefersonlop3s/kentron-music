@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] Skill `padrao-de-ux`: as regras que toda tela do app segue (2026-12-25)
+
+- **Pedido do dono:** *"Esse novo padrão de UX deverá ter uma skill para o projeto"*. A [skill](.agents/skills/padrao-de-ux/SKILL.md) traz seis grupos de regras, com o número que cada uma cobra, os tamanhos de tela a conferir, o comando que mede antes e depois e a lista de checagem da entrega.
+- **Radar do push:** aponta a skill quando uma página do app muda e quando entra texto abaixo de 12 px ou fonte do sistema. Avisa, não bloqueia. Conferido nos dois sentidos, com onze exemplos.
+
 ## [docs] E-016: auditoria de UX e plano de melhoria em seis fases (2026-12-25)
 
 - **Auditoria:** 36 telas e 256 funções, 144 achados (5 críticos), com foto de hoje, mock e correção de cada um, em [docs/audits/2026-12-24-auditoria-de-ux.md](docs/audits/2026-12-24-auditoria-de-ux.md).

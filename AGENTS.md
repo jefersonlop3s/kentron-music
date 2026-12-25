@@ -108,6 +108,7 @@ Transversais (carregar sempre): `vies-de-plausibilidade`, `disciplina-de-validac
 | `modelo-no-pipeline-do-app` | ao treinar/integrar modelo que o app calcula: onsets do app, calibração da confiança, gates (mix, DI, C2/E2), OOF por gravação |
 | `teste-cego-de-audio` | ao decidir qualidade de áudio (separador, “só voz”) e antes de escolher modelo por WER/SDR |
 | `gate-vocal-e-instrumental` | quando o ASR alucinar em instrumental, janela sem PDF, e antes de cortar/mascarar a cauda |
+| `padrao-de-ux` | antes de criar ou mexer em tela, componente, texto, aviso, navegação ou mock do app, e em toda entrega do E-016 |
 | `cifra-acorde-por-silaba` | ao mexer na cifra/renderer e quando o acorde aparecer fora da sílaba |
 | `separador-onnx-em-rust` | ao exportar separador de áudio para ONNX/ORT, ao lidar com a borda do chunk, e ao investigar stems fora de tempo/cache (estéreo 48 kHz precisa da mesma reamostragem; revisão no cache/mixdown) |
 | `ocr-em-digitalizacao` | quando o dado só existe em PDF escaneado (sem camada de texto) |
