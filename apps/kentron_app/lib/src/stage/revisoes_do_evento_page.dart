@@ -210,7 +210,7 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: KentronAppBar(subtitle: l10n.eventoHistoricoTitulo),
+      appBar: KentronAppBar(titulo: l10n.eventoHistoricoTitulo),
       body: _corpo(context, l10n),
     );
   }

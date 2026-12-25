@@ -326,7 +326,7 @@ class _ImportarExportPageState extends State<ImportarExportPage> {
     final plano = _plano;
     final novas = plano?.novas ?? const <ObraDoExport>[];
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.exportImportarTitulo)),
+      appBar: AppBar(title: NomeDaTela(l10n.exportImportarTitulo)),
       body: ListView.builder(
         itemCount: 1 + novas.length,
         itemBuilder: (context, indice) {

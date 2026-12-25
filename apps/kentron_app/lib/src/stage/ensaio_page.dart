@@ -102,7 +102,7 @@ class _EnsaioPageState extends State<EnsaioPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: KentronAppBar(subtitle: l10n.navEnsaio),
+      appBar: KentronAppBar(titulo: l10n.navEnsaio),
       body: _carregando
           ? const Center(child: CircularProgressIndicator())
           : _erro != null

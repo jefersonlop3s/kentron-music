@@ -238,7 +238,7 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: KentronAppBar(subtitle: l10n.revisaoHistoricoTitulo),
+      appBar: KentronAppBar(titulo: l10n.revisaoHistoricoTitulo),
       body: _corpo(context, l10n),
     );
   }
@@ -429,7 +429,7 @@ class ComparacaoDeRevisoesPage extends StatelessWidget {
     final linhas = compararLinhas(antes, depois);
     final cores = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: KentronAppBar(subtitle: l10n.revisaoCompararTitulo),
+      appBar: KentronAppBar(titulo: l10n.revisaoCompararTitulo),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

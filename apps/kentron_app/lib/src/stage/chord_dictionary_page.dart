@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/glossario_page.dart';
@@ -90,7 +91,7 @@ class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
     final cores = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.dicionarioTitle),
+        title: NomeDaTela(l10n.dicionarioTitle),
         actions: <Widget>[
           // O termo do contexto: "Voicing" é o que o teclado ainda não escolhe
           // (ADR-0050) e está no glossário do dono.

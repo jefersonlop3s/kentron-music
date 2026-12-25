@@ -1,5 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,7 +21,7 @@ class LinhaDoBaixoPage extends StatelessWidget {
     final linhas = (notas.length + 3) ~/ 4;
     return Scaffold(
       key: const Key('linha-do-baixo-page'),
-      appBar: AppBar(title: Text(l10n.linhaDoBaixoTitulo)),
+      appBar: AppBar(title: NomeDaTela(l10n.linhaDoBaixoTitulo)),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

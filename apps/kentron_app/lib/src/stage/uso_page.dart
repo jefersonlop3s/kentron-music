@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
@@ -92,7 +93,7 @@ class _UsoPageState extends State<UsoPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.usoTitle)),
+      appBar: AppBar(title: NomeDaTela(l10n.usoTitle)),
       body: _corpo(l10n),
     );
   }

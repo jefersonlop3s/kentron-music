@@ -101,7 +101,7 @@ class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage> {
     final linhas = _linhasDaSecao(_secao);
     final nomeSecao = _nomeDaSecao(_secao);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.fohMonitor)),
+      appBar: AppBar(title: NomeDaTela(l10n.fohMonitor)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[

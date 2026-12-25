@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
@@ -810,7 +811,7 @@ class _StudyPageState extends State<StudyPage> {
     final acordeAtivo = acordeEm(_acordesQuePassam, segundos)?.acorde;
     return Scaffold(
       appBar: AppBar(
-        title: Text('${l10n.studyTitle} · ${widget.titulo}'),
+        title: NomeDaTela(widget.titulo, detalhe: l10n.studyTitle),
         actions: <Widget>[
           if (widget.obraId != null && cifraAtual != null)
             IconButton(

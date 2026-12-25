@@ -135,7 +135,7 @@ class _StemsPageState extends State<StemsPage> {
     final l10n = CoreL10n.of(context);
     return Scaffold(
       appBar: KentronAppBar(
-        subtitle: l10n.stemsGerenciarTitulo,
+        titulo: l10n.stemsGerenciarTitulo,
         actions: <Widget>[
           IconButton(
             tooltip: l10n.comumTentarNovamente,

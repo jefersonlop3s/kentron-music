@@ -18,7 +18,7 @@ void main() {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const Scaffold(
-                      appBar: KentronAppBar(subtitle: 'Importar áudio'),
+                      appBar: KentronAppBar(titulo: 'Importar áudio'),
                       body: Text('pagina empilhada'),
                     ),
                   ),

@@ -270,7 +270,7 @@ class _ComunidadePageState extends State<ComunidadePage> {
     final l10n = CoreL10n.of(context);
     return Scaffold(
       appBar: KentronAppBar(
-        subtitle: l10n.comunidadeTitulo,
+        titulo: l10n.comunidadeTitulo,
         actions: <Widget>[
           IconButton(
             tooltip: l10n.comumTentarNovamente,

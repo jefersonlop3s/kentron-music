@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
@@ -875,7 +876,9 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       },
       child: Scaffold(
       appBar: AppBar(
-        title: Text(_editando ? l10n.agendaEditEvent : l10n.agendaNewEvent),
+        title: NomeDaTela(
+          _editando ? l10n.agendaEditEvent : l10n.agendaNewEvent,
+        ),
         actions: <Widget>[
           if (_editando)
             IconButton(

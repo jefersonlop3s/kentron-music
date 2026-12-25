@@ -501,7 +501,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text('${l10n.cifraEditar} · ${widget.titulo}'),
+          title: NomeDaTela(widget.titulo, detalhe: l10n.cifraEditar),
           actions: <Widget>[
             TextButton(
               key: const Key('editor-salvar'),

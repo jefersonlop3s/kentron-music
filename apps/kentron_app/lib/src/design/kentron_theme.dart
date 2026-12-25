@@ -189,6 +189,10 @@ abstract final class KentronTheme {
         backgroundColor: KentronColors.surfaceAlt,
         foregroundColor: KentronColors.textPrimary,
         elevation: 0,
+        // O mesmo nome, do mesmo tamanho e no mesmo lugar, em todas as telas.
+        titleTextStyle: KentronType.titleLg,
+        titleSpacing: 0,
+        centerTitle: false,
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: KentronColors.surfaceContainerHigh,

@@ -310,33 +310,39 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     final l10n = CoreL10n.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_evento.nome, overflow: TextOverflow.ellipsis),
-        actions: <Widget>[
-          IconButton(
-            key: const Key('agenda-adicionar-calendario'),
-            tooltip: l10n.agendaAdicionarCalendario,
-            onPressed: _adicionarAoCalendario,
-            icon: const Icon(Icons.edit_calendar_outlined),
-          ),
-          IconButton(
-            key: const Key('agenda-compartilhar'),
-            tooltip: l10n.agendaSharePackage,
-            onPressed: _compartilhando ? null : _compartilhar,
-            icon: const Icon(Icons.share_outlined),
-          ),
-          IconButton(
-            key: const Key('agenda-editar-evento'),
-            tooltip: l10n.agendaEditEvent,
-            onPressed: _editar,
-            icon: const Icon(Icons.edit_outlined),
-          ),
-          IconButton(
-            key: const Key('agenda-excluir-evento'),
-            tooltip: l10n.agendaDeleteEvent,
-            onPressed: _excluindo ? null : _excluir,
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
+        title: NomeDaTela(_evento.nome),
+        actions: acoesDaBarra(
+          context,
+          chaveDoMenu: const Key('agenda-mais'),
+          <AcaoDaBarra>[
+            AcaoDaBarra(
+              chave: const Key('agenda-compartilhar'),
+              icone: Icons.share_outlined,
+              nome: l10n.agendaSharePackage,
+              fazer: _compartilhando ? null : _compartilhar,
+              fixa: true,
+            ),
+            AcaoDaBarra(
+              chave: const Key('agenda-editar-evento'),
+              icone: Icons.edit_outlined,
+              nome: l10n.agendaEditEvent,
+              fazer: _editar,
+            ),
+            AcaoDaBarra(
+              chave: const Key('agenda-adicionar-calendario'),
+              icone: Icons.edit_calendar_outlined,
+              nome: l10n.agendaAdicionarCalendario,
+              fazer: _adicionarAoCalendario,
+            ),
+            AcaoDaBarra(
+              chave: const Key('agenda-excluir-evento'),
+              icone: Icons.delete_outline,
+              nome: l10n.agendaDeleteEvent,
+              fazer: _excluindo ? null : _excluir,
+              separada: true,
+            ),
+          ],
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),

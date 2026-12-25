@@ -12,13 +12,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a tela inicial tem o nome do app e o menu hambúrguer', (
+  // O nome na barra é o da tela (E-016 F0.11); a marca mora no menu.
+  testWidgets('a tela inicial diz o próprio nome, e o menu traz a marca', (
     tester,
   ) async {
     await tester.pumpWidget(const KentronApp(locale: Locale('en')));
 
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Kentron'), findsNothing);
+
+    await abrirMenu(tester);
     expect(find.text('Kentron'), findsOneWidget);
-    expect(find.byType(DrawerButton), findsOneWidget);
   });
 
   testWidgets('a saudação vem do core_l10n, não do widget', (tester) async {
@@ -77,7 +81,12 @@ void main() {
     await tester.pumpWidget(const KentronApp(locale: Locale('pt')));
     await abrirMenu(tester);
 
-    await tester.tap(find.text('Início'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MenuPrincipal),
+        matching: find.text('Início'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(MenuPrincipal), findsNothing);

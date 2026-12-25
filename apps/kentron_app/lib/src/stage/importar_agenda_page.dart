@@ -152,7 +152,7 @@ class _ImportarAgendaPageState extends State<ImportarAgendaPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.agendaImportPackage)),
+      appBar: AppBar(title: NomeDaTela(l10n.agendaImportPackage)),
       body: _corpo(l10n),
     );
   }

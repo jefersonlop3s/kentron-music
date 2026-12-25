@@ -384,7 +384,7 @@ class _BackupPageState extends State<BackupPage> {
     final l10n = CoreL10n.of(context);
     return Scaffold(
       appBar: KentronAppBar(
-        subtitle: widget.focarRestaurar ? l10n.backupRestaurar : l10n.navBackup,
+        titulo: widget.focarRestaurar ? l10n.backupRestaurar : l10n.navBackup,
         actions: <Widget>[
           IconButton(
             tooltip: l10n.backupConferir,

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/banda.dart' show MembroVisto;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
@@ -1183,90 +1184,57 @@ class _SongReaderPageState extends State<SongReaderPage> {
     final id = _idDaObra(_indiceBiblioteca);
     final pronta = _cifra != null;
     final cifras = cifrasDaBandaDaTela(context);
-    final acoes = <({Key chave, IconData icone, String nome, VoidCallback? fazer})>[
+    return acoesDaBarra(context, chaveDoMenu: const Key('leitura-mais'), <AcaoDaBarra>[
       if (pronta &&
           id != null &&
           widget.biblioteca != null &&
           widget.diretorioBase != null)
-        (
+        AcaoDaBarra(
           chave: const Key('leitura-editar-cifra'),
           icone: Icons.edit_note,
           nome: l10n.cifraEditar,
           fazer: _editarCifra,
         ),
       if (id != null)
-        (
+        AcaoDaBarra(
           chave: const Key('leitura-ouvir'),
           icone: Icons.play_circle_outline,
           nome: l10n.ouvirTitulo,
           fazer: pronta ? _ouvir : null,
         ),
       if (id != null && cifras != null)
-        (
+        AcaoDaBarra(
           chave: const Key('leitura-enviar-a-banda'),
           icone: Icons.send_outlined,
           nome: l10n.bandaEnviarCifra,
           fazer: pronta ? () => enviarObraAaBanda(context, cifras, id) : null,
         ),
-      (
+      AcaoDaBarra(
         chave: const Key('leitura-monitor-projecao'),
         icone: Icons.monitor_outlined,
         nome: l10n.fohMonitor,
         fazer: pronta ? _abrirMonitor : null,
       ),
-      (
+      AcaoDaBarra(
         chave: const Key('leitura-projetar'),
         icone: Icons.slideshow,
         nome: l10n.stageProject,
         fazer: pronta ? _abrirProjecao : null,
       ),
       if (kIsWeb)
-        (
+        AcaoDaBarra(
           chave: const Key('leitura-copiar-link'),
           icone: Icons.link,
           nome: l10n.stageCopyProjectionLink,
           fazer: pronta ? _copiarLink : null,
         ),
-      (
+      AcaoDaBarra(
         chave: const Key('leitura-fundo-preto'),
         icone: _palco ? Icons.light_mode : Icons.dark_mode,
         nome: _palco ? l10n.stageGray : l10n.stageContrast,
         fazer: () => setState(() => _palco = !_palco),
       ),
-    ];
-    if (MediaQuery.sizeOf(context).width >= 600) {
-      return <Widget>[
-        for (final a in acoes)
-          IconButton(
-            key: a.chave,
-            tooltip: a.nome,
-            onPressed: a.fazer,
-            icon: Icon(a.icone),
-          ),
-      ];
-    }
-    return <Widget>[
-      PopupMenuButton<VoidCallback>(
-        key: const Key('leitura-mais'),
-        tooltip: l10n.stageMore,
-        onSelected: (fazer) => fazer(),
-        itemBuilder: (_) => <PopupMenuEntry<VoidCallback>>[
-          for (final a in acoes)
-            PopupMenuItem<VoidCallback>(
-              key: a.chave,
-              value: a.fazer,
-              enabled: a.fazer != null,
-              child: Row(
-                children: <Widget>[
-                  Icon(a.icone),
-                  const SizedBox(width: 12),
-                  Flexible(child: Text(a.nome)),
-                ],
-              ),
-            ),
-        ],
-      ),
-    ];
+    ]);
   }
 
   Widget _corpo(SongDetail? cifra, {required bool dividido}) {

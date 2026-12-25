@@ -377,7 +377,7 @@ void main() {
           locale: const Locale('pt'),
           home: EditorDeCifraPage(
             id: 'santo',
-            titulo: 'Santo',
+            titulo: 'Hino',
             textoInicial:
                 '{title: Santo}\n{key: C}\n\n[Verso]\n[C]Santo santo\n',
             validar: _validar,

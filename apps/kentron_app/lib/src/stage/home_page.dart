@@ -123,15 +123,9 @@ class _HomePageState extends State<HomePage> {
         _eventos.isNotEmpty ||
         _erroBiblioteca != null ||
         _erroAgenda != null;
-    return Scaffold(
-      appBar: const KentronAppBar(),
-      // Barra em tela larga; menu hambúrguer na estreita (2026-12-11).
-      drawer: telaLarga(context)
-          ? null
-          : const MenuPrincipal(telaAtual: TelaPrincipal.inicio),
-      bottomNavigationBar: telaLarga(context)
-          ? const BarraPrincipal(telaAtual: TelaPrincipal.inicio)
-          : null,
+    return AreaPrincipal(
+      tela: TelaPrincipal.inicio,
+      appBar: KentronAppBar(titulo: l10n.navHome),
       body: Center(
         // Rolável: em tela baixa (o teste roda em 800×600) a coluna nova passa
         // e estourava 36 px; o estado vazio não pode depender da altura.

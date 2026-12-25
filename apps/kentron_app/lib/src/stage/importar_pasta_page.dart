@@ -154,7 +154,7 @@ class _ImportarPastaPageState extends State<ImportarPastaPage> {
     final l10n = CoreL10n.of(context);
     final cores = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.pastaImportarTitulo)),
+      appBar: AppBar(title: NomeDaTela(l10n.pastaImportarTitulo)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

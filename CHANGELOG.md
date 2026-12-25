@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-016 F0.11: toda tela diz o nome, e o Voltar passa pelo Início (2026-12-25)
+
+- **O nome da tela** aparece inteiro na barra, também no celular. O logotipo fica no menu.
+- **Estudo e editor de cifra** mostram o nome da música, com o que se faz ali embaixo.
+- **Evento, no celular:** “Compartilhar” na barra e o resto em “Mais opções”, com nome escrito.
+- **Voltar do Android** leva ao Início antes de sair do app.
+- **Corrigido:** girar o aparelho com um aviso aberto podia trocar o menu por uma seta que esvaziava a tela.
+
 ## [test] Porta de rede: o teste espera o sistema soltá-la (2026-12-25)
 
 - `pareamento_porta_alheia_test.dart` deixou de falhar ao acaso quando reabre a porta que acabou de fechar.

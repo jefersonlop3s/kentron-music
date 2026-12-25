@@ -10,6 +10,7 @@ import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
+import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +40,18 @@ class _Analise extends Fake implements ResumoAnalise {
   ];
 }
 
+/// O que o Android faz no botão Voltar.
+Future<void> _voltarDoAndroid(WidgetTester tester) async {
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    SystemChannels.navigation.name,
+    SystemChannels.navigation.codec.encodeMethodCall(
+      const MethodCall('popRoute'),
+    ),
+    (_) {},
+  );
+  await assentar(tester);
+}
+
 void main() {
   preparar('provas', colunas: const <String>['achado', 'acontece', 'visto']);
 
@@ -47,15 +60,7 @@ void main() {
     await tocar(tester, find.byType(FloatingActionButton));
     await tester.enterText(find.byType(TextField).first, 'Ensaio de sábado');
     await tester.pump();
-    // O que o Android faz no botão Voltar.
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      SystemChannels.navigation.name,
-      SystemChannels.navigation.codec.encodeMethodCall(
-        const MethodCall('popRoute'),
-      ),
-      (_) {},
-    );
-    await assentar(tester);
+    await _voltarDoAndroid(tester);
     final saiu = find.byType(AgendaEditorPage).evaluate().isEmpty;
     final perguntou = find.byType(AlertDialog).evaluate().isNotEmpty;
     _anotar(
@@ -69,11 +74,12 @@ void main() {
     await montar(tester, const LibraryPage(), tamanho: redmi);
     await tocar(tester, find.byType(DrawerButton));
     await tocar(tester, find.text('Agenda'));
-    final volta = navegador(tester).canPop();
+    await _voltarDoAndroid(tester);
+    final inicio = find.byType(HomePage).evaluate().isNotEmpty;
     _anotar(
       'NAV-2',
-      acontece: !volta,
-      visto: volta ? 'volta para a tela anterior' : 'fecha o app',
+      acontece: !inicio,
+      visto: inicio ? 'passa pelo Início' : 'fecha o app',
     );
   });
 

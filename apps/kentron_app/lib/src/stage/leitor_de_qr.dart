@@ -13,6 +13,7 @@ import 'dart:io' show Platform;
 
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -67,7 +68,7 @@ class _TelaDaCameraState extends State<_TelaDaCamera> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.bandaLerQrTitulo)),
+      appBar: AppBar(title: NomeDaTela(l10n.bandaLerQrTitulo)),
       body: MobileScanner(
         controller: _controle,
         onDetect: _aoLer,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,14 +64,16 @@ class KentronLogo extends StatelessWidget {
   }
 }
 
-/// A barra de topo do produto: marca, o **destino atual** em mono e as ações.
+/// A barra de topo do produto: a saída, o **nome da tela** e as ações.
 ///
-/// Substitui o `AppBar(title: Text('Kentron'))` que cada tela repetia. O
-/// subtítulo é o `/ destino` da prévia — em mono, discreto, elidido.
+/// O nome é obrigatório e aparece em toda largura (E-016 F0.11): até 2026-12-25,
+/// abaixo de 430 px, só o logotipo ficava, e treze telas não diziam onde a
+/// pessoa estava. A marca mora no menu; na barra, só onde não há menu nem volta.
 class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const KentronAppBar({super.key, this.subtitle, this.actions});
+  const KentronAppBar({super.key, required this.titulo, this.actions});
 
-  final String? subtitle;
+  /// O nome da tela, igual ao do menu.
+  final String titulo;
   final List<Widget>? actions;
 
   @override
@@ -98,16 +102,21 @@ class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
                   // caminho de saída. Sem isto, no desktop não havia como
                   // voltar — o sistema não tem gesto/botão de voltar (bug
                   // reportado pelo dono em 2026-12-11).
-                  if (navigator.canPop()) {
+                  // `impliesAppBarDismissal`, como no `AppBar`: com um diálogo
+                  // aberto, `canPop` também é verdadeiro. Girar o aparelho nessa
+                  // hora trocava o menu por uma seta que esvaziava a tela.
+                  if (ModalRoute.of(context)?.impliesAppBarDismissal ?? false) {
                     return IconButton(
                       tooltip: CoreL10n.of(context).comumVoltar,
-                      onPressed: () => navigator.pop(),
+                      onPressed: navigator.maybePop,
                       icon: const Icon(Icons.arrow_back),
                     );
                   }
-                  final temMenu = Scaffold.of(context).hasDrawer;
-                  if (!temMenu) {
-                    return const SizedBox(width: 12);
+                  if (!Scaffold.of(context).hasDrawer) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: KentronLogo(),
+                    );
                   }
                   // `DrawerButton` é o botão padrão do Material (e é o tipo que
                   // os testes e a acessibilidade esperam); desenhá-lo à mão dava
@@ -115,32 +124,7 @@ class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
                   return const DrawerButton();
                 },
               ),
-              // Em tela estreita, a marca vira o glifo (sem o nome): com as
-              // ações do produto a barra não cabe (medido em 390 px, 2026-12-12).
-              KentronLogo(
-                compact: MediaQuery.sizeOf(context).width < 430,
-              ),
-              // Em tela estreita (telefone) a marca + as ações já ocupam a
-              // barra: o destino entra só quando há largura para ele. Sem isso
-              // ele sai truncado ("/ Bibliot…", visto no retrato de 2026-12-10).
-              if (subtitle != null &&
-                  MediaQuery.sizeOf(context).width >= 430) ...<Widget>[
-                const SizedBox(width: 10),
-                // A barra é **decorativa** e separada do texto: assim o nome da
-                // tela continua sendo um texto próprio (o teste de widget o
-                // procura inteiro, e a pessoa também lê melhor).
-                const Text('/', style: KentronType.labelSm),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    subtitle!,
-                    style: KentronType.labelSm,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                  ),
-                ),
-              ] else
-                const Spacer(),
+              Expanded(child: NomeDaTela(titulo)),
               ...?actions,
               const SizedBox(width: 4),
             ],
@@ -149,6 +133,162 @@ class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     );
   }
+}
+
+/// O nome da tela na barra, **sempre inteiro**: quebra em duas linhas quando
+/// precisa e só diminui quando nem assim cabe. Nunca termina em reticências.
+///
+/// Numa tela que é de uma música, o nome é o da música, e o [detalhe], embaixo,
+/// diz o que se faz ali (“Estudo”).
+class NomeDaTela extends StatelessWidget {
+  const NomeDaTela(this.nome, {super.key, this.detalhe});
+
+  final String nome;
+  final String? detalhe;
+
+  @override
+  Widget build(BuildContext context) {
+    // O mesmo teto que o `AppBar` do Material dá ao título.
+    final letra = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.34);
+    // O `Text` herda o que o estilo não diz, como o espaço entre letras. A medida
+    // precisa da mesma herança, senão a palavra quebra no meio por 2 px.
+    final herdado = DefaultTextStyle.of(context).style;
+    final base = herdado.merge(KentronType.titleLg).copyWith(
+      color: herdado.color,
+    );
+    // Com o detalhe, a letra do Palco: duas linhas de nome e uma de detalhe
+    // somam os 56 px da barra.
+    final estilo = detalhe == null
+        ? base
+        : base.copyWith(fontSize: 16, height: 1.25);
+    return Semantics(
+      header: true,
+      // O leitor de tela diz o nome ao abrir. No iPhone e no Mac quem anuncia a
+      // rota é o sistema, como no `AppBar`.
+      namesRoute: switch (Theme.of(context).platform) {
+        TargetPlatform.iOS || TargetPlatform.macOS => null,
+        _ => true,
+      },
+      child: LayoutBuilder(
+        builder: (context, limites) {
+          final medida = TextPainter(
+            text: TextSpan(text: nome, style: estilo),
+            textScaler: letra,
+            textDirection: Directionality.of(context),
+          )..layout();
+          // Uma palavra só não quebra no meio: a linha tem pelo menos a largura
+          // da palavra mais longa, e o conjunto encolhe.
+          final largura = math.max(
+            limites.maxWidth,
+            medida.minIntrinsicWidth.ceilToDouble(),
+          );
+          medida.dispose();
+          // O `AppBar` não limita a altura do título: sem o teto, a terceira
+          // linha sairia da barra.
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.min(limites.maxHeight, kToolbarHeight),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: SizedBox(
+                width: largura,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      nome,
+                      style: estilo,
+                      textScaler: letra,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
+                    ),
+                    if (detalhe case final texto?)
+                      Text(
+                        texto,
+                        style: KentronType.labelSm,
+                        textScaler: letra,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Uma ação da barra de topo. O [nome] é a dica do ícone e o texto no menu.
+class AcaoDaBarra {
+  const AcaoDaBarra({
+    required this.chave,
+    required this.icone,
+    required this.nome,
+    required this.fazer,
+    this.fixa = false,
+    this.separada = false,
+  });
+
+  final Key chave;
+  final IconData icone;
+  final String nome;
+
+  /// `null` desliga a ação, sem tirá-la do lugar.
+  final VoidCallback? fazer;
+
+  /// Fica na barra também no celular: a ação que mais se usa na tela.
+  final bool fixa;
+
+  /// Vem depois de um traço no menu: a que apaga.
+  final bool separada;
+}
+
+/// As ações da barra: ícones quando a tela é larga; no celular, o menu “Mais
+/// opções”, com o nome escrito, e o espaço fica para o nome da tela.
+List<Widget> acoesDaBarra(
+  BuildContext context,
+  List<AcaoDaBarra> acoes, {
+  required Key chaveDoMenu,
+}) {
+  final larga = MediaQuery.sizeOf(context).width >= 600;
+  final noMenu = acoes.where((a) => !larga && !a.fixa).toList();
+  return <Widget>[
+    for (final a in acoes)
+      if (larga || a.fixa)
+        IconButton(
+          key: a.chave,
+          tooltip: a.nome,
+          onPressed: a.fazer,
+          icon: Icon(a.icone),
+        ),
+    if (noMenu.isNotEmpty)
+      PopupMenuButton<VoidCallback>(
+        key: chaveDoMenu,
+        tooltip: CoreL10n.of(context).stageMore,
+        onSelected: (fazer) => fazer(),
+        itemBuilder: (_) => <PopupMenuEntry<VoidCallback>>[
+          for (final a in noMenu) ...<PopupMenuEntry<VoidCallback>>[
+            if (a.separada) const PopupMenuDivider(),
+            PopupMenuItem<VoidCallback>(
+              key: a.chave,
+              value: a.fazer,
+              enabled: a.fazer != null,
+              child: Row(
+                children: <Widget>[
+                  Icon(a.icone),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(a.nome)),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+  ];
 }
 
 /// Rótulo de seção: mono, caixa alta, espaçado — o "kicker" do design.

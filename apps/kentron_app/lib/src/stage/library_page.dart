@@ -967,16 +967,10 @@ class _LibraryPageState extends State<LibraryPage> {
   @override
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
-    return Scaffold(
-      // Barra em tela larga; menu hambúrguer na estreita (2026-12-11).
-      drawer: telaLarga(context)
-          ? null
-          : const MenuPrincipal(telaAtual: TelaPrincipal.biblioteca),
-      bottomNavigationBar: telaLarga(context)
-          ? const BarraPrincipal(telaAtual: TelaPrincipal.biblioteca)
-          : null,
+    return AreaPrincipal(
+      tela: TelaPrincipal.biblioteca,
       appBar: KentronAppBar(
-        subtitle: l10n.navLibrary,
+        titulo: l10n.navLibrary,
         actions: <Widget>[
           IconButton(
             tooltip: l10n.navAgenda,
@@ -1180,31 +1174,23 @@ class _LibraryPageState extends State<LibraryPage> {
     // (medido no aparelho em 2026-12-06).
     final cabecalho = Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      // O nome da tela está na barra; aqui, só quantas músicas há.
       child: KentronSectionTitle(
-        l10n.navLibrary,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              _filtro.ativo
-                  ? l10n.bibliotecaFiltroContagem(_musicas.length, _todas.length)
-                  : l10n.setlistSongCount(_musicas.length),
-              style: KentronType.labelSm.copyWith(color: KentronColors.outline),
-            ),
-            IconButton(
-              key: const Key('biblioteca-filtrar'),
-              tooltip: l10n.bibliotecaFiltrar,
-              onPressed: _todas.isEmpty ? null : _abrirFiltros,
-              icon: Badge(
-                isLabelVisible: _filtro.ativo,
-                label: Text('${_filtro.ativos}'),
-                child: const Icon(Icons.filter_list, size: 20),
-              ),
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              padding: EdgeInsets.zero,
-            ),
-          ],
+        _filtro.ativo
+            ? l10n.bibliotecaFiltroContagem(_musicas.length, _todas.length)
+            : l10n.setlistSongCount(_musicas.length),
+        trailing: IconButton(
+          key: const Key('biblioteca-filtrar'),
+          tooltip: l10n.bibliotecaFiltrar,
+          onPressed: _todas.isEmpty ? null : _abrirFiltros,
+          icon: Badge(
+            isLabelVisible: _filtro.ativo,
+            label: Text('${_filtro.ativos}'),
+            child: const Icon(Icons.filter_list, size: 20),
+          ),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          padding: EdgeInsets.zero,
         ),
       ),
     );

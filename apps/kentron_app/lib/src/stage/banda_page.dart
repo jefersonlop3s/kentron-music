@@ -66,14 +66,9 @@ class BandaPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     final b = banda ?? BandaScope.maybeOf(context);
-    return Scaffold(
-      drawer: telaLarga(context)
-          ? null
-          : const MenuPrincipal(telaAtual: TelaPrincipal.banda),
-      bottomNavigationBar: telaLarga(context)
-          ? const BarraPrincipal(telaAtual: TelaPrincipal.banda)
-          : null,
-      appBar: KentronAppBar(subtitle: l10n.navBand),
+    return AreaPrincipal(
+      tela: TelaPrincipal.banda,
+      appBar: KentronAppBar(titulo: l10n.navBand),
       body: b == null
           ? const SizedBox.shrink()
           : ListenableBuilder(

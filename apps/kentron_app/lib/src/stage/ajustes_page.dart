@@ -336,15 +336,9 @@ class _AjustesPageState extends State<AjustesPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     final controle = IdiomaScope.maybeOf(context);
-    return Scaffold(
-      // Barra em tela larga; menu hambúrguer na estreita (2026-12-11).
-      drawer: telaLarga(context)
-          ? null
-          : const MenuPrincipal(telaAtual: TelaPrincipal.ajustes),
-      bottomNavigationBar: telaLarga(context)
-          ? const BarraPrincipal(telaAtual: TelaPrincipal.ajustes)
-          : null,
-      appBar: KentronAppBar(subtitle: l10n.navSettings),
+    return AreaPrincipal(
+      tela: TelaPrincipal.ajustes,
+      appBar: KentronAppBar(titulo: l10n.navSettings),
       body: ListView(
         children: <Widget>[
           Padding(

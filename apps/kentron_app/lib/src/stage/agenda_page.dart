@@ -516,16 +516,10 @@ class _AgendaPageState extends State<AgendaPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    return Scaffold(
-      // Barra em tela larga; menu hambúrguer na estreita (2026-12-11).
-      drawer: telaLarga(context)
-          ? null
-          : const MenuPrincipal(telaAtual: TelaPrincipal.agenda),
-      bottomNavigationBar: telaLarga(context)
-          ? const BarraPrincipal(telaAtual: TelaPrincipal.agenda)
-          : null,
+    return AreaPrincipal(
+      tela: TelaPrincipal.agenda,
       appBar: KentronAppBar(
-        subtitle: l10n.navAgenda,
+        titulo: l10n.navAgenda,
         actions: <Widget>[
           IconButton(
             key: const Key('agenda-importar'),

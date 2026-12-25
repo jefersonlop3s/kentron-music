@@ -1007,11 +1007,11 @@ void main() {
         locale: const Locale('pt'),
         home: StudyPage(
           raiz: _raizTemp.path,
-          titulo: 'Palhetada',
+          titulo: 'Agnus Dei',
           mix: '/tmp/mix.wav',
           bpm: 120,
           cifra: const SongDetail(
-            title: 'Palhetada',
+            title: 'Agnus Dei',
             time: '4/4',
             sections: <SongSection>[],
             core: 'teste',

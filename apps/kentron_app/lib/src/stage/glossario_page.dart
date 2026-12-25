@@ -62,7 +62,7 @@ class _GlossarioPageState extends State<GlossarioPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: KentronAppBar(subtitle: l10n.glossarioTitulo),
+      appBar: KentronAppBar(titulo: l10n.glossarioTitulo),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

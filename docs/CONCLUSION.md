@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.11: toda tela diz o nome, e o Voltar passa pelo Início (2026-12-25)
+
+**Status:** 🟢 entregue (NAV-1, NAV-2 e EVE-6).
+
+- **Nome:** abaixo de 430 px, 14 telas mostravam só o logotipo. Outras cinco cortavam nome comprido, de música, de evento ou da própria tela. Agora o nome quebra em duas linhas e, se nem assim couber, diminui. Nunca termina em reticências. O componente é um só, `NomeDaTela`.
+- **Estudo e editor de cifra** trazem o nome da música e, embaixo, o que se faz ali. No evento, só “Compartilhar” fica na barra do celular; o resto está em “Mais opções”, com o nome escrito e Excluir por último.
+- **Marca:** saiu da barra e ficou no menu. Na tela larga, sem menu, continua na barra.
+- **Voltar:** de Biblioteca, Agenda, Banda ou Ajustes, leva ao Início; no Início, sai. Antes fechava o app em qualquer uma. Com o menu aberto, só fecha o menu.
+- **Achado:** se a barra fosse redesenhada com um aviso aberto, como ao girar o aparelho, o menu virava uma seta, e tocar nela esvaziava a tela. Corrigido nas telas que usam a barra do app.
+- **Prova:** as 29 telas em 360 px nas três línguas, o Voltar nas quatro áreas em celular e notebook, e seis mutações, das quais cinco reprovam. A sexta dá o mesmo resultado por outro caminho.
+
 ## Teste da porta ocupada esperava menos do que o sistema leva (2026-12-25)
 
 **Status:** 🟢 resolvido. `pareamento_porta_alheia_test.dart` falhou uma vez na suíte inteira, com “porta em uso”.

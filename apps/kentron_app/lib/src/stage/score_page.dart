@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/estudo_guiado.dart'
@@ -432,7 +433,7 @@ class _ScorePageState extends State<ScorePage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.scoreTitle)),
+      appBar: AppBar(title: NomeDaTela(l10n.scoreTitle)),
       body: _corpo(context, l10n),
     );
   }

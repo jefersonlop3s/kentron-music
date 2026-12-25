@@ -1,5 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/acervo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:material_ui/material_ui.dart';
@@ -134,7 +135,7 @@ class _CasarLotePageState extends State<CasarLotePage> {
     final l10n = CoreL10n.of(context);
     final propostas = _propostas;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.casarLoteTitulo)),
+      appBar: AppBar(title: NomeDaTela(l10n.casarLoteTitulo)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[

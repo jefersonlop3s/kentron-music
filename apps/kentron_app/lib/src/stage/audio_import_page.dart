@@ -2594,7 +2594,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       pronto,
     ];
     return Scaffold(
-      appBar: KentronAppBar(subtitle: l10n.audioImportTitle),
+      appBar: KentronAppBar(titulo: l10n.audioImportTitle),
       body: widget.emEtapas
           ? _fluxoEmEtapas(l10n, secoes)
           : ListView(

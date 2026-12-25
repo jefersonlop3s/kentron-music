@@ -33,6 +33,56 @@ Widget telaPrincipalDe(TelaPrincipal destino) => switch (destino) {
   TelaPrincipal.ajustes => const AjustesPage(),
 };
 
+/// O esqueleto das cinco áreas: menu na tela estreita, barra inferior na larga
+/// (decisão do dono, 2026-12-11), e a mesma saída em todas.
+///
+/// **Voltar passa pelo Início** (E-016 F0.11). As áreas trocam por
+/// `pushReplacement` e não formam pilha, então o Voltar do Android fechava o app
+/// em qualquer uma. Agora leva ao Início, e só de lá sai.
+class AreaPrincipal extends StatelessWidget {
+  const AreaPrincipal({
+    super.key,
+    required this.tela,
+    required this.appBar,
+    required this.body,
+    this.floatingActionButton,
+  });
+
+  final TelaPrincipal tela;
+  final PreferredSizeWidget appBar;
+  final Widget body;
+  final Widget? floatingActionButton;
+
+  @override
+  Widget build(BuildContext context) {
+    final larga = telaLarga(context);
+    final rota = ModalRoute.of(context);
+    // Área aberta por cima de outra volta para ela, como qualquer tela.
+    final primeira = rota?.isFirst ?? true;
+    return PopScope(
+      canPop: tela == TelaPrincipal.inicio || !primeira,
+      onPopInvokedWithResult: (saiu, _) {
+        if (saiu) return;
+        final navigator = Navigator.of(context);
+        // O menu aberto fecha antes de qualquer troca de área.
+        if (rota?.willHandlePopInternally ?? false) return navigator.pop();
+        navigator.pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => telaPrincipalDe(TelaPrincipal.inicio),
+          ),
+        );
+      },
+      child: Scaffold(
+        drawer: larga ? null : MenuPrincipal(telaAtual: tela),
+        bottomNavigationBar: larga ? BarraPrincipal(telaAtual: tela) : null,
+        appBar: appBar,
+        body: body,
+        floatingActionButton: floatingActionButton,
+      ),
+    );
+  }
+}
+
 /// O menu principal, no canto superior esquerdo de toda tela de topo.
 ///
 /// O dono pediu (2026-12-01) que Biblioteca, Importar áudio, Agenda e a Prévia
