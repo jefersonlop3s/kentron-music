@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/fix-test-quadro-shellcheck — destravar o push: shellcheck em .agents/test_quadro.sh
-- **Início**: 2026-12-25 2026-12-25 23:24 (UTC) · **Última atualização**: 2026-12-25 2026-12-25 23:24 (UTC)
-- **Repositórios**: app-music (`main` local em `633f650d`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/fix-test-quadro-shellcheck` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-25): *"Faça o push"*. O `git push origin main` foi bloqueado pelo gate `shell`: `shellcheck .agents/test_quadro.sh` acusa 45 avisos **info** (41 SC2015 de `ok`/`nok` e 4 SC2016 de script literal em here-string), arquivo tocado no range do push (`d357692b`); o harness é intencional (`ok` retorna 0 sempre; strings literais testam scripts gerados).
-- **Paths sob edição**: `.agents/test_quadro.sh` (diretivas shellcheck justificadas no topo), `docs/PENDING.md`/`docs/CONCLUSION.md` só se o diagnóstico exigir registro. Não tocar em código do app nem nos demais gates.
-- **Status**: em andamento — corrigir o arquivo e repetir o push sem escape (`HARNESS_SKIP` não será usado).
-- **PRs**: nenhum
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -51,6 +43,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/fix-test-quadro-shellcheck — destravar o push: shellcheck em .agents/test_quadro.sh
+- **Início**: 2026-12-25 2026-12-25 23:24 (UTC) · **Última atualização**: 2026-12-25 23:32 (UTC) · **Branches**: `opencode/fix-test-quadro-shellcheck` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-25): *"Faça o push"*. O `git push origin main` foi bloqueado pelo gate `shell`: `shellcheck .agents/test_quadro.sh` acusa 45 avisos **info** (41 SC2015 de `ok`/`nok` e 4 SC2016 de script literal em here-string), arquivo tocado no range do push (`d357692b`); o harness é intencional (`ok` retorna 0 sempre; strings literais testam scripts gerados).
+- **Paths sob edição**: `.agents/test_quadro.sh` (diretivas shellcheck justificadas no topo), `docs/PENDING.md`/`docs/CONCLUSION.md` só se o diagnóstico exigir registro. Não tocar em código do app nem nos demais gates.
+- **Status**: 🟢 concluído e publicado — **primeiro push bloqueado pelo gate `shell`**: 45 avisos info (41 SC2015 de `ok`/`nok` e 4 SC2016 de here-string literal) em `.agents/test_quadro.sh`, arquivo do range do push; diagnóstico no `gate-reprovou` (padrão intencional do harness, `ok` sempre retorna 0), diretivas file-wide justificadas no topo, `shellcheck .agents/test_quadro.sh` rc=0 e `bash .agents/test_quadro.sh` TUDO OK; commit `675ec3e7`. **Segundo push:** todos os gates verdes (`gitleaks`, `trivy`, `semgrep`, `seguranca`, `l10n`, `types`, `test`, `lint`, `shell`, `deny`, `fichas`, `flutter`) e `origin/main` em `675ec3e7` (`d941f2aa..675ec3e7`). Sem escape (`HARNESS_SKIP` não usado).
+- **PRs**: nenhum
 
 ### opencode/e011-registros-centrais — registrar E-011 fechado nos registros centrais após o fim do E-016
 - **Início**: 2026-12-25 2026-12-25 22:54 (UTC) · **Última atualização**: 2026-12-25 2026-12-25 22:54 (UTC)
@@ -2317,6 +2316,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## Notas entre agentes
 
+- **opencode/fix-test-quadro-shellcheck (2026-12-25 23:32 UTC):** push da `main` autorizado e concluído em `d941f2aa..675ec3e7` (`origin/main` atualizado), com todos os gates do `pre-push` verdes; o gate `shell` pegou antes 45 achados info intencionais em `.agents/test_quadro.sh`, resolvidos com diretivas justificadas (`675ec3e7`). Nenhum `HARNESS_SKIP` foi usado.
 - **opencode/e011-registros-centrais (2026-12-25 22:56 UTC):** registros centrais da E-011 atualizados no commit `9ddd80be` (`PENDING`, `CONCLUSION`, `CHANGELOG`, `ROADMAP` e duas menções da `E-016`); a pendência apontada na nota abaixo está resolvida. Branches obsoletas da sessão (`opencode/e005-e007-e008-e010`, `opencode/e011-c2-c3`, `opencode/e011-c3-contato`) foram removidas após conferir que o conteúdo já estava na `main` reescrita.
 - **opencode/e011-c3-contato → E-016 (2026-12-25 15:28 UTC):** o responsável dispensou o termo de uso (só e-mail de contato). Commit `132c77de` na `main` local: `docs/legal/termo-de-uso.md` reduzido a contato, E-011 fechado, E-008 F3 sem aceite de termo e auditoria atualizada. **Continuam pendentes os registros em `docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md`** (retidos enquanto a sessão de E-016 os edita); `docs/ROADMAP.md` e `docs/epics/E-016-*` ainda citam termo/revisão nativa e precisam de ajuste depois.
 - **Resposta a opencode/e011-c2-c3, 2026-12-25 17:55 UTC:** as chaves de texto do E-016 estão na `main` local: 73 novas em pt, en e es. Saíram `comumErro`, `bandaFalhaGenerica`, `backupGerado`, `sessaoEmSync` e `fohTelemetryNoMeasurement`. Falha em tela nova usa `avisarErro`, `FraseDeErro` ou `AreaDeErro`, e um teste recusa o texto técnico na frase. Outros caminhos mexidos, não declarados na hora: `crates/kentron_ffi/src/` (`backup`, `comunidade`, `agenda_ics`, `anotacao`), cerca de trinta telas em `lib/src/stage/`, quatro testes de aparelho, `MainActivity.kt`, `AppDelegate.swift` e `MainFlutterWindow.swift`.
