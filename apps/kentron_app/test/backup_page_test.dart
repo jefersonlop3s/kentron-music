@@ -11,6 +11,8 @@ import 'package:kentron_app/src/stage/backup_arquivo.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 ItemDeBackupVisto _item(
   String categoria,
   String caminho,
@@ -329,7 +331,7 @@ void main() {
       expect(pedidos, hasLength(1));
       expect(pedidos.single, startsWith('backup-'));
       expect(find.text('Backup feito'), findsOneWidget);
-      expect(find.text('Cópia salva em /fora/copia.zip'), findsOneWidget);
+      expect(find.text('Cópia salva em fora/copia.zip'), findsOneWidget);
       expect(find.byKey(const Key('backup-salvar-em')), findsNothing);
     });
 
@@ -361,7 +363,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(vezes, 2);
       expect(find.text('Backup feito, só neste aparelho'), findsNothing);
-      expect(find.text('Cópia salva em /fora/copia.zip'), findsOneWidget);
+      expect(find.text('Cópia salva em fora/copia.zip'), findsOneWidget);
     });
 
     testWidgets('a cópia falhou: o backup existe, e isso não vira “falhou”', (
@@ -759,7 +761,7 @@ void main() {
       find.textContaining('Não foi possível excluir os stems.'),
       findsOneWidget,
     );
-    expect(find.textContaining('sem permissão'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'sem permissão');
   });
   testWidgets('escolher arquivo local confere e restaura só o que veio dele', (
     tester,
@@ -933,7 +935,7 @@ void main() {
 
     expect(arquivoEnviado, zip.path);
     expect(nomeEnviado, 'backup-2026.zip');
-    expect(find.text('Cópia salva em /destino/backup-2026.zip'), findsOneWidget);
+    expect(find.text('Cópia salva em destino/backup-2026.zip'), findsOneWidget);
   });
 
   testWidgets('modo Restaurar mostra a restauração antes da lista de inclusão', (

@@ -7,6 +7,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
@@ -206,7 +207,6 @@ class _HomePageState extends State<HomePage> {
                       key: const Key('home-erro-biblioteca'),
                       mensagem: l10n.homeLibraryLoadFailed,
                       detalhe: _erroBiblioteca!,
-                      l10n: l10n,
                       aoTentarNovamente: _carregar,
                     ),
                   ] else if (_musicas.isNotEmpty) ...<Widget>[
@@ -223,7 +223,6 @@ class _HomePageState extends State<HomePage> {
                       key: const Key('home-erro-agenda'),
                       mensagem: l10n.homeAgendaLoadFailed,
                       detalhe: _erroAgenda!,
-                      l10n: l10n,
                       aoTentarNovamente: _carregar,
                     ),
                   ] else if (_eventos.isNotEmpty) ...<Widget>[
@@ -574,51 +573,25 @@ class _EventoNaHome extends StatelessWidget {
 }
 
 /// Falha de leitura de uma das seções da Início: a mensagem fica visível
-/// (fail-loud) com o motivo e o botão de tentar de novo.
+/// (fail-loud), com o motivo em “Ver detalhe” e o botão de tentar de novo.
 class _FalhaNaHome extends StatelessWidget {
   const _FalhaNaHome({
     super.key,
     required this.mensagem,
     required this.detalhe,
-    required this.l10n,
     required this.aoTentarNovamente,
   });
 
   final String mensagem;
   final String detalhe;
-  final CoreL10n l10n;
   final VoidCallback aoTentarNovamente;
 
   @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    return KentronCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(Icons.error_outline, size: 18, color: cores.error),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(mensagem, style: TextStyle(color: cores.error)),
-                const SizedBox(height: 2),
-                Text(
-                  detalhe,
-                  style: KentronType.labelSm.copyWith(
-                    color: cores.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: aoTentarNovamente,
-            child: Text(l10n.comumTentarNovamente),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KentronCard(
+    child: FraseDeErro(
+      mensagem,
+      detalhe: detalhe,
+      aoTentarNovamente: aoTentarNovamente,
+    ),
+  );
 }

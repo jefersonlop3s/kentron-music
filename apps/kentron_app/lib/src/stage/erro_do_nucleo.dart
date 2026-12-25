@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
+import 'package:flutter/services.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +14,7 @@ class AreaDeErro extends StatelessWidget {
   const AreaDeErro({
     super.key,
     required this.mensagem,
-    this.erro,
+    this.motivo,
     this.detalheTecnico,
     this.onTentarNovamente,
   });
@@ -20,7 +23,7 @@ class AreaDeErro extends StatelessWidget {
   final String mensagem;
 
   /// Mensagem **curta e legível** (validação, aviso). Fica visível.
-  final String? erro;
+  final String? motivo;
 
   /// O texto do núcleo, como veio — **recolhido**. É para suporte, não para o
   /// músico: `Bad state: flutter_rust_bridge…` não pode ocupar a tela (visto no
@@ -47,9 +50,9 @@ class AreaDeErro extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(mensagem, textAlign: TextAlign.center),
-          if (erro != null)
+          if (motivo != null)
             Text(
-              erro!,
+              motivo!,
               style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -91,4 +94,162 @@ class AreaDeErro extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Só o nome, para mostrar à pessoa um arquivo que ela escolheu.
+String nomeDoArquivo(String caminho) => caminho.split(RegExp(r'[/\\]')).last;
+
+/// A pasta e o nome (`Downloads/backup.zip`): diz **onde** a cópia ficou sem
+/// mostrar o caminho inteiro do aparelho.
+String lugarDoArquivo(String caminho) {
+  final partes = caminho.split(RegExp(r'[/\\]')).where((p) => p.isNotEmpty);
+  return partes.skip(partes.length > 2 ? partes.length - 2 : 0).join('/');
+}
+
+/// A frase das recusas do núcleo que **a pessoa consegue resolver**; para o
+/// resto, [geral] (ou “Não deu certo. Tente de novo.”).
+///
+/// O trecho comparado é o da mensagem em Rust: `bridge_test.dart` provoca cada
+/// recusa no núcleo de verdade e reprova se o texto de lá mudar.
+String fraseDoNucleo(CoreL10n l10n, Object erro, [String? geral]) {
+  final texto = '$erro';
+  return switch (null) {
+    _ when texto.contains('não é a mesma gravação') => l10n.recusaOutraGravacao,
+    _ when texto.contains('os stems são de outra gravação') =>
+      l10n.recusaStemsDeOutraGravacao,
+    _ when texto.contains('já existe um evento com o id') =>
+      l10n.recusaEventoJaExiste,
+    _ when texto.contains('não é um pacote de agenda') =>
+      l10n.recusaNaoEPacoteDeAgenda,
+    _ when texto.contains('não é um backup') => l10n.recusaNaoEBackup,
+    _
+        when texto.contains('sem administrador') ||
+            texto.contains('última pessoa administradora') =>
+      l10n.comunidadeUltimoAdministrador,
+    _ when texto.contains('já está vinculado a outra pessoa') =>
+      l10n.comunidadeAparelhoDeOutraPessoa,
+    _
+        when texto.contains('nome da pessoa não pode ser vazio') ||
+            texto.contains('nome da formação não pode ser vazio') =>
+      l10n.comunidadeNomeVazio,
+    _ when texto.contains('formação precisa informar a banda') =>
+      l10n.comunidadeBandaVazia,
+    _ => geral ?? l10n.comumNaoDeuCerto,
+  };
+}
+
+/// O aviso de rodapé de uma falha: a frase para o músico, e o texto técnico
+/// atrás de “Ver detalhe”. Nome de classe, de função ou de arquivo nunca entra
+/// na frase (E-016 F0.12); `test/frase_de_erro_test.dart` recusa quem tentar.
+void avisarErro(ScaffoldMessengerState mensageiro, String frase, Object erro) {
+  mensageiro.showSnackBar(
+    SnackBar(
+      // Dá tempo de ler e alcançar o botão.
+      duration: const Duration(seconds: 8),
+      content: FraseDeErro(frase, detalhe: '$erro'),
+    ),
+  );
+}
+
+/// Uma falha no meio da tela, na mesma forma do [avisarErro].
+class FraseDeErro extends StatelessWidget {
+  const FraseDeErro(
+    this.frase, {
+    super.key,
+    required this.detalhe,
+    this.aoTentarNovamente,
+  });
+
+  /// O que houve, na língua da pessoa.
+  final String frase;
+
+  /// O texto do núcleo ou do sistema, como veio. Só aparece se pedirem.
+  final String detalhe;
+
+  /// Recarrega, quando há o que recarregar. O botão fica **embaixo** da frase:
+  /// ao lado, com a letra em 200%, ele a espremia letra por letra.
+  final VoidCallback? aoTentarNovamente;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      const Padding(
+        padding: EdgeInsets.only(top: 2),
+        child: Icon(Icons.error_outline, size: 20, color: KentronColors.error),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(frase, style: KentronType.bodyMd),
+            Wrap(
+              spacing: 24,
+              children: <Widget>[
+                TextButton(
+                  key: const Key('erro-ver-detalhe'),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(48, 48),
+                    alignment: AlignmentDirectional.centerStart,
+                  ),
+                  onPressed: () => unawaited(_mostrarDetalhe(context)),
+                  child: Text(CoreL10n.of(context).erroVerDetalhe),
+                ),
+                if (aoTentarNovamente case final tentar?)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(48, 48),
+                      alignment: AlignmentDirectional.centerStart,
+                    ),
+                    onPressed: tentar,
+                    child: Text(CoreL10n.of(context).comumTentarNovamente),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Future<void> _mostrarDetalhe(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (ctx) {
+      final l10n = CoreL10n.of(ctx);
+      return AlertDialog(
+        key: const Key('erro-detalhe'),
+        scrollable: true,
+        title: Text(l10n.erroDetalhesTecnicos),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(frase),
+            const SizedBox(height: 12),
+            SelectableText(
+              detalhe,
+              style: const TextStyle(
+                fontSize: 13,
+                fontFamily: KentronType.mono,
+              ),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () =>
+                unawaited(Clipboard.setData(ClipboardData(text: detalhe))),
+            child: Text(MaterialLocalizations.of(ctx).copyButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
+          ),
+        ],
+      );
+    },
+  );
 }

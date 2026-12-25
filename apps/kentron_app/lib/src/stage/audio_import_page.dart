@@ -594,6 +594,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _transcrevendo = false;
   String? _erroTranscricao;
 
+  /// A gravação é instrumental: não é falha, é a resposta.
+  bool _semVozNaGravacao = false;
+
   /// Onde o gate viu voz e a transcrição não trouxe palavra (mm:ss no aviso).
   List<TrechoSemTexto> _trechosSemTexto = const <TrechoSemTexto>[];
   List<ModeloWhisper> _modelosWhisper = <ModeloWhisper>[];
@@ -869,6 +872,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
     setState(() {
       _transcrevendo = true;
       _erroTranscricao = null;
+      _semVozNaGravacao = false;
       _trechosSemTexto = const <TrechoSemTexto>[];
       _modeloTranscritor = null;
     });
@@ -880,10 +884,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
         perfilVocal = gate.perfil;
         if (!gate.presente) {
           if (!mounted) return;
-          setState(
-            () =>
-                _erroTranscricao = CoreL10n.of(context).audioImportInstrumental,
-          );
+          setState(() => _semVozNaGravacao = true);
           return;
         }
       }
@@ -1132,7 +1133,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       // Passar a usar a gerada deixa uma cifra nova em uso: a oferta vem junto.
       dizerEOferecerEnvio(context, l10n.revisaoUsandoGerada, obra.id);
     } on Object catch (erro) {
-      mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+      avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
     }
   }
 
@@ -1225,9 +1226,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
         } on Object catch (erro) {
           if (!mounted) return;
           setState(() => _gerandoCifra = false);
-          mensageiro.showSnackBar(
-            SnackBar(content: Text(l10n.comumErro('$erro'))),
-          );
+          avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
         }
         return;
       }
@@ -1921,28 +1920,29 @@ class _AudioImportPageState extends State<AudioImportPage> {
       if (_erroGravacao != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            '${l10n.audioImportNaBibliotecaFalhou}: $_erroGravacao',
-            style: TextStyle(color: cores.error),
+          child: FraseDeErro(
+            l10n.audioImportNaBibliotecaFalhou,
+            detalhe: _erroGravacao!,
           ),
         ),
       if (_erroSalvar != null)
         Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: Text(
-            '${l10n.audioImportSaveFailed}: $_erroSalvar',
-            style: TextStyle(color: cores.error),
+          child: FraseDeErro(
+            l10n.audioImportSaveFailed,
+            detalhe: _erroSalvar!,
           ),
         ),
       if (widget.versaoId != null || _anexouOk)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            _erroAnexar == null
-                ? '${l10n.audioImportAttached}: ${widget.versaoId}'
-                : '${l10n.audioImportAttachFailed}: $_erroAnexar',
-            style: _erroAnexar == null ? null : TextStyle(color: cores.error),
-          ),
+          child: switch (_erroAnexar) {
+            null => Text('${l10n.audioImportAttached}: ${widget.versaoId}'),
+            final erro => FraseDeErro(
+              l10n.audioImportAttachFailed,
+              detalhe: erro,
+            ),
+          },
         ),
       if (_resumo != null)
         SecaoMaterial(
@@ -2043,9 +2043,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
         if (_erroImportacao != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${l10n.stemsImportarFalhou}: $_erroImportacao',
-              style: TextStyle(color: cores.error),
+            child: FraseDeErro(
+              fraseDoNucleo(l10n, _erroImportacao!, l10n.stemsImportarFalhou),
+              detalhe: _erroImportacao!,
             ),
           ),
         if (_stems != null && _erroImportacao == null)
@@ -2065,9 +2065,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
         if (_erroStems != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${l10n.audioImportSeparateFailed}: $_erroStems',
-              style: TextStyle(color: cores.error),
+            child: FraseDeErro(
+              l10n.audioImportSeparateFailed,
+              detalhe: _erroStems!,
             ),
           ),
         if (_stems != null)
@@ -2115,10 +2115,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
         if (_erroGrupos != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              l10n.stemsCincoFalhou(_erroGrupos!),
+            child: FraseDeErro(
+              l10n.stemsCincoFalhou,
               key: const Key('audio-import-cinco-erro'),
-              style: TextStyle(color: cores.error),
+              detalhe: _erroGrupos!,
             ),
           ),
         if (_grupos != null)
@@ -2270,9 +2270,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
         if (_erroModelo != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              '${l10n.modeloWhisperFalhou}: $_erroModelo',
-              style: TextStyle(color: cores.error, fontSize: 12),
+            child: FraseDeErro(
+              l10n.modeloWhisperFalhou,
+              detalhe: _erroModelo!,
             ),
           ),
       ],
@@ -2318,12 +2318,17 @@ class _AudioImportPageState extends State<AudioImportPage> {
           padding: EdgeInsets.only(top: 8),
           child: LinearProgressIndicator(),
         ),
+      if (_semVozNaGravacao)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(l10n.audioImportInstrumental),
+        ),
       if (_erroTranscricao != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            '$_erroTranscricao',
-            style: TextStyle(color: cores.error),
+          child: FraseDeErro(
+            l10n.transcricaoFalhou,
+            detalhe: _erroTranscricao!,
           ),
         ),
       if (_trechosSemTexto.isNotEmpty)
@@ -2346,7 +2351,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       if (_erroAderencia != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('$_erroAderencia', style: TextStyle(color: cores.error)),
+          child: FraseDeErro(l10n.aderenciaFalhou, detalhe: _erroAderencia!),
         ),
       const SizedBox(height: 12),
       FilterChip(
@@ -2414,7 +2419,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       if (_erroCifra != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('$_erroCifra', style: TextStyle(color: cores.error)),
+          child: FraseDeErro(l10n.obraCifraFalhou, detalhe: _erroCifra!),
         ),
       const SizedBox(height: 24),
       KentronSectionTitle(l10n.afinacaoTitle),
@@ -2454,7 +2459,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       if (_erroAfinacao != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('$_erroAfinacao', style: TextStyle(color: cores.error)),
+          child: FraseDeErro(l10n.afinacaoFalhou, detalhe: _erroAfinacao!),
         ),
       if (_acordesDaAnalise.isNotEmpty) ...<Widget>[
         const SizedBox(height: 24),

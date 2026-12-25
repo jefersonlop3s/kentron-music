@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/estudo_guiado.dart';
 import 'package:kentron_app/src/stage/foco_de_escuta.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -277,8 +278,10 @@ class _StudyPageState extends State<StudyPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       final l10n = CoreL10n.of(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l10n.studyPrefsSaveFailed}: $erro')),
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        l10n.studyPrefsSaveFailed,
+        erro,
       );
     }
   }
@@ -337,9 +340,7 @@ class _StudyPageState extends State<StudyPage> {
       });
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+      avisarErro(ScaffoldMessenger.of(context), l10n.comumNaoDeuCerto, erro);
       return;
     }
     final avisou = mostrarAvisoDaGravacao(
@@ -595,8 +596,10 @@ class _StudyPageState extends State<StudyPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       final l10n = CoreL10n.of(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l10n.studyPrefsSaveFailed}: $erro')),
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        l10n.studyPrefsSaveFailed,
+        erro,
       );
     }
   }
@@ -804,7 +807,6 @@ class _StudyPageState extends State<StudyPage> {
   @override
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
-    final cores = Theme.of(context).colorScheme;
     final cifraAtual = _cifraAtual;
     final indiceAtivo = _indiceAtivoNaCifra();
     final segundos = _posicao.inMilliseconds / 1000.0;
@@ -853,7 +855,7 @@ class _StudyPageState extends State<StudyPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 if (_erro != null)
-                  Text(_erro!, style: TextStyle(color: cores.error)),
+                  FraseDeErro(l10n.scorePlayerError, detalhe: _erro!),
                 _Transporte(
                   l10n: l10n,
                   tocando: _tocando,
@@ -913,9 +915,9 @@ class _StudyPageState extends State<StudyPage> {
                 if (_erroStems != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      '${l10n.audioImportSeparateFailed}: $_erroStems',
-                      style: TextStyle(color: cores.error),
+                    child: FraseDeErro(
+                      l10n.audioImportSeparateFailed,
+                      detalhe: _erroStems!,
                     ),
                   ),
                 if (widget.acordes.isNotEmpty) ...<Widget>[

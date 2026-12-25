@@ -21,7 +21,7 @@
   "stageProjectPrevious": "Seção anterior",
   "stageCopyProjectionLink": "Copiar link de projeção",
   "stageProjectionLinkCopied": "Link de projeção copiado",
-  "stageProjectionBlocked": "Publicação bloqueada: {reason}",
+  "stageProjectionBlocked": "A letra desta música é só do grupo e não pode ser publicada.",
   "stageTime": "Compasso",
   "agendaTitle": "Agenda do culto",
   "agendaLoadFailed": "Não foi possível carregar a agenda",
@@ -145,7 +145,7 @@
   "ajustesAcidentesSustenidos": "sustenidos (D#, G#, A#)",
   "ajustesAcidentesAjuda": "vale para as notas fora da escala do tom; dentro dela a armadura manda",
   "ajustesAcidentesSalvo": "preferência de acidentes salva",
-  "ajustesAcidentesFalhou": "não foi possível salvar a preferência",
+  "ajustesAcidentesFalhou": "Não foi possível salvar a preferência",
   "audioImportSustentada": "extensão sustentada",
   "audioImportOrnamento": "ornamento (cai)",
   "audioImportMicro": "microacorde",
@@ -226,7 +226,7 @@
     }
   },
   "scoreActiveBar": "Compasso {atual} de {total}",
-  "scorePlayerError": "Não foi possível abrir a gravação: {erro}",
+  "scorePlayerError": "Não foi possível abrir a gravação.",
   "scorePrefsSaveFailed": "Não foi possível salvar a velocidade da partitura",
   "scoreIssues": "{fora} fora da afinação · {grade} fora da grade · {cortadas} cortada(s) no compasso",
   "@scoreIssues": {
@@ -324,14 +324,7 @@
   "separacaoConfirmarMensagem": "A memória está abaixo do recomendado. A tentativa pode falhar se o Android encerrar o app por pressão de RAM.",
   "separacaoConfirmarTentar": "Tentar mesmo assim",
   "separacaoFalhouTitulo": "Falha na separação de stems",
-  "separacaoFalhouMensagem": "A separação falhou: {motivo}\n\nSe o Android encerrou o app por falta de memória, feche outros apps e tente de novo; você também pode importar stems feitos no computador.",
-  "@separacaoFalhouMensagem": {
-    "placeholders": {
-      "motivo": {
-        "type": "String"
-      }
-    }
-  },
+  "separacaoFalhouMensagem": "A separação não terminou. Se o app fechou sozinho no meio, foi por falta de memória: feche outros apps e tente de novo. Você também pode importar stems feitos no computador.",
   "separacaoFalhouSemMotivo": "a separação terminou sem resultado",
   "separacaoEtapaPreparando": "Preparando a separação…",
   "separacaoEtapaDecodificando": "Lendo o áudio…",
@@ -378,8 +371,7 @@
   "@editorAcordesDissonantes": {"placeholders": {"raiz": {"type": "String"}}},
   "editorRemoverAcorde": "Remover acorde deste trecho",
   "editorJsonDica": "Edite a cifra em JSON: metadata, sections, lines, text e chords (position e chord).",
-  "editorJsonInvalido": "JSON inválido: {erro}",
-  "@editorJsonInvalido": {"placeholders": {"erro": {"type": "String"}}},
+  "editorJsonInvalido": "O JSON tem um erro e não pode ser lido.",
   "editorDica": "ChordPro: [Acorde] antes da sílaba, diretivas como title e key, e [Seção] em linha própria.",
   "editorPrevia": "Prévia",
   "editorSalvar": "Salvar cifra",
@@ -607,14 +599,7 @@
   "stemsCordas": "Cordas",
   "stemsAvisoCordas": "O stem de cordas contém conteúdo de teclado (piano brilhante é cordofone como a guitarra).",
   "stemsVerCinco": "Ver os cinco stems",
-  "stemsCincoFalhou": "Não foi possível montar os cinco stems: {motivo}",
-  "@stemsCincoFalhou": {
-    "placeholders": {
-      "motivo": {
-        "type": "String"
-      }
-    }
-  },
+  "stemsCincoFalhou": "Não foi possível montar os cinco stems.",
   "stemsExcluir": "Excluir stems",
   "stemsExcluirESeparar": "Excluir stems e separar novamente",
   "stemsExcluirTitulo": "Excluir stems?",
@@ -752,14 +737,24 @@
   "comumCancelar": "Cancelar",
   "comumSalvar": "Salvar",
   "comumTentarNovamente": "Tentar novamente",
-  "comumErro": "Erro: {detalhe}",
-  "@comumErro": {
-    "placeholders": {
-      "detalhe": {
-        "type": "String"
-      }
-    }
-  },
+  "comumNaoDeuCerto": "Não deu certo. Tente de novo.",
+  "erroVerDetalhe": "Ver detalhe",
+  "agendaTonsFalhou": "Os tons não carregaram. Dá para salvar o evento sem escolher o tom.",
+  "transcricaoFalhou": "Não foi possível transcrever a letra.",
+  "aderenciaFalhou": "Não foi possível comparar a letra com a gravação.",
+  "afinacaoFalhou": "Não foi possível conferir a afinação.",
+  "dicionarioFalhou": "Não foi possível montar os acordes.",
+  "editorCifraInvalida": "Não deu para ler a cifra. Confira se todo colchete e toda chave foram fechados.",
+  "linksLerFalhou": "Não foi possível ler os links deste arquivo.",
+  "stageTomDoEventoFalhou": "O tom deste evento não foi aplicado. A cifra está no tom em que foi salva.",
+  "ouvirFalhou": "Não foi possível abrir as opções para ouvir.",
+  "linksSalvarFalhou": "Não foi possível salvar os links.",
+  "sessaoLigarFalhou": "Não foi possível ligar ao palco. Confira se os aparelhos estão na mesma rede.",
+  "bandaVotacaoSemCandidato": "Nenhum aparelho presente guarda a cópia da banda.",
+  "comunidadeUltimoAdministrador": "A banda precisa de um administrador. Passe a função para outra pessoa antes.",
+  "comunidadeAparelhoDeOutraPessoa": "Este aparelho já está ligado a outra pessoa. Desligue dela antes.",
+  "comunidadeNomeVazio": "Escreva o nome.",
+  "comunidadeBandaVazia": "Escreva o nome da banda.",
   "bibliotecaOrdenar": "Ordenar por",
   "ordemArtista": "Artista",
   "ordemMusica": "Música",
@@ -914,7 +909,7 @@
   },
   "sessaoSemSync": "sem sync",
   "sessaoSemAObra": "{n} sem a música",
-  "sessaoFaltaAMusica": "Falta esta música neste aparelho: {musica}",
+  "sessaoFaltaAMusica": "Falta neste aparelho a música que o líder abriu. Peça para enviarem a cifra.",
   "sessaoRedeAjuda": "Na mesma rede, o líder publica a posição e os seguidores acompanham. Sem rede, a sessão continua local.",
   "comumVoltar": "Voltar",
   "bibliotecaImportarCifra": "Importar cifra",
@@ -933,7 +928,7 @@
   "glossarioBusca": "Buscar termo…",
   "glossarioResultados": "{n, plural, =0{Nenhum termo} =1{1 termo} other{{n} termos}}",
   "glossarioVazio": "Nenhum termo encontrado.",
-  "glossarioErro": "Não foi possível abrir o glossário: {erro}",
+  "glossarioErro": "Não foi possível abrir o glossário.",
   "linksNenhumNoArquivo": "O arquivo não traz link do YouTube, Deezer ou Spotify.",
   "linksSalvos": "Links salvos.",
   "linksAjuda": "O link exato da obra evita abrir a versão ao vivo ou um cover.",
@@ -1015,7 +1010,17 @@
   "bandaFalhaRecusado": "O líder recusou a entrada.",
   "bandaFalhaSemRede": "Sem rede: ligue o Wi-Fi para convidar.",
   "bandaFalhaInalcancavel": "Não consegui falar com o líder. Confira se os dois aparelhos estão na mesma rede.",
-  "bandaFalhaGenerica": "Não deu certo: {detalhe}",
+  "recusaOutraGravacao": "Este arquivo é outra gravação. Escolha o mesmo áudio que foi analisado.",
+  "recusaStemsDeOutraGravacao": "Estes stems são de outra gravação.",
+  "recusaEventoJaExiste": "Este evento já está na agenda nesta data.",
+  "recusaNaoEPacoteDeAgenda": "Este arquivo não é uma agenda do Kentron.",
+  "recusaNaoEBackup": "Este arquivo não é um backup do Kentron.",
+  "bandaFalhaJaNaBanda": "Este aparelho já está em uma banda.",
+  "bandaFalhaPedidoVencido": "Este pedido não vale mais. Peça para a pessoa ler o convite de novo.",
+  "bandaFalhaNaoAprovado": "O pedido venceu ou a banda está cheia.",
+  "bandaFalhaSoLider": "Só o líder da banda pode fazer isto.",
+  "bandaFalhaSemNome": "Escreva o nome da banda e o deste aparelho.",
+  "bandaFalhaConexao": "A conexão com o outro aparelho caiu. Tente de novo.",
   "bandaFalhaJaNoGrupo": "Esta banda já está nos seus grupos.",
   "bandaFalhaLimiteDeGrupos": "Você já está em 32 grupos (o limite).",
   "bandaGruposTitulo": "Minhas bandas e corais",

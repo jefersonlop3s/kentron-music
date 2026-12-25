@@ -8,6 +8,7 @@ import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/importar_export_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
 import 'suporte/resultado_da_cifra.dart';
 import 'suporte/xlsx_sintetico.dart';
 
@@ -210,8 +211,7 @@ void main() {
 
     expect(find.text('Importadas: 1 · Falhas: 1'), findsOneWidget);
     expect(find.text('Falhas ao gravar'), findsOneWidget);
-    expect(find.textContaining('Segunda:'), findsOneWidget);
-    expect(find.textContaining('disco cheio'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'disco cheio');
   });
 
   testWidgets('arquivo inválido mostra o erro, sem plano para importar', (
@@ -237,10 +237,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('export-importar-erro')), findsOneWidget);
-    expect(
-      find.textContaining('Não foi possível importar a planilha'),
-      findsOneWidget,
-    );
+    expect(find.text('Não foi possível importar a planilha'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'ZIP');
     expect(find.byKey(const Key('export-importar-iniciar')), findsNothing);
   });
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F0.12: frases de erro (2026-12-25)
+
+- Quando algo falha, a tela diz o que houve em uma frase, sem código. O texto técnico fica em “Ver detalhe”, com “Copiar”.
+- Falhas que a pessoa resolve dizem o que fazer: arquivo errado, evento repetido, última pessoa administradora, pedido de entrada vencido.
+- A falha ao gravar links no arquivo de áudio aparece dentro do diálogo, e não mais atrás dele.
+- Com a letra do aparelho em 200%, a falha na Início volta a ser legível.
+
 ## [feat] E-016 F0.9: backup que sai do aparelho (2026-12-25)
 
 - **O backup termina em “Salvar em…”.** Se você cancelar, a tela diz que ele está só neste aparelho.

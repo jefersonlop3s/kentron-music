@@ -18,6 +18,9 @@ import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/ponte_int64.dart';
 
+/// Ninguém presente guarda a cópia da banda: a tela tem frase própria para isto.
+const String votacaoSemCandidato = 'nenhum candidato com cópia presente';
+
 const int _magia = 0xB7;
 const int _tipoInicio = 1;
 const int _tipoOi = 2;
@@ -403,7 +406,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     }.toList()..sort();
     _candidatos = candidatos;
     if (candidatos.isEmpty) {
-      _erro = 'nenhum candidato com cópia presente';
+      _erro = votacaoSemCandidato;
       _avisar();
       return;
     }

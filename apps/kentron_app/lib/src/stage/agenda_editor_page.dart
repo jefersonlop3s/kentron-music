@@ -154,7 +154,9 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   final ScrollController _rolagem = ScrollController();
   List<String> _tons = const <String>[];
   bool _salvando = false;
-  String? _erro;
+  String? _recusa;
+  String? _erroDosTons;
+  String? _erroDoNucleo;
 
   /// O evento como está no disco. Outro [_retrato] é mudança por salvar.
   late String _retratoSalvo;
@@ -285,7 +287,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       setState(() => _tons = tons);
     } on Object catch (erro) {
       if (!mounted) return;
-      setState(() => _erro = erro.toString());
+      setState(() => _erroDosTons = '$erro');
     }
   }
 
@@ -419,7 +421,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         .where((String nome) => nome.isNotEmpty)
         .toList(growable: false);
     if (papeis.isEmpty || nomes.isEmpty) {
-      setState(() => _erro = l10n.agendaScaleSemEscala);
+      setState(() => _recusa = l10n.agendaScaleSemEscala);
       return;
     }
     final selecao = <String, Set<String>>{
@@ -544,10 +546,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   }
 
   /// Diz por que não gravou, no fim da página, junto do botão de salvar.
-  bool _recusar(String motivo) {
+  /// [detalhe] é o texto do núcleo, quando a recusa veio dele.
+  bool _recusar(String motivo, {String? detalhe}) {
     setState(() {
       _salvando = false;
-      _erro = motivo;
+      _recusa = motivo;
+      _erroDoNucleo = detalhe;
     });
     _irAoFim();
     return false;
@@ -625,7 +629,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
 
     setState(() {
       _salvando = true;
-      _erro = null;
+      _recusa = null;
     });
     try {
       final EventoAgenda salvo = await widget.salvar(
@@ -707,7 +711,11 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     } on Object catch (erro) {
       // Fail-loud: a recusa do núcleo aparece na tela com a mensagem, e o que
       // foi digitado continua ali para ser corrigido.
-      return mounted && _recusar(erro.toString());
+      return mounted &&
+          _recusar(
+            fraseDoNucleo(l10n, erro, l10n.agendaSaveFailed),
+            detalhe: '$erro',
+          );
     }
   }
 
@@ -833,9 +841,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       );
     } on Object catch (erro) {
       if (mounted) {
-        mensageiro.showSnackBar(
-          SnackBar(content: Text(l10n.comumErro('$erro'))),
-        );
+        avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
       }
     }
   }
@@ -1175,8 +1181,13 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
               ),
             ],
           ),
-          if (_erro != null)
-            AreaDeErro(mensagem: l10n.agendaSaveFailed, erro: _erro!),
+          if (_erroDosTons case final erro?)
+            FraseDeErro(l10n.agendaTonsFalhou, detalhe: erro),
+          if (_recusa != null)
+            if (_erroDoNucleo case final detalhe?)
+              FraseDeErro(_recusa!, detalhe: detalhe)
+            else
+              AreaDeErro(mensagem: l10n.agendaSaveFailed, motivo: _recusa!),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _salvando ? null : _salvar,
@@ -1286,7 +1297,7 @@ class _SeletorDeObraState extends State<_SeletorDeObra> {
       return SingleChildScrollView(
         child: AreaDeErro(
           mensagem: l10n.agendaPickerFailed,
-          erro: _erro!,
+          detalheTecnico: _erro!,
           onTentarNovamente: _carregar,
         ),
       );

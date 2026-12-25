@@ -66,6 +66,15 @@ class _ComunidadePageState extends State<ComunidadePage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
   }
 
+  void _avisar(Object erro) {
+    if (!mounted) return;
+    avisarErro(
+      ScaffoldMessenger.of(context),
+      fraseDoNucleo(CoreL10n.of(context), erro),
+      erro,
+    );
+  }
+
   Future<void> _editarPessoa([Pessoa? pessoa]) async {
     final l10n = CoreL10n.of(context);
     final ok = await showDialog<bool>(
@@ -105,7 +114,7 @@ class _ComunidadePageState extends State<ComunidadePage> {
       await excluirPessoa(baseDir: _dir, id: pessoa.id);
       await _carregar();
     } on Object catch (erro) {
-      await _mostrar(l10n.comumErro('$erro'));
+      _avisar(erro);
     }
   }
 
@@ -151,7 +160,7 @@ class _ComunidadePageState extends State<ComunidadePage> {
       await excluirFormacao(baseDir: _dir, id: formacao.id);
       await _carregar();
     } on Object catch (erro) {
-      await _mostrar(l10n.comumErro('$erro'));
+      _avisar(erro);
     }
   }
 
@@ -248,12 +257,11 @@ class _ComunidadePageState extends State<ComunidadePage> {
       );
       await _carregar();
     } on Object catch (erro) {
-      await _mostrar(l10n.comumErro('$erro'));
+      _avisar(erro);
     }
   }
 
   Future<void> _desvincular(VinculoDispositivo vinculo) async {
-    final l10n = CoreL10n.of(context);
     try {
       await desvincularDispositivo(
         baseDir: _dir,
@@ -261,7 +269,7 @@ class _ComunidadePageState extends State<ComunidadePage> {
       );
       await _carregar();
     } on Object catch (erro) {
-      await _mostrar(l10n.comumErro('$erro'));
+      _avisar(erro);
     }
   }
 
@@ -533,7 +541,6 @@ class _DialogoPessoaState extends State<_DialogoPessoa> {
       .toList(growable: false);
 
   Future<void> _salvar() async {
-    final l10n = CoreL10n.of(context);
     final funcoes = _funcoes.text
         .split(',')
         .map((s) => s.trim())
@@ -565,7 +572,7 @@ class _DialogoPessoaState extends State<_DialogoPessoa> {
       if (mounted) {
         setState(() {
           _salvando = false;
-          _erro = l10n.comumErro('$erro');
+          _erro = '$erro';
         });
       }
     }
@@ -659,10 +666,7 @@ class _DialogoPessoaState extends State<_DialogoPessoa> {
               ),
             ),
             if (_erro != null)
-              Text(
-                _erro!,
-                style: KentronType.labelSm.copyWith(color: KentronColors.error),
-              ),
+              FraseDeErro(fraseDoNucleo(l10n, _erro!), detalhe: _erro!),
           ],
         ),
       ),
@@ -723,7 +727,6 @@ class _DialogoFormacaoState extends State<_DialogoFormacao> {
   }
 
   Future<void> _salvar() async {
-    final l10n = CoreL10n.of(context);
     setState(() {
       _salvando = true;
       _erro = null;
@@ -743,7 +746,7 @@ class _DialogoFormacaoState extends State<_DialogoFormacao> {
       if (mounted) {
         setState(() {
           _salvando = false;
-          _erro = l10n.comumErro('$erro');
+          _erro = '$erro';
         });
       }
     }
@@ -797,10 +800,7 @@ class _DialogoFormacaoState extends State<_DialogoFormacao> {
                 }),
               ),
             if (_erro != null)
-              Text(
-                _erro!,
-                style: KentronType.labelSm.copyWith(color: KentronColors.error),
-              ),
+              FraseDeErro(fraseDoNucleo(l10n, _erro!), detalhe: _erro!),
           ],
         ),
       ),

@@ -1,5 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Diálogo de confirmação quando a memória está abaixo do recomendado
@@ -63,7 +64,7 @@ Future<void> mostrarInfoSeparacao(BuildContext context, CoreL10n l10n) async {
 Future<void> alertarFalhaSeparacao(
   BuildContext context,
   CoreL10n l10n,
-  String motivo,
+  String detalhe,
 ) async {
   await showDialog<void>(
     context: context,
@@ -71,7 +72,7 @@ Future<void> alertarFalhaSeparacao(
       key: const Key('audio-import-separacao-falhou-dialogo'),
       title: Text(l10n.separacaoFalhouTitulo),
       content: SingleChildScrollView(
-        child: Text(l10n.separacaoFalhouMensagem(motivo)),
+        child: FraseDeErro(l10n.separacaoFalhouMensagem, detalhe: detalhe),
       ),
       actions: <Widget>[
         TextButton(

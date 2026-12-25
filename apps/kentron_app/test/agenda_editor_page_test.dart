@@ -5,6 +5,8 @@ import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 /// A biblioteca de mentira: as obras com o id e o tom que o núcleo declara hoje.
 /// O teste não toca em FFI — a prova com o cdylib real vive em `bridge_test.dart`.
 const obrasDaBiblioteca = <SongSummary>[
@@ -556,11 +558,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Could not save the event'), findsOneWidget);
-      expect(
-        find.textContaining('obra usada na agenda: Santo'),
-        findsOneWidget,
-        reason: 'a mensagem do núcleo vem inteira, sem resumo',
-      );
+      // A mensagem do núcleo vem inteira, sem resumo, em “See details”.
+      await esperarDetalheDoErro(tester, 'obra usada na agenda: Santo');
       // O editor continua aberto com o que foi digitado: nada se perdeu.
       expect(find.text('abrir editor'), findsNothing);
       expect(find.text('Culto da noite'), findsOneWidget);
@@ -699,7 +698,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Could not list the library'), findsOneWidget);
-    expect(find.textContaining('sem library.json'), findsOneWidget);
+    await esperarDetalheDaArea(tester, 'sem library.json');
     expect(find.text('The library has no chord chart yet.'), findsNothing);
   });
 

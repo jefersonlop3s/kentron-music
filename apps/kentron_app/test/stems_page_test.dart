@@ -10,6 +10,8 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/stems_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 ItemDeBackupVisto _item(
   String categoria,
   String caminho,
@@ -248,6 +250,6 @@ void main() {
       find.textContaining('Não foi possível excluir os stems.'),
       findsOneWidget,
     );
-    expect(find.textContaining('sem permissão'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'sem permissão');
   });
 }

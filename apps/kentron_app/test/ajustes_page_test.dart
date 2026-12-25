@@ -9,6 +9,8 @@ import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 /// O seletor de idioma (pedido do dono, 2026-12-01): a escolha vale na hora e
 /// sobrevive a fechar o app. O arquivo de ajustes é dublado — nenhum teste toca a
 /// pasta real do usuário.
@@ -97,7 +99,7 @@ void main() {
       find.textContaining('Could not save the language choice'),
       findsOneWidget,
     );
-    expect(find.textContaining('disco cheio'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'disco cheio');
   });
 
   test('a escolha sobrevive: grava e lê no mesmo diretório', () async {

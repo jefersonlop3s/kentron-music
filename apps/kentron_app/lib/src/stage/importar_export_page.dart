@@ -4,6 +4,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/export_xlsx.dart';
 import 'package:kentron_app/src/stage/importar_export.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,8 +54,6 @@ class _ImportarExportPageState extends State<ImportarExportPage> {
 
   Future<void> _escolher() async {
     if (_ocupado) return;
-    final l10n = CoreL10n.of(context);
-    final mensageiro = ScaffoldMessenger.of(context);
     setState(() {
       _erro = null;
       _resultado = null;
@@ -80,9 +79,6 @@ class _ImportarExportPageState extends State<ImportarExportPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _erro = '$erro');
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.exportImportarFalhou}: $erro')),
-      );
     }
   }
 
@@ -145,9 +141,7 @@ class _ImportarExportPageState extends State<ImportarExportPage> {
         _ocupado = false;
         _erro = '$erro';
       });
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.exportImportarFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.exportImportarFalhou, erro);
     }
   }
 
@@ -187,14 +181,7 @@ class _ImportarExportPageState extends State<ImportarExportPage> {
         const SizedBox(height: 12),
         KentronCard(
           key: const Key('export-importar-erro'),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              const Icon(Icons.error_outline, color: KentronColors.error),
-              const SizedBox(width: 8),
-              Expanded(child: Text(_erro!)),
-            ],
-          ),
+          child: FraseDeErro(l10n.exportImportarFalhou, detalhe: _erro!),
         ),
       ]);
     }
@@ -261,7 +248,7 @@ class _ImportarExportPageState extends State<ImportarExportPage> {
                   for (final falha in resultado.falhas)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('${falha.titulo}: ${falha.erro}'),
+                      child: FraseDeErro(falha.titulo, detalhe: falha.erro),
                     ),
                 ],
               ],

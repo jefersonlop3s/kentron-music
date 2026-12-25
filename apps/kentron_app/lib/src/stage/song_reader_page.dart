@@ -15,6 +15,7 @@ import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
@@ -345,9 +346,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
       );
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('${l10n.comumErro}: $erro')));
+      avisarErro(ScaffoldMessenger.of(context), l10n.ouvirFalhou, erro);
     }
   }
 
@@ -380,27 +379,16 @@ class _SongReaderPageState extends State<SongReaderPage> {
       mensageiro.showSnackBar(SnackBar(content: Text(l10n.linksSalvos)));
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(content: Text(l10n.comumErro(erro.toString()))),
-      );
+      avisarErro(mensageiro, l10n.linksSalvarFalhou, erro);
     }
   }
 
-  /// Escolhe um áudio e lê os links do ID3; `null` quando cancela ou falha.
+  /// Escolhe um áudio e lê os links do ID3; `null` quando cancela. A
+  /// falha sobe para o diálogo, que é quem está na frente.
   Future<LinksDaObra?> _lerLinksDoArquivo() async {
     final caminho = await widget.escolherArquivoAudio();
     if (caminho == null || !mounted) return null;
-    try {
-      return await widget.lerLinksDoArquivo(caminho);
-    } on Object catch (erro) {
-      if (!mounted) return null;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(CoreL10n.of(context).comumErro(erro.toString())),
-        ),
-      );
-      return null;
-    }
+    return widget.lerLinksDoArquivo(caminho);
   }
 
   Future<void> _carregarAtual() async {
@@ -527,10 +515,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
       setState(() => _cifra = noTom);
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(CoreL10n.of(context).comumErro(erro.toString())),
-        ),
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        CoreL10n.of(context).stageTomDoEventoFalhou,
+        erro,
       );
     }
   }
@@ -750,9 +738,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
       }
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.sessaoSemSync}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.sessaoLigarFalhou, erro);
     }
   }
 
@@ -1057,8 +1043,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
       ).showSnackBar(SnackBar(content: Text(l10n.stageProjectionLinkCopied)));
     } on PublicacaoBloqueada catch (bloqueio) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.stageProjectionBlocked(bloqueio.motivo))),
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        l10n.stageProjectionBlocked,
+        bloqueio.motivo,
       );
     }
   }
@@ -1473,7 +1461,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   ),
                 if (_seguidor != null && _seguidor!.faltaA != null)
                   Text(
-                    l10n.sessaoFaltaAMusica(_seguidor!.faltaA!),
+                    l10n.sessaoFaltaAMusica,
                     style: _mono.copyWith(
                       color: Theme.of(context).colorScheme.error,
                       fontSize: 12,
@@ -1654,16 +1642,7 @@ class _ErroDoNucleo extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(
-              Icons.error_outline,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '${l10n.stageLoadFailed}: $erro',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+            FraseDeErro(l10n.stageLoadFailed, detalhe: '$erro'),
           ],
         ),
       ),

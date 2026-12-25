@@ -121,12 +121,7 @@ class _StemsPageState extends State<StemsPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _excluindo.remove(item.caminho));
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.stemsGerenciarExcluirFalhou} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, l10n.stemsGerenciarExcluirFalhou, erro);
     }
   }
 

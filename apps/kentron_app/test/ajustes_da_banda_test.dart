@@ -12,6 +12,8 @@ import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 void main() {
   group('o arquivo de ajustes', () {
     late Directory raiz;
@@ -167,7 +169,7 @@ void main() {
         find.textContaining('Não foi possível guardar esta opção'),
         findsOne,
       );
-      expect(find.textContaining('disco cheio'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'disco cheio');
       expect(ligado(tester), isFalse, reason: 'não finge que ligou');
     });
 

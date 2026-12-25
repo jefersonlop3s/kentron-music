@@ -8,6 +8,7 @@ import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/cifra_editavel.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -329,7 +330,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _salvando = false);
-      mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+      avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
     }
   }
 
@@ -526,11 +527,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
-                l10n.comumErro(_erroCarga!),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: cores.error),
-              ),
+              FraseDeErro(l10n.stageLoadFailed, detalhe: _erroCarga!),
               const SizedBox(height: 12),
               TextButton(
                 key: const Key('editor-tentar-novamente'),
@@ -596,17 +593,14 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Text(
-            l10n.comumErro('cifra não reconhecida'),
+            l10n.editorCifraInvalida,
             style: TextStyle(color: cores.error),
           ),
         ),
       if (_erroSintaxe != null && modelo != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            l10n.comumErro(_erroSintaxe!),
-            style: TextStyle(color: cores.error, fontSize: 13),
-          ),
+          child: FraseDeErro(l10n.editorCifraInvalida, detalhe: _erroSintaxe!),
         ),
     ];
     if (modelo == null) return filhos;
@@ -719,10 +713,10 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     if (_erroJson != null)
       Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Text(
-          l10n.editorJsonInvalido(_erroJson!),
+        child: FraseDeErro(
+          l10n.editorJsonInvalido,
           key: const Key('editor-erro-json'),
-          style: TextStyle(color: cores.error, fontSize: 13),
+          detalhe: _erroJson!,
         ),
       ),
     if (_validando)
@@ -755,10 +749,10 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     if (_erroSintaxe != null)
       Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Text(
-          l10n.comumErro(_erroSintaxe!),
+        child: FraseDeErro(
+          l10n.editorCifraInvalida,
           key: const Key('editor-erro'),
-          style: TextStyle(color: cores.error, fontSize: 13),
+          detalhe: _erroSintaxe!,
         ),
       ),
     if (_validando)

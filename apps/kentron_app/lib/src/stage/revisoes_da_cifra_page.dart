@@ -13,6 +13,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/diferenca_de_cifra.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// As cinco funções da ponte que a tela usa.
@@ -133,7 +134,11 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
       _dizer(frase(l10n));
     } on Object catch (erro) {
       if (!mounted) return;
-      _dizer(l10n.comumErro('$erro'));
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        l10n.comumNaoDeuCerto,
+        erro,
+      );
     }
   }
 
@@ -208,7 +213,11 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
       );
     } on Object catch (erro) {
       if (!mounted) return;
-      _dizer(l10n.comumErro('$erro'));
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        l10n.comumNaoDeuCerto,
+        erro,
+      );
       return;
     }
     if (!mounted) return;
@@ -253,7 +262,7 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(l10n.comumErro(erro), textAlign: TextAlign.center),
+              FraseDeErro(l10n.comumNaoDeuCerto, detalhe: erro),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _recarregar,

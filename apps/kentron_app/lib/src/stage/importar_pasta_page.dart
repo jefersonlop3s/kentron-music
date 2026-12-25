@@ -4,6 +4,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/acervo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Abre o seletor de pasta de músicas. Injetável nos testes.
@@ -143,16 +144,13 @@ class _ImportarPastaPageState extends State<ImportarPastaPage> {
         _importando = false;
         _erro = '$erro';
       });
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.pastaImportarFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.pastaImportarFalhou, erro);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    final cores = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: NomeDaTela(l10n.pastaImportarTitulo)),
       body: SingleChildScrollView(
@@ -267,10 +265,10 @@ class _ImportarPastaPageState extends State<ImportarPastaPage> {
             ),
             if (_erro != null) ...<Widget>[
               const SizedBox(height: 12),
-              Text(
-                l10n.comumErro(_erro!),
+              FraseDeErro(
+                l10n.pastaImportarFalhou,
                 key: const Key('importar-pasta-erro'),
-                style: TextStyle(color: cores.error),
+                detalhe: _erro!,
               ),
             ],
             if (_resumo != null) ...<Widget>[

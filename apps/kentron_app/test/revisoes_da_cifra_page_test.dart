@@ -10,6 +10,8 @@ import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 RevisaoDaCifra _rev(
   String rev, {
   OrigemDaCifra origem = OrigemDaCifra.colada,
@@ -350,7 +352,7 @@ void main() {
     ) async {
       final ponte = _Ponte(tres())..falhaAoListar = StateError('sem permissão');
       await abrir(tester, ponte);
-      expect(find.textContaining('sem permissão'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'sem permissão');
       expect(find.byKey(const ValueKey<String>('revisao-r3')), findsNothing);
 
       ponte.falhaAoListar = null;
@@ -405,7 +407,7 @@ void main() {
         await abrir(tester, ponte);
         await menu(tester, 'r1', 'Usar esta');
 
-        expect(find.textContaining('revisão sumiu'), findsOneWidget);
+        await esperarDetalheDoErro(tester, 'revisão sumiu');
         expect(
           find.descendant(
             of: find.byKey(const ValueKey<String>('revisao-r3')),
@@ -571,7 +573,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Apagar'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('está em uso'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'está em uso');
       expect(find.byKey(const ValueKey<String>('revisao-r1')), findsOneWidget);
     });
   });

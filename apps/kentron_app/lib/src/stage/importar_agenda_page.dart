@@ -139,12 +139,7 @@ class _ImportarAgendaPageState extends State<ImportarAgendaPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _aplicando = false);
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.agendaImportFailed} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, fraseDoNucleo(l10n, erro, l10n.agendaImportFailed), erro);
     }
   }
 
@@ -164,8 +159,12 @@ class _ImportarAgendaPageState extends State<ImportarAgendaPage> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: AreaDeErro(
-            mensagem: l10n.agendaImportCheckFailed,
-            erro: _erro!,
+            mensagem: fraseDoNucleo(
+              l10n,
+              _erro!,
+              l10n.agendaImportCheckFailed,
+            ),
+            detalheTecnico: _erro!,
             onTentarNovamente: _conferir,
           ),
         ),
@@ -213,15 +212,15 @@ class _ImportarAgendaPageState extends State<ImportarAgendaPage> {
               ],
               if (previa.obrasRecusadas.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
-                Text(
+                FraseDeErro(
                   l10n.agendaImportRefused(
                     previa.obrasRecusadas
-                        .map((ObraRecusadaVista o) => '${o.obra} (${o.motivo})')
+                        .map((ObraRecusadaVista o) => o.obra)
                         .join('; '),
                   ),
-                  style: KentronType.bodyMd.copyWith(
-                    color: KentronColors.error,
-                  ),
+                  detalhe: previa.obrasRecusadas
+                      .map((ObraRecusadaVista o) => '${o.obra}: ${o.motivo}')
+                      .join('\n'),
                 ),
               ],
               if (previa.obrasFaltantes.isNotEmpty) ...<Widget>[

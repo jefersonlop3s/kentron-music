@@ -9,6 +9,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart'
     show ComparacaoDeRevisoesPage;
@@ -113,7 +114,11 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
       _dizer(frase(l10n));
     } on Object catch (erro) {
       if (!mounted) return;
-      _dizer(l10n.comumErro('$erro'));
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        l10n.comumNaoDeuCerto,
+        erro,
+      );
     }
   }
 
@@ -130,7 +135,11 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
       Navigator.of(context).pop(salvo);
     } on Object catch (erro) {
       if (!mounted) return;
-      _dizer(l10n.comumErro('$erro'));
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        l10n.comumNaoDeuCerto,
+        erro,
+      );
     }
   }
 
@@ -225,7 +234,7 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(l10n.comumErro(erro), textAlign: TextAlign.center),
+              FraseDeErro(l10n.comumNaoDeuCerto, detalhe: erro),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _recarregar,

@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import 'apoio_de_erro.dart';
 import 'suporte/banda_falsa.dart';
 
 /// A tela **Banda** (ADR-0037, fatia E). O controlador é provado em
@@ -443,10 +444,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Something went wrong: Bad state: quebrou'),
-        findsOneWidget,
-      );
+      await esperarDetalheDoErro(tester, 'Bad state: quebrou');
     });
   });
 
@@ -911,10 +909,7 @@ void main() {
         tester,
         estado: (b) => b.erro = 'a renovação da chave não foi guardada',
       );
-      expect(
-        find.textContaining('a renovação da chave não foi guardada'),
-        findsOneWidget,
-      );
+      await esperarDetalheDoErro(tester, 'a renovação da chave não foi guardada');
       expect(
         find.byKey(const Key('banda-esquecer')),
         findsNothing,

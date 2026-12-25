@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/filtro_da_biblioteca.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
 import 'package:kentron_app/src/rust/anotacao.dart';
@@ -296,9 +297,7 @@ class _LibraryPageState extends State<LibraryPage> {
     } on Object catch (e) {
       if (!mounted) return;
       final l10n = CoreL10n.of(context);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$e'))));
+      avisarErro(ScaffoldMessenger.of(context), l10n.comumNaoDeuCerto, e);
     }
   }
 
@@ -353,9 +352,7 @@ class _LibraryPageState extends State<LibraryPage> {
       );
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.bibliotecaImportarFalhou} $erro')),
-      );
+      avisarErro(mensageiro, l10n.bibliotecaImportarFalhou, erro);
     }
   }
 
@@ -542,7 +539,7 @@ class _LibraryPageState extends State<LibraryPage> {
       fonte = await widget.carregarCifra(baseDir: base, id: obra.id);
     } on Object catch (e) {
       if (!mounted) return;
-      mensageiro.showSnackBar(SnackBar(content: Text('$e')));
+      avisarErro(mensageiro, l10n.stageLoadFailed, e);
       return;
     }
     if (!mounted) return;
@@ -630,9 +627,7 @@ class _LibraryPageState extends State<LibraryPage> {
       }
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.obraCifraFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.obraCifraFalhou, erro);
     }
   }
 
@@ -643,9 +638,7 @@ class _LibraryPageState extends State<LibraryPage> {
       dados = await carregarDadosDaObra(obra.id);
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$erro')));
+      avisarErro(ScaffoldMessenger.of(context), l10n.comumNaoDeuCerto, erro);
       return;
     }
     if (!mounted) return;
@@ -692,8 +685,10 @@ class _LibraryPageState extends State<LibraryPage> {
       await _recarregar();
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l10n.estudoRelocalizarFalhou}: $erro')),
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        fraseDoNucleo(l10n, erro, l10n.estudoRelocalizarFalhou),
+        erro,
       );
     }
   }
@@ -803,7 +798,7 @@ class _LibraryPageState extends State<LibraryPage> {
     try {
       await widget.remover(baseDir: base, id: id);
     } on Object catch (e) {
-      avisos.showSnackBar(SnackBar(content: Text(l10n.comumErro('$e'))));
+      avisarErro(avisos, l10n.comumNaoDeuCerto, e);
       return;
     }
     await _recarregarSeMontada();
@@ -981,19 +976,7 @@ class _LibraryPageState extends State<LibraryPage> {
             children: <Widget>[
               const Icon(Icons.error_outline, size: 48),
               const SizedBox(height: 12),
-              const Text(
-                'Não foi possível carregar a biblioteca.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _erro!,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
+              FraseDeErro(l10n.homeLibraryLoadFailed, detalhe: _erro!),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _recarregar,

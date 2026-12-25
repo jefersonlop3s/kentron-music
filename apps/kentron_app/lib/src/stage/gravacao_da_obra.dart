@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/foco_de_escuta.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,8 +133,10 @@ Future<void> abrirEstudoDaObra(
       );
       caminho = relocalizada.caminho;
     } on Object catch (erro) {
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.estudoRelocalizarFalhou}: $erro')),
+      avisarErro(
+        mensageiro,
+        fraseDoNucleo(l10n, erro, l10n.estudoRelocalizarFalhou),
+        erro,
       );
       return;
     }

@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
 import 'suporte/cifra_na_tela.dart';
 
 /// Cifra de mentira: o teste não toca em FFI, só na lógica de tela.
@@ -217,7 +218,7 @@ void main() {
       find.textContaining('Could not load the chord chart'),
       findsOneWidget,
     );
-    expect(find.textContaining('ponte caiu'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'ponte caiu');
   });
 
   // ── Piloto: fluxo completo sem crash ──────────────────────────────
@@ -575,7 +576,7 @@ void main() {
 
       expect(find.text('Santo'), findsOneWidget);
       expect(tomMostrado(tester), 'C');
-      expect(find.textContaining('tom sem escala: Z#'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'tom sem escala: Z#');
     });
   });
 
@@ -853,7 +854,7 @@ void main() {
     await tester.tap(find.byKey(const Key('links-gravar-arquivo')));
     await tester.pumpAndSettle();
     expect(find.text('Write links to the file?'), findsOneWidget);
-    expect(find.textContaining('/tmp/audio.mp3'), findsOneWidget);
+    expect(find.textContaining('The file audio.mp3'), findsOneWidget);
     // Cancelar não grava nada.
     await tester.tap(find.text('Cancel').last);
     await tester.pumpAndSettle();
@@ -910,12 +911,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('links-gravar-confirmar')));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining(
-        'Could not write to the audio file: Bad state: link fora do host',
-      ),
-      findsOneWidget,
-    );
+    await esperarDetalheDoErro(tester, 'Bad state: link fora do host');
     expect(
       tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
       'https://open.spotify.com/track/errado',
@@ -1308,7 +1304,7 @@ void main() {
     expect(falta.musica, 'hino-3');
     expect(falta.seq, 1);
     expect(
-      find.text('This song is missing on this device: hino-3'),
+      find.textContaining('This device does not have the song'),
       findsOneWidget,
     );
     expect(find.textContaining('No signal'), findsNothing);

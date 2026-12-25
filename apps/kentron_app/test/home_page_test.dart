@@ -6,6 +6,8 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 SongSummary _obra(
   String id,
   String titulo, {
@@ -241,7 +243,7 @@ void main() {
         find.text('Não foi possível carregar a biblioteca'),
         findsOneWidget,
       );
-      expect(find.textContaining('disco indisponível'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'disco indisponível');
       expect(
         find.byKey(const Key('home-agenda')),
         findsOneWidget,

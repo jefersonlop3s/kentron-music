@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/onboarding_page.dart';
 import 'package:kentron_app/src/stage/pesos_da_polifonia.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
@@ -200,9 +201,7 @@ class _AjustesPageState extends State<AjustesPage> {
     } on Object catch (erro) {
       // Fail-loud: diz que não gravou (vale só nesta sessão) e volta o seletor
       setState(() => _acidentes = anterior);
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.ajustesAcidentesFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.ajustesAcidentesFalhou, erro);
     }
   }
 
@@ -222,9 +221,7 @@ class _AjustesPageState extends State<AjustesPage> {
     } on Object catch (erro) {
       // Fail-loud: diz que não gravou (vale só nesta sessão) e volta o seletor.
       setState(() => _sistema = anterior);
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.ajustesSistemaFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.ajustesSistemaFalhou, erro);
     }
   }
 
@@ -253,9 +250,7 @@ class _AjustesPageState extends State<AjustesPage> {
     } on Object catch (erro) {
       // Fail-loud: diz que não gravou e devolve o interruptor ao que estava.
       if (mounted) setState(() => _registraCompasso = anterior);
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.ajustesCompassoFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.ajustesCompassoFalhou, erro);
     }
   }
 
@@ -269,9 +264,7 @@ class _AjustesPageState extends State<AjustesPage> {
         SnackBar(content: Text(l10n.ajustesCompassoApagado)),
       );
     } on Object catch (erro) {
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.ajustesCompassoFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.ajustesCompassoFalhou, erro);
     }
   }
 
@@ -288,9 +281,7 @@ class _AjustesPageState extends State<AjustesPage> {
     } on Object catch (erro) {
       // Fail-loud: diz que não gravou e devolve o interruptor ao que estava.
       if (mounted) setState(() => _aceitaAtualizacao = anterior);
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.ajustesBandaFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.ajustesBandaFalhou, erro);
     }
   }
 
@@ -306,9 +297,7 @@ class _AjustesPageState extends State<AjustesPage> {
       await salvar(valor);
     } on Object catch (erro) {
       if (mounted) setState(() => _contagemDeCue = anterior);
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.ajustesBandaFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.ajustesBandaFalhou, erro);
     }
   }
 
@@ -324,9 +313,7 @@ class _AjustesPageState extends State<AjustesPage> {
     } on Object catch (erro) {
       // Fail-loud: a tela diz que a escolha não foi gravada (vale só nesta
       // sessão) em vez de fingir que salvou.
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.idiomaFalhou}: $erro')),
-      );
+      avisarErro(mensageiro, l10n.idiomaFalhou, erro);
     } finally {
       if (mounted) setState(() => _salvando = false);
     }

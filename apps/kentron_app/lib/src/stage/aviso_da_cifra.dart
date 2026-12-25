@@ -15,6 +15,7 @@ import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O que a gravação fez com a cifra da obra.
@@ -198,9 +199,7 @@ bool mostrarAvisoDaGravacao(
                     );
                   }
                 } on Object catch (erro) {
-                  mensageiro.showSnackBar(
-                    SnackBar(content: Text(l10n.comumErro('$erro'))),
-                  );
+                  avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
                 }
               },
             ),

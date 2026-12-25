@@ -7,6 +7,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show DiagramaDoBraco, desenharDicionario;
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
@@ -639,9 +640,9 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
           if (_erro != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '${l10n.studyGuidedDiagramsError}: $_erro',
-                style: TextStyle(color: cores.error),
+              child: FraseDeErro(
+                l10n.studyGuidedDiagramsError,
+                detalhe: '$_erro',
               ),
             ),
           if (desenhados.isNotEmpty)

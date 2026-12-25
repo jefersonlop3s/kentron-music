@@ -2,6 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -249,7 +250,6 @@ Future<LinksEditados?> editarLinksDeAudio(
   Future<String?> Function()? escolherArquivo,
 }) {
   final l10n = CoreL10n.of(context);
-  final mensageiro = ScaffoldMessenger.of(context);
   return showDialog<LinksEditados>(
     context: context,
     builder: (dialogo) => _DialogoDeLinks(
@@ -258,7 +258,6 @@ Future<LinksEditados?> editarLinksDeAudio(
       escreverNoArquivo: escreverNoArquivo,
       escolherArquivo: escolherArquivo,
       l10n: l10n,
-      mensageiro: mensageiro,
     ),
   );
 }
@@ -272,7 +271,6 @@ class _DialogoDeLinks extends StatefulWidget {
     required this.escreverNoArquivo,
     required this.escolherArquivo,
     required this.l10n,
-    required this.mensageiro,
   });
 
   final LinksDaObra? atuais;
@@ -280,7 +278,6 @@ class _DialogoDeLinks extends StatefulWidget {
   final EscreverLinksNoArquivo? escreverNoArquivo;
   final Future<String?> Function()? escolherArquivo;
   final CoreL10n l10n;
-  final ScaffoldMessengerState mensageiro;
 
   @override
   State<_DialogoDeLinks> createState() => _DialogoDeLinksState();
@@ -297,6 +294,9 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
     text: widget.atuais?.spotify ?? '',
   );
 
+  /// O que aconteceu com o arquivo; `erro` guarda o texto técnico da falha.
+  ({String frase, String? erro})? _recado;
+
   @override
   void dispose() {
     _youtube.dispose();
@@ -308,7 +308,7 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
   /// Grava os campos no arquivo de áudio escolhido, **só após confirmação**.
   ///
   /// A falha (link fora do host, arquivo sem permissão, tag não suportada)
-  /// aparece no `SnackBar` com o motivo e o diálogo continua aberto — o
+  /// aparece no próprio diálogo, que continua aberto — o
   /// arquivo original fica intacto e os campos não são apagados.
   Future<void> _gravarNoArquivo() async {
     final escrever = widget.escreverNoArquivo;
@@ -320,7 +320,7 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
       context: context,
       builder: (confirmacao) => AlertDialog(
         title: Text(widget.l10n.linksGravarConfirmarTitulo),
-        content: Text(widget.l10n.linksGravarConfirmar(caminho)),
+        content: Text(widget.l10n.linksGravarConfirmar(nomeDoArquivo(caminho))),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(confirmacao).pop(false),
@@ -348,13 +348,14 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
         _deezer.text = gravado.deezer ?? '';
         _spotify.text = gravado.spotify ?? '';
       });
-      widget.mensageiro.showSnackBar(
-        SnackBar(content: Text(widget.l10n.linksGravadoNoArquivo)),
+      setState(
+        () => _recado = (frase: widget.l10n.linksGravadoNoArquivo, erro: null),
       );
     } on Object catch (erro) {
       if (!mounted) return;
-      widget.mensageiro.showSnackBar(
-        SnackBar(content: Text('${widget.l10n.linksGravarFalhou}: $erro')),
+      setState(
+        () =>
+            _recado = (frase: widget.l10n.linksGravarFalhou, erro: '$erro'),
       );
     }
   }
@@ -362,10 +363,20 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
   Future<void> _lerDoArquivo() async {
     final leitor = widget.lerDoArquivo;
     if (leitor == null) return;
-    final doArquivo = await leitor();
+    final LinksDaObra? doArquivo;
+    try {
+      doArquivo = await leitor();
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(
+        () => _recado = (frase: widget.l10n.linksLerFalhou, erro: '$erro'),
+      );
+      return;
+    }
     if (!mounted || doArquivo == null) return;
     setState(() {
-      if ((doArquivo.youtube ?? '').trim().isNotEmpty) {
+      _recado = null;
+      if ((doArquivo!.youtube ?? '').trim().isNotEmpty) {
         _youtube.text = doArquivo.youtube!;
       }
       if ((doArquivo.deezer ?? '').trim().isNotEmpty) {
@@ -381,8 +392,8 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
       doArquivo.spotify ?? '',
     ].any((link) => link.trim().isNotEmpty);
     if (!achou) {
-      widget.mensageiro.showSnackBar(
-        SnackBar(content: Text(widget.l10n.linksNenhumNoArquivo)),
+      setState(
+        () => _recado = (frase: widget.l10n.linksNenhumNoArquivo, erro: null),
       );
     }
   }
@@ -455,6 +466,17 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
                   ),
                 ),
               ],
+              // O recado fica aqui dentro: no rodapé da tela ele sairia atrás
+              // do diálogo, escurecido e sem como tocar (E-016 F0.12).
+              if (_recado case final recado?)
+                Padding(
+                  key: const Key('links-recado'),
+                  padding: const EdgeInsets.only(top: 12),
+                  child: switch (recado.erro) {
+                    final erro? => FraseDeErro(recado.frase, detalhe: erro),
+                    null => Text(recado.frase, style: KentronType.bodyMd),
+                  },
+                ),
             ],
           ),
         ),

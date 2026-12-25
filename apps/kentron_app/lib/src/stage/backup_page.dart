@@ -184,12 +184,7 @@ class _BackupPageState extends State<BackupPage> {
       await _listarArquivos();
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.backupFalhou} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, l10n.backupFalhou, erro);
       return;
     } finally {
       if (mounted) setState(() => _gerando = false);
@@ -252,11 +247,10 @@ class _BackupPageState extends State<BackupPage> {
       _revelar(_chavePrevia);
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.backupConferirFalhou} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
+      avisarErro(
+        mensageiro,
+        fraseDoNucleo(l10n, erro, l10n.backupConferirFalhou),
+        erro,
       );
     } finally {
       if (mounted) {
@@ -328,12 +322,7 @@ class _BackupPageState extends State<BackupPage> {
       await _carregar();
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.backupRestaurarFalhou} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, l10n.backupRestaurarFalhou, erro);
     } finally {
       if (mounted) setState(() => _aplicando = false);
     }
@@ -356,12 +345,7 @@ class _BackupPageState extends State<BackupPage> {
       caminho = await widget.escolherArquivo();
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.backupConferirFalhou} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, l10n.backupConferirFalhou, erro);
       return;
     }
     if (caminho == null || caminho.isEmpty || !mounted) return;
@@ -391,12 +375,7 @@ class _BackupPageState extends State<BackupPage> {
       }
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.backupSalvarCopiaFalhou} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, l10n.backupSalvarCopiaFalhou, erro);
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
@@ -404,7 +383,7 @@ class _BackupPageState extends State<BackupPage> {
 
   String _ondeFicou(CoreL10n l10n, DestinoDaCopia destino) =>
       switch (destino.caminho) {
-        final caminho? => l10n.backupCopiaSalva(caminho),
+        final caminho? => l10n.backupCopiaSalva(lugarDoArquivo(caminho)),
         null => l10n.backupCopiaEntregue,
       };
 
@@ -820,12 +799,7 @@ class _BackupPageState extends State<BackupPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _excluindo.remove(item.caminho));
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.stemsGerenciarExcluirFalhou} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, l10n.stemsGerenciarExcluirFalhou, erro);
     }
   }
 

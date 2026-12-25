@@ -3,6 +3,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/acervo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Abre o seletor da pasta do lote. Injetável nos testes.
@@ -151,9 +152,10 @@ class _CasarLotePageState extends State<CasarLotePage> {
           if (_erro != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                l10n.comumErro(_erro!),
+              child: FraseDeErro(
+                l10n.comumNaoDeuCerto,
                 key: const Key('casar-lote-erro'),
+                detalhe: _erro!,
               ),
             ),
           if (_resumo != null) ...<Widget>[
@@ -195,7 +197,7 @@ class _CasarLotePageState extends State<CasarLotePage> {
                         c.obraTitulo ?? _rotuloDaSituacao(l10n, c.situacao),
                       ),
                       subtitle: Text(
-                        '${_rotuloDaSituacao(l10n, c.situacao)} · ${c.motivo}\n${c.arquivo}',
+                        '${_rotuloDaSituacao(l10n, c.situacao)} · ${c.motivo}\n${nomeDoArquivo(c.arquivo)}',
                       ),
                     ),
             const SizedBox(height: 12),

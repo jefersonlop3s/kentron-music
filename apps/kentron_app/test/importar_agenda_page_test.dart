@@ -4,6 +4,8 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 Widget _montar(Widget filho) => MaterialApp(
   locale: const Locale('en'),
   localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
@@ -205,7 +207,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Could not check the schedule package.'), findsOneWidget);
-    expect(find.textContaining('zip sem agenda.json'), findsOneWidget);
+    await esperarDetalheDaArea(tester, 'zip sem agenda.json');
 
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
@@ -245,7 +247,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not import the schedule.'), findsOneWidget);
-    expect(find.textContaining('disco cheio'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'disco cheio');
     expect(find.byType(ImportarAgendaPage), findsOneWidget);
   });
 }

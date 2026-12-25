@@ -603,7 +603,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     final nomeB = nomeDaBanda.trim();
     final nomeA = nomeDoAparelho.trim();
     if (nomeB.isEmpty || nomeA.isEmpty) {
-      throw const ErroDePareamento('a banda e o aparelho precisam de um nome');
+      throw const ErroDePareamento(
+        'a banda e o aparelho precisam de um nome',
+        falha: FalhaDaBanda.semNome,
+      );
     }
     await _garantirAparelho();
     if (!caixaPorBanda) _apagarCaixa();
@@ -799,7 +802,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     () async {
       final host = _host;
       if (_papel != PapelNaBanda.ancora || host == null) {
-        throw const ErroDePareamento('só a âncora convida');
+        throw const ErroDePareamento(
+        'só a âncora convida',
+        falha: FalhaDaBanda.soLider,
+      );
       }
       final enderecos = await _enderecosLocais();
       if (enderecos.isEmpty) {
@@ -919,7 +925,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     } on Object catch (erro) {
       // Comunidade ilegível não pode virar líder silencioso; a abertura falha
       // alto e a tela mostra o motivo.
-      throw ErroDePareamento('comunidade local ilegível: $erro');
+      throw ErroDePareamento(
+        'a lista de pessoas deste aparelho não abriu',
+        detalhe: '$erro',
+      );
     }
   }
 
@@ -947,7 +956,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   @override
   Future<void> encerrarBanda() => _exclusivo(() async {
     if (_papel != PapelNaBanda.ancora) {
-      throw const ErroDePareamento('só a âncora encerra a banda');
+      throw const ErroDePareamento(
+        'só a âncora encerra a banda',
+        falha: FalhaDaBanda.soLider,
+      );
     }
     await _fecharTudo();
     await _encerrarVinculo(null);
@@ -957,7 +969,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   AncoraDaBanda _ancoraOuErro() {
     final ancora = _ancora;
     if (_papel != PapelNaBanda.ancora || ancora == null || ancora.rebaixada) {
-      throw const ErroDePareamento('este aparelho não é a âncora da banda');
+      throw const ErroDePareamento(
+        'este aparelho não é a âncora da banda',
+        falha: FalhaDaBanda.soLider,
+      );
     }
     return ancora;
   }
@@ -980,7 +995,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     }
     final nome = nomeDoAparelho.trim();
     if (nome.isEmpty) {
-      throw const ErroDePareamento('o aparelho precisa de um nome');
+      throw const ErroDePareamento(
+        'o aparelho precisa de um nome',
+        falha: FalhaDaBanda.semNome,
+      );
     }
     _entrada = const EntradaEmCurso();
     _saida = null;

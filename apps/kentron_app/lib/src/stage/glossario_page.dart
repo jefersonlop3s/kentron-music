@@ -2,6 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/glossario.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,11 +96,10 @@ class _GlossarioPageState extends State<GlossarioPage> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            l10n.glossarioErro(_erro!),
+          child: FraseDeErro(
+            l10n.glossarioErro,
             key: const Key('glossario-erro'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            detalhe: _erro!,
           ),
         ),
       );

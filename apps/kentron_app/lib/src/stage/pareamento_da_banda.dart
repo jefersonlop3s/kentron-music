@@ -81,15 +81,37 @@ enum FalhaDaBanda {
   /// O aparelho já está no teto de 32 grupos.
   limiteDeGrupos,
 
-  /// Qualquer outra; a tela mostra a frase técnica como detalhe.
+  /// O pedido de entrada não espera mais resposta, ou não foi confirmado.
+  pedidoVencido,
+
+  /// A banda não aceitou o pedido (venceu ou está cheia).
+  naoAprovado,
+
+  /// Só o líder (a âncora) faz isto.
+  soLider,
+
+  /// Falta o nome da banda ou o do aparelho.
+  semNome,
+
+  /// O outro aparelho fechou a conexão ou não respondeu a tempo.
+  conexaoCaiu,
+
+  /// Qualquer outra; a frase técnica fica em “Ver detalhe”.
   outra,
 }
 
 /// O que o chamador pode mostrar: sempre uma frase, sem segredo.
 class ErroDePareamento implements Exception {
-  const ErroDePareamento(this.mensagem, {this.falha = FalhaDaBanda.outra});
+  const ErroDePareamento(
+    this.mensagem, {
+    this.falha = FalhaDaBanda.outra,
+    this.detalhe,
+  });
 
   final String mensagem;
+
+  /// O texto técnico, para “Ver detalhe”. Nunca entra na [mensagem].
+  final String? detalhe;
 
   /// A classe da falha (a tela traduz); [FalhaDaBanda.outra] quando não há.
   final FalhaDaBanda falha;
@@ -188,7 +210,10 @@ class _Quadros {
     _encerrado = true;
     final espera = _esperando;
     if (espera != null && !espera.isCompleted) {
-      espera.completeError(const ErroDePareamento('a conexão foi encerrada'));
+      espera.completeError(const ErroDePareamento(
+        'a conexão foi encerrada',
+        falha: FalhaDaBanda.conexaoCaiu,
+      ));
     }
     if (!_fim.isCompleted) _fim.complete();
   }
@@ -204,14 +229,20 @@ class _Quadros {
       rethrow;
     }
     if (_encerrado) {
-      throw const ErroDePareamento('a conexão foi encerrada');
+      throw const ErroDePareamento(
+        'a conexão foi encerrada',
+        falha: FalhaDaBanda.conexaoCaiu,
+      );
     }
     final espera = Completer<Uint8List>();
     _esperando = espera;
     try {
       return await espera.future.timeout(limite);
     } on TimeoutException {
-      throw const ErroDePareamento('o outro aparelho não respondeu a tempo');
+      throw const ErroDePareamento(
+        'o outro aparelho não respondeu a tempo',
+        falha: FalhaDaBanda.conexaoCaiu,
+      );
     } finally {
       if (identical(_esperando, espera)) _esperando = null;
     }
@@ -219,12 +250,18 @@ class _Quadros {
 
   void enviar(List<int> carga) {
     if (_encerrado) {
-      throw const ErroDePareamento('a conexão foi encerrada');
+      throw const ErroDePareamento(
+        'a conexão foi encerrada',
+        falha: FalhaDaBanda.conexaoCaiu,
+      );
     }
     try {
       _socket.add(_quadro(carga));
     } on Object {
-      throw const ErroDePareamento('não consegui enviar para o outro aparelho');
+      throw const ErroDePareamento(
+        'não consegui enviar para o outro aparelho',
+        falha: FalhaDaBanda.conexaoCaiu,
+      );
     }
   }
 
@@ -632,6 +669,7 @@ class ServidorDePareamento {
     if (espera == null || espera.decidido) {
       throw const ErroDePareamento(
         'esse pedido não está mais esperando: peça para o músico escanear de novo',
+        falha: FalhaDaBanda.pedidoVencido,
       );
     }
     espera.decidido = true;
@@ -642,6 +680,7 @@ class ServidorDePareamento {
       espera.terminar();
       throw const ErroDePareamento(
         'não foi possível aprovar (o pedido venceu ou a banda está cheia)',
+        falha: FalhaDaBanda.naoAprovado,
       );
     }
     await _entregarAprovacao(espera, resposta);
@@ -721,6 +760,7 @@ class ServidorDePareamento {
       throw const ErroDePareamento(
         'o músico não confirmou o recebimento; ele foi removido e precisa '
         'escanear de novo',
+        falha: FalhaDaBanda.pedidoVencido,
       );
     }
     _aoEntrar?.call(espera.pedido.chave, espera.socket.remoteAddress, portaUdp);
@@ -732,7 +772,10 @@ class ServidorDePareamento {
   Future<void> recusar(String pedidoId) async {
     final espera = _esperas[pedidoId];
     if (espera == null || espera.decidido) {
-      throw const ErroDePareamento('esse pedido não está mais esperando');
+      throw const ErroDePareamento(
+        'esse pedido não está mais esperando',
+        falha: FalhaDaBanda.pedidoVencido,
+      );
     }
     espera.decidido = true;
     try {

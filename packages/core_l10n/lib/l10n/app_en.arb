@@ -112,14 +112,9 @@
   "@stageProjectionLinkCopied": {
     "description": "Confirmation shown after copying the projection link."
   },
-  "stageProjectionBlocked": "Publication blocked: {reason}",
+  "stageProjectionBlocked": "This song's lyrics are private to the group and cannot be published.",
   "@stageProjectionBlocked": {
-    "description": "Shown when the engine refuses to publish the lyrics because the chord chart's lyrics scope is private to the group.",
-    "placeholders": {
-      "reason": {
-        "type": "String"
-      }
-    }
+    "description": "Shown when the engine refuses to publish the lyrics because the chord chart's lyrics scope is private to the group."
   },
   "stageTime": "Time",
   "@stageTime": {
@@ -519,7 +514,7 @@
   "ajustesAcidentesSustenidos": "sharps (D#, G#, A#)",
   "ajustesAcidentesAjuda": "applies to notes outside the key scale; inside it the key signature rules",
   "ajustesAcidentesSalvo": "accidental preference saved",
-  "ajustesAcidentesFalhou": "could not save the preference",
+  "ajustesAcidentesFalhou": "Could not save the preference",
   "audioImportSustentada": "sustained extension",
   "audioImportOrnamento": "ornament (drops)",
   "audioImportMicro": "micro-chord",
@@ -640,7 +635,7 @@
     }
   },
   "scoreActiveBar": "Bar {atual} of {total}",
-  "scorePlayerError": "Could not open the recording: {erro}",
+  "scorePlayerError": "Could not open the recording.",
   "scorePrefsSaveFailed": "Could not save the score speed",
   "@scoreActiveBar": {
     "placeholders": {
@@ -653,11 +648,7 @@
     }
   },
   "@scorePlayerError": {
-    "placeholders": {
-      "erro": {
-        "type": "String"
-      }
-    }
+    "description": "Score and Study: the audio player could not open the recording."
   },
   "scoreIssues": "{fora} outside tuning · {grade} outside the grid · {cortadas} clipped at the bar",
   "@scoreIssues": {
@@ -818,13 +809,9 @@
   "separacaoConfirmarMensagem": "Memory is below the recommended amount. The attempt may fail if Android stops the app under RAM pressure.",
   "separacaoConfirmarTentar": "Try anyway",
   "separacaoFalhouTitulo": "Stem separation failed",
-  "separacaoFalhouMensagem": "Separation failed: {motivo}\n\nIf Android stopped the app for lack of memory, close other apps and try again; you can also import stems made on the computer.",
+  "separacaoFalhouMensagem": "The separation did not finish. If the app closed by itself midway, it ran out of memory: close other apps and try again. You can also import stems made on a computer.",
   "@separacaoFalhouMensagem": {
-    "placeholders": {
-      "motivo": {
-        "type": "String"
-      }
-    }
+    "description": "Body of the dialog shown when stem separation fails."
   },
   "separacaoFalhouSemMotivo": "separation finished without a result",
   "separacaoEtapaPreparando": "Preparing separation…",
@@ -881,8 +868,10 @@
   "@editorAcordesDissonantes": {"placeholders": {"raiz": {"type": "String"}}},
   "editorRemoverAcorde": "Remove chord from this chunk",
   "editorJsonDica": "Edit the chart as JSON: metadata, sections, lines, text and chords (position and chord).",
-  "editorJsonInvalido": "Invalid JSON: {erro}",
-  "@editorJsonInvalido": {"placeholders": {"erro": {"type": "String"}}},
+  "editorJsonInvalido": "The JSON has an error and cannot be read.",
+  "@editorJsonInvalido": {
+    "description": "Chart editor, JSON tab: the typed JSON does not parse."
+  },
   "editorDica": "ChordPro: [Chord] before the syllable, directives like title and key, and [Section] on its own line.",
   "@editorDica": {
     "description": "Short ChordPro syntax hint shown above the chart editor text field."
@@ -1370,13 +1359,9 @@
   "stemsCordas": "Strings",
   "stemsAvisoCordas": "The strings stem contains keyboard content (a bright piano is a chordophone like the guitar).",
   "stemsVerCinco": "See the five stems",
-  "stemsCincoFalhou": "Could not build the five stems: {motivo}",
+  "stemsCincoFalhou": "Could not build the five stems.",
   "@stemsCincoFalhou": {
-    "placeholders": {
-      "motivo": {
-        "type": "String"
-      }
-    }
+    "description": "Audio import: grouping the six stems into five failed."
   },
   "stemsExcluir": "Delete stems",
   "stemsExcluirESeparar": "Delete stems and separate again",
@@ -1572,13 +1557,77 @@
   "comumCancelar": "Cancel",
   "comumSalvar": "Save",
   "comumTentarNovamente": "Try again",
-  "comumErro": "Error: {detalhe}",
-  "@comumErro": {
-    "placeholders": {
-      "detalhe": {
-        "type": "String"
-      }
-    }
+  "comumNaoDeuCerto": "That didn't work. Try again.",
+  "@comumNaoDeuCerto": {
+    "description": "Generic failure notice. The technical text is behind the \"See details\" button."
+  },
+  "erroVerDetalhe": "See details",
+  "@erroVerDetalhe": {
+    "description": "Button that opens the technical text of a failure, for support."
+  },
+  "agendaTonsFalhou": "The keys did not load. You can still save the event without choosing a key.",
+  "@agendaTonsFalhou": {
+    "description": "Event editor: the list of musical keys could not be loaded."
+  },
+  "transcricaoFalhou": "Could not transcribe the lyrics.",
+  "@transcricaoFalhou": {
+    "description": "Audio import: the experimental transcription failed."
+  },
+  "aderenciaFalhou": "Could not compare the lyrics with the recording.",
+  "@aderenciaFalhou": {
+    "description": "Audio import: comparing the pasted lyrics with the recording failed."
+  },
+  "afinacaoFalhou": "Could not check the tuning.",
+  "@afinacaoFalhou": {
+    "description": "Audio import: checking which chords fit a tuning failed."
+  },
+  "dicionarioFalhou": "Could not build the chords.",
+  "@dicionarioFalhou": {
+    "description": "Chord dictionary: building the chord shapes failed."
+  },
+  "editorCifraInvalida": "The chart could not be read. Check that every bracket and brace is closed.",
+  "@editorCifraInvalida": {
+    "description": "Chart editor: the typed ChordPro text does not parse."
+  },
+  "linksLerFalhou": "Could not read the links in this file.",
+  "@linksLerFalhou": {
+    "description": "Stage: reading the streaming links stored in an audio file failed."
+  },
+  "stageTomDoEventoFalhou": "This event's key was not applied. The chart is in the key it was saved in.",
+  "@stageTomDoEventoFalhou": {
+    "description": "Stage: transposing the song to the key set in the event failed; the saved key stays."
+  },
+  "ouvirFalhou": "Could not open the listening options.",
+  "@ouvirFalhou": {
+    "description": "Stage: opening the \"where to listen\" sheet failed."
+  },
+  "linksSalvarFalhou": "Could not save the links.",
+  "@linksSalvarFalhou": {
+    "description": "Stage: saving the streaming links of a song failed."
+  },
+  "sessaoLigarFalhou": "Could not connect to the stage. Check that the devices are on the same network.",
+  "@sessaoLigarFalhou": {
+    "description": "Stage session: joining the live session failed."
+  },
+  "bandaVotacaoSemCandidato": "No device here has the band backup copy.",
+  "@bandaVotacaoSemCandidato": {
+    "description": "Emergency vote: there is no candidate, because no device in the room keeps the band state copy."
+  },
+  "comunidadeUltimoAdministrador": "The band needs an administrator. Give the role to someone else first.",
+  "@comunidadeUltimoAdministrador": {
+    "description": "People: refusing to remove or demote the last administrator."
+  },
+  "comunidadeAparelhoDeOutraPessoa": "This device is already linked to someone else. Unlink it first.",
+  "@comunidadeAparelhoDeOutraPessoa": {
+    "description": "People: the device is linked to another person."
+  },
+  "comunidadeNomeVazio": "Enter the name.",
+  "@comunidadeNomeVazio": {
+    "description": "People or lineup dialog: the name is empty."
+  },
+  "comunidadeBandaVazia": "Enter the band name.",
+  "@comunidadeBandaVazia": {
+    "description": "Lineup dialog: the band field is empty."
   },
   "bibliotecaOrdenar": "Sort by",
   "ordemArtista": "Artist",
@@ -1839,13 +1888,9 @@
       }
     }
   },
-  "sessaoFaltaAMusica": "This song is missing on this device: {musica}",
+  "sessaoFaltaAMusica": "This device does not have the song the leader opened. Ask them to send the chart.",
   "@sessaoFaltaAMusica": {
-    "placeholders": {
-      "musica": {
-        "type": "String"
-      }
-    }
+    "description": "Stage follower: the song the leader opened is not in this device library."
   },
   "sessaoVoceConduz": "You conduct",
   "sessaoConducao": "Conducting: {nome}",
@@ -1904,13 +1949,9 @@
     }
   },
   "glossarioVazio": "No term found.",
-  "glossarioErro": "Could not open the glossary: {erro}",
+  "glossarioErro": "Could not open the glossary.",
   "@glossarioErro": {
-    "placeholders": {
-      "erro": {
-        "type": "String"
-      }
-    }
+    "description": "The glossary failed to load."
   },
   "linksNenhumNoArquivo": "The file has no YouTube, Deezer or Spotify link.",
   "linksSalvos": "Links saved.",
@@ -2049,13 +2090,49 @@
   "bandaFalhaRecusado": "The leader refused the request.",
   "bandaFalhaSemRede": "No network: turn on Wi-Fi to invite.",
   "bandaFalhaInalcancavel": "Could not reach the leader. Check that both devices are on the same network.",
-  "bandaFalhaGenerica": "Something went wrong: {detalhe}",
-  "@bandaFalhaGenerica": {
-    "placeholders": {
-      "detalhe": {
-        "type": "String"
-      }
-    }
+  "recusaOutraGravacao": "This file is a different recording. Choose the same audio that was analysed.",
+  "@recusaOutraGravacao": {
+    "description": "The audio chosen to replace a missing recording is not the same recording."
+  },
+  "recusaStemsDeOutraGravacao": "These stems belong to a different recording.",
+  "@recusaStemsDeOutraGravacao": {
+    "description": "Importing stems: they were made from a different recording."
+  },
+  "recusaEventoJaExiste": "This event is already in the agenda on this date.",
+  "@recusaEventoJaExiste": {
+    "description": "Repeating or importing an event that already exists on that date."
+  },
+  "recusaNaoEPacoteDeAgenda": "This file is not a Kentron schedule.",
+  "@recusaNaoEPacoteDeAgenda": {
+    "description": "Importing a schedule: the chosen file is something else."
+  },
+  "recusaNaoEBackup": "This file is not a Kentron backup.",
+  "@recusaNaoEBackup": {
+    "description": "Checking a backup: the chosen file is something else."
+  },
+  "bandaFalhaJaNaBanda": "This device is already in a band.",
+  "@bandaFalhaJaNaBanda": {
+    "description": "Joining or creating a band while already in one."
+  },
+  "bandaFalhaPedidoVencido": "This request is no longer valid. Ask the person to scan the invite again.",
+  "@bandaFalhaPedidoVencido": {
+    "description": "The leader answers a join request that expired or was not confirmed."
+  },
+  "bandaFalhaNaoAprovado": "The request expired or the band is full.",
+  "@bandaFalhaNaoAprovado": {
+    "description": "Approving a join request was refused by the band."
+  },
+  "bandaFalhaSoLider": "Only the band leader can do this.",
+  "@bandaFalhaSoLider": {
+    "description": "A band action that only the leader device can do."
+  },
+  "bandaFalhaSemNome": "Enter the band name and this device name.",
+  "@bandaFalhaSemNome": {
+    "description": "Creating or joining a band with an empty name."
+  },
+  "bandaFalhaConexao": "The connection to the other device dropped. Try again.",
+  "@bandaFalhaConexao": {
+    "description": "The other device closed the connection or did not answer in time."
   },
   "bandaFalhaJaNoGrupo": "This band is already one of your groups.",
   "bandaFalhaLimiteDeGrupos": "You already have 32 groups (the limit).",

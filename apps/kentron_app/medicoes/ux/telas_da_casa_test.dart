@@ -43,10 +43,17 @@ void _tela(
   Widget Function() tela,
   Size tamanho, {
   double teclado = 0,
+  double texto = 1,
   Future<void> Function(WidgetTester tester)? antes,
 }) => cena(nome, (tester) async {
   await _lerAgenda(tester);
-  await montar(tester, tela(), tamanho: tamanho, teclado: teclado);
+  await montar(
+    tester,
+    tela(),
+    tamanho: tamanho,
+    teclado: teclado,
+    texto: texto,
+  );
   await antes?.call(tester);
   await foto(tester, nome);
 });
@@ -168,16 +175,55 @@ void main() {
 
   // ── Início ───────────────────────────────────────────────────────────────
   _tela('inicio-vazio-cel', () => HomePage(diretorioBase: vazio), redmi);
-  _tela(
-    'inicio-erro-cel',
-    () => HomePage(
-      diretorioBase: acervo,
-      carregarBiblioteca: ({required String baseDir}) async =>
-          throw StateError('índice ilegível: library.json linha 1'),
-      carregarAgenda: ({required String baseDir}) async =>
-          throw StateError('agenda ilegível'),
+  Widget comFalha() => HomePage(
+    diretorioBase: acervo,
+    carregarBiblioteca: ({required String baseDir}) async =>
+        throw StateError('índice ilegível: library.json linha 1'),
+    carregarAgenda: ({required String baseDir}) async =>
+        throw StateError('agenda ilegível'),
+  );
+  // A falha na tela e no rodapé (F0.12): a frase, e o texto técnico no toque.
+  final repetir = <String, Widget Function()>{
+    'inicio-erro': comFalha,
+    'aviso-erro': () => AjustesPage(
+      raiz: raiz,
+      salvarAceitaAtualizacaoDaBanda: (_) async =>
+          throw StateError('disco cheio: ajustes.json'),
     ),
+  };
+  for (final MapEntry(key: nome, value: tela) in repetir.entries) {
+    Future<void> falhar(WidgetTester t) async {
+      if (nome != 'aviso-erro') return;
+      final chip = find.byKey(
+        const Key('ajustes-banda-aceita-atualizacao'),
+      );
+      await t.scrollUntilVisible(
+        chip,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // Longe da barra de baixo, para o toque cair no interruptor.
+      await Scrollable.ensureVisible(t.element(chip), alignment: 0.4);
+      await assentar(t);
+      await tocar(t, chip);
+    }
+
+    for (final t in tamanhos.entries) {
+      _tela('$nome-${t.key}', tela, t.value, antes: falhar);
+    }
+    _tela(
+      '$nome-letra-200',
+      tela,
+      const Size(360, 640),
+      texto: 2,
+      antes: falhar,
+    );
+  }
+  _tela(
+    'erro-detalhe-cel',
+    comFalha,
     redmi,
+    antes: (t) => tocar(t, find.byKey(const Key('erro-ver-detalhe')).first),
   );
   _tela(
     'menu-cel',

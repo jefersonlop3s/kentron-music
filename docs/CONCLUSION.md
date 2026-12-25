@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.12: frases de erro (2026-12-25)
+
+**Status:** 🟢 entregue (na branch da E-016)
+
+- **O que havia:** 95 lugares, em 27 telas, juntavam à frase o texto do núcleo ou do sistema (`Bad state: …`, nome de arquivo, “Closure”). O épico contava 39 avisos; a contagem de agora inclui o que aparece no corpo das telas.
+- **O que mudou:** `avisarErro` (rodapé) e `FraseDeErro` (no meio da tela) mostram a frase e o botão “Ver detalhe”, que abre o texto técnico com “Copiar”. Nada do motivo se perde.
+- **Recusas que a pessoa resolve** têm frase própria, por `fraseDoNucleo`: outra gravação, evento que já existe, arquivo que não é backup nem agenda, última pessoa administradora, aparelho de outra pessoa, nome vazio. Na banda, cinco casos novos: só o líder, pedido vencido, não aprovado, sem nome, conexão caiu.
+- **Achados no caminho, corrigidos:** no diálogo de links, a falha saía no rodapé, atrás do diálogo; agora sai dentro dele. A importação de planilha dizia a mesma falha duas vezes. Na Início, com a letra em 200%, “Tentar novamente” espremia a frase letra por letra. “Gravação instrumental” aparecia em vermelho, como falha. Cinco mensagens mostravam o caminho inteiro de um arquivo; agora, só o nome (no backup, a pasta e o nome).
+- **Provas:** `test/frase_de_erro_test.dart` lê o código de todas as telas e recusa texto técnico ou caminho em frase; `bridge_test.dart` provoca as recusas no núcleo de verdade (a dos stems é conferida só pelo texto em Rust). 12 mutações, todas pegas. Fotos em 375×667, 393×851, 1280×800, 1440×900 e 360×640 com letra em 200%.
+- **Limite:** o texto de “Ver detalhe” continua em português em qualquer idioma: vem do núcleo e serve ao suporte. A importação de agenda ainda cita a música pelo identificador.
+
 ## E-016 · F0.9: backup que sai do aparelho (2026-12-25)
 
 **Status:** 🟢 entregue (testes de tela, núcleo e ponte real; falta ver a folha do sistema num aparelho).

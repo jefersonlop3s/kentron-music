@@ -15,6 +15,7 @@ import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
 import 'suporte/banda_falsa.dart';
 import 'suporte/cifras_falsas.dart';
 import 'suporte/resultado_da_cifra.dart';
@@ -218,7 +219,7 @@ void main() {
       await abrirMais(tester, 'Importar cifra');
 
       expect(find.byKey(_botao), findsNothing);
-      expect(find.textContaining('disco cheio'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'disco cheio');
       expect(cifras.chamadas, isEmpty);
     });
 

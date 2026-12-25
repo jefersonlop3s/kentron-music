@@ -9,6 +9,7 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 void main() {
@@ -244,7 +245,7 @@ void main() {
       await tester.tap(find.text('Voltar'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('revisão sumiu'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'revisão sumiu');
       expect(recarregou, 0);
       expect(find.text('Voltou à cifra anterior.'), findsNothing);
     });

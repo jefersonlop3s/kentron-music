@@ -4,6 +4,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/estudo_guiado.dart'
     show batidasDaContagem;
 import 'package:kentron_app/src/stage/pesos_da_polifonia.dart';
@@ -281,8 +282,10 @@ class _ScorePageState extends State<ScorePage> {
     } on Object catch (erro) {
       if (!mounted) return;
       final l10n = CoreL10n.of(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l10n.scorePrefsSaveFailed}: $erro')),
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        l10n.scorePrefsSaveFailed,
+        erro,
       );
     }
   }
@@ -653,10 +656,7 @@ class _NotacaoDesenhada extends StatelessWidget {
               if (mostrarPlayer) ...<Widget>[
                 const SizedBox(height: 10),
                 if (erroPlayer != null)
-                  Text(
-                    l10n.scorePlayerError(erroPlayer!),
-                    style: TextStyle(color: cores.error),
-                  )
+                  FraseDeErro(l10n.scorePlayerError, detalhe: erroPlayer!)
                 else
                   Row(
                     children: <Widget>[

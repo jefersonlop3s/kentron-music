@@ -11,6 +11,8 @@ import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 /// Eventos de mentira: o teste não toca em FFI, só na lógica de tela. A prova
 /// com o núcleo de verdade vive no teste Rust da ponte e em `bridge_test.dart`.
 const _culto = EventoAgenda(
@@ -185,10 +187,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Could not load the agenda'), findsOneWidget);
-    expect(
-      find.textContaining('agenda corrompida em culto-1.json'),
-      findsOneWidget,
-    );
+    await esperarDetalheDaArea(tester, 'agenda corrompida em culto-1.json');
     // O estado vazio não pode aparecer no lugar do erro.
     expect(find.text('No events in the agenda yet.'), findsNothing);
   });
@@ -385,7 +384,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Não foi possível carregar a agenda'), findsOneWidget);
-    expect(find.textContaining('sem library.json'), findsOneWidget);
+    await esperarDetalheDaArea(tester, 'sem library.json');
   });
 
   // ── Montar a agenda: o editor e o atalho de repetir ─────────────────────
@@ -692,8 +691,11 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('repetir-criar')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Could not repeat the event'), findsOneWidget);
-      expect(find.textContaining('já existe um evento'), findsOneWidget);
+      expect(
+        find.text('This event is already in the agenda on this date.'),
+        findsOneWidget,
+      );
+      await esperarDetalheDoErro(tester, 'já existe um evento');
       // Falha de ação não é agenda vazia: a lista continua na tela.
       expect(find.text('Culto'), findsWidgets);
       expect(find.text('No events in the agenda yet.'), findsNothing);
@@ -775,7 +777,7 @@ void main() {
     expect(diretorioPedido, '/tmp/biblioteca');
     expect(conteudoSalvo, contains('BEGIN:VCALENDAR'));
     expect(
-      find.textContaining('Schedule exported: /tmp/agenda.ics'),
+      find.text('Schedule exported: agenda.ics'),
       findsOneWidget,
     );
   });

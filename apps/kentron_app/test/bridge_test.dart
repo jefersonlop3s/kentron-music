@@ -15,9 +15,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kentron_app/src/rust/acervo.dart';
@@ -177,7 +179,14 @@ void main() {
         versaoId: salvo.id,
         novoCaminho: outro.path,
       ),
-      throwsA(predicate((Object e) => '$e'.contains('sha256'))),
+      throwsA(
+        predicate(
+          (Object e) =>
+              '$e'.contains('sha256') &&
+              fraseDoNucleo(lookupCoreL10n(const Locale('pt')), e) ==
+                  lookupCoreL10n(const Locale('pt')).recusaOutraGravacao,
+        ),
+      ),
     );
 
     // …e aceita o arquivo certo no lugar novo.
@@ -811,6 +820,22 @@ void main() {
     );
 
     expect(novo.id, 'culto-2');
+    // Repetir por cima do que já existe é recusado, com frase própria.
+    final l10n = lookupCoreL10n(const Locale('pt'));
+    await expectLater(
+      repetirEvento(
+        baseDir: dir.path,
+        origemId: 'culto-1',
+        novoId: 'culto-2',
+        nome: 'Culto da noite',
+        data: '2026-11-29',
+      ),
+      throwsA(
+        predicate(
+          (Object e) => fraseDoNucleo(l10n, e) == l10n.recusaEventoJaExiste,
+        ),
+      ),
+    );
     expect(novo.tipo, 'culto', reason: 'o tipo vem do evento anterior');
     expect(novo.execucoes.single.songId, 'santo');
     expect(
@@ -1504,6 +1529,83 @@ void main() {
     expect(eventos.single.execucoes, hasLength(2));
     final links = await linksDaObra(baseDir: destino.path, id: 'santo');
     expect(links.youtube, 'https://youtu.be/x');
+  });
+
+  test('as recusas que a pessoa resolve têm frase própria (F0.12)', () async {
+    // `fraseDoNucleo` compara um trecho da mensagem em Rust. Aqui cada recusa
+    // sai do núcleo de verdade: se o texto de lá mudar, este teste reprova.
+    final l10n = lookupCoreL10n(const Locale('pt'));
+    final dir = diretorioDeTeste();
+    final base = dir.path;
+    final esperadas = <String, Future<Object?> Function()>{};
+    await salvarNaBiblioteca(baseDir: base, id: 'santo', chordpro: cifraCurta);
+    Future<Pessoa> pessoa(String nome, {String? id, bool adm = false}) =>
+        salvarPessoa(
+          baseDir: base,
+          id: id,
+          nome: nome,
+          telefones: const <String>[],
+          emails: const <String>[],
+          funcoes: const <String>[],
+          lider: adm,
+          administrador: adm,
+        );
+    final ana = await pessoa('Ana', adm: true);
+    final bia = await pessoa('Bia');
+    final chave = 'ab' * 32;
+    await vincularDispositivo(
+      baseDir: base,
+      chaveAparelho: chave,
+      pessoaId: ana.id,
+    );
+    Future<Formacao> formacao(String banda, String nome) => salvarFormacao(
+      baseDir: base,
+      bandaId: banda,
+      nome: nome,
+      integrantes: const <String>[],
+    );
+    esperadas[l10n.comunidadeUltimoAdministrador] = () =>
+        excluirPessoa(baseDir: base, id: ana.id);
+    esperadas[l10n.comunidadeAparelhoDeOutraPessoa] = () => vincularDispositivo(
+      baseDir: base,
+      chaveAparelho: chave,
+      pessoaId: bia.id,
+    );
+    esperadas[l10n.comunidadeNomeVazio] = () => pessoa(' ');
+    esperadas[l10n.comunidadeBandaVazia] = () => formacao(' ', 'Culto');
+    final qualquer = File('$base/qualquer.zip')..writeAsStringSync('texto');
+    esperadas[l10n.recusaNaoEBackup] = () =>
+        backupConferir(baseDir: base, arquivo: qualquer.path);
+    esperadas[l10n.recusaNaoEPacoteDeAgenda] = () =>
+        agendaPacoteConferir(baseDir: base, arquivo: qualquer.path);
+    for (final MapEntry(key: frase, value: provocar) in esperadas.entries) {
+      Object? erro;
+      try {
+        await provocar();
+      } on Object catch (e) {
+        erro = e;
+      }
+      expect(erro, isNotNull, reason: 'o núcleo tinha de recusar: $frase');
+      expect(fraseDoNucleo(l10n, erro!), frase, reason: '$erro');
+    }
+    // As mesmas frases por outro caminho do núcleo.
+    for (final (String frase, Future<Object?> Function() provocar) in [
+      (
+        l10n.comunidadeUltimoAdministrador,
+        () => pessoa('Ana', id: ana.id),
+      ),
+      (l10n.comunidadeNomeVazio, () => formacao('Banda', ' ')),
+    ]) {
+      await expectLater(
+        provocar(),
+        throwsA(predicate((Object e) => fraseDoNucleo(l10n, e) == frase)),
+      );
+    }
+    // A recusa dos stems pede um pacote inteiro; basta o texto ainda ser esse.
+    expect(
+      File('${_raiz.path}/crates/kentron_ffi/src/bridge.rs').readAsStringSync(),
+      contains('"os stems são de outra gravação'),
+    );
   });
 
   test('comunidade local, .ics com marcador/metadados e importação', () async {

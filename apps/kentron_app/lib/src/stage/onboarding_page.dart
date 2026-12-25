@@ -6,6 +6,7 @@ import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart';
 import 'package:kentron_app/src/stage/importar_export_page.dart';
 import 'package:kentron_app/src/stage/importar_pasta_page.dart';
@@ -140,7 +141,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _sistema = anterior);
-      mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+      avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
     }
   }
 
@@ -157,7 +158,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _licenca = !valor);
-      mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+      avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
     }
   }
 
@@ -187,9 +188,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _importando = false);
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.bibliotecaImportarFalhou} $erro')),
-      );
+      avisarErro(mensageiro, l10n.bibliotecaImportarFalhou, erro);
     }
   }
 
@@ -221,7 +220,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _concluindo = false);
-      mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+      avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
     }
   }
 

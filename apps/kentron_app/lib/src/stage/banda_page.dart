@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/leitor_de_qr.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
@@ -94,12 +95,17 @@ String textoDaFalha(CoreL10n l10n, Object erro) {
       FalhaDaBanda.inalcancavel => l10n.bandaFalhaInalcancavel,
       FalhaDaBanda.jaNoGrupo => l10n.bandaFalhaJaNoGrupo,
       FalhaDaBanda.limiteDeGrupos => l10n.bandaFalhaLimiteDeGrupos,
-      FalhaDaBanda.jaNaBanda ||
-      FalhaDaBanda.outra => l10n.bandaFalhaGenerica(erro.mensagem),
+      FalhaDaBanda.jaNaBanda => l10n.bandaFalhaJaNaBanda,
+      FalhaDaBanda.pedidoVencido => l10n.bandaFalhaPedidoVencido,
+      FalhaDaBanda.naoAprovado => l10n.bandaFalhaNaoAprovado,
+      FalhaDaBanda.soLider => l10n.bandaFalhaSoLider,
+      FalhaDaBanda.semNome => l10n.bandaFalhaSemNome,
+      FalhaDaBanda.conexaoCaiu => l10n.bandaFalhaConexao,
+      FalhaDaBanda.outra => l10n.comumNaoDeuCerto,
     };
   }
   if (erro is ErroDeCofre) return l10n.bandaCofreIndisponivel;
-  return l10n.bandaFalhaGenerica('$erro');
+  return l10n.comumNaoDeuCerto;
 }
 
 /// Roda uma ação da banda; a falha vira uma faixa na tela, no idioma do usuário.
@@ -109,7 +115,11 @@ Future<void> _agir(BuildContext context, Future<void> Function() acao) async {
   try {
     await acao();
   } on Object catch (erro) {
-    mensageiro.showSnackBar(SnackBar(content: Text(textoDaFalha(l10n, erro))));
+    avisarErro(
+      mensageiro,
+      textoDaFalha(l10n, erro),
+      erro is ErroDePareamento ? erro.detalhe ?? erro.mensagem : erro,
+    );
   }
 }
 
@@ -439,12 +449,10 @@ class _ListaDeGrupos extends StatelessWidget {
               for (final g in grupos.where((g) => g.erro != null))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    l10n.bandaFalhaGenerica(g.erro!),
+                  child: FraseDeErro(
+                    l10n.comumNaoDeuCerto,
                     key: Key('banda-grupo-erro-${g.bandaId}'),
-                    style: KentronType.labelSm.copyWith(
-                      color: KentronColors.error,
-                    ),
+                    detalhe: g.erro!,
                   ),
                 ),
           ],
@@ -524,7 +532,7 @@ class _AvisoDeErro extends StatelessWidget {
     final l10n = CoreL10n.of(context);
     final texto = banda.erroDoCofre
         ? l10n.bandaCofreIndisponivel
-        : l10n.bandaFalhaGenerica(banda.erro ?? '');
+        : l10n.comumNaoDeuCerto;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: KentronCard(
@@ -532,13 +540,7 @@ class _AvisoDeErro extends StatelessWidget {
           key: const Key('banda-aviso-erro'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                const Icon(Icons.error_outline, color: KentronColors.error),
-                const SizedBox(width: 12),
-                Expanded(child: Text(texto, style: KentronType.bodyMd)),
-              ],
-            ),
+            FraseDeErro(texto, detalhe: banda.erro ?? texto),
             Wrap(
               alignment: WrapAlignment.end,
               children: <Widget>[
@@ -1133,7 +1135,12 @@ class _CartaoDeVotacao extends StatelessWidget {
           ),
           if (vista.erro != null) ...<Widget>[
             const SizedBox(height: 6),
-            Text(l10n.comumErro(vista.erro!), style: KentronType.labelSm),
+            FraseDeErro(
+              vista.erro == votacaoSemCandidato
+                  ? l10n.bandaVotacaoSemCandidato
+                  : l10n.comumNaoDeuCerto,
+              detalhe: vista.erro!,
+            ),
           ],
           if (eleito != null) ...<Widget>[
             const SizedBox(height: 8),

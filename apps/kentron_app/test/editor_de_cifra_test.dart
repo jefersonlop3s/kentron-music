@@ -10,6 +10,7 @@ import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 const SongDetail _detalhe = SongDetail(
@@ -176,7 +177,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('editor-erro')), findsOneWidget);
-      expect(find.textContaining('acorde inválido'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'acorde inválido');
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('editor-cifra-texto')))
@@ -288,7 +289,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('editor-tentar-novamente')), findsOneWidget);
-    expect(find.textContaining('sem disco'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'sem disco');
 
     await tester.tap(find.byKey(const Key('editor-tentar-novamente')));
     await tester.pumpAndSettle();
@@ -515,7 +516,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('editor-erro-json')), findsOneWidget);
-    expect(find.textContaining('JSON inválido'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'JSON inválido');
     expect(
       tester
           .widget<TextButton>(find.byKey(const Key('editor-salvar')))

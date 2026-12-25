@@ -5,6 +5,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/glossario_page.dart';
 import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
@@ -206,7 +207,7 @@ class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
           if (_erro != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text('$_erro', style: TextStyle(color: cores.error)),
+              child: FraseDeErro(l10n.dicionarioFalhou, detalhe: '$_erro'),
             ),
           if (_acordes != null && _acordes!.isEmpty) Text(l10n.dicionarioEmpty),
           for (final acorde in _acordes ?? const <AcordeComPosicoes>[])

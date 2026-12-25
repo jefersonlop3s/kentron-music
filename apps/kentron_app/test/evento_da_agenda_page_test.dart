@@ -4,6 +4,8 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 const _evento = EventoAgenda(
   id: 'culto-1',
   nome: 'Culto da manhã',
@@ -171,7 +173,7 @@ void main() {
     expect(find.text('Modo Palco'), findsOneWidget);
   });
 
-  testWidgets('compartilhar agenda gera o pacote no destino e diz o caminho', (
+  testWidgets('compartilhar agenda gera o pacote no destino e diz o nome dele', (
     tester,
   ) async {
     String? nomePedido;
@@ -233,7 +235,7 @@ void main() {
     expect(basePedida, '/tmp/biblioteca');
     expect(eventoPedido, 'culto-1');
     expect(destinoPedido, '/tmp/pacote.zip');
-    expect(find.text('Schedule shared: /tmp/pacote.zip'), findsOneWidget);
+    expect(find.text('Schedule shared: pacote.zip'), findsOneWidget);
   });
 
   testWidgets('cancelar o diálogo não gera o pacote nem mente', (tester) async {
@@ -288,7 +290,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Could not load the event table.'), findsOneWidget);
-    expect(find.textContaining('agenda corrompida'), findsOneWidget);
+    await esperarDetalheDaArea(tester, 'agenda corrompida');
   });
 
   testWidgets('o erro ao compartilhar aparece sem apagar a tabela', (
@@ -326,7 +328,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not share the schedule.'), findsOneWidget);
-    expect(find.textContaining('disco cheio'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'disco cheio');
     expect(find.text('Santo'), findsOneWidget);
   });
 
@@ -417,7 +419,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not delete the event.'), findsOneWidget);
-    expect(find.textContaining('disco travado'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'disco travado');
     expect(find.text('Culto da manhã'), findsOneWidget);
   });
 

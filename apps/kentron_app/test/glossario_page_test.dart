@@ -6,6 +6,8 @@ import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/stage/glossario_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 const String _markdown = '''# Glossário
 
 ## 1. Harmonia
@@ -73,7 +75,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('glossario-erro')), findsOneWidget);
-    expect(find.textContaining('asset ausente'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'asset ausente');
   });
 
   testWidgets('Ajustes abre o glossário real e o busca o termo do contexto', (

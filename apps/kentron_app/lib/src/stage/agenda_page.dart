@@ -253,12 +253,7 @@ class _AgendaPageState extends State<AgendaPage> {
       );
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.agendaImportarIcsFalhou} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, fraseDoNucleo(l10n, erro, l10n.agendaImportarIcsFalhou), erro);
     }
   }
 
@@ -319,9 +314,7 @@ class _AgendaPageState extends State<AgendaPage> {
       caminho = await widget.abrirPacote();
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.agendaImportChooseFailed} $erro')),
-      );
+      avisarErro(mensageiro, l10n.agendaImportChooseFailed, erro);
       return;
     }
     if (caminho == null || !mounted) return;
@@ -344,12 +337,7 @@ class _AgendaPageState extends State<AgendaPage> {
         );
       } on Object catch (erro) {
         if (!mounted) return;
-        mensageiro.showSnackBar(
-          SnackBar(
-            content: Text('${l10n.agendaImportarIcsFalhou} $erro'),
-            backgroundColor: KentronColors.errorContainer,
-          ),
-        );
+        avisarErro(mensageiro, fraseDoNucleo(l10n, erro, l10n.agendaImportarIcsFalhou), erro);
       }
       return;
     }
@@ -433,9 +421,7 @@ class _AgendaPageState extends State<AgendaPage> {
       );
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.agendaRepeatFailed}: $erro')),
-      );
+      avisarErro(mensageiro, fraseDoNucleo(l10n, erro, l10n.agendaRepeatFailed), erro);
     }
   }
 
@@ -495,13 +481,15 @@ class _AgendaPageState extends State<AgendaPage> {
       final caminho = await widget.salvarIcs(conteudo);
       if (caminho == null || !mounted) return;
       mensageiro.showSnackBar(
-        SnackBar(content: Text(l10n.agendaExportCalendarDone(caminho))),
+        SnackBar(
+          content: Text(
+            l10n.agendaExportCalendarDone(nomeDoArquivo(caminho)),
+          ),
+        ),
       );
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.agendaExportCalendarFailed} $erro')),
-      );
+      avisarErro(mensageiro, l10n.agendaExportCalendarFailed, erro);
     }
   }
 
@@ -572,7 +560,7 @@ class _AgendaPageState extends State<AgendaPage> {
           padding: const EdgeInsets.all(24),
           child: AreaDeErro(
             mensagem: l10n.agendaLoadFailed,
-            erro: _erro!,
+            detalheTecnico: _erro!,
             onTentarNovamente: _recarregar,
           ),
         ),

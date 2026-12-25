@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/tela_inicial.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 OnboardingPage _pagina({
@@ -192,7 +193,7 @@ void main() {
       find.byType(RadioGroup<SistemaDeNotacao>),
     );
     expect(grupo.groupValue, SistemaDeNotacao.latin);
-    expect(find.textContaining('Erro:'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'disco cheio');
   });
 
   testWidgets('importar cifra de arquivo usa o caminho único e o id único', (

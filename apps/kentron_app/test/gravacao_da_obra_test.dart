@@ -5,6 +5,8 @@ import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
+
 /// O caminho de volta: obra com gravação salva → **Estudo** depois de reabrir o
 /// app. Desde 2026-12-02 o Estudo toca **só a gravação** (sem stems).
 GravacaoDaVersao _gravacao({bool existe = true, String caminho = '/tmp/espelhos.wav'}) =>
@@ -141,7 +143,9 @@ void main() {
           lerGravacao: (_) async => _gravacao(existe: false),
           escolherArquivo: () async => '/outro/audio.wav',
           relocalizar: (_, __) async =>
-              throw Exception('não é a mesma gravação: sha256 diverge'),
+              throw Exception(
+                'o arquivo escolhido não é a mesma gravação: sha256 diverge',
+              ),
         ),
       ),
     );
@@ -150,10 +154,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('Não foi possível religar a gravação'),
+      find.textContaining('Este arquivo é outra gravação.'),
       findsOneWidget,
     );
-    expect(find.textContaining('sha256 diverge'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'sha256 diverge');
     expect(find.byType(StudyPage), findsNothing);
   });
 }

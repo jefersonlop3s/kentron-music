@@ -24,6 +24,7 @@ import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:kentron_app/src/stage/perfil_vocal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'apoio_de_erro.dart';
 import 'suporte/banda_falsa.dart';
 import 'suporte/cifra_na_tela.dart';
 import 'suporte/cifras_falsas.dart';
@@ -1024,7 +1025,7 @@ void main() {
       find.textContaining('Não foi possível salvar a gravação na biblioteca'),
       findsOneWidget,
     );
-    expect(find.textContaining('somente leitura'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'somente leitura');
   });
 
   testWidgets('o import salva a cifra de acordes junto com a gravação', (
@@ -1252,7 +1253,7 @@ void main() {
       find.textContaining('Não foi possível salvar a análise'),
       findsOneWidget,
     );
-    expect(find.textContaining('disco cheio'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'disco cheio');
   });
 
   // ── Stems (F2.1/F2.2a) ──────────────────────────────────────────────────
@@ -1636,7 +1637,7 @@ void main() {
     await tester.tap(find.text('Separar stems'));
     await tester.pumpAndSettle();
     expect(find.text('Falha na separação de stems'), findsOneWidget);
-    expect(find.textContaining('pesos ausentes'), findsWidgets);
+    await esperarDetalheDoErro(tester, 'pesos ausentes');
     await tester.tap(find.text('Entendi'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -1649,7 +1650,7 @@ void main() {
       find.textContaining('Não foi possível separar os stems'),
       findsOneWidget,
     );
-    expect(find.textContaining('pesos ausentes'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'pesos ausentes');
   });
 
   testWidgets('separação mostra a porcentagem real dos chunks', (tester) async {
@@ -1794,7 +1795,7 @@ void main() {
     await tester.tap(find.text('Separar stems'));
     await tester.pumpAndSettle();
     expect(find.text('Falha na separação de stems'), findsOneWidget);
-    expect(find.textContaining('sem memória para alocar o modelo'), findsWidgets);
+    await esperarDetalheDoErro(tester, 'sem memória para alocar o modelo');
     await tester.tap(find.text('Entendi'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -1802,7 +1803,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('sem memória para alocar o modelo'), findsOneWidget);
+    await esperarDetalheDoErro(tester, 'sem memória para alocar o modelo');
   });
 
   testWidgets('ícone (i) explica o processo e o risco de RAM', (tester) async {
@@ -2956,7 +2957,7 @@ void main() {
       await tester.tap(find.byKey(const Key('usar-a-gerada')));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('revisão sumiu'), findsOneWidget);
+      await esperarDetalheDoErro(tester, 'revisão sumiu');
       expect(find.byKey(const Key('usar-a-gerada')), findsOneWidget);
       expect(find.text('Cifra salva na obra'), findsNothing);
     });

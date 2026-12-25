@@ -180,16 +180,13 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
       );
       if (caminho == null || !mounted) return;
       mensageiro.showSnackBar(
-        SnackBar(content: Text(l10n.agendaShareDone(caminho))),
+        SnackBar(
+          content: Text(l10n.agendaShareDone(nomeDoArquivo(caminho))),
+        ),
       );
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.agendaShareFailed} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, l10n.agendaShareFailed, erro);
     } finally {
       if (mounted) setState(() => _compartilhando = false);
     }
@@ -228,12 +225,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _excluindo = false);
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.agendaDeleteFailed} $erro'),
-          backgroundColor: KentronColors.errorContainer,
-        ),
-      );
+      avisarErro(mensageiro, l10n.agendaDeleteFailed, erro);
     }
   }
 
@@ -299,9 +291,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
       }
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('${l10n.agendaCalendarioFalhou} $erro')),
-      );
+      avisarErro(mensageiro, l10n.agendaCalendarioFalhou, erro);
     }
   }
 
@@ -395,7 +385,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     if (_erro != null) {
       return AreaDeErro(
         mensagem: l10n.agendaTableLoadFailed,
-        erro: _erro!,
+        detalheTecnico: _erro!,
         onTentarNovamente: _carregar,
       );
     }
