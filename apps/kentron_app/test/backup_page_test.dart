@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/backup_arquivo.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -141,8 +142,7 @@ void main() {
     Future<bool> Function({required String baseDir, required String caminho})?
     excluir,
     Future<String?> Function()? escolherArquivo,
-    Future<String?> Function({required String arquivo, required String nome})?
-    salvarCopia,
+    SalvarCopiaDeBackup? salvarCopia,
     bool focarRestaurar = false,
   }) async {
     tester.view.physicalSize = tamanho;
@@ -183,8 +183,7 @@ void main() {
           escolherArquivo: escolherArquivo ?? () async => null,
           salvarCopia:
               salvarCopia ??
-              ({required String arquivo, required String nome}) async =>
-                  arquivo,
+              ({required String arquivo, required String nome}) async => null,
           dirDaBiblioteca: temp.path,
           pastaDeBackups: temp.path,
           focarRestaurar: focarRestaurar,
@@ -300,7 +299,127 @@ void main() {
 
     expect(enviados, isNotNull);
     expect(enviados!.toSet(), <String>{'obra-a', 'setlists/culto.json'});
-    expect(find.textContaining('Backup criado:'), findsOneWidget);
+    expect(find.byKey(const Key('backup-gerado')), findsOneWidget);
+  });
+
+  group('o backup termina em “Salvar em…”', () {
+    Future<void> gerar(WidgetTester tester, SalvarCopiaDeBackup salvar) async {
+      await montar(
+        tester,
+        selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+          _item('texto', 'obra-a', 100),
+        ],
+        salvarCopia: salvar,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Backup'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a folha abre sozinha, e o cartão diz onde a cópia ficou', (
+      tester,
+    ) async {
+      final pedidos = <String>[];
+      await gerar(tester, ({
+        required String arquivo,
+        required String nome,
+      }) async {
+        pedidos.add(nome);
+        return (caminho: '/fora/copia.zip');
+      });
+      expect(pedidos, hasLength(1));
+      expect(pedidos.single, startsWith('backup-'));
+      expect(find.text('Backup feito'), findsOneWidget);
+      expect(find.text('Cópia salva em /fora/copia.zip'), findsOneWidget);
+      expect(find.byKey(const Key('backup-salvar-em')), findsNothing);
+    });
+
+    testWidgets('entregue a outro app, não afirma que ele guardou', (
+      tester,
+    ) async {
+      await gerar(
+        tester,
+        ({required String arquivo, required String nome}) async =>
+            (caminho: null),
+      );
+      expect(
+        find.textContaining('Confira lá se ela chegou'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('cancelou: diz que está só neste aparelho e deixa tentar', (
+      tester,
+    ) async {
+      var vezes = 0;
+      await gerar(tester, ({
+        required String arquivo,
+        required String nome,
+      }) async => ++vezes == 1 ? null : (caminho: '/fora/copia.zip'));
+      expect(find.text('Backup feito, só neste aparelho'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('backup-salvar-em')));
+      await tester.pumpAndSettle();
+      expect(vezes, 2);
+      expect(find.text('Backup feito, só neste aparelho'), findsNothing);
+      expect(find.text('Cópia salva em /fora/copia.zip'), findsOneWidget);
+    });
+
+    testWidgets('a cópia falhou: o backup existe, e isso não vira “falhou”', (
+      tester,
+    ) async {
+      await gerar(
+        tester,
+        ({required String arquivo, required String nome}) async =>
+            throw const FileSystemException('sem espaço'),
+      );
+      expect(find.text('Backup feito, só neste aparelho'), findsOneWidget);
+      expect(
+        find.textContaining('Não foi possível salvar a cópia'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('criar o backup'), findsNothing);
+    });
+  });
+
+  testWidgets('pessoas têm nome de gente na lista e no conflito', (
+    tester,
+  ) async {
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('pessoas', 'comunidade.json', 100, nome: 'Ana, Beto'),
+      ],
+      escolherArquivo: () async => '/x/backup.zip',
+      conferir: ({required String baseDir, required String arquivo}) async =>
+          _previa(
+            itens: <ItemDaRestauracaoVisto>[
+              ItemDaRestauracaoVisto(
+                categoria: 'pessoas',
+                chave: 'pessoas',
+                nome: 'Ana',
+                caminhos: const <String>['comunidade.json'],
+                bytes: BigInt.from(90),
+              ),
+            ],
+            conflitos: const <ConflitoVisto>[
+              ConflitoVisto(
+                caminho: 'comunidade.json',
+                sha256Local: 'a',
+                sha256Recebido: 'b',
+              ),
+            ],
+          ),
+    );
+    expect(find.text('Pessoas, contatos e formações'), findsOneWidget);
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isTrue,
+    );
+    await tester.tap(find.byKey(const Key('backup-escolher-arquivo')));
+    await tester.pumpAndSettle();
+    expect(find.text('comunidade.json'), findsNothing);
+    // O grupo e o conflito.
+    expect(find.text('Pessoas, contatos e formações'), findsNWidgets(2));
   });
 
   testWidgets('o conflito pergunta e a escolha chega ao núcleo', (
@@ -803,7 +922,7 @@ void main() {
       salvarCopia: ({required String arquivo, required String nome}) async {
         arquivoEnviado = arquivo;
         nomeEnviado = nome;
-        return '/destino/$nome';
+        return (caminho: '/destino/$nome');
       },
     );
 
@@ -814,6 +933,7 @@ void main() {
 
     expect(arquivoEnviado, zip.path);
     expect(nomeEnviado, 'backup-2026.zip');
+    expect(find.text('Cópia salva em /destino/backup-2026.zip'), findsOneWidget);
   });
 
   testWidgets('modo Restaurar mostra a restauração antes da lista de inclusão', (

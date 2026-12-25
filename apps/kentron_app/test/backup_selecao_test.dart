@@ -1,7 +1,9 @@
 //! A seleção do backup sem widget nem disco: o padrão, o total e o nome.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/backup_arquivo.dart';
 import 'package:kentron_app/src/stage/backup_selecao.dart';
+import 'package:share_plus/share_plus.dart';
 
 ItemDeBackupVisto item(String categoria, String caminho, int bytes) =>
     ItemDeBackupVisto(
@@ -12,14 +14,28 @@ ItemDeBackupVisto item(String categoria, String caminho, int bytes) =>
     );
 
 void main() {
-  test('o padrão marca texto e agenda; stems e áudio ficam de fora', () {
-    final itens = <ItemDeBackupVisto>[
-      item(categoriaTexto, 'obra-a', 100),
-      item(categoriaAgenda, 'setlists/culto.json', 200),
-      item(categoriaStem, 'stems/h1', 3_000),
-      item(categoriaAudio, 'audio/obra-a/g.wav', 4_000),
-    ];
-    expect(selecaoPadrao(itens), <String>{'obra-a', 'setlists/culto.json'});
+  test(
+    'o padrão marca texto, agenda e pessoas; stems e áudio ficam de fora',
+    () {
+      final itens = <ItemDeBackupVisto>[
+        item(categoriaTexto, 'obra-a', 100),
+        item(categoriaAgenda, 'setlists/culto.json', 200),
+        item(categoriaPessoas, arquivoDasPessoas, 50),
+        item(categoriaStem, 'stems/h1', 3_000),
+        item(categoriaAudio, 'audio/obra-a/g.wav', 4_000),
+      ];
+      expect(selecaoPadrao(itens), <String>{
+        'obra-a',
+        'setlists/culto.json',
+        arquivoDasPessoas,
+      });
+    },
+  );
+
+  test('só a escolha de um destino conta como cópia fora do app', () {
+    expect(destinoDoCompartilhamento(ShareResultStatus.success), isNotNull);
+    expect(destinoDoCompartilhamento(ShareResultStatus.dismissed), isNull);
+    expect(destinoDoCompartilhamento(ShareResultStatus.unavailable), isNull);
   });
 
   test('o total é só do que está marcado', () {

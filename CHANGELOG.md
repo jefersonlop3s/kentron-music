@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F0.9: backup que sai do aparelho (2026-12-25)
+
+- **O backup termina em “Salvar em…”.** Se você cancelar, a tela diz que ele está só neste aparelho.
+- **Pessoas, contatos e formações** entram no backup e voltam na restauração. As chaves dos aparelhos ficam de fora.
+- **Corrigido:** o backup falhava inteiro quando a gravação estava dentro da pasta da música.
+
 ## [feat] E-016 F0.13: cinco acertos pequenos (2026-12-25)
 
 - **Editar dados** virou uma tela que rola, com o Salvar sempre à vista e pergunta ao sair com mudança.

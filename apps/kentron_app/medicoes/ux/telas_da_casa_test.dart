@@ -8,6 +8,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
+import 'package:kentron_app/src/stage/backup_arquivo.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/casar_lote_page.dart';
 import 'package:kentron_app/src/stage/comunidade_page.dart';
@@ -110,6 +111,59 @@ void main() {
     ('backup', 1800),
   ]) {
     _tela('$nome-longa-cel', telas[nome]!, Size(393, altura));
+  }
+
+  // ── Backup ───────────────────────────────────────────────────────────────
+  // O fim do backup: cancelou “Salvar em…”, ou a cópia foi para outro app.
+  for (final (nome, destino) in <(String, DestinoDaCopia?)>[
+    ('so-aqui', null),
+    ('com-copia', (caminho: null)),
+  ]) {
+    for (final t in tamanhos.entries) {
+      _tela(
+        'backup-$nome-${t.key}',
+        () => BackupPage(
+          dirDaBiblioteca: acervo,
+          pastaDeBackups: '$raiz/backups-da-cena',
+          selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+            for (final (categoria, caminho, nome) in const [
+              ('texto', 'rua', 'Rua da Estação'),
+              ('agenda', 'setlists/domingo.json', 'Domingo de manhã'),
+              ('pessoas', 'comunidade.json', 'Ana, Beto, Caio'),
+            ])
+              ItemDeBackupVisto(
+                categoria: categoria,
+                nome: nome,
+                caminho: caminho,
+                bytes: BigInt.from(2048),
+              ),
+          ],
+          criar:
+              ({
+                required String baseDir,
+                required String destino,
+                required List<String> marcados,
+              }) async => ResumoDoBackupVisto(
+                arquivos: 3,
+                bytes: BigInt.from(6144),
+                criadoEm: '2026-12-24T00:00:00Z',
+              ),
+          salvarCopia:
+              ({required String arquivo, required String nome}) async =>
+                  destino,
+        ),
+        t.value,
+        antes: (tester) async {
+          final botao = find.widgetWithText(FilledButton, 'Backup');
+          await tester.scrollUntilVisible(
+            botao,
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tocar(tester, botao);
+        },
+      );
+    }
   }
 
   // ── Início ───────────────────────────────────────────────────────────────

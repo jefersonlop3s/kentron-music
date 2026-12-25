@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-const ARQUIVO: &str = "comunidade.json";
+pub(crate) const ARQUIVO: &str = "comunidade.json";
 
 /// Um meio de contato da pessoa (`telefone` ou `email` não vazio).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -145,6 +145,95 @@ fn proximo_id(prefixo: &str, usados: impl Iterator<Item = String>) -> String {
 
 fn chave_valida(chave: &str) -> bool {
     chave.len() == 64 && chave.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// O que o backup leva daqui: pessoas e formações, **sem os vínculos de aparelho**
+/// (ADR-0067 §7 e "Validação exigida"). `None` quando não há nada para levar.
+///
+/// # Errors
+///
+/// Arquivo presente e ilegível, ou com dados que a restauração recusaria.
+pub(crate) fn para_backup(base_dir: &Path) -> Result<Option<Vec<u8>>, String> {
+    let mut dados = carregar(&base_dir.to_string_lossy())?;
+    if dados.pessoas.is_empty() && dados.formacoes.is_empty() {
+        return Ok(None);
+    }
+    dados.vinculos.clear();
+    validar(&dados)?;
+    serde_json::to_vec_pretty(&dados)
+        .map(Some)
+        .map_err(|erro| format!("comunidade não serializável: {erro}"))
+}
+
+/// Lê pessoas e formações vindas de um backup. O ZIP é entrada não confiável: os
+/// vínculos de aparelho que ele traga são **ignorados** (um backup não liga aparelho a
+/// ninguém) e dado incoerente é recusado.
+///
+/// # Errors
+///
+/// JSON inválido, id ou nome vazio, ou id repetido.
+pub(crate) fn ler_do_backup(bytes: &[u8]) -> Result<Dados, String> {
+    let mut dados: Dados = serde_json::from_slice(bytes)
+        .map_err(|erro| format!("pessoas ilegíveis no backup: {erro}"))?;
+    dados.vinculos.clear();
+    validar(&dados)?;
+    Ok(dados)
+}
+
+/// Troca as pessoas e formações daqui pelas do backup.
+///
+/// O id `p-N` é local: `p-1` pode ser gente diferente em cada aparelho. Por isso um
+/// aparelho só continua ligado quando o id **e o nome** são os mesmos dos dois lados;
+/// nos outros casos o vínculo sai, em vez de passar para outra pessoa.
+///
+/// # Errors
+///
+/// Arquivo local ilegível ou falha de disco.
+pub(crate) fn restaurar_do_backup(base_dir: &Path, mut dados: Dados) -> Result<(), String> {
+    let base = base_dir.to_string_lossy();
+    let local = carregar(&base)?;
+    let nome_de = |pessoas: &[Pessoa], id: &str| {
+        pessoas
+            .iter()
+            .find(|pessoa| pessoa.id == id)
+            .map(|pessoa| pessoa.nome.trim().to_lowercase())
+    };
+    dados.vinculos = local
+        .vinculos
+        .into_iter()
+        .filter(|vinculo| {
+            let aqui = nome_de(&local.pessoas, &vinculo.pessoa_id);
+            aqui.is_some() && aqui == nome_de(&dados.pessoas, &vinculo.pessoa_id)
+        })
+        .collect();
+    gravar(&base, &dados)
+}
+
+fn validar(dados: &Dados) -> Result<(), String> {
+    let mut vistos = std::collections::BTreeSet::new();
+    let pessoas = dados.pessoas.iter().map(|p| ("pessoa", &p.id, &p.nome));
+    let formacoes = dados.formacoes.iter().map(|f| ("formação", &f.id, &f.nome));
+    for (tipo, id, nome) in pessoas.chain(formacoes) {
+        if id.trim().is_empty() || nome.trim().is_empty() {
+            return Err(format!("{tipo} sem id ou sem nome"));
+        }
+        if !vistos.insert((tipo, id)) {
+            return Err(format!("{tipo} repetida: {id}"));
+        }
+    }
+    Ok(())
+}
+
+/// Os nomes que identificam o conjunto na tela do backup.
+pub(crate) fn nomes(dados: &Dados) -> String {
+    let pessoas = dados.pessoas.iter().map(|p| p.nome.as_str());
+    let formacoes = dados.formacoes.iter().map(|f| f.nome.as_str());
+    let nomes: Vec<&str> = if dados.pessoas.is_empty() {
+        formacoes.collect()
+    } else {
+        pessoas.collect()
+    };
+    nomes.join(", ")
 }
 
 /// Lê pessoas, formações e dispositivos ligados. Pasta sem arquivo é comunidade

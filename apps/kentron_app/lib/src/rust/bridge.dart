@@ -2679,7 +2679,7 @@ class Grupos {
 /// Um item restaurável do backup (obra, evento, stem, áudio), como a tela de
 /// restauração parcial mostra e marca.
 class ItemDaRestauracaoVisto {
-  /// `texto` · `agenda` · `stem` · `audio` · `outro`.
+  /// `texto` · `agenda` · `pessoas` · `stem` · `audio` · `outro`.
   final String categoria;
 
   /// Chave estável da seleção (`obra:<id>`, `agenda:<id>`, `stem:<hash>`, `audio:<id>`).
@@ -2720,7 +2720,7 @@ class ItemDaRestauracaoVisto {
 
 /// Uma linha do catálogo do backup, como a tela vê.
 class ItemDeBackupVisto {
-  /// `texto` · `agenda` · `stem` · `audio`.
+  /// `texto` · `agenda` · `pessoas` · `stem` · `audio`.
   final String categoria;
   final String nome;
 

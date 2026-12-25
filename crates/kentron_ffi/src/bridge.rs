@@ -5099,7 +5099,7 @@ fn key_note(key: &str) -> Result<Note, String> {
 /// Uma linha do catálogo do backup, como a tela vê.
 #[derive(Debug, Clone)]
 pub struct ItemDeBackupVisto {
-    /// `texto` · `agenda` · `stem` · `audio`.
+    /// `texto` · `agenda` · `pessoas` · `stem` · `audio`.
     pub categoria: String,
     pub nome: String,
     /// Caminho relativo à biblioteca — é o que se marca.
@@ -5119,7 +5119,7 @@ pub struct ConflitoVisto {
 /// restauração parcial mostra e marca.
 #[derive(Debug, Clone)]
 pub struct ItemDaRestauracaoVisto {
-    /// `texto` · `agenda` · `stem` · `audio` · `outro`.
+    /// `texto` · `agenda` · `pessoas` · `stem` · `audio` · `outro`.
     pub categoria: String,
     /// Chave estável da seleção (`obra:<id>`, `agenda:<id>`, `stem:<hash>`, `audio:<id>`).
     pub chave: String,

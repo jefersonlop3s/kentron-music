@@ -10,6 +10,8 @@
 //!   `<id>/score.musicxml`, `<id>/tabs/*.atex` e `setlists/*.json` (agenda; os`<id>.revs` do histórico do evento, ADR-0043, entram como agenda também). O
 //!   `library.json` **não** vai: é só o índice das pastas, e a restauração o **recria**
 //!   (ADR-0040, N-23), então um índice que diverge nunca vira conflito;
+//! - **pessoas** — pessoas e formações de `comunidade.json`, **sem** os vínculos de
+//!   aparelho (ADR-0067 §7): o que vai no ZIP é gerado, não é cópia do arquivo;
 //! - **stems** — `stems/<hash>/`, opcionais e grandes;
 //! - **áudio da gravação** — o que o `meta.json` referencia, opcional.
 //!
@@ -20,10 +22,12 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use crate::comunidade;
+
 /// Uma linha do catálogo: o que dá para marcar, quanto pesa e de que tipo é.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ItemDeBackup {
-    /// `texto` · `agenda` · `stem` · `audio` — a categoria que a tela agrupa.
+    /// `texto` · `agenda` · `pessoas` · `stem` · `audio` — a categoria que a tela agrupa.
     pub categoria: String,
     /// Nome exibido para o usuário: título — artista para obras, áudio
     /// original e stems ligados a uma obra; o nome do arquivo para agenda; o
@@ -238,6 +242,10 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
                     )
                 }
             };
+            // Duas músicas com a mesma gravação dentro da biblioteca: um arquivo, uma linha.
+            if fonte.is_none() && itens.iter().any(|i| i.caminho_relativo == rel) {
+                continue;
+            }
             itens.push(ItemDeBackup {
                 categoria: "audio".to_owned(),
                 nome: rotulo_audio,
@@ -269,6 +277,29 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
                 caminho_relativo: relativo(base_dir, &caminho),
                 origem: None,
                 bytes: tamanho(&caminho),
+            });
+        }
+    }
+
+    // Pessoas e formações. Arquivo ilegível **aparece** no catálogo: desmarcado, o resto
+    // do backup sai; marcado, `criar` diz o que houve em vez de deixar de fora calado.
+    let comunidade = base_dir.join(comunidade::ARQUIVO);
+    if comunidade.is_file() {
+        let (nome, bytes) = match comunidade::para_backup(base_dir) {
+            Ok(None) => (None, 0),
+            Ok(Some(conteudo)) => (
+                Some(comunidade::nomes(&comunidade::ler_do_backup(&conteudo)?)),
+                conteudo.len() as u64,
+            ),
+            Err(_) => (Some(comunidade::ARQUIVO.to_owned()), tamanho(&comunidade)),
+        };
+        if let Some(nome) = nome {
+            itens.push(ItemDeBackup {
+                categoria: "pessoas".to_owned(),
+                nome,
+                caminho_relativo: comunidade::ARQUIVO.to_owned(),
+                origem: None,
+                bytes,
             });
         }
     }
@@ -489,6 +520,17 @@ fn sha256_de(caminho: &Path) -> Result<String, String> {
     mir_engine::hash::hash_arquivo(caminho)
 }
 
+fn sha256_dos_bytes(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+/// De onde sai o conteúdo de uma entrada do ZIP: um arquivo do disco, ou bytes montados
+/// na hora (as pessoas, que não vão como estão no disco).
+enum Fonte {
+    Arquivo(PathBuf),
+    Gerada(Vec<u8>),
+}
+
 /// Cria o backup **do recorte** em `destino`.
 ///
 /// `marcados` são os `caminho_relativo` do catálogo ([`selecionar`]). O
@@ -508,8 +550,22 @@ pub fn criar(base_dir: &Path, destino: &Path, marcados: &[String]) -> Result<Man
         return Err("nenhum item marcado — o backup sairia vazio".to_owned());
     }
 
-    let mut entradas: Vec<(String, PathBuf)> = Vec::new();
+    let mut entradas: Vec<(String, Fonte)> = Vec::new();
+    // Duas músicas podem apontar para a mesma gravação dentro da biblioteca: o arquivo
+    // entra uma vez só (nome repetido no ZIP derrubava o backup inteiro).
+    let mut nomes = std::collections::HashSet::new();
+    let mut incluir = |nome: String, fonte: Fonte| {
+        if nomes.insert(nome.clone()) {
+            entradas.push((nome, fonte));
+        }
+    };
     for item in &escolhidos {
+        if item.caminho_relativo == comunidade::ARQUIVO {
+            if let Some(conteudo) = comunidade::para_backup(base_dir)? {
+                incluir(item.caminho_relativo.clone(), Fonte::Gerada(conteudo));
+            }
+            continue;
+        }
         // Áudio referenciado: um arquivo, arquivado em `audio/<obra>/<arquivo>`
         // (o nome já está em `caminho_relativo`) e lido da **origem** no disco.
         if let Some(origem) = item.origem.as_deref() {
@@ -520,7 +576,7 @@ pub fn criar(base_dir: &Path, destino: &Path, marcados: &[String]) -> Result<Man
                     origem.display()
                 ));
             }
-            entradas.push((item.caminho_relativo.clone(), origem));
+            incluir(item.caminho_relativo.clone(), Fonte::Arquivo(origem));
             continue;
         }
         for arquivo in arquivos_de(base_dir, item) {
@@ -529,7 +585,7 @@ pub fn criar(base_dir: &Path, destino: &Path, marcados: &[String]) -> Result<Man
                 .map_err(|_| format!("fora da biblioteca: {}", arquivo.display()))?
                 .to_string_lossy()
                 .replace('\\', "/");
-            entradas.push((nome, arquivo));
+            incluir(nome, Fonte::Arquivo(arquivo));
         }
     }
     let mut manifesto = Manifesto {
@@ -538,12 +594,18 @@ pub fn criar(base_dir: &Path, destino: &Path, marcados: &[String]) -> Result<Man
         programa: format!("kentron_ffi {}", env!("CARGO_PKG_VERSION")),
         itens: Vec::new(),
     };
-    for (nome, arquivo) in &entradas {
-        let bytes = std::fs::metadata(arquivo).map(|m| m.len()).unwrap_or(0);
+    for (nome, fonte) in &entradas {
+        let (bytes, sha256) = match fonte {
+            Fonte::Arquivo(arquivo) => (
+                std::fs::metadata(arquivo).map(|m| m.len()).unwrap_or(0),
+                sha256_de(arquivo)?,
+            ),
+            Fonte::Gerada(conteudo) => (conteudo.len() as u64, sha256_dos_bytes(conteudo)),
+        };
         manifesto.itens.push(EntradaDoManifesto {
             caminho: nome.clone(),
             bytes,
-            sha256: sha256_de(arquivo)?,
+            sha256,
             metodo: if metodo_de(nome) == CompressionMethod::Stored {
                 "store".to_owned()
             } else {
@@ -566,8 +628,21 @@ pub fn criar(base_dir: &Path, destino: &Path, marcados: &[String]) -> Result<Man
     zip.write_all(json.as_bytes())
         .map_err(|e| format!("manifesto: {e}"))?;
 
-    for (nome, arquivo) in &entradas {
+    for (nome, fonte) in &entradas {
         let metodo = metodo_de(nome);
+        let arquivo = match fonte {
+            Fonte::Arquivo(arquivo) => arquivo,
+            Fonte::Gerada(conteudo) => {
+                zip.start_file(
+                    nome,
+                    SimpleFileOptions::default().compression_method(metodo),
+                )
+                .map_err(|e| format!("{nome}: {e}"))?;
+                zip.write_all(conteudo)
+                    .map_err(|e| format!("{nome}: {e}"))?;
+                continue;
+            }
+        };
         let opcoes = SimpleFileOptions::default()
             .compression_method(metodo)
             .large_file(
@@ -645,7 +720,7 @@ pub struct Conflito {
 /// mostrar a contagem e filtrar conflitos).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ItemDaRestauracao {
-    /// `texto` · `agenda` · `stem` · `audio` · `outro`.
+    /// `texto` · `agenda` · `pessoas` · `stem` · `audio` · `outro`.
     pub categoria: String,
     pub chave: String,
     pub nome: String,
@@ -657,6 +732,10 @@ pub struct ItemDaRestauracao {
 /// manifesto. O nome humano é preenchido depois lendo o ZIP (título da obra,
 /// nome do evento).
 fn identidade_do_item(caminho: &str) -> (String, String, String) {
+    if caminho == comunidade::ARQUIVO {
+        let pessoas = || "pessoas".to_owned();
+        return (pessoas(), pessoas(), caminho.to_owned());
+    }
     if let Some(obra) = obra_de(caminho) {
         return ("texto".to_owned(), format!("obra:{obra}"), obra.to_owned());
     }
@@ -688,9 +767,10 @@ fn ordem_da_categoria(categoria: &str) -> u8 {
     match categoria {
         "texto" => 0,
         "agenda" => 1,
-        "stem" => 2,
-        "audio" => 3,
-        _ => 4,
+        "pessoas" => 2,
+        "stem" => 3,
+        "audio" => 4,
+        _ => 5,
     }
 }
 
@@ -708,6 +788,23 @@ fn ler_texto_pequeno_do_zip(
         .read_to_end(&mut bytes)
         .map_err(|e| format!("{nome}: {e}"))?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// As pessoas e formações do ZIP, conferidas. O limite impede que um backup forjado encha
+/// a memória: mil pessoas com contato ocupam bem menos de 1 MB.
+fn pessoas_do_zip(zip: &mut ZipArchive<std::fs::File>) -> Result<comunidade::Dados, String> {
+    const LIMITE: u64 = 8 * 1024 * 1024;
+    let nome = comunidade::ARQUIVO;
+    let entrada = zip.by_name(nome).map_err(|e| format!("{nome}: {e}"))?;
+    let mut bytes = Vec::new();
+    entrada
+        .take(LIMITE + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| format!("{nome}: {e}"))?;
+    if bytes.len() as u64 > LIMITE {
+        return Err(format!("{nome}: grande demais para ser a lista de pessoas"));
+    }
+    comunidade::ler_do_backup(&bytes)
 }
 
 /// Monta os itens restauráveis do manifesto, com rótulo humano quando o ZIP
@@ -774,6 +871,12 @@ fn itens_da_previa(
         if let Some(obra) = chave.strip_prefix("audio:") {
             if let Some(rotulo) = rotulos_de_obra.get(obra) {
                 item.nome.clone_from(rotulo);
+            }
+            continue;
+        }
+        if item.categoria == "pessoas" {
+            if let Ok(dados) = pessoas_do_zip(zip) {
+                item.nome = comunidade::nomes(&dados);
             }
             continue;
         }
@@ -988,6 +1091,32 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaRestauracao, 
             continue;
         }
         let destino = base_dir.join(&entrada.caminho);
+        if entrada.caminho == comunidade::ARQUIVO {
+            if pessoas_do_zip(&mut zip).is_err() {
+                previa.corrompidos.push(entrada.caminho.clone());
+                continue;
+            }
+            // O arquivo daqui tem os vínculos de aparelho, que o backup não leva: a
+            // comparação é com o que o backup **levaria** daqui.
+            let local = match comunidade::para_backup(base_dir) {
+                Ok(None) => {
+                    previa.novos.push(entrada.caminho.clone());
+                    continue;
+                }
+                Ok(Some(conteudo)) => sha256_dos_bytes(&conteudo),
+                Err(_) => "ilegível".to_owned(),
+            };
+            if local == entrada.sha256 {
+                previa.iguais.push(entrada.caminho.clone());
+            } else {
+                previa.conflitos.push(Conflito {
+                    caminho: entrada.caminho.clone(),
+                    sha256_local: local,
+                    sha256_recebido: entrada.sha256.clone(),
+                });
+            }
+            continue;
+        }
         if !destino.is_file() {
             previa.novos.push(entrada.caminho.clone());
             continue;
@@ -1307,6 +1436,11 @@ pub fn aplicar_selecao(
         }
         if !escrever(&entrada.caminho) {
             resultado.mantidos.push(entrada.caminho.clone());
+            continue;
+        }
+        if entrada.caminho == comunidade::ARQUIVO {
+            comunidade::restaurar_do_backup(base_dir, pessoas_do_zip(&mut zip)?)?;
+            resultado.escritos.push(entrada.caminho.clone());
             continue;
         }
         let destino = base_dir.join(caminho_seguro(&entrada.caminho)?);
@@ -2973,5 +3107,265 @@ mod testes_do_audio_no_backup {
             vec!["audio/obra-a/gravacao.wav".to_owned()]
         );
         assert_eq!(audio_item.bytes, 300);
+    }
+
+    #[test]
+    fn duas_musicas_com_a_mesma_gravacao_dentro_da_biblioteca_nao_derrubam_o_backup() {
+        let s = Scratch::novo("mesma-gravacao");
+        let base = s.0.join("lib");
+        // Dentro da pasta da música: a pasta já leva o arquivo, e a linha do áudio também.
+        let audio = base.join("obra-a").join("gravacao.wav");
+        escrever(&audio, &[9u8; 300]);
+        obra_com_gravacao(&base, "obra-a", &audio);
+        obra_com_gravacao(&base, "obra-b", &audio);
+
+        let itens = selecionar(&base).expect("catálogo");
+        assert_eq!(itens.iter().filter(|i| i.categoria == "audio").count(), 1);
+        let marcados: Vec<String> = itens.into_iter().map(|i| i.caminho_relativo).collect();
+        let manifesto = criar(&base, &s.0.join("b.zip"), &marcados).expect("criar");
+        let do_audio = manifesto
+            .itens
+            .iter()
+            .filter(|i| i.caminho == "obra-a/gravacao.wav");
+        assert_eq!(do_audio.count(), 1);
+    }
+}
+
+/// Pessoas e formações no backup (ADR-0067 §7).
+#[cfg(test)]
+mod testes_das_pessoas {
+    use super::*;
+    use crate::comunidade::{
+        listar_comunidade, salvar_formacao, salvar_pessoa, vincular_dispositivo,
+    };
+
+    const CHAVE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    struct Scratch(PathBuf);
+    impl Scratch {
+        fn novo(nome: &str) -> Self {
+            let base = std::env::temp_dir().join(format!(
+                "kentron-pessoas-backup-{}-{nome}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&base);
+            std::fs::create_dir_all(&base).expect("scratch");
+            Self(base)
+        }
+        /// Uma biblioteca com estas pessoas, na ordem (`p-1`, `p-2`, …).
+        fn com(&self, pasta: &str, nomes: &[&str]) -> PathBuf {
+            let base = self.0.join(pasta);
+            std::fs::create_dir_all(&base).expect("pasta");
+            for nome in nomes {
+                salvar_pessoa(
+                    texto(&base),
+                    None,
+                    (*nome).to_owned(),
+                    vec!["+55 11 0000-0000".to_owned()],
+                    vec![],
+                    vec!["voz".to_owned()],
+                    None,
+                    false,
+                    false,
+                )
+                .expect("pessoa");
+            }
+            base
+        }
+        fn backup_de(&self, base: &Path) -> PathBuf {
+            let zip = self.0.join("backup.zip");
+            criar(base, &zip, &[comunidade::ARQUIVO.to_owned()]).expect("criar");
+            zip
+        }
+    }
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn texto(base: &Path) -> String {
+        base.to_string_lossy().into_owned()
+    }
+    fn vincular(base: &Path, pessoa: &str) {
+        vincular_dispositivo(texto(base), CHAVE.to_owned(), pessoa.to_owned(), None)
+            .expect("vínculo");
+    }
+    fn nomes_em(base: &Path) -> Vec<String> {
+        let vista = listar_comunidade(texto(base)).expect("comunidade");
+        vista.pessoas.into_iter().map(|p| p.nome).collect()
+    }
+    fn vinculos_em(base: &Path) -> usize {
+        listar_comunidade(texto(base))
+            .expect("comunidade")
+            .dispositivos
+            .len()
+    }
+    /// Um ZIP com manifesto correto e o conteúdo que o teste quiser.
+    fn zip_forjado(s: &Scratch, conteudo: &[u8]) -> PathBuf {
+        let caminho = s.0.join("forjado.zip");
+        let manifesto = Manifesto {
+            esquema: ESQUEMA,
+            criado_em: "2026-12-25T00:00:00Z".to_owned(),
+            programa: "teste".to_owned(),
+            itens: vec![EntradaDoManifesto {
+                caminho: comunidade::ARQUIVO.to_owned(),
+                bytes: conteudo.len() as u64,
+                sha256: sha256_dos_bytes(conteudo),
+                metodo: "store".to_owned(),
+            }],
+        };
+        let mut zip = ZipWriter::new(std::fs::File::create(&caminho).expect("zip"));
+        let json = serde_json::to_vec(&manifesto).expect("manifesto");
+        for (nome, bytes) in [
+            ("manifest.json", json.as_slice()),
+            (comunidade::ARQUIVO, conteudo),
+        ] {
+            zip.start_file(nome, SimpleFileOptions::default())
+                .expect("entrada");
+            zip.write_all(bytes).expect("bytes");
+        }
+        zip.finish().expect("fechar");
+        caminho
+    }
+
+    #[test]
+    fn pessoas_contatos_e_formacoes_voltam_num_aparelho_novo() {
+        let s = Scratch::novo("volta");
+        let base = s.com("lib", &["Ana", "Beto"]);
+        salvar_formacao(
+            texto(&base),
+            None,
+            "banda".to_owned(),
+            "Domingo".to_owned(),
+            vec!["p-1".to_owned(), "p-2".to_owned()],
+        )
+        .expect("formação");
+        let item = selecionar(&base).expect("catálogo").remove(0);
+        assert_eq!(
+            (item.categoria.as_str(), item.nome.as_str()),
+            ("pessoas", "Ana, Beto")
+        );
+        let zip = s.backup_de(&base);
+        let novo = s.0.join("novo");
+        let previa = conferir(&novo, &zip).expect("prévia");
+        assert_eq!(previa.novos, vec![comunidade::ARQUIVO.to_owned()]);
+        assert_eq!(previa.itens[0].nome, "Ana, Beto");
+        aplicar(&novo, &zip, &[]).expect("aplicar");
+        assert_eq!(
+            listar_comunidade(texto(&novo)).expect("novo"),
+            listar_comunidade(texto(&base)).expect("origem")
+        );
+    }
+
+    #[test]
+    fn a_chave_do_aparelho_nao_vai_no_backup() {
+        let s = Scratch::novo("sem-chave");
+        let base = s.com("lib", &["Ana"]);
+        vincular(&base, "p-1");
+        let zip = s.backup_de(&base);
+        let mut arquivo = ZipArchive::new(std::fs::File::open(&zip).expect("zip")).expect("zip");
+        for i in 0..arquivo.len() {
+            let mut lido = String::new();
+            arquivo
+                .by_index(i)
+                .expect("entrada")
+                .read_to_string(&mut lido)
+                .expect("texto");
+            assert!(!lido.contains(CHAVE), "{lido}");
+        }
+        // E o vínculo daqui não faz o mesmo backup parecer diferente.
+        let previa = conferir(&base, &zip).expect("prévia");
+        assert_eq!(previa.iguais, vec![comunidade::ARQUIVO.to_owned()]);
+    }
+
+    #[test]
+    fn pessoas_diferentes_perguntam_antes_de_trocar() {
+        let s = Scratch::novo("pergunta");
+        let zip = s.backup_de(&s.com("lib", &["Ana"]));
+        let outro = s.com("outro", &["Caio"]);
+        assert_eq!(conferir(&outro, &zip).expect("prévia").conflitos.len(), 1);
+
+        let r = aplicar(&outro, &zip, &[]).expect("aplicar");
+        assert_eq!(r.mantidos, vec![comunidade::ARQUIVO.to_owned()]);
+        assert_eq!(nomes_em(&outro), ["Caio"]);
+
+        aplicar(&outro, &zip, &[comunidade::ARQUIVO.to_owned()]).expect("trocar");
+        assert_eq!(nomes_em(&outro), ["Ana"]);
+    }
+
+    #[test]
+    fn o_aparelho_segue_ligado_so_a_mesma_pessoa() {
+        let s = Scratch::novo("vinculo");
+        let zip = s.backup_de(&s.com("lib", &["Ana", "Beto"]));
+        let trocar = [comunidade::ARQUIVO.to_owned()];
+
+        let da_ana = s.com("da-ana", &["Ana"]);
+        vincular(&da_ana, "p-1");
+        aplicar(&da_ana, &zip, &trocar).expect("trocar");
+        assert_eq!(vinculos_em(&da_ana), 1);
+
+        // Aqui o `p-1` é o Caio: o aparelho dele não pode virar o aparelho da Ana.
+        let do_caio = s.com("do-caio", &["Caio"]);
+        vincular(&do_caio, "p-1");
+        aplicar(&do_caio, &zip, &trocar).expect("trocar");
+        assert_eq!(vinculos_em(&do_caio), 0);
+    }
+
+    #[test]
+    fn um_backup_forjado_nao_liga_aparelho_a_ninguem() {
+        let s = Scratch::novo("forjado");
+        let zip = zip_forjado(
+            &s,
+            format!(
+                r#"{{"pessoas":[{{"id":"p-1","nome":"Ana"}}],"vinculos":[{{"chave_aparelho":"{CHAVE}","pessoa_id":"p-1"}}]}}"#
+            )
+            .as_bytes(),
+        );
+        let novo = s.0.join("novo");
+        aplicar(&novo, &zip, &[]).expect("aplicar");
+        assert_eq!(nomes_em(&novo), ["Ana"]);
+        assert_eq!(vinculos_em(&novo), 0);
+    }
+
+    #[test]
+    fn pessoas_sem_sentido_no_backup_sao_dano_e_nada_e_escrito() {
+        let s = Scratch::novo("sem-sentido");
+        let novo = s.0.join("novo");
+        for ruim in [
+            "isto não é json",
+            r#"{"pessoas":[{"id":"p-1","nome":" "}]}"#,
+            r#"{"pessoas":[{"id":"p-1","nome":"A"},{"id":"p-1","nome":"B"}]}"#,
+        ] {
+            let zip = zip_forjado(&s, ruim.as_bytes());
+            let previa = conferir(&novo, &zip).expect("prévia");
+            assert!(!previa.pode_aplicar(), "{ruim}");
+            aplicar(&novo, &zip, &[]).expect_err("tem de recusar");
+            assert!(!novo.join(comunidade::ARQUIVO).exists());
+        }
+    }
+
+    #[test]
+    fn arquivo_local_ilegivel_nao_some_calado_nem_impede_o_resto() {
+        let s = Scratch::novo("ilegivel");
+        let base = s.com("lib", &[]);
+        std::fs::write(base.join(comunidade::ARQUIVO), "{quebrado").expect("arquivo");
+        std::fs::create_dir_all(base.join("setlists")).expect("dir");
+        std::fs::write(base.join("setlists/culto.json"), "{}").expect("evento");
+
+        let itens = selecionar(&base).expect("catálogo");
+        assert!(itens.iter().any(|i| i.categoria == "pessoas"), "{itens:?}");
+        let zip = s.0.join("b.zip");
+        criar(&base, &zip, &["setlists/culto.json".to_owned()]).expect("sem as pessoas, sai");
+        let erro = criar(&base, &zip, &[comunidade::ARQUIVO.to_owned()]).expect_err("avisa");
+        assert!(erro.contains("comunidade ilegível"), "{erro}");
+    }
+
+    #[test]
+    fn sem_ninguem_cadastrado_nao_ha_linha_de_pessoas() {
+        let s = Scratch::novo("ninguem");
+        let base = s.com("lib", &[]);
+        std::fs::write(base.join(comunidade::ARQUIVO), "{}").expect("arquivo");
+        assert!(selecionar(&base).expect("catálogo").is_empty());
     }
 }

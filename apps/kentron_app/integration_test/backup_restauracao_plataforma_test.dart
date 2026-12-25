@@ -193,7 +193,7 @@ void main() {
           pastaDeBackups: pastaBackups,
           escolherArquivo: () async => zip,
           salvarCopia: ({required String arquivo, required String nome}) async =>
-              arquivo,
+              null,
         ),
       ),
     );

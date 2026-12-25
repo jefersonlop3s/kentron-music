@@ -91,6 +91,13 @@ class _BackupPageState extends State<BackupPage> {
   List<ItemDeBackupVisto> _itens = <ItemDeBackupVisto>[];
   final Set<String> _marcados = <String>{};
   bool _gerando = false;
+
+  /// O backup que acabou de ser feito, e para onde a cópia dele foi. Sem
+  /// destino, a tela diz que ele está só neste aparelho.
+  File? _gerado;
+  DestinoDaCopia? _destinoDoGerado;
+  bool _salvando = false;
+  final GlobalKey _chaveGerado = GlobalKey();
   final Set<String> _excluindo = <String>{};
 
   List<File> _arquivos = <File>[];
@@ -166,23 +173,15 @@ class _BackupPageState extends State<BackupPage> {
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     setState(() => _gerando = true);
+    final destino = '$_pastaDeBackups/${nomeDoBackup(DateTime.now())}';
     try {
       Directory(_pastaDeBackups).createSync(recursive: true);
-      final destino = '$_pastaDeBackups/${nomeDoBackup(DateTime.now())}';
       await widget.criar(
         baseDir: _dirDaBiblioteca,
         destino: destino,
         marcados: _marcados.toList(),
       );
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.backupGerado(destino.split(Platform.pathSeparator).last),
-          ),
-        ),
-      );
       await _listarArquivos();
-      if (mounted) setState(() {});
     } on Object catch (erro) {
       if (!mounted) return;
       mensageiro.showSnackBar(
@@ -191,17 +190,27 @@ class _BackupPageState extends State<BackupPage> {
           backgroundColor: KentronColors.errorContainer,
         ),
       );
+      return;
     } finally {
       if (mounted) setState(() => _gerando = false);
     }
+    if (!mounted) return;
+    // A pasta de backups é do app: some com o aparelho ou com a desinstalação.
+    // Por isso o backup só termina quando a pessoa diz onde guardar.
+    setState(() {
+      _gerado = File(destino);
+      _destinoDoGerado = null;
+    });
+    _revelar(_chaveGerado);
+    await _salvarCopia(File(destino));
   }
 
-  /// Rola até o cartão da prévia quando ele aparece — no aparelho o cartão
-  /// nasce depois da lista de backups e sem isto o toque parecia não ter efeito.
-  void _revelarPrevia() {
+  /// Rola até o cartão que acabou de aparecer — no aparelho ele nasce fora da
+  /// parte visível e sem isto o toque parecia não ter efeito.
+  void _revelar(GlobalKey chave) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final ctx = _chavePrevia.currentContext;
+      final ctx = chave.currentContext;
       if (ctx == null) return;
       unawaited(
         Scrollable.ensureVisible(
@@ -240,7 +249,7 @@ class _BackupPageState extends State<BackupPage> {
           ..clear()
           ..addAll(previa.itens.map((item) => item.chave));
       });
-      _revelarPrevia();
+      _revelar(_chavePrevia);
     } on Object catch (erro) {
       if (!mounted) return;
       mensageiro.showSnackBar(
@@ -362,12 +371,24 @@ class _BackupPageState extends State<BackupPage> {
   /// Salva uma cópia do backup fora da pasta privada do app (diálogo no
   /// desktop, folha do sistema no celular).
   Future<void> _salvarCopia(File arquivo) async {
-    if (_conferindo || _aplicando) return;
+    if (_conferindo || _aplicando || _salvando) return;
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     final nome = arquivo.path.split(Platform.pathSeparator).last;
+    setState(() => _salvando = true);
     try {
-      await widget.salvarCopia(arquivo: arquivo.path, nome: nome);
+      final destino = await widget.salvarCopia(
+        arquivo: arquivo.path,
+        nome: nome,
+      );
+      if (!mounted || destino == null) return;
+      if (arquivo.path == _gerado?.path) {
+        setState(() => _destinoDoGerado = destino);
+      } else {
+        mensageiro.showSnackBar(
+          SnackBar(content: Text(_ondeFicou(l10n, destino))),
+        );
+      }
     } on Object catch (erro) {
       if (!mounted) return;
       mensageiro.showSnackBar(
@@ -376,7 +397,83 @@ class _BackupPageState extends State<BackupPage> {
           backgroundColor: KentronColors.errorContainer,
         ),
       );
+    } finally {
+      if (mounted) setState(() => _salvando = false);
     }
+  }
+
+  String _ondeFicou(CoreL10n l10n, DestinoDaCopia destino) =>
+      switch (destino.caminho) {
+        final caminho? => l10n.backupCopiaSalva(caminho),
+        null => l10n.backupCopiaEntregue,
+      };
+
+  /// O fim do backup: onde ele está agora e, se ainda não saiu do app, o botão
+  /// que o leva para fora.
+  Widget _cartaoDoGerado(CoreL10n l10n, File gerado) {
+    final destino = _destinoDoGerado;
+    final saiu = destino != null;
+    return Padding(
+      key: _chaveGerado,
+      padding: const EdgeInsets.only(top: 12),
+      child: Semantics(
+        liveRegion: true,
+        child: KentronCard(
+          key: const Key('backup-gerado'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    saiu
+                        ? Icons.check_circle_outline
+                        : Icons.warning_amber_rounded,
+                    color: saiu ? KentronColors.primary : KentronColors.error,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          saiu ? l10n.backupPronto : l10n.backupSoAqui,
+                          style: KentronType.labelMd,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          saiu
+                              ? _ondeFicou(l10n, destino)
+                              : l10n.backupSoAquiCorpo,
+                          style: KentronType.bodyMd.copyWith(
+                            color: KentronColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (!saiu) ...<Widget>[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('backup-salvar-em'),
+                    onPressed: _salvando || _conferindo || _aplicando
+                        ? null
+                        : () => _salvarCopia(gerado),
+                    icon: const Icon(Icons.save_alt, size: 18),
+                    label: Text(l10n.backupSalvarEm),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -439,6 +536,7 @@ class _BackupPageState extends State<BackupPage> {
         ..._grupos(l10n),
       const SizedBox(height: 16),
       _rodapeDoBackup(l10n),
+      if (_gerado case final gerado?) _cartaoDoGerado(l10n, gerado),
     ];
   }
 
@@ -566,7 +664,10 @@ class _BackupPageState extends State<BackupPage> {
                                         Icons.save_alt_outlined,
                                         size: 20,
                                       ),
-                                      onPressed: _conferindo || _aplicando
+                                      onPressed:
+                                          _conferindo ||
+                                              _aplicando ||
+                                              _salvando
                                           ? null
                                           : () => _salvarCopia(arquivo),
                                     ),
@@ -740,6 +841,7 @@ class _BackupPageState extends State<BackupPage> {
             ),
           ),
         ),
+        const SizedBox(width: 12),
         FilledButton.icon(
           onPressed: _gerando || _marcados.isEmpty ? null : _gerar,
           icon: const Icon(Icons.save_alt, size: 18),
@@ -880,7 +982,9 @@ class _BackupPageState extends State<BackupPage> {
                           });
                         },
                         title: Text(
-                          conflito.caminho,
+                          conflito.caminho == arquivoDasPessoas
+                              ? l10n.backupCategoriaPessoas
+                              : conflito.caminho,
                           style: KentronType.notationMd,
                         ),
                         subtitle: Text(
@@ -919,6 +1023,7 @@ class _BackupPageState extends State<BackupPage> {
       switch (categoria) {
         categoriaTexto => l10n.backupCategoriaTexto,
         categoriaAgenda => l10n.backupCategoriaAgenda,
+        categoriaPessoas => l10n.backupCategoriaPessoas,
         categoriaStem => l10n.backupCategoriaStem,
         categoriaAudio => l10n.backupCategoriaAudio,
         _ => categoria,

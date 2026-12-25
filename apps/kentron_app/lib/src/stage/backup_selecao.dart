@@ -6,22 +6,29 @@ import 'package:kentron_app/src/rust/bridge.dart';
 /// registra e o que a restauração compara.
 const String categoriaTexto = 'texto';
 const String categoriaAgenda = 'agenda';
+const String categoriaPessoas = 'pessoas';
 const String categoriaStem = 'stem';
 const String categoriaAudio = 'audio';
+
+/// O caminho das pessoas e formações no backup.
+const String arquivoDasPessoas = 'comunidade.json';
 
 const List<String> categoriasDoBackup = <String>[
   categoriaTexto,
   categoriaAgenda,
+  categoriaPessoas,
   categoriaStem,
   categoriaAudio,
 ];
 
-/// O padrão da ADR-0034: **texto e agenda marcados**, stems e áudio (o peso)
+/// O padrão da ADR-0034: **texto, agenda e pessoas marcados**, stems e áudio (o peso)
 /// desmarcados. O usuário decide o que pesa; o que é leve não se perde por
 /// esquecimento.
 Set<String> selecaoPadrao(List<ItemDeBackupVisto> itens) => <String>{
   for (final item in itens)
-    if (item.categoria == categoriaTexto || item.categoria == categoriaAgenda)
+    if (item.categoria == categoriaTexto ||
+        item.categoria == categoriaAgenda ||
+        item.categoria == categoriaPessoas)
       item.caminho,
 };
 

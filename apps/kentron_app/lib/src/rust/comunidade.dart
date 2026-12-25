@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `caminho`, `carregar`, `chave_valida`, `gravar`, `limpar_lista`, `limpar`, `proximo_id`, `vista`
+// These functions are ignored because they are not marked as `pub`: `caminho`, `carregar`, `chave_valida`, `gravar`, `ler_do_backup`, `limpar_lista`, `limpar`, `nomes`, `para_backup`, `proximo_id`, `restaurar_do_backup`, `validar`, `vista`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Lê pessoas, formações e dispositivos ligados. Pasta sem arquivo é comunidade

@@ -1589,7 +1589,7 @@
   "ordemEnsaio": "Rehearsal: artist · key · tempo · meter",
   "navBackup": "Backup",
   "navRestaurarBackup": "Restore backup",
-  "backupExplicacao": "Choose what goes into the file. Works and schedule are light; stems and original audio are heavy.",
+  "backupExplicacao": "Choose what goes into the file. Songs, schedule and people are light; stems and original audio are heavy.",
   "backupIncluir": "Include in backup",
   "backupCategoriaTexto": "Works and charts",
   "backupCategoriaAgenda": "Schedule",
@@ -1605,13 +1605,38 @@
   },
   "backupGerar": "Backup",
   "backupGerando": "Creating…",
-  "backupGerado": "Backup created: {caminho}",
-  "@backupGerado": {
+  "backupCategoriaPessoas": "People, contacts and lineups",
+  "@backupCategoriaPessoas": {
+    "description": "Backup category: people registered in the band, their contacts, and lineups. Device links are not included."
+  },
+  "backupPronto": "Backup done",
+  "@backupPronto": {
+    "description": "Title of the card shown when the backup file was made and a copy left the app."
+  },
+  "backupSoAqui": "Backup done, only on this device",
+  "@backupSoAqui": {
+    "description": "Title of the card shown when the backup exists only inside the app folder of this device."
+  },
+  "backupSoAquiCorpo": "If you lose the device or delete the app, this backup goes with it. Keep a copy somewhere else.",
+  "@backupSoAquiCorpo": {
+    "description": "Explains the risk of keeping the backup only on this device."
+  },
+  "backupSalvarEm": "Save to…",
+  "@backupSalvarEm": {
+    "description": "Button that opens the system dialog or share sheet to keep a copy of the backup elsewhere."
+  },
+  "backupCopiaSalva": "Copy saved to {caminho}",
+  "@backupCopiaSalva": {
+    "description": "Tells the path the backup copy was saved to.",
     "placeholders": {
       "caminho": {
         "type": "String"
       }
     }
+  },
+  "backupCopiaEntregue": "The copy went to the app you chose. Check there that it arrived.",
+  "@backupCopiaEntregue": {
+    "description": "Shown when the system share sheet handed the backup to another app; the app cannot know whether it was stored."
   },
   "backupFalhou": "Could not create the backup.",
   "backupRestaurar": "Restore",

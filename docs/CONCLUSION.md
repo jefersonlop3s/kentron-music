@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.9: backup que sai do aparelho (2026-12-25)
+
+**Status:** 🟢 entregue (testes de tela, núcleo e ponte real; falta ver a folha do sistema num aparelho).
+
+- **O fim do backup:** feito o arquivo, abre “Salvar em…” (diálogo no computador, folha do sistema no celular). Quem cancela vê “Backup feito, só neste aparelho”, o risco e o botão de novo. Entregue a outro app, a tela diz para conferir lá: o sistema não conta se o arquivo foi guardado.
+- **Pessoas, contatos e formações** entram no backup, marcados de início (ADR-0067 §7). Pela ponte real: 1 de 1 pessoa de volta, antes 0 de 1.
+- **O que não vai:** as chaves dos aparelhos. Um backup também não liga aparelho a ninguém, mesmo adulterado.
+- **Ao restaurar por cima:** pergunta antes de trocar. O aparelho só segue ligado a quem tem o mesmo id e o mesmo nome dos dois lados, porque `p-1` pode ser gente diferente em cada aparelho; nos outros casos o vínculo sai e precisa ser refeito.
+- **Corrigido junto:** o backup inteiro falhava quando a gravação estava dentro da pasta da música (nome repetido no ZIP).
+- **Provas:** 1567 testes do app e 325 do núcleo; 10 mutações, todas acusadas (uma só depois de o teste passar a cobrir o caso real).
+- **Limite:** o aviso “só neste aparelho” vale enquanto a tela está aberta. A data do último backup é a F3.8.
+
 ## E-016 · F0.13: cinco acertos pequenos (2026-12-25)
 
 **Status:** 🟢 entregue (AGE-5, BIB-3, DAD-1, IMP-2 e EST-3).
