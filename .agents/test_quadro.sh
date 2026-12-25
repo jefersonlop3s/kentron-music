@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015  # ok() sempre retorna 0; `cmd && ok || nok` é o if/else do harness
+# shellcheck disable=SC2016  # here-strings com '$' são literais do script sob teste
 # =============================================================================
 # Teste hermético do quadro.sh, contra um meta-repo DESCARTÁVEL.
 #
