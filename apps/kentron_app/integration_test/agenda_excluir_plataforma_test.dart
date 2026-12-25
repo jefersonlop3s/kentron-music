@@ -57,6 +57,12 @@ void main() {
 
     await tester.tap(find.text('Culto Teste'));
     await tester.pumpAndSettle();
+    // No celular, excluir mora em "Mais opções"; na tela larga, na barra.
+    final mais = find.byKey(const Key('agenda-mais'));
+    if (mais.evaluate().isNotEmpty) {
+      await tester.tap(mais);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.byKey(const Key('agenda-excluir-evento')));
     await tester.pumpAndSettle();
     expect(find.text('Excluir este evento?'), findsOneWidget);

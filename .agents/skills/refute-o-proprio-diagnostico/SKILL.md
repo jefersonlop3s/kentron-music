@@ -46,7 +46,7 @@ próprio autor — e os dois viraram correção publicada.**
    acertaria a planilha, não o som. **Teste: antes de corrigir o motor, pergunte
    se o alvo é medição ou convenção — e se o próprio motor já declara a
    ambiguidade.** O conserto virou **visibilidade** (`nivel_ambiguo`), não mudança
-   de decisão. Ver [medição](../docs/insights/2026-12-09-harmonix-set-e-harmonyset.md) §12.
+   de decisão. Ver [medição](../../../docs/insights/2026-12-09-harmonix-set-e-harmonyset.md) §12.
 
 ## O que fazer quando uma vence
 
