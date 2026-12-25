@@ -131,6 +131,22 @@ saida=$("$HELPER" saude 2>&1)
 grep -q -- "em curso (entrada ativa): claude/doc-orfa" <<<"$saida" && ok "S2: branch com entrada ativa vista como em curso" || nok "S2: classificação errada: $saida"
 grep -q -- "SEM entrada ativa" <<<"$saida" && nok "S2: ainda acusou como órfã" || ok "S2: não acusou como órfã"
 
+# S2b — WIP em pausa declarado em "Interrompido": visível como pausa, não é
+# órfã nem alerta; --estrito passa.
+git checkout -q -b claude/doc-pausa
+mkdir -p docs && echo "wip em pausa" > docs/ADR-998.md
+git add docs/ADR-998.md && git commit -qm "docs: wip em pausa"
+git checkout -q main
+cp .agents/agents_work.md "$TMPDIR/quadro-s2b.bak"
+printf '\n## ⏸️ Interrompido\n\n### claude/doc-pausa — em pausa\n- **Status**: aguardando decisão do dono\n' >> .agents/agents_work.md
+git commit -qam "quadro: pausa"
+saida=$("$HELPER" saude 2>&1)
+grep -q -- "⏸ claude/doc-pausa" <<<"$saida" && ok "S2b: WIP em pausa reconhecido" || nok "S2b: pausa não reconhecida: $saida"
+grep -q -- "SEM entrada ativa.*claude/doc-pausa" <<<"$saida" && nok "S2b: pausa ainda acusada como órfã" || ok "S2b: pausa não é órfã"
+"$HELPER" saude --estrito >/dev/null 2>&1 && ok "S2b: --estrito passa com a pausa declarada" || nok "S2b: --estrito reprovou a pausa"
+cp "$TMPDIR/quadro-s2b.bak" .agents/agents_work.md && git commit -qam "quadro: limpa pausa do teste"
+git branch -q -D claude/doc-pausa
+
 # S3 — publicada: o conteúdo entra na main (cherry-pick). Passa a "só falta apagar".
 # (cherry-pick não tem -q; um preparo que falha em silêncio faria o S3 testar nada)
 git cherry-pick claude/doc-orfa >/dev/null 2>&1 || nok "S3: preparo — cherry-pick falhou"

@@ -57,7 +57,7 @@ O `commit` usa `git commit <caminho>`, que leva só o quadro (o index costuma te
 
 ## Entrada órfã
 
-Timestamp velho, sem PR aberto, sessão sumida: verifique (`git branch -a`, lista de PRs, worktrees) e mova para "Interrompido" com o que achou. Nunca apague sem verificar.
+Timestamp velho, sem PR aberto, sessão sumida: verifique (`git branch -a`, lista de PRs, worktrees) e mova para "Interrompido" com o que achou. Nunca apague sem verificar. WIP que fica em branch declarado em "Interrompido" aparece na saúde como **pausa** (não como órfão nem alerta); branch sem entrada em "Em andamento"/"Interrompido" segue acusada.
 
 ## Guardas que já existem (e por quê)
 

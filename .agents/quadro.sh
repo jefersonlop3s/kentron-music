@@ -160,6 +160,7 @@ def entradas(texto):
     return [(t, "\n".join(c)) for t, c in out]
 
 em_andamento = secao("Em andamento")
+interrompido = secao("Interrompido")
 alertas = 0
 linhas = []
 
@@ -178,27 +179,38 @@ for b in git("for-each-ref", "--format=%(refname:short)", "refs/heads/").split()
     except ValueError:
         idade = None
     ativa = b in em_andamento
-    item = (b, int(ahead), sem_equiv, data_txt, idade, ativa)
+    # WIP declarado em "Interrompido" é pausa conhecida, não órfão: fica visível
+    # sem virar alerta nem reprovar o --estrito.
+    pausada = (b in interrompido) and not ativa
+    item = (b, int(ahead), sem_equiv, data_txt, idade, ativa, pausada)
     (pendentes if sem_equiv else publicadas).append(item)
 
 if pendentes:
-    linhas.append("Branches do meta-repo com conteúdo fora da main (patch sem equivalente):")
-    for b, ahead, sem, data_txt, idade, ativa in sorted(pendentes, key=lambda x: x[3]):
-        idade_txt = f"{idade}d" if idade is not None else "?"
-        if not ativa:
-            alertas += 1
-            marca = "⚠ SEM entrada ativa no quadro"
-        elif idade is not None and idade > dias_parada:
-            alertas += 1
-            marca = f"⚠ entrada ativa, mas sem commit há mais de {dias_parada}d"
-        else:
-            marca = "em curso (entrada ativa)"
-        linhas.append(f"  {marca}: {b} — {sem}/{ahead} commit(s) sem equivalente, último {data_txt} ({idade_txt})")
-    linhas.append("  → entrega fechada vai para a main no mesmo passo; WIP fica na branch. Confira por")
-    linhas.append("    CONTEÚDO antes de apagar (git cherry não vê porta manual). Skill encerrar-documentacao.")
+    em_aberto = [x for x in pendentes if not x[6]]
+    pausadas = [x for x in pendentes if x[6]]
+    if em_aberto:
+        linhas.append("Branches do meta-repo com conteúdo fora da main (patch sem equivalente):")
+        for b, ahead, sem, data_txt, idade, ativa, pausada in sorted(em_aberto, key=lambda x: x[3]):
+            idade_txt = f"{idade}d" if idade is not None else "?"
+            if not ativa:
+                alertas += 1
+                marca = "⚠ SEM entrada ativa no quadro"
+            elif idade is not None and idade > dias_parada:
+                alertas += 1
+                marca = f"⚠ entrada ativa, mas sem commit há mais de {dias_parada}d"
+            else:
+                marca = "em curso (entrada ativa)"
+            linhas.append(f"  {marca}: {b} — {sem}/{ahead} commit(s) sem equivalente, último {data_txt} ({idade_txt})")
+        linhas.append("  → entrega fechada vai para a main no mesmo passo; WIP fica na branch. Confira por")
+        linhas.append("    CONTEÚDO antes de apagar (git cherry não vê porta manual). Skill encerrar-documentacao.")
+    if pausadas:
+        linhas.append("Branches em pausa declaradas em \"Interrompido\" (WIP preservado; não apagar):")
+        for b, ahead, sem, data_txt, idade, ativa, pausada in sorted(pausadas, key=lambda x: x[3]):
+            idade_txt = f"{idade}d" if idade is not None else "?"
+            linhas.append(f"  ⏸ {b} — {sem}/{ahead} commit(s) sem equivalente, último {data_txt} ({idade_txt})")
 if publicadas:
     linhas.append("Branches já publicadas na main, mas não apagadas (só falta a limpeza com prova):")
-    for b, ahead, sem, data_txt, idade, ativa in sorted(publicadas, key=lambda x: x[3]):
+    for b, ahead, sem, data_txt, idade, ativa, pausada in sorted(publicadas, key=lambda x: x[3]):
         linhas.append(f"  · {b} — último commit {data_txt}")
 
 # --- 2. entradas paradas em "Em andamento" ------------------------------------
