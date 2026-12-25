@@ -30,8 +30,8 @@ A triagem do PENDING marcou **96 itens** encerrados/congelados (188 → 92 abert
 |---|---|---|---|
 | 1º (E-005 entregue; 8 resíduos) | [E-007 — Acervo, direitos e identidade de obras](epics/E-007-acervo-direitos-e-identidade-de-obras.md) | L | ADR-0013/0058; Fase A depende de decisão de direitos/fichas do dono; Fase B local |
 | 2º (E-004 só F8.2, aguardando E-006/R3) | [E-009 — Fidelidade da cifra e da análise](epics/E-009-fidelidade-da-cifra-baixo-harmonia-e-polifonia.md) | L | E-005/ADR-0014/0030/0041/0042; H3 depende de material/gabarito |
-| 3º (E-001 aguarda timestamp/gabarito) | [E-008 — Transcrição de letra cantada (ASR)](epics/E-008-transcricao-de-letra-cantada-asr.md) | L | E-001/E-005 F4.3; decisão de modelo/licença e termo (E-011) |
-| 4º (E-006 em decisões/provas físicas) | [E-011 — Prontidão de entrega](epics/E-011-prontidao-de-entrega-conformidade-e-registro.md) | S | dono/revisores; GAP N imediato; [E-012](epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) fase offline em paralelo |
+| 3º (E-001 aguarda timestamp/gabarito) | [E-008 — Transcrição de letra cantada (ASR)](epics/E-008-transcricao-de-letra-cantada-asr.md) | L | E-001/E-005 F4.3; decisão de modelo/licença (E-011 fechado em 2026-12-25; termo dispensado: só contato) |
+| 4º (E-006 em decisões/provas físicas) | [E-011 — Prontidão de entrega](epics/E-011-prontidao-de-entrega-conformidade-e-registro.md) | S | **fechado em 2026-12-25** — C1/C4 fechados; C2 por aceite assistido; C3 dispensado (só e-mail de contato); [E-012](epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) fase offline em paralelo |
 | 5º (E-003 encerrado) | [E-012 — Banda: membros, funções, liderança e compartilhamento de agenda](epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) | L | ADR-0038 (nove pontos); rede só depois de E-006; **B2 entregue em 2026-12-21**, B1 em parte (escala offline; `Membro`/perfil aguardam B0) |
 | 6º (E-002 congelado) | [E-010 — Plataformas: Windows e resíduo web](epics/E-010-plataformas-windows-e-residuo-web.md) | M | ADR-0015/0018/0055 — condicionado ao dono; não destrava o alpha |
 

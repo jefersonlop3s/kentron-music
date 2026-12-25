@@ -1,5 +1,11 @@
 # Changelog
 
+## [docs] E-011: l10n por aceite assistido e termo de uso dispensado (2026-12-25)
+
+- **E-011 C2:** revisão assistida das 610 chaves novas (pt-BR/en-US/es-419) desde `3249ec4`; 43 correções em es e 2 em pt, 0 em en. Não é revisão nativa: en-US/es-419 seguem sem falante nativo declarado; runbook `docs/runbooks/2026-12-25-revisao-assistida-l10n.md`.
+- **E-011 C3:** termo de uso dispensado pelo responsável: `docs/legal/termo-de-uso.md` mantém só o e-mail de contato `kentronapp@proton.me` (caminho histórico), sem cláusulas nem aceite; responsabilidade inferida do dono do repositório e da publicação na loja. A Política de Privacidade v1.1 segue como peça legal mantida.
+- **Consequências:** E-011 fechado; E-008 F3 não depende mais de aceite de termo; E-014 P3 e dossiê ajustados; auditoria `docs/audit/2026-12-25-e011-c2-c3.pdf` (0 achados).
+
 ## [feat] E-016 F0.2: a tela não apaga no Palco, no Ensaio e na projeção (2026-12-25)
 
 - Enquanto uma dessas telas está aberta, o aparelho não apaga a tela; ao sair, volta ao tempo dele. Android, iOS, macOS, Windows e navegador; no Linux ainda apaga.

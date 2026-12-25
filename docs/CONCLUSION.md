@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## E-011 · Fechamento: l10n por aceite assistido e termo de uso dispensado (2026-12-25)
+
+**Status:** 🟢 E-011 fechado — C1 em 2026-12-20, C4 em 2026-12-24, **C2 por aceite assistido** e **C3 dispensado** em 2026-12-25.
+
+- **C2 — l10n:** 610 chaves novas desde `3249ec4` lidas em pt-BR, en-US e es-419; **43 correções em es e 2 em pt**, 0 em en. Runbook [`2026-12-25-revisao-assistida-l10n.md`](runbooks/2026-12-25-revisao-assistida-l10n.md). **Não é revisão nativa:** en-US e es-419 seguem sem falante nativo declarado; o responsável escolheu o aceite assistido. **Provas:** `check_arb` 5 ARBs, `verificar_l10n --tudo`, `flutter analyze` limpo, `flutter test` 1328 verdes (7 pulados).
+- **C3 — termo de uso dispensado:** o responsável informou que não é pessoa jurídica e não contratou advogados, e decidiu que o registro jurídico não é necessário: *"Melhor constar apenas o email para contato.. a responsabilidade já é inferida por meio do dono do repositório e publicação na loja"*. `docs/legal/termo-de-uso.md` virou página de contato (só `kentronapp@proton.me`, caminho histórico mantido); `docs/legal/README.md` registra a decisão; sem cláusulas, sem aceite e sem registro de aceite no app. A Política de Privacidade v1.1 segue como peça legal mantida (LGPD/loja). E-008 F3 perdeu a dependência do aceite do termo; E-014 P3 e o runbook do dossiê foram ajustados.
+- **Auditoria:** [`docs/audit/2026-12-25-e011-c2-c3.pdf`](audit/2026-12-25-e011-c2-c3.pdf) — 0 achados; P3 declaram que assistido não é nativo, que o termo não deve ser reintroduzido sem nova decisão e que o contato na Política de Privacidade deve permanecer coerente.
+- **Registros:** PENDING, ROADMAP, CHANGELOG e as menções da E-016 atualizados em 2026-12-25 depois que a sessão de E-016 liberou os arquivos.
+
 ## E-016 · F0.2: tela acesa (2026-12-25)
 
 **Status:** 🟡 no código; falta a prova de quinze minutos no Android e no iOS

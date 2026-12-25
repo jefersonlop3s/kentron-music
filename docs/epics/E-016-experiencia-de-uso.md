@@ -28,7 +28,7 @@
 
 - **Auditoria:** [síntese](../audits/2026-12-24-auditoria-de-ux.md), [achados por tela](../audits/2026-12-24-auditoria-de-ux/achados.md) e [página com fotos e mocks](../audits/2026-12-24-auditoria-de-ux/index.html).
 - **Ensaio do alpha:** a Fase 0 prepara o [roteiro do ensaio](../runbooks/2026-12-15-ensaio-do-alpha-da-banda.md), portão da [ADR-0070](../adr/0070-portao-e-escopo-do-alpha-da-banda.md).
-- **Épicos vizinhos:** [E-004](E-004-previa-navegavel-das-telas.md) F8.2 (o que só existe na prévia), [E-006](E-006-palco-conectado.md) (contrato de sync da F2.6, avisos da F3.2 e deltas de Banda e Workstation), [E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md) (revisão nativa dos textos) e [E-012](E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) (pessoas e formações).
+- **Épicos vizinhos:** [E-004](E-004-previa-navegavel-das-telas.md) F8.2 (o que só existe na prévia), [E-006](E-006-palco-conectado.md) (contrato de sync da F2.6, avisos da F3.2 e deltas de Banda e Workstation), [E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md) (revisão dos textos por aceite assistido; C3 dispensado: só e-mail de contato) e [E-012](E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) (pessoas e formações).
 - **Padrão:** a skill [`padrao-de-ux`](../../.agents/skills/padrao-de-ux/SKILL.md) guarda as regras que toda tela nova ou mexida segue, e como conferir cada uma.
 - **ADRs:** as respostas do dono viraram emendas, listadas na tabela abaixo. Mudança nova que contrarie uma ADR segue o mesmo caminho: emenda antes do código.
 
@@ -196,7 +196,7 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 ## Aceites
 
 - **(a)** Cada entrega fecha com um teste que falha sem a mudança e passa com ela. Quando houver número, registra o antes e o depois.
-- **(b)** Texto novo entra em pt-BR, en-US e es-419 no mesmo commit, com `pt_PT` e `es_ES` onde a forma mudar. A revisão nativa segue na [E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md).
+- **(b)** Texto novo entra em pt-BR, en-US e es-419 no mesmo commit, com `pt_PT` e `es_ES` onde a forma mudar. A revisão das chaves novas foi aceita pelo responsável como **aceite assistido** na [E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md) em 2026-12-25 (não é revisão nativa; en-US/es-419 seguem sem falante nativo declarado); o termo de uso foi dispensado (só e-mail de contato).
 - **(c)** Tela mexida é conferida em 375×667, 393×851, tablet e 1440×900, sem texto cortado nem rolagem lateral.
 - **(d)** A tela acesa (F0.2) é provada no emulador Android e conferida nos aparelhos durante o ensaio. No iOS, vale o simulador ([ADR-0070](../adr/0070-portao-e-escopo-do-alpha-da-banda.md) §1).
 - **(e)** Nada do que a auditoria listou como ponto forte piora.
