@@ -73,16 +73,14 @@ class _EnsaioPageState extends State<EnsaioPage> {
     }
   }
 
-  /// Abre o palco com [ids]. [tons] só existe quando o ensaio parte de um
-  /// evento (o tom que ele declarou, na mesma ordem); o ensaio avulso não tem
-  /// tom a impor e cada obra abre como está salva.
-  void _iniciar(List<String> ids, {List<String?> tons = const <String?>[]}) {
-    if (ids.isEmpty) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => widget.abrirSetlist(ids, _diretorio, tons),
-      ),
-    );
+  void _abrir(Widget Function() palco) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => palco()));
+
+  /// O ensaio avulso não tem o que impor: cada música abre como está salva.
+  void _iniciarAvulso() {
+    final ids = _selecionadas.toList(growable: false);
+    _abrir(() => widget.abrirSetlist(ids, _diretorio, const <String?>[]));
   }
 
   String _resumoDoEvento(EventoAgenda evento, CoreL10n l10n) {
@@ -166,13 +164,12 @@ class _EnsaioPageState extends State<EnsaioPage> {
                               tooltip: l10n.ensaioIniciar,
                               onPressed: evento.execucoes.isEmpty
                                   ? null
-                                  : () => _iniciar(
-                                      evento.execucoes
-                                          .map(
-                                            (ExecucaoAgenda e) => e.songId,
-                                          )
-                                          .toList(growable: false),
-                                      tons: tonsDasExecucoes(evento.execucoes),
+                                  : () => _abrir(
+                                      () => abrirEventoNoPalco(
+                                        widget.abrirSetlist,
+                                        evento,
+                                        _diretorio,
+                                      ),
                                     ),
                               icon: const Icon(
                                 Icons.play_circle_outline,
@@ -230,9 +227,7 @@ class _EnsaioPageState extends State<EnsaioPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.icon(
-                    onPressed: _selecionadas.isEmpty
-                        ? null
-                        : () => _iniciar(_selecionadas.toList(growable: false)),
+                    onPressed: _selecionadas.isEmpty ? null : _iniciarAvulso,
                     icon: const Icon(Icons.play_arrow, size: 18),
                     label: Text(
                       _selecionadas.isEmpty

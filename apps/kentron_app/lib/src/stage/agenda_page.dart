@@ -115,6 +115,23 @@ Widget abrirSetlistNoPalco(
   sessao: SessaoDePalco(musicas: ids),
 );
 
+/// Abre as músicas de [evento] com tudo o que ele declarou para cada uma: tom,
+/// capotraste, BPM e compasso. É o caminho de toda tela que parte de um evento.
+Widget abrirEventoNoPalco(
+  AbrirSetlist abrir,
+  EventoAgenda evento,
+  String diretorio,
+) => abrir(
+  <String>[
+    for (final ExecucaoAgenda execucao in evento.execucoes) execucao.songId,
+  ],
+  diretorio,
+  tonsDasExecucoes(evento.execucoes),
+  capos: caposDasExecucoes(evento.execucoes),
+  bpms: bpmsDasExecucoes(evento.execucoes),
+  compassos: compassosDasExecucoes(evento.execucoes),
+);
+
 /// Abre o editor de evento de verdade (o que chama a ponte na montagem para os
 /// tons). Injetável para o teste de widget da agenda não depender de FFI.
 Widget abrirEditorDoNucleo(EventoAgenda? evento, String diretorio) =>

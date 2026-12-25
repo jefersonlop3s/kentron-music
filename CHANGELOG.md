@@ -1,5 +1,9 @@
 # Changelog
 
+## [fix] E-016: o ensaio leva capotraste, BPM e compasso do evento (2026-12-25)
+
+- **Iniciar o ensaio por um evento** abre cada música como o evento pediu. Antes, só o tom chegava ao Palco.
+
 ## [fix] E-016: o Estudo segue a cifra salva (2026-12-25)
 
 - **Os acordes que passam e os diagramas são os da cifra em uso.** Trocar um acorde e salvar muda os dois na hora. O tempo de cada troca continua vindo da análise da gravação.

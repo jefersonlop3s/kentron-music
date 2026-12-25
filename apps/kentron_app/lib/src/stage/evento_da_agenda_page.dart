@@ -7,11 +7,8 @@ import 'package:kentron_app/src/stage/agenda_page.dart'
     show
         AbrirSetlist,
         abrirEditorDoNucleo,
-        abrirSetlistNoPalco,
-        bpmsDasExecucoes,
-        caposDasExecucoes,
-        compassosDasExecucoes,
-        tonsDasExecucoes;
+        abrirEventoNoPalco,
+        abrirSetlistNoPalco;
 import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
@@ -144,21 +141,11 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
   }
 
   void _abrirNoPalco() {
-    final ids = _evento.execucoes
-        .map((ExecucaoAgenda execucao) => execucao.songId)
-        .toList(growable: false);
-    if (ids.isEmpty) return;
-    final List<String?> tons = tonsDasExecucoes(_evento.execucoes);
+    if (_evento.execucoes.isEmpty) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => widget.abrirSetlist(
-          ids,
-          _diretorio,
-          tons,
-          capos: caposDasExecucoes(_evento.execucoes),
-          bpms: bpmsDasExecucoes(_evento.execucoes),
-          compassos: compassosDasExecucoes(_evento.execucoes),
-        ),
+        builder: (_) =>
+            abrirEventoNoPalco(widget.abrirSetlist, _evento, _diretorio),
       ),
     );
   }

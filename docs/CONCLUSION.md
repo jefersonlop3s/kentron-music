@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F0.5: o ensaio abre com os dados do evento (2026-12-25)
+
+**Status:** 🟢 entregue (ENS-1).
+
+- **O que era:** ao iniciar o ensaio por um evento, só o tom ia para o Palco. Capotraste, BPM e compasso ficavam para trás.
+- **O que é:** Ensaio e Evento abrem o Palco pela mesma função, `abrirEventoNoPalco`, que leva os quatro. Tela nova que parta de um evento já nasce certa.
+- **Prova:** com a ponte real, evento de capo 2 e 92 BPM chegava ao Palco com os dois vazios; agora chega com 2 e 92. O teste de tela falha no código de antes.
+
 ## E-016 · O Estudo segue a cifra salva (2026-12-25)
 
 **Status:** 🟢 entregue. É a segunda metade da resposta 7 do dono: *"salvar uma cifra também deve-se ser a exibida no modo estudo e nos acordes que são percorridos"*.
