@@ -6,6 +6,8 @@ import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/colar_cifra_page.dart'
+    show LeitorDeCifra;
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart';
 import 'package:kentron_app/src/stage/importar_export_page.dart';
@@ -37,6 +39,7 @@ class OnboardingPage extends StatefulWidget {
     this.escolherArquivo = escolherCifraParaImportar,
     this.lerArquivo = lerArquivoDeCifra,
     this.tituloDe = tituloDeCifra,
+    this.leitor = const LeitorDeCifra(),
     this.salvarCifra = salvarNaBiblioteca,
     this.salvarMusicXml = salvarMusicxmlNaBiblioteca,
     this.abrirImportarAudio,
@@ -65,6 +68,9 @@ class OnboardingPage extends StatefulWidget {
   final Future<String> Function(String caminho) lerArquivo;
   final Future<String> Function(String texto, {required bool musicXml})
   tituloDe;
+
+  /// Lê a cifra do arquivo em qualquer das duas formas; injetável no teste.
+  final LeitorDeCifra leitor;
   final Future<ResultadoDaCifra> Function({
     required String baseDir,
     required String id,
@@ -176,6 +182,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         escolherArquivo: widget.escolherArquivo,
         lerArquivo: widget.lerArquivo,
         tituloDe: widget.tituloDe,
+        leitor: widget.leitor,
         salvarCifra: widget.salvarCifra,
         salvarMusicXml: widget.salvarMusicXml,
       );

@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'apoio_de_erro.dart';
 import 'suporte/banda_falsa.dart';
 import 'suporte/cifras_falsas.dart';
+import 'suporte/leitor_de_cifra_falso.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 const _botaoDaOferta = Key('oferta-enviar-a-banda');
@@ -65,6 +66,7 @@ void main() {
           required String id,
           required String fonte,
         }) async => resultadoDaPrimeira(id),
+    leitor: leitorFalso(),
     tituloDe: (String _, {required bool musicXml}) async => 'Santo',
     usarRevisao:
         ({
@@ -111,10 +113,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byType(TextField).last,
+      find.byKey(const Key('colar-texto')),
       '{title: Santo}\n[C]Santo\n',
     );
-    await tester.tap(find.text('Salvar'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    // Já existe uma "Santo": a tela pergunta, e aqui é a mesma música.
+    final mesma = find.byKey(const Key('colar-mesma'));
+    if (mesma.evaluate().isNotEmpty) await tester.tap(mesma);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('colar-salvar')));
     await tester.pumpAndSettle();
   }
 

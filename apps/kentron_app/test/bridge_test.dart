@@ -1175,6 +1175,26 @@ void main() {
     expect(noLimite.motivo, isNull);
   });
 
+  test('a cifra com o acorde em cima da letra chega pronta pela ponte', () async {
+    const emCima = 'Rua da Estação\nTom: G\n\nG        D\nEu deixei a janela\n';
+    final lida = await reconhecerCifra(texto: emCima);
+    expect(lida.titulo, 'Rua da Estação');
+    expect(lida.tom, 'G');
+    expect(lida.tomDeduzido, isFalse);
+    expect(lida.acordes, 2);
+    expect(lida.chordpro, '[G]Eu deixei[D] a janela\n');
+    expect(
+      await cifraComDados(
+        chordpro: lida.chordpro,
+        titulo: lida.titulo,
+        artista: '',
+        tom: 'G',
+      ),
+      '{title: Rua da Estação}\n{key: G}\n\n[G]Eu deixei[D] a janela\n',
+    );
+    await expectLater(reconhecerCifra(texto: ' \n'), throwsA(anything));
+  });
+
   group('histórico de revisões da cifra (ADR-0040)', () {
     const cifraB = '{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto, [F]novo\n';
     const cifraC = '{title: Santo}\n{key: D}\n\n[Verse]\n[D]outra\n';

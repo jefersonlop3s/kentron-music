@@ -352,6 +352,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChordMark dco_decode_chord_mark(dynamic raw);
 
   @protected
+  CifraReconhecida dco_decode_cifra_reconhecida(dynamic raw);
+
+  @protected
   ClasseDaRecebida dco_decode_classe_da_recebida(dynamic raw);
 
   @protected
@@ -1240,6 +1243,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer);
+
+  @protected
+  CifraReconhecida sse_decode_cifra_reconhecida(SseDeserializer deserializer);
 
   @protected
   ClasseDaRecebida sse_decode_classe_da_recebida(SseDeserializer deserializer);
@@ -2331,6 +2337,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cifra_reconhecida(
+    CifraReconhecida self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_classe_da_recebida(

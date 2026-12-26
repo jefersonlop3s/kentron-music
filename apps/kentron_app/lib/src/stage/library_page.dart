@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/stage/colar_cifra_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/filtro_da_biblioteca.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
@@ -106,6 +107,7 @@ class LibraryPage extends StatefulWidget {
     this.salvarCifra = salvarNaBiblioteca,
     this.salvarMusicXml = salvarMusicxmlNaBiblioteca,
     this.tituloDe = tituloDeCifra,
+    this.leitor = const LeitorDeCifra(),
     this.usarRevisao = usarRevisaoDaCifra,
     this.listarRevisoes = listarRevisoesDaCifra,
     this.gerarCifraDaGravacao = gerarCifraDaGravacaoDaObra,
@@ -144,6 +146,9 @@ class LibraryPage extends StatefulWidget {
   /// parser do núcleo.
   final Future<String> Function(String texto, {required bool musicXml})
   tituloDe;
+
+  /// Lê a cifra colada ou do arquivo, em qualquer das duas formas (F2.3).
+  final LeitorDeCifra leitor;
 
   /// O toque do aviso ("Voltar", "Usar a gerada") e a lista do histórico da cifra
   /// (ADR-0040); injetáveis para o teste não ir à ponte.
@@ -271,16 +276,22 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> _adicionarCifra() async {
-    final chordpro = await _mostrarDialogoDeEntrada();
-    if (chordpro == null || chordpro.trim().isEmpty) return;
+    final conferida = await Navigator.of(context).push<CifraConferida>(
+      MaterialPageRoute<CifraConferida>(
+        builder: (_) => ColarCifraPage(musicas: _todas, leitor: widget.leitor),
+      ),
+    );
+    if (conferida == null || !mounted) return;
     try {
-      final titulo = await widget.tituloDe(chordpro, musicXml: false);
-      final id = titulo.isNotEmpty
-          ? titulo.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-          : 'cifra-${DateTime.now().millisecondsSinceEpoch}';
-      // Só é cifra **nova** se o id ainda não existe: colar de novo o mesmo
-      // título troca a obra (ver o PENDING), e isso não se oferece à banda.
-      final nova = !_todas.any((SongSummary obra) => obra.id == id);
+      final (:chordpro, titulo: nome, :trocarA) = conferida;
+      final nova = trocarA == null;
+      final base = slugDeCifra(nome);
+      final id =
+          trocarA ??
+          idUnicoDeCifra(
+            base.isEmpty ? 'cifra' : base,
+            _todas.map((obra) => obra.id),
+          );
       final resultado = await widget.salvarCifra(
         baseDir: bibliotecaDir(),
         id: id,
@@ -289,7 +300,6 @@ class _LibraryPageState extends State<LibraryPage> {
       );
       await _recarregar();
       if (!mounted) return;
-      final nome = titulo.isNotEmpty ? titulo : id;
       // Obra que já existia: a gravação foi uma **revisão**, e o aviso diz o que
       // ficou guardado e dá o toque para voltar (ADR-0040). Sem o que avisar
       // (a primeira cifra da obra), segue a frase de sempre.
@@ -392,6 +402,7 @@ class _LibraryPageState extends State<LibraryPage> {
         escolherArquivo: widget.escolherArquivo,
         lerArquivo: widget.lerArquivo,
         tituloDe: widget.tituloDe,
+        leitor: widget.leitor,
         salvarCifra: widget.salvarCifra,
         salvarMusicXml: widget.salvarMusicXml,
       );
@@ -407,39 +418,6 @@ class _LibraryPageState extends State<LibraryPage> {
       if (!mounted) return;
       avisarErro(mensageiro, l10n.bibliotecaImportarFalhou, erro);
     }
-  }
-
-  Future<String?> _mostrarDialogoDeEntrada() {
-    final l10n = CoreL10n.of(context);
-    final controller = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.bibliotecaAdicionar),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: TextField(
-            controller: controller,
-            maxLines: 10,
-            decoration: const InputDecoration(
-              hintText:
-                  'Cole o ChordPro aqui...\n{title: Nome}\n{key: C}\n\n[Verse]\n[C]Letra...',
-              border: OutlineInputBorder(),
-            ),
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.comumCancelar),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: Text(l10n.comumSalvar),
-          ),
-        ],
-      ),
-    );
   }
 
   /// Anexa um áudio à versão (o bundle) — ADR-0025. Abre a importação com o

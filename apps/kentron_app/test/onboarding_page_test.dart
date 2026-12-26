@@ -17,6 +17,7 @@ import 'package:kentron_app/src/stage/tela_inicial.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'apoio_de_erro.dart';
+import 'suporte/leitor_de_cifra_falso.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 OnboardingPage _pagina({
@@ -51,6 +52,7 @@ OnboardingPage _pagina({
   listar: listar ?? ({required String baseDir}) async => const <SongSummary>[],
   escolherArquivo: escolherArquivo ?? () async => null,
   lerArquivo: lerArquivo ?? (_) async => '',
+  leitor: leitorFalso(),
   tituloDe: tituloDe ?? (_, {required bool musicXml}) async => 'Santo',
   salvarCifra:
       salvarCifra ??

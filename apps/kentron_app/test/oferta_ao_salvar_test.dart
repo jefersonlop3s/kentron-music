@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'apoio_de_erro.dart';
 import 'suporte/banda_falsa.dart';
 import 'suporte/cifras_falsas.dart';
+import 'suporte/leitor_de_cifra_falso.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 SongSummary _obra(String id, String titulo) => SongSummary(
@@ -86,6 +87,7 @@ void main() {
           salvos.add(id);
           return resultadoDaPrimeira(id);
         },
+    leitor: leitorFalso(),
     tituloDe: (String _, {required bool musicXml}) async => titulo,
   );
 
@@ -298,8 +300,13 @@ void main() {
   group('colar a cifra', () {
     Future<void> colar(WidgetTester tester, String texto) async {
       await abrirMais(tester, 'Uma cifra copiada');
-      await tester.enterText(find.byType(TextField).last, texto);
-      await tester.tap(find.text('Salvar'));
+      await tester.enterText(find.byKey(const Key('colar-texto')), texto);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      final mesma = find.byKey(const Key('colar-mesma'));
+      if (mesma.evaluate().isNotEmpty) await tester.tap(mesma);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('colar-salvar')));
       await tester.pumpAndSettle();
     }
 
@@ -347,11 +354,11 @@ void main() {
       expect(find.byKey(_botao), findsNothing);
     });
 
-    testWidgets('cancelar o diálogo não salva nem oferece', (tester) async {
+    testWidgets('voltar sem colar não salva nem oferece', (tester) async {
       final cifras = CifrasFalsas();
       await montar(tester, biblioteca(), banda: _numaBanda(cifras));
       await abrirMais(tester, 'Uma cifra copiada');
-      await tester.tap(find.text('Cancelar'));
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
 
       expect(salvos, isEmpty);

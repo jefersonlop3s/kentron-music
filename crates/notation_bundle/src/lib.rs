@@ -21,3 +21,4 @@ pub mod musicxml;
 pub mod notacao;
 pub mod openlyrics;
 pub mod revisao;
+pub mod texto_colado;

@@ -76,6 +76,100 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "colarTitulo": "Paste a chart",
+  "@colarTitulo": {
+    "description": "Title of the paste screen."
+  },
+  "colarCampo": "Paste it here, just as it came",
+  "@colarCampo": {
+    "description": "Label of the big text field."
+  },
+  "colarAcao": "Paste",
+  "@colarAcao": {
+    "description": "Button that pastes the clipboard."
+  },
+  "colarReconheci": "{n, plural, =1{Found 1 chord} other{Found {n} chords}}",
+  "@colarReconheci": {
+    "description": "How many different chords the app read.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "colarReconheciTom": "{acordes}, key of {tom}",
+  "@colarReconheciTom": {
+    "description": "Chords found plus the key written in the text.",
+    "placeholders": {
+      "acordes": {
+        "type": "String"
+      },
+      "tom": {
+        "type": "String"
+      }
+    }
+  },
+  "colarReconheciTomProvavel": "{acordes}, probably in {tom}",
+  "@colarReconheciTomProvavel": {
+    "description": "Chords found plus the key deduced from them.",
+    "placeholders": {
+      "acordes": {
+        "type": "String"
+      },
+      "tom": {
+        "type": "String"
+      }
+    }
+  },
+  "colarSemAcordes": "No chords found. Only the lyrics will be added.",
+  "@colarSemAcordes": {
+    "description": "Warning when no chord was read."
+  },
+  "colarFalhou": "This text could not be read.",
+  "@colarFalhou": {
+    "description": "The core refused the pasted text."
+  },
+  "colarJaTem": "You already have “{titulo}”",
+  "@colarJaTem": {
+    "description": "Card shown when the title is already in the library.",
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "colarNovaVersao": "Replace its chart",
+  "@colarNovaVersao": {
+    "description": "Choice: the pasted chart becomes the one in use; the old one stays in the history."
+  },
+  "colarNovaVersaoAjuda": "The current one stays in the history.",
+  "@colarNovaVersaoAjuda": {
+    "description": "Help under the replace choice."
+  },
+  "colarOutraMusica": "It is another song",
+  "@colarOutraMusica": {
+    "description": "Choice: create a separate song."
+  },
+  "colarOutraMusicaAjuda": "Both stay in the library.",
+  "@colarOutraMusicaAjuda": {
+    "description": "Help under the other-song choice."
+  },
+  "colarPrevia": "It will look like this",
+  "@colarPrevia": {
+    "description": "Section title of the preview."
+  },
+  "colarSalvar": "Save to the library",
+  "@colarSalvar": {
+    "description": "Button that saves the pasted chart."
+  },
+  "colarFaltaEscolher": "Say whether it is the same song or another.",
+  "@colarFaltaEscolher": {
+    "description": "Why saving is blocked."
+  },
+  "colarSairTitulo": "Save the chart before leaving?",
+  "@colarSairTitulo": {
+    "description": "Dialog title when leaving with pasted text."
+  },
   "origemPergunta": "What do you have at hand?",
   "@origemPergunta": {
     "description": "Title of the list of ways to add a song."
@@ -1825,7 +1919,6 @@
       }
     }
   },
-  "bibliotecaAdicionar": "Add chord chart",
   "bibliotecaFiltrar": "Filter",
   "bibliotecaFiltroTom": "Key",
   "bibliotecaFiltroCompasso": "Time signature",

@@ -165,6 +165,8 @@ impl ChordProParser {
                 && trimmed.ends_with(']')
                 && Self::is_single_block(trimmed)
                 && !Self::is_chord(trimmed)
+                // `[G7M(9)]` sozinho na linha também é acorde, não nome de seção.
+                && !crate::texto_colado::e_acorde(&trimmed[1..trimmed.len() - 1])
             {
                 if !current_section.lines.is_empty() || current_section.name.is_some() {
                     sections.push(current_section);
@@ -405,7 +407,7 @@ mod tests {
         // `A5`, `Asus2` e `C6` são acordes; antes, `5`/`2`/`6` não estavam na
         // lista de caracteres e a linha virava seção (mesma classe do caso
         // `[Bb][C][F]` que o E2E de 2026-12-06 mostrou).
-        for acorde in ["A5", "Asus2", "C6", "Fmaj7", "C7b5"] {
+        for acorde in ["A5", "Asus2", "C6", "Fmaj7", "C7b5", "G7M(9)", "Bm7(11)"] {
             let input = format!("{{title: X}}\n\n[{acorde}]\n");
             let song = ChordProParser::parse(&input).expect("fixture should parse");
             assert_eq!(song.sections[0].name, None, "{acorde} virou seção");

@@ -1344,6 +1344,45 @@ pub fn salvar_na_biblioteca(
     gravar_a_cifra(path, &id, bundle, &chordpro, origem, None)
 }
 
+/// O que o núcleo entendeu de uma cifra **colada do jeito que veio**.
+#[derive(Debug, Clone)]
+pub struct CifraReconhecida {
+    /// O texto pronto para guardar; passe por [`cifra_com_dados`] com o título, o
+    /// artista e o tom que a pessoa confirmou.
+    pub chordpro: String,
+    /// Vazio quando o texto não diz o nome da música.
+    pub titulo: String,
+    pub artista: Option<String>,
+    pub tom: Option<String>,
+    /// `true` quando o tom saiu dos acordes, e não do texto.
+    pub tom_deduzido: bool,
+    /// Quantos acordes diferentes há na cifra.
+    pub acordes: u32,
+}
+
+/// Lê uma cifra em `ChordPro` ou com o acorde em cima da letra, sem gravar nada.
+///
+/// # Errors
+///
+/// Texto vazio ou compasso que não existe.
+pub fn reconhecer_cifra(texto: String) -> Result<CifraReconhecida, String> {
+    let lida = notation_bundle::texto_colado::reconhecer(&texto)?;
+    Ok(CifraReconhecida {
+        chordpro: lida.chordpro,
+        titulo: lida.titulo,
+        artista: lida.artista,
+        tom: lida.tom,
+        tom_deduzido: lida.tom_deduzido,
+        acordes: u32::try_from(lida.acordes).unwrap_or(u32::MAX),
+    })
+}
+
+/// O texto de [`reconhecer_cifra`] com o título, o artista e o tom confirmados.
+#[must_use]
+pub fn cifra_com_dados(chordpro: String, titulo: String, artista: String, tom: String) -> String {
+    notation_bundle::texto_colado::com_dados(&chordpro, &titulo, &artista, &tom)
+}
+
 /// O título que a cifra declara (vazio quando não declara: o núcleo recusa).
 fn titulo_da_cifra(song: &Song) -> &str {
     song.metadata.get("title").map_or("", String::as_str)

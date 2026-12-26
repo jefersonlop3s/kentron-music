@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'suporte/leitor_de_cifra_falso.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 const SongDetail _detalhe = SongDetail(
@@ -71,6 +72,7 @@ void main() {
           required String id,
           required String fonte,
         }) async => resultadoDaPrimeira(id),
+    leitor: leitorFalso(),
     tituloDe: (String _, {required bool musicXml}) async => 'Santo',
     usarRevisao: usarRevisao,
     gerarCifraDaGravacao: (_) async =>
@@ -117,6 +119,7 @@ void main() {
                   required String id,
                   required String fonte,
                 }) async => resultadoDaPrimeira(id),
+            leitor: leitorFalso(),
             tituloDe: (String _, {required bool musicXml}) async => 'Santo',
             usarRevisao:
                 ({

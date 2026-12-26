@@ -9,6 +9,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'suporte/leitor_de_cifra_falso.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 SongSummary _obra(String id, String titulo) => SongSummary(
@@ -68,6 +69,7 @@ void main() {
                 required String id,
                 required String fonte,
               }) async => resultadoDaPrimeira(id),
+          leitor: leitorFalso(),
           tituloDe: (String _, {required bool musicXml}) async => titulo,
         ),
       ),

@@ -83,6 +83,18 @@ void _tela(
   await foto(tester, nome);
 });
 
+/// Letra inventada, no formato em que os sites a mostram.
+const _copiada = '''
+Rua da Estação
+Banda Inventada
+
+[Verso 1]
+G                D/F#
+Eu deixei a janela aberta pra ouvir
+Em7              C9
+Cada vagão leva um pedaço do que fui
+''';
+
 void main() {
   preparar('telas_da_casa');
 
@@ -288,6 +300,16 @@ void main() {
       (t) async {
         await tocar(t, find.byIcon(Icons.add).first);
         await tocar(t, find.text('Uma cifra copiada').last);
+      },
+    ),
+    (
+      'colar-cheia',
+      (t) async {
+        await tocar(t, find.byIcon(Icons.add).first);
+        await tocar(t, find.text('Uma cifra copiada').last);
+        await t.enterText(find.byKey(const Key('colar-texto')), _copiada);
+        await t.pump(const Duration(milliseconds: 400));
+        await assentar(t);
       },
     ),
     (

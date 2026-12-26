@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F2.3: Colar a cifra do jeito que vier (2026-12-25)
+
+- Colar uma cifra copiada de um site funciona do jeito que ela vem, com o acorde em cima da letra. O app diz o que reconheceu e mostra como vai ficar antes de salvar.
+- Se você já tem uma música com aquele nome, o app pergunta se é para trocar a cifra dela ou guardar outra. Antes ele trocava sem perguntar.
+- Um acorde como `G7M(9)`, sozinho na linha, não vira mais nome de seção.
+
 ## [feat] E-016 F2.2: linhas e filtros que se explicam (2026-12-25)
 
 - Na Biblioteca, ▶ aceso quer dizer que a música tem gravação, e abre o Estudo. “Sem cifra” aparece escrito.

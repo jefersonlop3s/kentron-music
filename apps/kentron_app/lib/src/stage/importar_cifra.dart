@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
+import 'package:kentron_app/src/stage/colar_cifra_page.dart'
+    show LeitorDeCifra;
 
 /// Um arquivo escolhido para importar: caminho no disco e nome exibido.
 typedef ArquivoDeCifraEscolhido = ({String caminho, String nome});
@@ -108,6 +110,7 @@ Future<({String titulo, String id})?> importarCifraDeArquivo({
   Future<String> Function(String caminho) lerArquivo = lerArquivoDeCifra,
   Future<String> Function(String texto, {required bool musicXml}) tituloDe =
       tituloDeCifra,
+  LeitorDeCifra leitor = const LeitorDeCifra(),
   Future<ResultadoDaCifra> Function({
         required String baseDir,
         required String id,
@@ -133,21 +136,35 @@ Future<({String titulo, String id})?> importarCifraDeArquivo({
   final minusculo = escolhido.nome.toLowerCase();
   final ehMusicXml =
       minusculo.endsWith('.xml') || minusculo.endsWith('.musicxml');
-  final titulo = await tituloDe(texto, musicXml: ehMusicXml);
-  final nome = titulo.isNotEmpty
-      ? titulo
-      : escolhido.nome.replaceAll(RegExp(r'\.[^.]+$'), '');
-  final base = slugDeCifra(nome);
+  final semExtensao = escolhido.nome.replaceAll(RegExp(r'\.[^.]+$'), '');
+  final lida = ehMusicXml ? null : await leitor.reconhecer(texto: texto);
+  final achado = lida?.titulo ?? await tituloDe(texto, musicXml: true);
+  final titulo = achado.isNotEmpty ? achado : semExtensao;
+  final base = slugDeCifra(titulo);
   final id = idUnicoDeCifra(base.isEmpty ? 'cifra' : base, idsExistentes);
-  if (ehMusicXml) {
+  if (lida == null) {
     await salvarMusicXml(baseDir: baseDir, id: id, fonte: texto);
   } else {
+    // ChordPro com título fica como a pessoa o escreveu; o resto ganha as linhas
+    // do cabeçalho. O tom que saiu dos acordes não entra: ninguém conferiu.
+    final completo = RegExp(
+      r'^\s*\{\s*title\s*:',
+      caseSensitive: false,
+      multiLine: true,
+    ).hasMatch(lida.chordpro);
     await salvarCifra(
       baseDir: baseDir,
       id: id,
-      chordpro: texto,
+      chordpro: completo
+          ? lida.chordpro
+          : await leitor.comDados(
+              chordpro: lida.chordpro,
+              titulo: titulo,
+              artista: lida.artista ?? '',
+              tom: lida.tomDeduzido ? '' : lida.tom ?? '',
+            ),
       origem: OrigemDaCifra.arquivo,
     );
   }
-  return (titulo: titulo.isNotEmpty ? titulo : escolhido.nome, id: id);
+  return (titulo: titulo, id: id);
 }

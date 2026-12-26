@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.3: Colar a cifra do jeito que vier (2026-12-25)
+
+- **Núcleo:** `notation_bundle::texto_colado` reconhece acorde, seção, tom, capotraste e cabeçalho; o que não reconhece fica no texto. Onze testes, entre eles a mesma música nas duas formas dando o mesmo modelo, posição por posição.
+- **Tom:** o que está escrito vale; sem ele, sai dos acordes e a tela diz “provável”. Empate não vira palpite. No arquivo, o tom deduzido não é gravado, porque ninguém o conferiu.
+- **Limite:** sem coluna alinhada na origem (fonte proporcional que comeu espaços), o acorde cai onde a coluna diz. A prévia existe para isso ser visto antes de salvar.
+- **Prova:** `texto_colado.rs`, `colar_cifra_page_test.dart` e, com o núcleo real, `bridge_test.dart`.
+
 ## E-016 · F2.2: linhas e filtros que se explicam (2026-12-25)
 
 - **Medido em 393×851:** textos cortados foram de 8 para 0.

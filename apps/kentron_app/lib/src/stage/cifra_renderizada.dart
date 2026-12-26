@@ -18,7 +18,11 @@ class CifraRenderizada extends StatelessWidget {
     this.sistema = SistemaDeNotacao.common,
     this.indiceAtivo,
     this.chavesDeLinha,
+    this.comTitulo = true,
   });
+
+  /// `false` quando a tela já mostra o nome da música.
+  final bool comTitulo;
 
   final SongDetail cifra;
 
@@ -47,7 +51,8 @@ class CifraRenderizada extends StatelessWidget {
       fundoDoAtivo: cores.primaryContainer,
     );
     final filhos = <Widget>[
-      Padding(
+      if (comTitulo)
+        Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(
           cifra.artist == null
