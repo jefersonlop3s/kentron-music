@@ -35,15 +35,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando decisão do dono — medição completa: **Cohere 2B 0,947 · 0,888 · WER 0,172**; **Cohere Nano 450M 0,913 · 0,859 · WER 0,203** (1,12 s/faixa, 912 MB); **Qwen 1.7B 0,879 · 0,863 · 0,221**; **Whisper turbo 0,897 · 0,758 · 0,422** (baseline 2026-12-22: 0,901 · 0,772 · 0,323). O Nano rodou em 13:28 UTC, após o emulador Android e o simulador iOS ficarem livres por 90 s (13:27:09–13:28:39 UTC; ambos desligados agora, nada neles foi tocado). Sem integração na `main`.
 - **PRs**: nenhum
 
-### e016/fase-3-entrar — E-016, Fase 3 · Entrar e não perder: oito entregas
-- **Início**: 2026-12-26 11:29 (UTC) · **Última atualização**: 2026-12-26 11:29 (UTC)
-- **Repositórios**: app-music
-- **Branches**: `e016/fase-3-entrar` · **Worktrees**: `.claude/worktrees/ux-fase-3`
-- **Demanda**: "Pode sim... Envie e comece a fase 3" (dono, 2026-12-26). A F3.1 fica para depois do alpha (ADR-0070, emenda 1)
-- **Paths sob edição**: `apps/kentron_app/lib/main.dart`; `apps/kentron_app/lib/src/stage/` (Início, menu, Ajustes, Backup, Banda, enviar à banda, comunidade, palco/seguir e agenda); testes e `apps/kentron_app/medicoes/ux/`; os cinco ARBs de `packages/core_l10n`; `docs/epics/E-016-experiencia-de-uso.md` e registros centrais
-- **Status**: em andamento
-- **PRs**: nenhum
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -60,6 +51,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e016/fase-3-entrar — E-016, Fase 3 · Entrar e não perder: oito entregas
+- **Início**: 2026-12-26 11:29 (UTC) · **Concluído**: 2026-12-26 13:49 (UTC)
+- **Repositórios**: app-music (`main` local, sem push)
+- **Demanda**: "Pode sim... Envie e comece a fase 3" (dono, 2026-12-26)
+- **Resultado**: 8 de 9 entregas; a F3.1 espera o fim do alpha (ADR-0070, emenda 1). Dois defeitos antigos corrigidos: o número de conferência não aparecia para quem entra, e uma escrita recusada escapava da conexão. Suíte do app: 1.737 testes, três rodadas; 172 medições; 12 arquivos de prova no iPhone e no Android simulados.
+- **Aberto**: ensaio com a banda; cancelar um pedido de entrada (PENDING).
+- **Máquinas de pé**: nenhuma. Emulador e simulador desligados.
+- **PRs**: nenhum
 
 ### e016/fase-2-preparar — E-016, Fase 2 · Achar e preparar: treze entregas
 - **Início**: 2026-12-26 01:39 (UTC) · **Conclusão**: 2026-12-26 02:57 (UTC)
