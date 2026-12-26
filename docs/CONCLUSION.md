@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F3.9: Menu ou barra, à escolha (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Como é:** a barra é a mesma da tela larga. A escolha vale na hora, sem reabrir o app, e é lida antes do primeiro quadro.
+- **Guardada em** `ajustes.json`, por `ajuste_local.dart`, que lê e grava sem espera no meio: dois ajustes seguidos não se apagam.
+- **Testes:** `troca_de_area_test.dart` (padrão, escolha guardada, arquivo estragado, um toque para trocar de área em 375×667, tela larga).
+
 ## E-016 · Fase 2 (Achar e preparar) fechada (2026-12-25)
 
 **Status:** 🟢 13 de 13 entregas; falta conferir com a banda, no ensaio

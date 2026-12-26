@@ -1,5 +1,9 @@
 # Changelog
 
+## [feat] E-016 F3.9: Menu ou barra, à escolha (2026-12-26)
+
+- No celular, dá para trocar o menu por uma barra embaixo, sempre à vista. Fica em Ajustes, “Trocar de área”, e vale para o aparelho.
+
 ## [fix] Colar duas cifras seguidas (2026-12-25)
 
 - Ao colar uma segunda cifra logo depois da primeira, o aviso de que a música entrou cobria o botão Salvar. O aviso agora sai quando a tela de colar abre.

@@ -6,6 +6,7 @@ import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/troca_de_area.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Os destinos de **topo** do app — a navegação que mora no [MenuPrincipal]
@@ -33,8 +34,9 @@ Widget telaPrincipalDe(TelaPrincipal destino) => switch (destino) {
   TelaPrincipal.ajustes => const AjustesPage(),
 };
 
-/// O esqueleto das cinco áreas: menu na tela estreita, barra inferior na larga
-/// (decisão do dono, 2026-12-11), e a mesma saída em todas.
+/// O esqueleto das cinco áreas, com a mesma saída em todas: barra inferior na
+/// tela larga (decisão do dono, 2026-12-11) e, na estreita, o que a pessoa
+/// escolheu em Ajustes, menu ou barra (ADR-0023, emenda 1).
 ///
 /// **Voltar passa pelo Início** (E-016 F0.11). As áreas trocam por
 /// `pushReplacement` e não formam pilha, então o Voltar do Android fechava o app
@@ -55,7 +57,9 @@ class AreaPrincipal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final larga = telaLarga(context);
+    final barra =
+        telaLarga(context) ||
+        TrocaDeAreaScope.maybeOf(context)?.value == TrocaDeArea.barra;
     final rota = ModalRoute.of(context);
     // Área aberta por cima de outra volta para ela, como qualquer tela.
     final primeira = rota?.isFirst ?? true;
@@ -73,8 +77,8 @@ class AreaPrincipal extends StatelessWidget {
         );
       },
       child: Scaffold(
-        drawer: larga ? null : MenuPrincipal(telaAtual: tela),
-        bottomNavigationBar: larga ? BarraPrincipal(telaAtual: tela) : null,
+        drawer: barra ? null : MenuPrincipal(telaAtual: tela),
+        bottomNavigationBar: barra ? BarraPrincipal(telaAtual: tela) : null,
         appBar: appBar,
         body: body,
         floatingActionButton: floatingActionButton,
@@ -191,8 +195,8 @@ class _ItemDoMenu extends StatelessWidget {
   }
 }
 
-/// A navegação de topo em **barra inferior**, para tablet/tela larga
-/// (decisão do dono, 2026-12-11). Os secundários (Importar, Backup) não entram:
+/// A navegação de topo em **barra inferior**, na tela larga (decisão do dono,
+/// 2026-12-11) e no celular de quem a escolheu. Os secundários (Importar, Backup) não entram:
 /// moram em Ajustes.
 class BarraPrincipal extends StatelessWidget {
   const BarraPrincipal({super.key, required this.telaAtual});

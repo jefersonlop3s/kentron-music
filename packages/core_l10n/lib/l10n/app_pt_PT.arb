@@ -1,5 +1,8 @@
 {
   "@@locale": "pt_PT",
+  "settingsAreasHelp": "Só vale neste dispositivo. Mude quando quiser.",
+  "settingsAreasMenuHelp": "No canto de cima. Sobra mais ecrã.",
+  "settingsAreasBar": "Barra em baixo",
   "studyDiagramFretboard": "Viola",
   "studyKeyboardNote": "As teclas mostram as notas do acorde escrito; afinação e capotraste valem para a viola.",
   "stageProjectNext": "Próxima secção",

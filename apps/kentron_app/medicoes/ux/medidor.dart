@@ -27,6 +27,7 @@ import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
+import 'package:kentron_app/src/stage/troca_de_area.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../test/suporte/ponte_real.dart';
@@ -164,6 +165,7 @@ Future<void> montar(
   double texto = 1,
   double teclado = 0,
   BandaDaTela? banda,
+  TrocaDeArea troca = TrocaDeArea.menu,
 }) async {
   final celular = tamanho.shortestSide < 600;
   final topo = celular ? 28.0 : 0.0;
@@ -194,7 +196,10 @@ Future<void> montar(
     );
     return RepaintBoundary(
       key: _moldura,
-      child: banda == null ? a : BandaScope(banda: banda, child: a),
+      child: TrocaDeAreaScope(
+        controle: ControleDaTrocaDeArea(troca, salvar: (_) {}),
+        child: banda == null ? a : BandaScope(banda: banda, child: a),
+      ),
     );
   }
 

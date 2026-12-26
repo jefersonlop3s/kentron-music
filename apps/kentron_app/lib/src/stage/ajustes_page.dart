@@ -21,6 +21,7 @@ import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
 import 'package:kentron_app/src/stage/stems_page.dart';
+import 'package:kentron_app/src/stage/troca_de_area.dart';
 import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
@@ -230,6 +231,16 @@ class _AjustesPageState extends State<AjustesPage> {
     }
   }
 
+  void _escolherTroca(ControleDaTrocaDeArea areas, TrocaDeArea valor) {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      areas.definir(valor);
+    } on Object catch (erro) {
+      avisarErro(mensageiro, l10n.ajustesBandaFalhou, erro);
+    }
+  }
+
   Future<void> _carregarRegistroDeCompasso() async {
     try {
       final ligado = await carregarRegistroDeCompasso(raiz: widget.raiz);
@@ -434,6 +445,7 @@ class _AjustesPageState extends State<AjustesPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     final controle = IdiomaScope.maybeOf(context);
+    final areas = TrocaDeAreaScope.maybeOf(context);
     return AreaPrincipal(
       tela: TelaPrincipal.ajustes,
       appBar: KentronAppBar(titulo: l10n.navSettings),
@@ -550,6 +562,29 @@ class _AjustesPageState extends State<AjustesPage> {
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
             child: KentronSectionTitle(l10n.ajustesExibicao),
           ),
+          // Na tela larga é sempre a barra: não há o que escolher.
+          if (areas != null && !telaLarga(context))
+            _LinhaDeAjuste(
+              key: const Key('ajustes-troca-de-area'),
+              icone: Icons.space_dashboard_outlined,
+              titulo: l10n.settingsAreas,
+              valor: _nomeDaTroca(l10n, areas.value),
+              aoTocar: () async {
+                final escolha = await _escolher<TrocaDeArea>(
+                  titulo: l10n.settingsAreas,
+                  ajuda: l10n.settingsAreasHelp,
+                  atual: areas.value,
+                  opcoes: <(TrocaDeArea, String, String?)>[
+                    for (final (troca, ajuda) in <(TrocaDeArea, String)>[
+                      (TrocaDeArea.menu, l10n.settingsAreasMenuHelp),
+                      (TrocaDeArea.barra, l10n.settingsAreasBarHelp),
+                    ])
+                      (troca, _nomeDaTroca(l10n, troca), ajuda),
+                  ],
+                );
+                if (escolha != null) _escolherTroca(areas, escolha.$1);
+              },
+            ),
           _LinhaDeAjuste(
             key: const Key('ajustes-notacao'),
             icone: Icons.music_note_outlined,
@@ -816,6 +851,11 @@ String _nomeDoIdioma(CoreL10n l10n, Locale? idioma) =>
       'es' => l10n.idiomaEspanhol,
       _ => l10n.idiomaSistema,
     };
+
+String _nomeDaTroca(CoreL10n l10n, TrocaDeArea troca) => switch (troca) {
+  TrocaDeArea.menu => l10n.settingsAreasMenu,
+  TrocaDeArea.barra => l10n.settingsAreasBar,
+};
 
 String _nomeDosAcidentes(CoreL10n l10n, Acidentes acidentes) =>
     switch (acidentes) {

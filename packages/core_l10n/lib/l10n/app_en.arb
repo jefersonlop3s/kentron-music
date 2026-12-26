@@ -76,6 +76,30 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "settingsAreas": "Switching areas",
+  "@settingsAreas": {
+    "description": "Settings row and sheet title: how to move between Home, Library, Calendar, Band and Settings on a phone."
+  },
+  "settingsAreasHelp": "Applies to this device only. Change it any time.",
+  "@settingsAreasHelp": {
+    "description": "Under the title of the sheet that picks menu or bottom bar."
+  },
+  "settingsAreasMenu": "Menu",
+  "@settingsAreasMenu": {
+    "description": "Option: areas live in the side menu."
+  },
+  "settingsAreasMenuHelp": "In the top corner. Leaves more screen.",
+  "@settingsAreasMenuHelp": {
+    "description": "Explains the menu option."
+  },
+  "settingsAreasBar": "Bottom bar",
+  "@settingsAreasBar": {
+    "description": "Option: areas live in a bar at the bottom."
+  },
+  "settingsAreasBarHelp": "Always in sight. One tap switches areas.",
+  "@settingsAreasBarHelp": {
+    "description": "Explains the bottom bar option."
+  },
   "eventoLinhaTom": "key of {tom}",
   "@eventoLinhaTom": {
     "description": "Key of a song in the event comparison.",

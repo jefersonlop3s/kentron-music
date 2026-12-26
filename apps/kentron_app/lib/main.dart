@@ -18,6 +18,7 @@ import 'package:kentron_app/src/stage/projection_bootstrap.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/tela_inicial.dart';
+import 'package:kentron_app/src/stage/troca_de_area.dart';
 export 'package:kentron_app/src/stage/tela_inicial.dart'
     show telaInicialComRestauracao;
 import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
@@ -90,6 +91,7 @@ Future<void> main() async {
   // O idioma escolhido em Ajustes é lido **antes** do primeiro quadro, senão a
   // tela nasceria no idioma do sistema e trocaria na frente do usuário.
   final idiomas = ControleDeIdioma(await carregarIdioma());
+  final trocaDeArea = ControleDaTrocaDeArea(carregarTrocaDeArea());
   // As bandas e corais do aparelho (ADR-0037 e ADR-0063): vários vínculos, cada
   // um com o seu transporte, e o grupo ativo. As chaves ficam no cofre do
   // sistema; o que o aparelho tinha reabre sem bloquear o primeiro quadro (a tela
@@ -100,7 +102,14 @@ Future<void> main() async {
     portaDaVotacao: portaPadraoDaVotacao,
   );
   unawaited(banda.restaurar());
-  runApp(KentronApp(home: telaInicial, idiomas: idiomas, banda: banda));
+  runApp(
+    KentronApp(
+      home: telaInicial,
+      idiomas: idiomas,
+      banda: banda,
+      trocaDeArea: trocaDeArea,
+    ),
+  );
 }
 
 class KentronApp extends StatelessWidget {
@@ -110,6 +119,7 @@ class KentronApp extends StatelessWidget {
     this.home,
     this.idiomas,
     this.banda,
+    this.trocaDeArea,
   });
 
   /// Quando informado, força o locale. Os testes usam isso para provar a
@@ -128,6 +138,9 @@ class KentronApp extends StatelessWidget {
   /// A banda do aparelho (`null` nos testes que não a usam).
   final BandaDaTela? banda;
 
+  /// Menu ou barra no celular (`null` = menu).
+  final ControleDaTrocaDeArea? trocaDeArea;
+
   @override
   Widget build(BuildContext context) {
     final controle = idiomas;
@@ -140,8 +153,14 @@ class KentronApp extends StatelessWidget {
               child: _montar(context, escolhido),
             ),
           );
+    final areas = trocaDeArea;
+    final comAreas = areas == null
+        ? app
+        : TrocaDeAreaScope(controle: areas, child: app);
     final aBanda = banda;
-    return aBanda == null ? app : BandaScope(banda: aBanda, child: app);
+    return aBanda == null
+        ? comAreas
+        : BandaScope(banda: aBanda, child: comAreas);
   }
 
   Widget _montar(BuildContext context, Locale? escolhido) {
