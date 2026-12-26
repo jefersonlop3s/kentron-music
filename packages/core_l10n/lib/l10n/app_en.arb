@@ -76,6 +76,27 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "stageIsLive": "{nome} is on stage",
+  "@stageIsLive": {
+    "description": "Strip in stage mode: the person leading the band is publishing right now, and this device is not following yet.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "stageBandIsLive": "The band is on stage",
+  "@stageBandIsLive": {
+    "description": "Same strip when the name of who leads is unknown."
+  },
+  "stageFollow": "Follow",
+  "@stageFollow": {
+    "description": "Button that starts following whoever leads the band."
+  },
+  "stageFollowDismiss": "Not now",
+  "@stageFollowDismiss": {
+    "description": "Closes the strip that offers to follow the band."
+  },
   "stageJumpTo": "Go to {titulo}",
   "@stageJumpTo": {
     "description": "Screen reader label of a button that jumps to one of the next songs.",

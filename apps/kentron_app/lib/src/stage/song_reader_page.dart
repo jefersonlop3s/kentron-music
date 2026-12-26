@@ -27,6 +27,7 @@ import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/quem_acompanha.dart';
+import 'package:kentron_app/src/stage/quem_esta_no_palco.dart';
 import 'package:kentron_app/src/stage/rodape_do_palco.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -280,6 +281,10 @@ class _SongReaderPageState extends State<SongReaderPage>
   TransporteDeSessao? _transporte;
   PublicadorDeSessao? _publicador;
   SeguidorDeSessao? _seguidor;
+
+  /// Escuta se alguém conduz, para oferecer “Seguir” (E-016, F1.4).
+  QuemEstaNoPalco? _noPalco;
+  bool _seguirDispensado = false;
   Timer? _relogioRede;
   bool _semSync = false;
 
@@ -691,10 +696,50 @@ class _SongReaderPageState extends State<SongReaderPage>
     _bandaVigiada?.removeListener(_aoMudarBanda);
     _relogioRede?.cancel();
     _cueTimer?.cancel();
+    _noPalco?.dispose();
     _publicador?.dispose();
     _seguidor?.dispose();
     unawaited(_transporte?.fechar() ?? Future<void>.value());
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.sessao == null || widget.abrirTransporte != null) return;
+    final banda = BandaScope.leitura(context);
+    if (identical(banda, _noPalco?.banda)) return;
+    _noPalco?.dispose();
+    _noPalco = banda == null
+        ? null
+        : (QuemEstaNoPalco(banda, silencio: widget.tempoSemSync)
+            ..addListener(_aoMudarQuemEstaNoPalco));
+  }
+
+  void _aoMudarQuemEstaNoPalco() {
+    if (!mounted) return;
+    setState(() {
+      // Quem conduz parou: na próxima vez que alguém entrar, a faixa volta.
+      if (!_noPalco!.value) _seguirDispensado = false;
+    });
+  }
+
+  /// “Ana está no palco · Seguir”: só para quem está na banda, não conduz e ainda
+  /// não segue.
+  Widget? _faixaDeSeguir(BandaDaTela? banda, Color cor) {
+    if (banda == null ||
+        banda.possoPublicar ||
+        _transporte != null ||
+        _seguirDispensado ||
+        !(_noPalco?.value ?? false)) {
+      return null;
+    }
+    return FaixaDeSeguir(
+      nome: _quemConduz(banda),
+      cor: cor,
+      onSeguir: () => unawaited(_ligarRede(lider: false)),
+      onDispensar: () => setState(() => _seguirDispensado = true),
+    );
   }
 
   /// Publica esta sessão (líder) ou entra na sessão da banda (seguidor).
@@ -1402,6 +1447,7 @@ class _SongReaderPageState extends State<SongReaderPage>
         : banda.failovers;
     return RodapeDoPalco(
       cor: cor,
+      faixa: _faixaDeSeguir(banda, cor),
       navega: _mostraNavegacao,
       anterior: _temAnterior ? _anterior : null,
       proxima: _temProxima ? _proxima : null,

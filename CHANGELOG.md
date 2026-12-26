@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F1.4: seguir com um toque (2026-12-25)
+
+- Quando alguém conduz a banda, o Palco mostra “Ana está no palco” com o botão “Seguir”. Um toque e a página acompanha. “Agora não” fecha a faixa até a próxima vez.
+- O Início mostra o próximo evento antes da biblioteca, com o botão “Abrir no Modo Palco”.
+
 ## [feat] E-016 F1.7: quem acompanha e o que vem (2026-12-25)
 
 - O painel de quem conduz mostra quem acompanha, pelo nome e com o estado: na página, por conta própria, sem a música, sem sinal ou ainda não entrou.

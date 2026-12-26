@@ -41,6 +41,7 @@ class HomePage extends StatefulWidget {
     this.abrirBiblioteca = abrirBibliotecaPadrao,
     this.abrirAgenda = abrirAgendaPadrao,
     this.abrirImportar = abrirImportacaoPadrao,
+    this.abrirSetlist = abrirSetlistNoPalco,
     this.relogio = agora,
   });
 
@@ -55,6 +56,9 @@ class HomePage extends StatefulWidget {
   final Widget Function() abrirBiblioteca;
   final Widget Function() abrirAgenda;
   final Widget Function() abrirImportar;
+
+  /// Abre as músicas do próximo evento no Palco.
+  final AbrirSetlist abrirSetlist;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -201,22 +205,7 @@ class _HomePageState extends State<HomePage> {
                       label: Text(l10n.audioImportTitle),
                     ),
                   ],
-                  if (_erroBiblioteca != null) ...<Widget>[
-                    const SizedBox(height: 20),
-                    _FalhaNaHome(
-                      key: const Key('home-erro-biblioteca'),
-                      mensagem: l10n.homeLibraryLoadFailed,
-                      detalhe: _erroBiblioteca!,
-                      aoTentarNovamente: _carregar,
-                    ),
-                  ] else if (_musicas.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 20),
-                    _SecaoDaBiblioteca(
-                      musicas: _musicas,
-                      l10n: l10n,
-                      aoAbrir: () => _abrir(widget.abrirBiblioteca),
-                    ),
-                  ],
+                  // O próximo evento vem antes: é o que a pessoa abre no dia.
                   if (_erroAgenda != null) ...<Widget>[
                     const SizedBox(height: 20),
                     _FalhaNaHome(
@@ -232,6 +221,29 @@ class _HomePageState extends State<HomePage> {
                       eventos: _eventos,
                       l10n: l10n,
                       aoAbrir: () => _abrir(widget.abrirAgenda),
+                      aoAbrirNoPalco: (evento) => _abrir(
+                        () => abrirEventoNoPalco(
+                          widget.abrirSetlist,
+                          evento,
+                          widget.diretorioBase ?? bibliotecaDir(),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_erroBiblioteca != null) ...<Widget>[
+                    const SizedBox(height: 20),
+                    _FalhaNaHome(
+                      key: const Key('home-erro-biblioteca'),
+                      mensagem: l10n.homeLibraryLoadFailed,
+                      detalhe: _erroBiblioteca!,
+                      aoTentarNovamente: _carregar,
+                    ),
+                  ] else if (_musicas.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 20),
+                    _SecaoDaBiblioteca(
+                      musicas: _musicas,
+                      l10n: l10n,
+                      aoAbrir: () => _abrir(widget.abrirBiblioteca),
                     ),
                   ],
                 ],
@@ -399,12 +411,14 @@ class _SecaoDaAgenda extends StatelessWidget {
     required this.eventos,
     required this.l10n,
     required this.aoAbrir,
+    required this.aoAbrirNoPalco,
   });
 
   final DateTime agora;
   final List<EventoAgenda> eventos;
   final CoreL10n l10n;
   final VoidCallback aoAbrir;
+  final ValueChanged<EventoAgenda> aoAbrirNoPalco;
 
   @override
   Widget build(BuildContext context) {
@@ -446,6 +460,20 @@ class _SecaoDaAgenda extends StatelessWidget {
                   l10n: l10n,
                   aoTocar: aoAbrir,
                 ),
+                // Do Início ao Palco em um toque, sem passar pela Agenda.
+                if (i == 0 && mostrados[i].execucoes.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const Key('home-abrir-no-palco'),
+                        onPressed: () => aoAbrirNoPalco(mostrados[i]),
+                        icon: const Icon(Icons.play_arrow, size: 18),
+                        label: Text(l10n.agendaOpenInStage),
+                      ),
+                    ),
+                  ),
               ],
             ],
           ),

@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F1.4: seguir com um toque (2026-12-25)
+
+**Status:** 🟢 entregue; falta conferir com a banda, em aparelhos de verdade
+
+- **Medido:** abrir o próximo evento seguindo a banda custava 6 toques e custa 2, sem rolar, em 393×851. A tarefa passou a ser contada a partir do Início, que é onde o app abre; antes a contagem partia da Biblioteca, pelo menu.
+- **Olhar não é seguir:** enquanto a pessoa não toca em “Seguir”, o aparelho só escuta. Ele não responde a quem conduz, e a página não anda.
+- **A faixa some** quando quem conduz para de publicar (o mesmo tempo do “sem sinal”) e volta quando alguém entra de novo. Quem conduz nunca a vê.
+- **Ficou para a F3.4:** “Seguir” dentro da tela Banda, que precisa saber qual lista abrir. O aceite dela já pede isso.
+- **Testes:** `palco_seguir_test.dart`, com rede em memória, e a tarefa em `medicoes/ux/tarefas_test.dart`.
+
 ## E-016 · F1.7: quem acompanha e o que vem (2026-12-25)
 
 **Status:** 🟢 entregue; falta ver um aparelho sair da rede de verdade

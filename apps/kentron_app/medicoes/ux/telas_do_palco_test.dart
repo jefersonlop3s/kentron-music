@@ -2,6 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
@@ -18,6 +19,7 @@ Future<void> _abrirPalco(
   Size tamanho, {
   double texto = 1,
   TransporteDeSessao? transporte,
+  BandaDaTela? banda,
 }) async {
   late EventoAgenda e;
   await tester.runAsync(() async {
@@ -43,6 +45,7 @@ Future<void> _abrirPalco(
     ),
     tamanho: tamanho,
     texto: texto,
+    banda: banda,
   );
 }
 
@@ -62,6 +65,34 @@ void main() {
     cena('palco-evento-$nome', (tester) async {
       await _abrirPalco(tester, tamanho, texto: texto);
       await foto(tester, 'palco-evento-$nome');
+    });
+  }
+  for (final (nome, tamanho) in <(String, Size)>[
+    ('cel', redmi),
+    ('mac', macbook),
+  ]) {
+    cena('palco-seguir-$nome', (tester) async {
+      final (quemConduz, meu) = TransporteEmMemoria.par();
+      await _abrirPalco(
+        tester,
+        tamanho,
+        banda: bandaDeExemplo()
+          ..papel = PapelNaBanda.membro
+          ..possoPublicar = false
+          ..minhaChave = 'bb22'
+          ..transporte = meu,
+      );
+      quemConduz.enviar(
+        MensagemDeSessao.estado(
+          sessao: 's1',
+          lider: 'aa11',
+          seq: 1,
+          indice: 0,
+          musica: rua,
+        ).codificar(),
+      );
+      await assentar(tester);
+      await foto(tester, 'palco-seguir-$nome');
     });
   }
   cena('palco-inteira-cel', (tester) async {

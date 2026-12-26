@@ -7,10 +7,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../test/suporte/banda_falsa.dart';
 import 'exemplos.dart';
 import 'medidor.dart';
 
@@ -52,18 +56,17 @@ class _Mao {
       .reduce((a, b) => b.maxScrollExtent > a.maxScrollExtent ? b : a);
 }
 
-void _tarefa(String nome, Future<void> Function(_Mao mao) corpo) =>
-    cena(nome, (tester) async {
-      final mao = _Mao(tester);
-      await montar(
-        tester,
-        const LibraryPage(),
-        tamanho: redmi,
-        banda: bandaDeExemplo(),
-      );
-      await corpo(mao);
-      registrar(nome, <Object>[mao.toques, mao.rolagens, mao.digitacoes]);
-    });
+void _tarefa(
+  String nome,
+  Future<void> Function(_Mao mao) corpo, {
+  Widget Function() comeco = LibraryPage.new,
+  BandaFalsa Function() banda = bandaDeExemplo,
+}) => cena(nome, (tester) async {
+  final mao = _Mao(tester);
+  await montar(tester, comeco(), tamanho: redmi, banda: banda());
+  await corpo(mao);
+  registrar(nome, <Object>[mao.toques, mao.rolagens, mao.digitacoes]);
+});
 
 void main() {
   preparar(
@@ -96,17 +99,35 @@ void main() {
     mao.toques++; // a música
   });
 
-  _tarefa('abrir o próximo evento seguindo a banda', (mao) async {
-    await abrirPeloMenu(mao, 'Agenda');
-    final dia = find.text(
-      '${diaDoCulto.substring(8)}/${diaDoCulto.substring(5, 7)}',
-    );
-    await mao.rolaAte(dia);
-    await mao.toca(dia);
-    await mao.toca(find.byKey(const Key('agenda-abrir-palco')));
-    await mao.toca(find.byKey(const Key('sessao-rede')));
-    mao.toques++; // entrar na sessão
-  });
+  // Quem segue a banda que outra pessoa conduz, a partir do Início. Até a Fase 0
+  // o caminho era menu, Agenda, dia, Abrir no palco, Rede e Seguir: 6 toques.
+  final (daBanda, meu) = TransporteEmMemoria.par();
+  _tarefa(
+    'abrir o próximo evento seguindo a banda',
+    comeco: () => HomePage(diretorioBase: acervo, relogio: relogio),
+    banda: () => bandaDeExemplo()
+      ..papel = PapelNaBanda.membro
+      ..possoPublicar = false
+      ..minhaChave = 'bb22'
+      ..transporte = meu,
+    (mao) async {
+      final abrir = find.byKey(const Key('home-abrir-no-palco'));
+      await mao.rolaAte(abrir);
+      await mao.toca(abrir);
+      daBanda.enviar(
+        MensagemDeSessao.estado(
+          sessao: 's1',
+          lider: 'aa11',
+          seq: 1,
+          indice: 0,
+          musica: 'x',
+        ).codificar(),
+      );
+      await assentar(mao.t);
+      await mao.toca(find.byKey(const Key('palco-seguir')));
+      expect(find.byKey(const Key('palco-seguir')), findsNothing);
+    },
+  );
 
   _tarefa('aprovar um músico', (mao) async {
     await abrirPeloMenu(mao, 'Banda');

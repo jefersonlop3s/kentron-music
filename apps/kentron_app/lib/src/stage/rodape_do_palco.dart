@@ -18,6 +18,7 @@ class RodapeDoPalco extends StatelessWidget {
     required this.tituloDaProxima,
     this.comandos = const <AcaoDaBarra>[],
     this.estado = const <Widget>[],
+    this.faixa,
   });
 
   final Color cor;
@@ -36,6 +37,9 @@ class RodapeDoPalco extends StatelessWidget {
 
   /// Quem conduz e o que aconteceu com a condução.
   final List<Widget> estado;
+
+  /// Um convite passageiro acima dos botões, como “Ana está no palco · Seguir”.
+  final Widget? faixa;
 
   Future<void> _abrirComandos(
     BuildContext context,
@@ -160,53 +164,59 @@ class RodapeDoPalco extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: EdgeInsets.all(folga),
-        child: Row(
-          spacing: 8,
-          children: <Widget>[
-            if (navega)
-              quadrado(
-                chave: const Key('palco-anterior'),
-                icone: Icons.chevron_left,
-                nome: l10n.stagePreviousSong,
-                fazer: anterior,
-              ),
-            if (larga)
-              Expanded(child: daBanda!)
-            else ...<Widget>[
-              if (naFolha.length == 1)
-                quadrado(
-                  chave: naFolha.single.chave,
-                  icone: naFolha.single.icone,
-                  nome: naFolha.single.nome,
-                  fazer: naFolha.single.fazer,
-                )
-              else if (naFolha.isNotEmpty)
-                quadrado(
-                  chave: const Key('palco-banda'),
-                  icone: Icons.hub_outlined,
-                  nome: l10n.navBand,
-                  fazer: () => _abrirComandos(context, naFolha),
-                ),
-              for (final comando in comandos.where((c) => c.fixa))
-                quadrado(
-                  chave: comando.chave,
-                  icone: comando.icone,
-                  nome: comando.nome,
-                  fazer: comando.fazer,
-                ),
-            ],
-            if (navega)
-              if (larga)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 320),
-                  child: seguinte,
-                )
-              else
-                Expanded(child: seguinte),
-          ],
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ?faixa,
+          Padding(
+            padding: EdgeInsets.all(folga),
+            child: Row(
+              spacing: 8,
+              children: <Widget>[
+                if (navega)
+                  quadrado(
+                    chave: const Key('palco-anterior'),
+                    icone: Icons.chevron_left,
+                    nome: l10n.stagePreviousSong,
+                    fazer: anterior,
+                  ),
+                if (larga)
+                  Expanded(child: daBanda!)
+                else ...<Widget>[
+                  if (naFolha.length == 1)
+                    quadrado(
+                      chave: naFolha.single.chave,
+                      icone: naFolha.single.icone,
+                      nome: naFolha.single.nome,
+                      fazer: naFolha.single.fazer,
+                    )
+                  else if (naFolha.isNotEmpty)
+                    quadrado(
+                      chave: const Key('palco-banda'),
+                      icone: Icons.hub_outlined,
+                      nome: l10n.navBand,
+                      fazer: () => _abrirComandos(context, naFolha),
+                    ),
+                  for (final comando in comandos.where((c) => c.fixa))
+                    quadrado(
+                      chave: comando.chave,
+                      icone: comando.icone,
+                      nome: comando.nome,
+                      fazer: comando.fazer,
+                    ),
+                ],
+                if (navega)
+                  if (larga)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 320),
+                      child: seguinte,
+                    )
+                  else
+                    Expanded(child: seguinte),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
