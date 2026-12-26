@@ -576,6 +576,12 @@ void main() {
     ('cel', redmi),
     ('i8', iphone8),
   ]) {
+    cena('banda-espera-$nome', (tester) async {
+      await montar(tester, _banda(BandaQueEspera()), tamanho: tamanho);
+      await tocar(tester, find.byKey(const Key('banda-ler-qr')));
+      await tocar(tester, find.byKey(const Key('banda-entrar-confirmar')));
+      await foto(tester, 'banda-espera-$nome');
+    });
     cena('banda-convite-$nome', (tester) async {
       await montar(
         tester,

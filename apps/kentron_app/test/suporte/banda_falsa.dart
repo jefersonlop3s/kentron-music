@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
+import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 
@@ -159,6 +160,9 @@ class BandaFalsa extends ChangeNotifier implements BandaDaTela {
   }) => _registrar('entrar($convite|$nomeDoAparelho)');
 
   @override
+  void desistirDaEntrada() => chamadas.add('desistirDaEntrada');
+
+  @override
   Future<void> sair() => _registrar('sair');
 
   @override
@@ -230,6 +234,9 @@ class BandasFalsa extends BandaFalsa implements BandasDaTela {
 /// teste completar a [decisao].
 class BandaQueEspera extends BandasFalsa {
   final decisao = Completer<void>();
+
+  @override
+  void desistirDaEntrada() => decisao.completeError(pedidoCancelado);
 
   @override
   Future<void> entrarEmGrupo({

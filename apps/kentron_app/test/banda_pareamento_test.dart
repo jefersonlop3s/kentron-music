@@ -2,6 +2,7 @@
 //! o caminho feliz, a recusa, o músico que some, a entrega que não é
 //! confirmada, o lixo no fio, o teto de conexões, o convite encerrado e as três
 //! intenções (entrar, renovar, sair).
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -371,6 +372,86 @@ void main() {
     expect(await esperar(() => banda.servidor.conexoesAbertas == 0), isTrue);
     final membro = await banda.parear('Voz');
     expect(membro.resposta.tipo, TipoDeResposta.aprovado);
+  });
+
+  group('cancelar o pedido', () {
+    final cancelado = throwsA(
+      isA<ErroDePareamento>().having(
+        (e) => e.falha,
+        'falha',
+        FalhaDaBanda.desistiu,
+      ),
+    );
+
+    test('quem cancela sai da lista do líder na hora, sem ficar marcado por '
+        'tentar de novo', () async {
+      // Mais vezes que as falhas que põem um endereço em quarentena.
+      for (var vez = 0; vez < 10; vez++) {
+        final novo = banda.servidor.novosPedidos.first;
+        final desistencia = Completer<void>();
+        final entrada = expectLater(
+          entrarNaBanda(
+            convite: banda.convite(),
+            aparelho: AparelhoDaBanda.gerar(),
+            nome: 'Baixo',
+            desistencia: desistencia.future,
+          ),
+          cancelado,
+        );
+        final pedido = await novo.timeout(limiteDaRedeDeTeste);
+        desistencia.complete();
+        await entrada.timeout(const Duration(seconds: 2));
+        expect(
+          await esperar(() => banda.servidor.pedidosVivos().isEmpty),
+          isTrue,
+          reason: 'o líder não vê mais o pedido $vez',
+        );
+        await expectLater(
+          banda.servidor.aprovar(pedido.id),
+          throwsA(isA<ErroDePareamento>()),
+        );
+      }
+      expect(banda.servidor.emQuarentena('127.0.0.1'), isFalse);
+      expect(banda.host.membros(), hasLength(1));
+      await banda.parear('Baixo');
+      expect(banda.host.membros(), hasLength(2));
+    });
+
+    test('vale antes de o outro aparelho responder', () async {
+      final mudo = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final conexoes = <Socket>[];
+      mudo.listen(conexoes.add);
+      addTearDown(() async {
+        for (final c in conexoes) {
+          c.destroy();
+        }
+        await mudo.close();
+      });
+      final convite = banda.host.convidar(
+        agora: agoraEmSegundos(),
+        validadeEmSegundos: 600,
+        ip: '127.0.0.1',
+        porta: mudo.port,
+      );
+      for (final espera in <Duration>[
+        Duration.zero,
+        const Duration(milliseconds: 200),
+      ]) {
+        final desistencia = Completer<void>();
+        final entrada = expectLater(
+          entrarNaBanda(
+            convite: convite.texto,
+            aparelho: AparelhoDaBanda.gerar(),
+            nome: 'Baixo',
+            desistencia: desistencia.future,
+          ),
+          cancelado,
+        );
+        if (espera > Duration.zero) await Future<void>.delayed(espera);
+        desistencia.complete();
+        await entrada.timeout(const Duration(seconds: 2));
+      }
+    });
   });
 
   test('o convite encerrado não deixa ninguém entrar', () async {

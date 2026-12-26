@@ -2064,5 +2064,7 @@
   "usoCompartilhar": "Compartilhar",
   "usoSemFichaExplica": "O app não sabe se a letra delas é livre para mostrar em público ou publicar.",
   "bibliotecaEstudar": "Estudar com a gravação",
-  "bibliotecaSemCifra": "Esta música ainda não tem cifra."
+  "bibliotecaSemCifra": "Esta música ainda não tem cifra.",
+  "bandaCancelarPedido": "Cancelar pedido",
+  "bandaPedidoCancelado": "Pedido cancelado."
 }

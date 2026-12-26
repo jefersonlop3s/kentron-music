@@ -3996,5 +3996,7 @@
   "usoCompartilhar": "Share",
   "usoSemFichaExplica": "The app doesn't know whether their lyrics are free to show in public or publish.",
   "bibliotecaEstudar": "Practice with the recording",
-  "bibliotecaSemCifra": "This song has no chord sheet yet."
+  "bibliotecaSemCifra": "This song has no chord sheet yet.",
+  "bandaCancelarPedido": "Cancel request",
+  "bandaPedidoCancelado": "Request canceled."
 }

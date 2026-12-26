@@ -159,14 +159,16 @@ class BandaPage extends StatelessWidget {
             recolhida: true,
             fazer: () => _criar(context, bandas),
           ),
-          AcaoDaBarra(
-            chave: const Key('banda-entrar-grupo'),
-            icone: Icons.qr_code_scanner,
-            nome: l10n.bandaEntrarOutroGrupoAcao,
-            recolhida: true,
-            fazer: () =>
-                _entrar(context, bandas, _camera ? lerQr : colarConvite),
-          ),
+          // Um pedido de cada vez: o número na tela é o dele.
+          if (b.entrada == null)
+            AcaoDaBarra(
+              chave: const Key('banda-entrar-grupo'),
+              icone: Icons.qr_code_scanner,
+              nome: l10n.bandaEntrarOutroGrupoAcao,
+              recolhida: true,
+              fazer: () =>
+                  _entrar(context, bandas, _camera ? lerQr : colarConvite),
+            ),
         ],
         if (dentro && b.entrada == null)
           b.papel == PapelNaBanda.ancora
@@ -278,6 +280,7 @@ String textoDaFalha(CoreL10n l10n, Object erro) {
       FalhaDaBanda.soLider => l10n.bandaFalhaSoLider,
       FalhaDaBanda.semNome => l10n.bandaFalhaSemNome,
       FalhaDaBanda.conexaoCaiu => l10n.bandaFalhaConexao,
+      FalhaDaBanda.desistiu => l10n.bandaPedidoCancelado,
       FalhaDaBanda.outra => l10n.comumNaoDeuCerto,
     };
   }
@@ -447,7 +450,10 @@ class _Corpo extends StatelessWidget {
       if (banda.saida != null) _AvisoDeSaida(banda: banda),
       if (banda.erro != null) _AvisoDeErro(banda: banda),
       if (banda.entrada case final entrada?) ...<Widget>[
-        CartaoDeEspera(entrada: entrada),
+        CartaoDeEspera(
+          entrada: entrada,
+          aoCancelar: banda.desistirDaEntrada,
+        ),
         const SizedBox(height: 12),
       ],
       if (banda.papel != PapelNaBanda.nenhum) palco,

@@ -147,6 +147,10 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
   /// que a pessoa diz a quem a convidou.
   BandaNoApp? _entrando;
 
+  /// Quantas vezes a pessoa cancelou. O pedido que começou antes da última não
+  /// segue, mesmo que ainda estivesse na fila.
+  int _desistencias = 0;
+
   BandaNoApp? get _ativo {
     final id = _ativoId;
     return id == null ? null : _links[id];
@@ -573,46 +577,78 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
     required String nomeDoAparelho,
   }) => entrarEmGrupo(convite: convite, nomeDoAparelho: nomeDoAparelho);
 
+  /// A espera pela aprovação pode levar minutos e fica **fora** da fila: quem
+  /// espera uma banda continua trocando, criando e saindo das outras. A fila só é
+  /// ocupada até o número aparecer e, depois, para guardar o vínculo aprovado.
   @override
   Future<void> entrarEmGrupo({
     required String convite,
     required String nomeDoAparelho,
     TipoDeGrupo tipo = TipoDeGrupo.banda,
-  }) => _exclusivo(() async {
-    if (!_restaurada) await _restaurarInterno();
-    if (_indiceIlegivel) {
-      throw const ErroDeCofre('o índice das bandas guardado não é legível');
+  }) async {
+    final desistencias = _desistencias;
+    void conferirDesistencia() {
+      if (desistencias != _desistencias) throw pedidoCancelado;
     }
-    if (_indice.vinculos.length >= IndiceDeBandas.maxVinculos) {
-      throw const ErroDePareamento(
-        'limite de 32 grupos atingido',
-        falha: FalhaDaBanda.limiteDeGrupos,
+
+    late final BandaNoApp link;
+    late final Future<void> pedido;
+    await _exclusivo(() async {
+      if (!_restaurada) await _restaurarInterno();
+      if (_indiceIlegivel) {
+        throw const ErroDeCofre('o índice das bandas guardado não é legível');
+      }
+      if (_entrando != null) {
+        throw const ErroDePareamento(
+          'já há um pedido de entrada esperando resposta',
+        );
+      }
+      if (_indice.vinculos.length >= IndiceDeBandas.maxVinculos) {
+        throw const ErroDePareamento(
+          'limite de 32 grupos atingido',
+          falha: FalhaDaBanda.limiteDeGrupos,
+        );
+      }
+      final ConviteLido lido;
+      try {
+        lido = lerConvite(texto: convite);
+      } on Object {
+        throw const ErroDePareamento(
+          'o QR não é um convite válido da banda',
+          falha: FalhaDaBanda.convite,
+        );
+      }
+      if (!VinculoDaBanda.idValido(lido.bandaId)) {
+        throw const ErroDePareamento(
+          'o convite não traz um id de banda válido',
+          falha: FalhaDaBanda.convite,
+        );
+      }
+      await _conferirVinculoNovo(lido.bandaId);
+      conferirDesistencia();
+      link = _novoLink(
+        portaDaAncora: 0,
+        caixaPorBanda: true,
+        conferirVinculoNovo: _conferirVinculoNovo,
       );
-    }
-    final ConviteLido lido;
+      _entrando = link..addListener(_aoMudarLink);
+      final comNumero = Completer<void>();
+      void verNumero() {
+        if (link.entrada?.codigo != null && !comNumero.isCompleted) {
+          comNumero.complete();
+        }
+      }
+
+      link.addListener(verNumero);
+      pedido = link.entrar(convite: convite, nomeDoAparelho: nomeDoAparelho);
+      await Future.any(<Future<void>>[
+        comNumero.future,
+        pedido.then((_) {}, onError: (Object _) {}),
+      ]);
+      link.removeListener(verNumero);
+    });
     try {
-      lido = lerConvite(texto: convite);
-    } on Object {
-      throw const ErroDePareamento(
-        'o QR não é um convite válido da banda',
-        falha: FalhaDaBanda.convite,
-      );
-    }
-    if (!VinculoDaBanda.idValido(lido.bandaId)) {
-      throw const ErroDePareamento(
-        'o convite não traz um id de banda válido',
-        falha: FalhaDaBanda.convite,
-      );
-    }
-    await _conferirVinculoNovo(lido.bandaId);
-    final link = _novoLink(
-      portaDaAncora: 0,
-      caixaPorBanda: true,
-      conferirVinculoNovo: _conferirVinculoNovo,
-    );
-    _entrando = link..addListener(_aoMudarLink);
-    try {
-      await link.entrar(convite: convite, nomeDoAparelho: nomeDoAparelho);
+      await pedido;
     } on Object {
       _entrando = null;
       link
@@ -621,36 +657,56 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
       _aoMudarLink();
       rethrow;
     }
-    _entrando = null;
-    link.removeListener(_aoMudarLink);
-    final id = link.bandaId!;
-    final vinculo = VinculoDaBanda(
-      bandaId: id,
-      nome: link.nomeDaBanda,
-      tipo: tipo,
-      papel: PapelGuardado.membro,
-      vistoEm: _agora(),
-    );
-    final novo = _indice.comVinculo(vinculo, ativa: id);
-    try {
-      await _gravarIndice(novo);
-    } on Object {
+    await _exclusivo(() async {
+      _entrando = null;
+      link.removeListener(_aoMudarLink);
+      final id = link.bandaId!;
+      final IndiceDeBandas novo;
       try {
-        await link.sair();
+        // Cancelou enquanto a aprovação era guardada: a saída abaixo a desfaz.
+        conferirDesistencia();
+        // Durante a espera a pessoa pode ter criado outras.
+        if (_indice.vinculos.length >= IndiceDeBandas.maxVinculos) {
+          throw const ErroDePareamento(
+            'limite de 32 grupos atingido',
+            falha: FalhaDaBanda.limiteDeGrupos,
+          );
+        }
+        novo = _indice.comVinculo(
+          VinculoDaBanda(
+            bandaId: id,
+            nome: link.nomeDaBanda,
+            tipo: tipo,
+            papel: PapelGuardado.membro,
+            vistoEm: _agora(),
+          ),
+          ativa: id,
+        );
+        await _gravarIndice(novo);
       } on Object {
-        await link.esquecer();
+        try {
+          await link.sair();
+        } on Object {
+          await link.esquecer();
+        }
+        link.dispose();
+        rethrow;
       }
-      link.dispose();
-      rethrow;
-    }
-    _links[id] = link;
-    link.addListener(_aoMudarLink);
-    _indice = novo;
-    _ativoId = id;
-    _erro = null;
-    _erroDoCofre = false;
-    notifyListeners();
-  });
+      _links[id] = link;
+      link.addListener(_aoMudarLink);
+      _indice = novo;
+      _ativoId = id;
+      _erro = null;
+      _erroDoCofre = false;
+      notifyListeners();
+    });
+  }
+
+  @override
+  void desistirDaEntrada() {
+    _desistencias++;
+    _entrando?.desistirDaEntrada();
+  }
 
   @override
   Future<void> selecionarGrupo(String bandaId) => _exclusivo(() async {
@@ -773,18 +829,24 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
     });
   }
 
-  /// Fecha todos os vínculos sem apagar nada do cofre.
-  Future<void> fechar() => _exclusivo(() async {
-    _fechada = true;
-    for (final link in _links.values) {
-      link.removeListener(_aoMudarLink);
-      await link.fechar();
-    }
-    _links.clear();
-  });
+  /// Fecha todos os vínculos sem apagar nada do cofre. O pedido de entrada que
+  /// ainda espera é cancelado.
+  Future<void> fechar() {
+    desistirDaEntrada();
+    return _exclusivo(() async {
+      _fechada = true;
+      for (final link in _links.values) {
+        link.removeListener(_aoMudarLink);
+        await link.fechar();
+      }
+      _links.clear();
+    });
+  }
 
   @override
   void dispose() {
+    // Daqui em diante ninguém mais ouve; o pedido cancelado não pode avisar.
+    _fechada = true;
     unawaited(fechar());
     super.dispose();
   }

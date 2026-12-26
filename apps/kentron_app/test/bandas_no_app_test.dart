@@ -16,6 +16,17 @@ import 'suporte/ponte_real.dart';
 
 const _santo = '{title: Santo}\n{key: C}\n\n[C]Santo, santo, [G]santo\n';
 
+/// Avisa cada gravação, para o teste agir naquele instante.
+class _CofreQueAvisa extends CofreEmMemoria {
+  void Function(String chave)? aoGravar;
+
+  @override
+  Future<void> gravar(String chave, Uint8List valor) async {
+    await super.gravar(chave, valor);
+    aoGravar?.call(chave);
+  }
+}
+
 class _Dispositivo {
   _Dispositivo(this.bandas, this.cofre, this.dir);
 
@@ -261,6 +272,200 @@ void main() {
     expect(musico.bandas.entrada, isNull);
     await _entrar(lider, musico, 'Teclado');
     expect(musico.bandas.papel, PapelNaBanda.membro);
+  });
+
+  group('cancelar o pedido de entrada', () {
+    final cancelado = throwsA(
+      isA<ErroDePareamento>().having(
+        (e) => e.falha,
+        'falha',
+        FalhaDaBanda.desistiu,
+      ),
+    );
+
+    Future<(_Dispositivo, _Dispositivo)> dois() async {
+      final lider = await aparelho('lider');
+      final musico = await aparelho('musico');
+      await lider.bandas.criarGrupo(nome: 'Louvor', nomeDoAparelho: 'Android');
+      return (lider, musico);
+    }
+
+    /// Pede e espera o número nos dois lados.
+    Future<(Future<void>,)> pedir(_Dispositivo lider, _Dispositivo musico) async {
+      final convite = await lider.bandas.convidar();
+      final entrada = musico.bandas.entrarEmGrupo(
+        convite: convite.texto,
+        nomeDoAparelho: 'Teclado',
+      );
+      expect(
+        await esperar(
+          () =>
+              lider.bandas.pedidos.isNotEmpty &&
+              musico.bandas.entrada?.codigo != null,
+          limite: limiteDaRedeDeTeste,
+        ),
+        isTrue,
+      );
+      return (entrada,);
+    }
+
+    test('enquanto espera, dá para criar e trocar de banda; aprovado, entra', () async {
+      final (lider, musico) = await dois();
+      await musico.bandas.criarGrupo(nome: 'Coral', nomeDoAparelho: 'Teclado');
+      final coral = musico.bandas.grupoAtivoId!;
+      final (entrada,) = await pedir(lider, musico);
+      await musico.bandas
+          .criarGrupo(nome: 'Trio', nomeDoAparelho: 'Teclado')
+          .timeout(const Duration(seconds: 3));
+      await musico.bandas
+          .selecionarGrupo(coral)
+          .timeout(const Duration(seconds: 3));
+      expect(musico.bandas.grupoAtivoId, coral);
+      expect(musico.bandas.entrada?.codigo, isNotNull, reason: 'segue pedindo');
+      await lider.bandas.aprovar(lider.bandas.pedidos.single.id);
+      await entrada;
+      expect(musico.bandas.grupos.map((g) => g.nome), <String>[
+        'Coral',
+        'Trio',
+        'Louvor',
+      ]);
+      expect(musico.bandas.nomeDaBanda, 'Louvor');
+    });
+
+    test('cancelar limpa os dois lados e o pedido seguinte funciona', () async {
+      final (lider, musico) = await dois();
+      final (pedido,) = await pedir(lider, musico);
+      final entrada = expectLater(pedido, cancelado);
+      musico.bandas.desistirDaEntrada();
+      await entrada.timeout(const Duration(seconds: 2));
+      expect(musico.bandas.entrada, isNull);
+      expect(musico.bandas.grupos, isEmpty);
+      expect(musico.bandas.erro, isNull);
+      expect(await esperar(() => lider.bandas.pedidos.isEmpty), isTrue);
+      expect(lider.bandas.membros, hasLength(1));
+      await _entrar(lider, musico, 'Teclado');
+      expect(musico.bandas.papel, PapelNaBanda.membro);
+    });
+
+    test('cancelar antes de o pedido sair não o deixa sair', () async {
+      final (lider, musico) = await dois();
+      final convite = await lider.bandas.convidar();
+      final entrada = expectLater(
+        musico.bandas.entrarEmGrupo(
+          convite: convite.texto,
+          nomeDoAparelho: 'Teclado',
+        ),
+        cancelado,
+      );
+      musico.bandas.desistirDaEntrada();
+      await entrada.timeout(const Duration(seconds: 2));
+      expect(lider.bandas.pedidos, isEmpty);
+      expect(musico.bandas.entrada, isNull);
+    });
+
+    test('cancelar enquanto a aprovação é guardada tira dos dois lados', () async {
+      final lider = await aparelho('lider');
+      await lider.bandas.criarGrupo(nome: 'Louvor', nomeDoAparelho: 'Android');
+      final cofre = _CofreQueAvisa();
+      final musico = await aparelho('musico', cofre: cofre);
+      final (pedido,) = await pedir(lider, musico);
+      final entrada = expectLater(pedido, cancelado);
+      final estado = chaveDoEstadoDaBanda(lider.bandas.grupoAtivoId!);
+      var guardou = false;
+      cofre.aoGravar = (chave) {
+        if (chave != estado) return;
+        guardou = true;
+        musico.bandas.desistirDaEntrada();
+      };
+      await lider.bandas.aprovar(lider.bandas.pedidos.single.id);
+      await entrada;
+      expect(guardou, isTrue, reason: 'o teste chegou ao ponto que queria');
+      expect(musico.bandas.grupos, isEmpty);
+      expect(cofre.chaves, isNot(contains(estado)));
+      expect(await esperar(() => lider.bandas.membros.length == 1), isTrue);
+    });
+
+    test('o limite de bandas vale também para o que foi criado na espera', () async {
+      final (lider, musico) = await dois();
+      for (var i = 1; i < IndiceDeBandas.maxVinculos; i++) {
+        await musico.bandas.criarGrupo(nome: 'B$i', nomeDoAparelho: 'Teclado');
+      }
+      final (pedido,) = await pedir(lider, musico);
+      final entrada = expectLater(
+        pedido,
+        throwsA(
+          isA<ErroDePareamento>().having(
+            (e) => e.falha,
+            'falha',
+            FalhaDaBanda.limiteDeGrupos,
+          ),
+        ),
+      );
+      await musico.bandas.criarGrupo(nome: 'Última', nomeDoAparelho: 'Teclado');
+      await lider.bandas.aprovar(lider.bandas.pedidos.single.id);
+      await entrada;
+      expect(musico.bandas.grupos, hasLength(IndiceDeBandas.maxVinculos));
+      expect(await esperar(() => lider.bandas.membros.length == 1), isTrue);
+    });
+
+    test('um pedido de cada vez', () async {
+      final (lider, musico) = await dois();
+      final (pedido,) = await pedir(lider, musico);
+      final entrada = expectLater(pedido, cancelado);
+      final outro = await aparelho('outro');
+      await outro.bandas.criarGrupo(nome: 'Trio', nomeDoAparelho: 'Tablet');
+      final convite = await outro.bandas.convidar();
+      await expectLater(
+        musico.bandas.entrarEmGrupo(
+          convite: convite.texto,
+          nomeDoAparelho: 'Teclado',
+        ),
+        throwsA(isA<ErroDePareamento>()),
+      );
+      expect(musico.bandas.entrada?.codigo, isNotNull, reason: 'o 1º segue');
+      musico.bandas.desistirDaEntrada();
+      await entrada;
+    });
+
+    test('fechar o app não espera a aprovação', () async {
+      final (lider, musico) = await dois();
+      final (pedido,) = await pedir(lider, musico);
+      final entrada = expectLater(pedido, cancelado);
+      await musico.fechar().timeout(const Duration(seconds: 3));
+      await entrada;
+    });
+
+    test('cancelar junto com a aprovação nunca deixa um lado dentro e o outro '
+        'fora', () async {
+      final (lider, musico) = await dois();
+      for (final ms in <int>[0, 1, 2, 4, 8, 16, 32]) {
+        final (pedido,) = await pedir(lider, musico);
+        final entrada = pedido.then<void>((_) {}, onError: (Object _) {});
+        final decisao = lider.bandas
+            .aprovar(lider.bandas.pedidos.single.id)
+            .then<void>((_) {}, onError: (Object _) {});
+        if (ms > 0) await Future<void>.delayed(Duration(milliseconds: ms));
+        musico.bandas.desistirDaEntrada();
+        await entrada;
+        await decisao;
+        final dentro = musico.bandas.grupos.isNotEmpty;
+        expect(
+          await esperar(
+            () => lider.bandas.membros.length == (dentro ? 2 : 1),
+            limite: limiteDaRedeDeTeste,
+          ),
+          isTrue,
+          reason: 'cancelou $ms ms depois; dentro=$dentro',
+        );
+        if (dentro) {
+          await musico.bandas.sair();
+          expect(
+            await esperar(() => lider.bandas.membros.length == 1),
+            isTrue,
+          );
+        }
+      }
+    }, timeout: const Timeout(Duration(minutes: 2)));
   });
 
   test('entrar de novo na mesma banda é recusado e não sobrescreve o estado', () async {

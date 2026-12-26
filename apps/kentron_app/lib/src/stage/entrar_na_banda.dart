@@ -221,6 +221,13 @@ class _EntrarNaBandaPageState extends State<EntrarNaBandaPage> {
           : banda.entrar(convite: widget.convite, nomeDoAparelho: nome));
       if (mounted) Navigator.of(context).pop(true);
     } on Object catch (erro) {
+      if (erro is ErroDePareamento && erro.falha == FalhaDaBanda.desistiu) {
+        if (mounted) Navigator.of(context).pop(false);
+        mensageiro.showSnackBar(
+          SnackBar(content: Text(l10n.bandaPedidoCancelado)),
+        );
+        return;
+      }
       if (mounted) {
         setState(() {
           _pedindo = false;
@@ -268,6 +275,7 @@ class _EntrarNaBandaPageState extends State<EntrarNaBandaPage> {
                   listenable: widget.banda,
                   builder: (_, _) => CartaoDeEspera(
                     entrada: widget.banda.entrada ?? const EntradaEmCurso(),
+                    aoCancelar: widget.banda.desistirDaEntrada,
                   ),
                 )
               else ...<Widget>[
@@ -312,9 +320,14 @@ String detalheDaFalha(Object erro) =>
 
 /// O pedido em curso, com o número que os dois aparelhos mostram igual.
 class CartaoDeEspera extends StatelessWidget {
-  const CartaoDeEspera({super.key, required this.entrada});
+  const CartaoDeEspera({
+    super.key,
+    required this.entrada,
+    required this.aoCancelar,
+  });
 
   final EntradaEmCurso entrada;
+  final VoidCallback aoCancelar;
 
   @override
   Widget build(BuildContext context) {
@@ -356,6 +369,12 @@ class CartaoDeEspera extends StatelessWidget {
               style: KentronType.bodyMd,
             ),
           ],
+          const SizedBox(height: 12),
+          TextButton(
+            key: const Key('banda-cancelar-pedido'),
+            onPressed: aoCancelar,
+            child: Text(l10n.bandaCancelarPedido),
+          ),
         ],
       ),
     );

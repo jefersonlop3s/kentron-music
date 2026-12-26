@@ -161,6 +161,10 @@ abstract interface class BandaDaTela implements Listenable {
     required String convite,
     required String nomeDoAparelho,
   });
+
+  /// Cancela o pedido de entrada que ainda espera resposta: quem chamou [entrar]
+  /// recebe [pedidoCancelado]. Sem pedido, ou já aprovado, não faz nada.
+  void desistirDaEntrada();
   Future<void> sair();
   Future<void> assumir();
   Future<void> esquecer();
@@ -295,6 +299,9 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   BandaGuardada? _guardada;
   ConviteGerado? _convite;
   EntradaEmCurso? _entrada;
+
+  /// Completa quando a pessoa cancela o pedido de [_entrada].
+  Completer<void>? _desistencia;
   MotivoDaSaida? _saida;
   String? _erro;
   bool _erroDoCofre = false;
@@ -1001,6 +1008,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       );
     }
     _entrada = const EntradaEmCurso();
+    final desistencia = _desistencia = Completer<void>();
     _saida = null;
     notifyListeners();
     try {
@@ -1017,6 +1025,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
           notifyListeners();
         },
         esperaDaAprovacao: esperaDaAprovacao,
+        desistencia: desistencia.future,
       );
       final filiacao = resposta.filiacao;
       if (resposta.tipo == TipoDeResposta.recusado) {
@@ -1063,8 +1072,15 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       });
     } finally {
       _entrada = null;
+      _desistencia = null;
       notifyListeners();
     }
+  }
+
+  @override
+  void desistirDaEntrada() {
+    final desistencia = _desistencia;
+    if (desistencia != null && !desistencia.isCompleted) desistencia.complete();
   }
 
   Future<void> _abrirMembro({

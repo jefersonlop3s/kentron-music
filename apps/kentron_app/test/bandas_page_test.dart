@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'suporte/banda_falsa.dart';
+import 'suporte/palco_de_teste.dart' show carregarFontesDoPalco;
 
 const _a = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const _b = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
@@ -62,6 +63,8 @@ Future<BandasFalsa> _montar(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(carregarFontesDoPalco);
+
   testWidgets('lista os grupos, mostra o ativo e troca ao tocar em outro', (
     tester,
   ) async {
@@ -140,6 +143,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('4821'), findsOneWidget);
     expect(find.byKey(const Key('banda-gerar-convite')), findsOneWidget);
+    // Um pedido de cada vez: criar outra banda pode, pedir outra não.
+    await tester.tap(find.byKey(const Key('banda-mais')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('banda-criar-grupo')), findsOneWidget);
+    expect(find.byKey(const Key('banda-entrar-grupo')), findsNothing);
   });
 
   group('à espera de quem conduz', () {
@@ -186,6 +194,48 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(FraseDeErro), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Bruno'), findsOneWidget);
+    });
+
+    testWidgets('cancelar volta para a Banda e confirma, sem falar em erro', (
+      tester,
+    ) async {
+      await pedir(tester);
+      await tester.tap(find.byKey(const Key('banda-cancelar-pedido')));
+      await tester.pumpAndSettle();
+      expect(find.byType(EntrarNaBandaPage), findsNothing);
+      expect(find.byKey(const Key('banda-comecar')), findsOneWidget);
+      expect(find.text('Pedido cancelado.'), findsOneWidget);
+      expect(find.text('Ver detalhe'), findsNothing);
+      expect(find.byType(FraseDeErro), findsNothing);
+    });
+
+    testWidgets('quem saiu da tela cancela pela Banda', (tester) async {
+      await pedir(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('banda-cancelar-pedido')));
+      await tester.pumpAndSettle();
+      expect(find.text('4821'), findsNothing);
+      expect(find.byKey(const Key('banda-comecar')), findsOneWidget);
+      expect(find.text('Pedido cancelado.'), findsOneWidget);
+      expect(find.byType(BandaPage), findsOneWidget);
+    });
+
+    testWidgets('no iPhone 8 com letra em 200%, cancelar está à vista e o dedo '
+        'acerta', (tester) async {
+      await pedir(tester);
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      final botao = tester.getRect(
+        find.byKey(const Key('banda-cancelar-pedido')),
+      );
+      expect(botao.height, greaterThanOrEqualTo(48));
+      expect(botao.bottom, lessThanOrEqualTo(667));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('quem saiu da tela vê o número na Banda e a falha no rodapé', (

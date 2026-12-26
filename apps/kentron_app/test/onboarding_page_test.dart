@@ -119,6 +119,26 @@ void main() {
     expect(find.text('Como você lê os acordes?'), findsNothing);
   });
 
+  testWidgets('cancelar o pedido volta para a pergunta', (tester) async {
+    final banda = BandaQueEspera();
+    await tester.pumpWidget(
+      _app(
+        _pagina(
+          banda: banda,
+          lerQr: (_) async => 'kentron://banda/1/abc',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tocar(tester, 'entrarNaBanda');
+    await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('banda-cancelar-pedido')));
+    await tester.pumpAndSettle();
+    expect(find.text('Como você quer começar?'), findsOneWidget);
+    expect(find.text('Como você lê os acordes?'), findsNothing);
+  });
+
   testWidgets('sair da espera deixa o pedido valendo e segue', (tester) async {
     final banda = BandaFalsa();
     await tester.pumpWidget(

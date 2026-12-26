@@ -96,6 +96,10 @@ enum FalhaDaBanda {
   /// O outro aparelho fechou a conexão ou não respondeu a tempo.
   conexaoCaiu,
 
+  /// A própria pessoa cancelou o pedido de entrada. Não é erro: a tela confirma
+  /// e segue.
+  desistiu,
+
   /// Qualquer outra; a frase técnica fica em “Ver detalhe”.
   outra,
 }
@@ -124,6 +128,12 @@ class ErroDePareamento implements Exception {
   @override
   String toString() => mensagem;
 }
+
+/// O pedido de entrada que a própria pessoa cancelou.
+const pedidoCancelado = ErroDePareamento(
+  'a pessoa cancelou o pedido de entrada',
+  falha: FalhaDaBanda.desistiu,
+);
 
 /// Segundos Unix agora (o relógio do pareamento, trocável nos testes).
 int agoraEmSegundos() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -840,6 +850,10 @@ class RespostaDoHost {
 /// na confirmação para o host semear o endereço (0 = nenhum). [aoTerCodigo]
 /// recebe o código de 4 dígitos que o músico mostra para o líder conferir antes
 /// de aprovar. [esperaDaAprovacao] é quanto o músico espera o líder decidir.
+///
+/// [desistencia] encerra a conversa quando completa, em qualquer ponto, com
+/// [pedidoCancelado]. A conexão fecha, e o host tira o pedido da lista. Se a
+/// aprovação já vinha a caminho, ela fica sem confirmação e o host a desfaz.
 Future<RespostaDoHost> conversarComOHost({
   required MusicoEmEntrada musico,
   required InternetAddress endereco,
@@ -849,17 +863,37 @@ Future<RespostaDoHost> conversarComOHost({
   void Function(String codigo)? aoTerCodigo,
   Duration limiteDoPasso = const Duration(seconds: 10),
   Duration esperaDaAprovacao = const Duration(minutes: 10),
+  Future<void>? desistencia,
 }) async {
+  var desistiu = false;
+  _Quadros? conversa;
+  if (desistencia != null) {
+    unawaited(
+      desistencia.then((_) {
+        desistiu = true;
+        conversa?._encerrar();
+      }),
+    );
+  }
+  final ligacao = Socket.connect(endereco, porta, timeout: limiteDoPasso);
   final Socket socket;
   try {
-    socket = await Socket.connect(endereco, porta, timeout: limiteDoPasso);
+    socket = await Future.any(<Future<Socket>>[
+      ligacao,
+      if (desistencia != null) desistencia.then((_) => throw pedidoCancelado),
+    ]);
   } on Object {
+    if (desistiu) {
+      // A ligação ainda pode completar: ninguém mais a usa.
+      unawaited(ligacao.then((s) => s.destroy(), onError: (Object _) {}));
+      throw pedidoCancelado;
+    }
     throw ErroDePareamento(
       'não consegui falar com o host em ${endereco.address}:$porta',
       falha: FalhaDaBanda.inalcancavel,
     );
   }
-  final quadros = _Quadros(socket);
+  final quadros = conversa = _Quadros(socket);
   try {
     quadros.enviar(musico.mensagem1());
     final m2 = await quadros.proximo(limiteDoPasso);
@@ -884,8 +918,10 @@ Future<RespostaDoHost> conversarComOHost({
       porta: porta,
     );
   } on ErroDePareamento {
+    if (desistiu) throw pedidoCancelado;
     rethrow;
   } on Object {
+    if (desistiu) throw pedidoCancelado;
     throw const ErroDePareamento('o host respondeu algo que não entendi');
   } finally {
     await quadros.fechar();
@@ -903,6 +939,7 @@ Future<RespostaDoHost> entrarNaBanda({
   void Function(String codigo)? aoTerCodigo,
   Duration limiteDoPasso = const Duration(seconds: 10),
   Duration esperaDaAprovacao = const Duration(minutes: 10),
+  Future<void>? desistencia,
 }) async {
   final ConviteLido lido;
   final MusicoEmEntrada musico;
@@ -937,6 +974,7 @@ Future<RespostaDoHost> entrarNaBanda({
     aoTerCodigo: aoTerCodigo,
     limiteDoPasso: limiteDoPasso,
     esperaDaAprovacao: esperaDaAprovacao,
+    desistencia: desistencia,
   );
 }
 
