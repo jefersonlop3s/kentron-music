@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F4.2: Importar áudio em língua de ensaio (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Botões:** um cheio por etapa, provado em 375, 393 e 1440 px. Voltar um passo é a seta da tela e o Voltar do Android.
+- **Cifra antes de salvar:** ela é escrita ao abrir a etapa e só se refaz se a letra ou o compasso mudar. “Salvar cifra” confirma; “Em revisão” salva com a marca.
+- **Defeitos corrigidos no caminho:** a cifra corrigida à mão entrava no histórico como gerada, e uma extração seguinte podia tomar o lugar dela. Ao anexar áudio a uma música que já existia, a cifra gerada não era salva, e a tela mostrava o identificador interno no lugar do nome. O aviso do rodapé cobria o botão de salvar.
+- **Texto miúdo:** de 5 a 10 textos abaixo de 12 px por etapa para nenhum.
+- **Ficou de fora:** “Corrigir” para tom e andamento, que o mock mostrava no Resultado: o compasso já se escolhe na tela, e o tom se corrige na cifra.
+- **Testes:** `audio_import_etapas_test.dart` refaz o caminho nos três tamanhos. Cinco mudanças desfeitas de propósito, cinco reprovações.
+
 ## E-016 · F4.1: Estudo com a cifra grande (2026-12-26)
 
 **Status:** 🟢 entregue

@@ -496,129 +496,152 @@ class KentronTag extends StatelessWidget {
   }
 }
 
-/// Um fluxo **em etapas**, não em rolagem: cabeçalho com os passos, corpo da
-/// etapa e rodapé com voltar/continuar.
+/// Um fluxo **em etapas**, não em rolagem: os passos no alto e o corpo da etapa.
+/// Os botões vão no `bottomNavigationBar` da tela, em [BotoesDoFluxo].
 ///
 /// O desenho vem do dono (2026-12-10): uma tela que precisa rolar para baixo
-/// esconde o próximo passo. Cada etapa mostra **só o que ela resolve**, e a
-/// seguinte só abre com a anterior concluída (`podeAvancar`).
+/// esconde o próximo passo. Cada etapa mostra **só o que ela resolve**.
 class PassosDeFluxo extends StatelessWidget {
   const PassosDeFluxo({
     super.key,
     required this.rotulos,
     required this.atual,
     required this.child,
-    this.podeAvancar = true,
-    this.aoVoltar,
-    this.aoAvancar,
-    this.rotuloAvancar,
   });
 
   final List<String> rotulos;
   final int atual;
   final Widget child;
 
-  /// `false` desabilita o Continuar: etapa incompleta não avança.
-  final bool podeAvancar;
-  final VoidCallback? aoVoltar;
-  final VoidCallback? aoAvancar;
-  final String? rotuloAvancar;
-
   @override
-  Widget build(BuildContext context) {
-    return Column(
+  Widget build(BuildContext context) => _NoMeio(
+    child: Column(
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Row(
-            children: <Widget>[
-              for (var i = 0; i < rotulos.length; i++) ...<Widget>[
-                _Marca(indice: i, atual: atual),
-                if (i < rotulos.length - 1)
-                  Expanded(
-                    child: Container(
-                      height: 1,
-                      margin: const EdgeInsets.symmetric(horizontal: 6),
-                      color: i < atual
-                          ? KentronColors.primaryContainer
-                          : KentronColors.borderSubtle,
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '${atual + 1}/${rotulos.length} · ${rotulos[atual]}',
-              style: KentronType.labelSm.copyWith(letterSpacing: 1.2),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Expanded(child: child),
-        SafeArea(
-          top: false,
+        Semantics(
+          container: true,
+          excludeSemantics: true,
+          label: '${atual + 1}/${rotulos.length} · ${rotulos[atual]}',
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
               children: <Widget>[
-                if (aoVoltar != null)
-                  TextButton(
-                    onPressed: aoVoltar,
-                    child: Text(
-                      MaterialLocalizations.of(context).backButtonTooltip,
+                for (var i = 0; i < rotulos.length; i++)
+                  Expanded(
+                    child: _Passo(
+                      nome: rotulos[i],
+                      feito: i <= atual,
+                      agora: i == atual,
                     ),
                   ),
-                const Spacer(),
-                FilledButton(
-                  onPressed: podeAvancar ? aoAvancar : null,
-                  child: Text(
-                    rotuloAvancar ??
-                        MaterialLocalizations.of(context).continueButtonLabel,
-                  ),
-                ),
               ],
             ),
           ),
         ),
+        Expanded(child: child),
       ],
-    );
-  }
+    ),
+  );
 }
 
-/// A bolinha de um passo: cheia (concluído/atual) ou vazia (futuro).
-class _Marca extends StatelessWidget {
-  const _Marca({required this.indice, required this.atual});
+/// Na tela larga o fluxo fica no meio: linha de 1.400 px não se lê.
+class _NoMeio extends StatelessWidget {
+  const _NoMeio({required this.child});
 
-  final int indice;
-  final int atual;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final feito = indice < atual;
-    final agora = indice == atual;
-    return Container(
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: feito || agora
-            ? KentronColors.primaryContainer
-            : KentronColors.surfaceContainer,
-        border: Border.all(
-          color: agora ? KentronColors.secondary : KentronColors.borderSubtle,
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 720),
+      child: child,
+    ),
+  );
+}
+
+/// O pé de uma etapa: um botão cheio com o verbo dela e, no máximo, outra saída
+/// ao lado, com menos peso. Voltar um passo é a seta da barra (E-016, F4.2).
+///
+/// Vai no `bottomNavigationBar`: assim o aviso do rodapé sobe em vez de cobrir o
+/// botão. Fica acima do teclado.
+class BotoesDoFluxo extends StatelessWidget {
+  const BotoesDoFluxo({
+    super.key,
+    required this.verbo,
+    required this.aoAvancar,
+    this.outra,
+  });
+
+  final String verbo;
+
+  /// `null` desabilita o botão: etapa incompleta não avança.
+  final VoidCallback? aoAvancar;
+  final Widget? outra;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: KentronRodape(
+      child: _NoMeio(
+        child: Row(
+          spacing: 8,
+          children: <Widget>[
+            if (outra != null) Expanded(child: outra!),
+            Expanded(
+              child: FilledButton(
+                key: const Key('fluxo-avancar'),
+                onPressed: aoAvancar,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: Text(verbo, textAlign: TextAlign.center),
+              ),
+            ),
+          ],
         ),
       ),
-      alignment: Alignment.center,
-      child: Text(
-        feito ? '✓' : '${indice + 1}',
-        style: KentronType.labelSm.copyWith(fontSize: 10),
+    ),
+  );
+}
+
+/// Um passo do fluxo: a barra cheia (feito ou atual) e o nome embaixo.
+class _Passo extends StatelessWidget {
+  const _Passo({required this.nome, required this.feito, required this.agora});
+
+  final String nome;
+  final bool feito;
+  final bool agora;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
+    children: <Widget>[
+      Container(
+        height: 5,
+        decoration: BoxDecoration(
+          color: feito
+              ? KentronColors.primary
+              : KentronColors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(3),
+        ),
       ),
-    );
-  }
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          nome,
+          style: KentronType.bodyMd.copyWith(
+            fontSize: 13,
+            fontWeight: agora ? FontWeight.w600 : FontWeight.w400,
+            color: agora
+                ? KentronColors.textPrimary
+                : KentronColors.onSurfaceVariant,
+          ),
+        ),
+      ),
+    ],
+  );
 }

@@ -1,3 +1,4 @@
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -46,7 +47,8 @@ class CifraRenderizada extends StatelessWidget {
     final estilo = EstiloDaCifra(
       tamanho: 16,
       corDaLetra: cores.onSurface,
-      corDoAcorde: cores.tertiary,
+      // Dourado é acorde, na tela que for; verde é ação.
+      corDoAcorde: KentronColors.secondary,
       corDoAtivo: cores.onPrimaryContainer,
       fundoDoAtivo: cores.primaryContainer,
     );

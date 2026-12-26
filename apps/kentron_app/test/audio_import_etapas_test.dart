@@ -190,221 +190,264 @@ Widget _app({
   ),
 );
 
-/// O botão de avançar, pelo verbo que ele mostra. Era só “›” (E-016, IMP-2).
-Finder _continuar([String verbo = 'Continuar']) => find.descendant(
-  of: find.byType(PassosDeFluxo),
+/// O botão cheio da etapa, pelo verbo que ele mostra.
+Finder _cheio([String verbo = 'Continuar']) => find.descendant(
+  of: find.byType(BotoesDoFluxo),
   matching: find.widgetWithText(FilledButton, verbo),
 );
 
+Finder _passo(String rotulo) => find.bySemanticsLabel(rotulo);
+
+Future<void> _toca(WidgetTester tester, Finder alvo) async {
+  await tester.tap(alvo);
+  await tester.pumpAndSettle();
+}
+
+Future<String> _cifraFalsa(
+  String caminho,
+  String letra,
+  String titulo, {
+  String? compasso,
+  List<PalavraTempo> palavras = const <PalavraTempo>[],
+}) async => '{title: C}\n{key: C}\n[C]$letra';
+
+ResultadoDaCifra _salva() => ResultadoDaCifra(
+  resumo: _obra('C'),
+  efeito: EfeitoDaGravacao.criada,
+  rev: 'a' * 64,
+  emUso: true,
+  tinhaCifra: true,
+);
+
+void _janela(WidgetTester tester, Size tamanho) {
+  tester.view.physicalSize = tamanho;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+}
+
+/// Do Início ao Resultado: escolher já analisa, e o Continuar abre a etapa 2.
+Future<void> _ateOResultado(WidgetTester tester, Widget app) async {
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
+  await _toca(tester, _cheio('Escolher arquivo de áudio'));
+  await _toca(tester, _cheio());
+}
+
+/// Do Início à cifra na tela, com a letra colada ou deixada para depois.
+Future<void> _ateACifra(
+  WidgetTester tester,
+  Widget app, {
+  String? letra,
+}) async {
+  await _ateOResultado(tester, app);
+  await _toca(tester, _cheio());
+  if (letra != null) {
+    await _toca(tester, find.byKey(const Key('import-colar-letra')));
+    await tester.enterText(find.byKey(const Key('import-letra')), letra);
+    await tester.pump();
+  }
+  await _toca(tester, _cheio());
+}
+
 void main() {
-  testWidgets(
-    'as cinco etapas abrem em ordem e cada trava segura o Continuar',
-    (tester) async {
-      tester.view.physicalSize = const Size(900, 2000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(_app());
-      await tester.pumpAndSettle();
+  for (final tamanho in const <Size>[
+    Size(375, 667),
+    Size(393, 851),
+    Size(1440, 900),
+  ]) {
+    testWidgets(
+      'do arquivo à cifra salva em ${tamanho.width.toInt()} px, com um botão '
+      'cheio por etapa e a cifra antes de salvar',
+      (tester) async {
+        final semantica = tester.ensureSemantics();
+        _janela(tester, tamanho);
+        final salvas = <String>[];
+        void umBotaoCheio(String verbo) {
+          expect(find.byType(FilledButton), findsOneWidget, reason: verbo);
+          expect(_cheio(verbo).hitTestable(), findsOneWidget, reason: verbo);
+        }
 
-      // 1/5 — Arquivo: sem análise o Continuar fica desligado.
-      expect(find.textContaining('1/5 · Arquivo'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
-      await tester.tap(find.text('Escolher arquivo de áudio'));
-      await tester.pumpAndSettle();
-      expect(find.text('Concluído'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _app(
+            cifraComGrade: _cifraFalsa,
+            salvarCifraTexto: (id, texto) async {
+              salvas.add(texto);
+              return _salva();
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // 2/5 — Separação: a análise já basta para Continuar (stems opcionais).
-      expect(find.textContaining('2/5 · Separação'), findsOneWidget);
-      expect(find.textContaining('120.0 BPM'), findsOneWidget);
-      expect(
-        tester.widget<FilledButton>(_continuar()).onPressed,
-        isNotNull,
-        reason: 'não separar stems não pode travar a cifra',
-      );
-      await tester.ensureVisible(find.text('Separar stems'));
-      await tester.tap(find.text('Separar stems'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
-      await tester.ensureVisible(find.text('Ver os cinco stems'));
-      await tester.tap(find.text('Ver os cinco stems'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+        expect(_passo('1/5 · Arquivo'), findsOneWidget);
+        umBotaoCheio('Escolher arquivo de áudio');
+        await _toca(tester, _cheio('Escolher arquivo de áudio'));
+        expect(find.text('musica.wav'), findsOneWidget);
+        expect(find.textContaining('/tmp'), findsNothing);
+        umBotaoCheio('Continuar');
+        await _toca(tester, _cheio());
 
-      // 3/5 — Letra: sem letra digitada, "Sem letra" decide.
-      expect(find.textContaining('3/5 · Letra'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
-      await tester.ensureVisible(find.byKey(const Key('import-sem-letra')));
-      await tester.tap(find.byKey(const Key('import-sem-letra')));
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
+        expect(_passo('2/5 · Resultado'), findsOneWidget);
+        expect(find.text('120,0 BPM'), findsOneWidget);
+        expect(find.text('Separar stems').hitTestable(), findsNothing);
+        umBotaoCheio('Continuar');
+        await _toca(tester, _cheio());
 
-      // Voltar preserva o estado (stems continuam válidos) e Continuar avança.
-      await tester.tap(find.widgetWithText(TextButton, 'Voltar'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('2/5 · Separação'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+        expect(_passo('3/5 · Letra'), findsOneWidget);
+        umBotaoCheio('Continuar');
+        await _toca(tester, _cheio());
 
-      // 4/5 — Cifra: exige a confirmação explícita do dono.
-      expect(find.textContaining('4/5 · Cifra'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
-      await tester.ensureVisible(
-        find.byKey(const Key('import-confirmar-cifra')),
-      );
-      await tester.tap(find.byKey(const Key('import-confirmar-cifra')));
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+        expect(_passo('4/5 · Cifra'), findsOneWidget);
+        expect(
+          find.byKey(const Key('import-cifra')).hitTestable(),
+          findsOneWidget,
+          reason: 'a cifra aparece antes do botão que salva',
+        );
+        expect(salvas, isEmpty);
+        umBotaoCheio('Salvar cifra');
+        await _toca(tester, _cheio('Salvar cifra'));
 
-      // 5/5 — Pronto: resumo, biblioteca, Estudo e Finalizar.
-      expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
-      expect(find.byKey(const Key('import-ir-estudo')), findsOneWidget);
-      expect(find.textContaining('Na biblioteca'), findsOneWidget);
-      expect(find.text('Parabéns! Importação concluída.'), findsOneWidget);
-      expect(find.text('Resumo das etapas'), findsOneWidget);
-      expect(find.text('Arquivo: Concluída'), findsOneWidget);
-      expect(find.text('Letra: Não realizada — Sem letra'), findsOneWidget);
-      final finalizar = tester.widget<FilledButton>(_continuar('Finalizar'));
-      expect(finalizar.onPressed, isNotNull);
-      expect(find.text('Finalizar'), findsOneWidget);
-    },
-  );
+        expect(_passo('5/5 · Pronto'), findsOneWidget);
+        expect(salvas, hasLength(1));
+        expect(find.text('Parabéns! Importação concluída.'), findsOneWidget);
+        expect(find.text('Cifra salva'), findsOneWidget);
+        expect(find.text('Letra: ainda não'), findsOneWidget);
+        umBotaoCheio('Abrir no palco');
+        semantica.dispose();
+      },
+    );
+  }
 
-  testWidgets(
-    'sem separar stems, o fluxo avança até a cifra e chega ao Pronto',
-    (tester) async {
-      tester.view.physicalSize = const Size(900, 2000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        _app(separar: (_) async => throw StateError('não deveria separar')),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('voltar volta um passo, pela seta e pelo Voltar do Android', (
+    tester,
+  ) async {
+    final semantica = tester.ensureSemantics();
+    var geracoes = 0;
+    await _ateACifra(
+      tester,
+      _app(
+        cifraComGrade:
+            (
+              caminho,
+              letra,
+              titulo, {
+              String? compasso,
+              List<PalavraTempo> palavras = const <PalavraTempo>[],
+            }) {
+              geracoes++;
+              return _cifraFalsa(caminho, letra, titulo);
+            },
+      ),
+      letra: 'Rua da estação',
+    );
+    expect(_passo('4/5 · Cifra'), findsOneWidget);
+    expect(geracoes, 1);
 
-      await tester.tap(find.text('Escolher arquivo de áudio'));
-      await tester.pumpAndSettle();
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_passo('3/5 · Letra'), findsOneWidget);
+    expect(find.text('Rua da estação'), findsOneWidget);
+    // Sem mudança, a cifra que estava pronta é a mesma.
+    await _toca(tester, _cheio());
+    expect(geracoes, 1);
 
-      expect(find.textContaining('2/5 · Separação'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+    // Letra nova, cifra nova.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('import-letra')),
+      'Rua da estação às seis',
+    );
+    await tester.pump();
+    await _toca(tester, _cheio());
+    expect(geracoes, 2);
+    semantica.dispose();
+  });
 
-      expect(find.textContaining('3/5 · Letra'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('import-sem-letra')));
-      await tester.tap(find.byKey(const Key('import-sem-letra')));
-      await tester.pumpAndSettle();
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+  testWidgets('sem cifra ninguém lê “Parabéns”, e um toque volta a ela', (
+    tester,
+  ) async {
+    final semantica = tester.ensureSemantics();
+    await _ateACifra(tester, _app());
+    expect(find.text('Não foi possível gerar a cifra'), findsOneWidget);
+    expect(_cheio('Extrair de novo'), findsOneWidget);
 
-      expect(find.textContaining('4/5 · Cifra'), findsOneWidget);
-      await tester.ensureVisible(
-        find.byKey(const Key('import-confirmar-cifra')),
-      );
-      await tester.tap(find.byKey(const Key('import-confirmar-cifra')));
-      await tester.pumpAndSettle();
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+    await _toca(tester, find.text('Continuar sem cifra'));
+    expect(_passo('5/5 · Pronto'), findsOneWidget);
+    expect(find.textContaining('Parabéns'), findsNothing);
+    expect(find.text('Falta conferir a cifra'), findsOneWidget);
+    expect(find.text('Cifra: ainda não'), findsOneWidget);
 
-      expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
-      expect(find.byKey(const Key('import-ir-estudo')), findsOneWidget);
-      expect(find.text('Finalizar'), findsOneWidget);
-      // Resumo direto: o que não foi feito aparece com o porquê.
-      expect(find.text('Separação: Não realizada — opcional'), findsOneWidget);
-      expect(
-        find.text('Letra: Não realizada — Sem letra'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Cifra: Não realizada — cifra não extraída'),
-        findsOneWidget,
-      );
-      expect(find.text('Pronto: Concluída'), findsOneWidget);
-      await tester.tap(find.text('Finalizar'));
-      await tester.pumpAndSettle();
-      expect(find.text('Início falso'), findsOneWidget);
-    },
-  );
+    await _toca(tester, find.byKey(const Key('import-conferir-cifra')));
+    expect(_passo('4/5 · Cifra'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    semantica.dispose();
+  });
 
-  testWidgets(
-    'em revisão avança sem confirmar e grava a marca na cifra',
-    (tester) async {
-      tester.view.physicalSize = const Size(900, 2000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      String? salvo;
-      await tester.pumpWidget(
-        _app(
-          cifraComGrade:
-              (
-                caminho,
-                letra,
-                titulo, {
-                String? compasso,
-                List<PalavraTempo> palavras = const <PalavraTempo>[],
-              }) async => '{title: C}\n{key: C}\n[C]Santo',
-          salvarCifraTexto: (id, texto) async {
-            salvo = texto;
-            return ResultadoDaCifra(
-              resumo: _obra('C'),
-              efeito: EfeitoDaGravacao.criada,
-              rev: 'a' * 64,
-              emUso: true,
-              tinhaCifra: true,
-            );
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('“Adicionar” no Pronto leva à letra, já em “Colar a letra”', (
+    tester,
+  ) async {
+    await _ateACifra(
+      tester,
+      _app(
+        cifraComGrade: _cifraFalsa,
+        salvarCifraTexto: (_, _) async => _salva(),
+      ),
+    );
+    await _toca(tester, _cheio('Salvar cifra'));
+    await _toca(tester, find.byKey(const Key('import-adicionar-letra')));
+    expect(find.byKey(const Key('import-letra')), findsOneWidget);
+  });
 
-      await tester.tap(find.text('Escolher arquivo de áudio'));
-      await tester.pumpAndSettle();
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('import-sem-letra')));
-      await tester.tap(find.byKey(const Key('import-sem-letra')));
-      await tester.pumpAndSettle();
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+  testWidgets('Finalizar vai ao Início', (tester) async {
+    await _ateACifra(
+      tester,
+      _app(
+        cifraComGrade: _cifraFalsa,
+        salvarCifraTexto: (_, _) async => _salva(),
+      ),
+    );
+    await _toca(tester, _cheio('Salvar cifra'));
+    await _toca(tester, find.text('Finalizar'));
+    expect(find.text('Início falso'), findsOneWidget);
+  });
 
-      expect(find.textContaining('4/5 · Cifra'), findsOneWidget);
-      await tester.ensureVisible(find.text('Salvar cifra'));
-      await tester.tap(find.text('Salvar cifra'));
-      await tester.pumpAndSettle();
-      expect(salvo, isNotNull);
-      expect(salvo, isNot(contains('cifra_estado')));
+  testWidgets('“Em revisão” salva com a marca e o Pronto a mostra', (
+    tester,
+  ) async {
+    final salvas = <String>[];
+    await _ateACifra(
+      tester,
+      _app(
+        cifraComGrade: _cifraFalsa,
+        salvarCifraTexto: (id, texto) async {
+          salvas.add(texto);
+          return _salva();
+        },
+      ),
+    );
+    await _toca(tester, find.byKey(const Key('import-revisao-cifra')));
+    expect(
+      salvas.single,
+      contains('{cifra_estado: em_revisao}'),
+      reason: 'a marca vive no ChordPro gravado',
+    );
+    expect(find.text('Cifra marcada como em revisão.'), findsOneWidget);
+  });
 
-      await tester.ensureVisible(
-        find.byKey(const Key('import-revisao-cifra')),
-      );
-      await tester.tap(find.byKey(const Key('import-revisao-cifra')));
-      await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
-      await tester.tap(_continuar());
-      await tester.pumpAndSettle();
+  testWidgets('no celular, transcrever diz que é do computador', (
+    tester,
+  ) async {
+    await _ateOResultado(tester, _app());
+    await _toca(tester, _cheio());
+    expect(find.text('disponível no computador'), findsOneWidget);
+    await _toca(tester, find.byKey(const Key('import-transcrever-letra')));
+    expect(find.byKey(const Key('import-letra')), findsNothing);
+    expect(tester.widget<FilledButton>(_cheio()).onPressed, isNotNull);
 
-      expect(
-        salvo,
-        contains('{cifra_estado: em_revisao}'),
-        reason: 'a marca vive no ChordPro gravado',
-      );
-      expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
-      expect(find.byKey(const Key('import-pronto-revisao')), findsOneWidget);
-      expect(find.textContaining('Cifra marcada como em revisão'), findsOneWidget);
-    },
-  );
+    // Colar sem colar nada segura o passo.
+    await _toca(tester, find.byKey(const Key('import-colar-letra')));
+    expect(tester.widget<FilledButton>(_cheio()).onPressed, isNull);
+  });
 
   testWidgets('falha na análise segura a etapa 1 com o erro na tela', (
     tester,
@@ -436,8 +479,8 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Não foi possível analisar'), findsOneWidget);
-    expect(find.textContaining('1/5 · Arquivo'), findsOneWidget);
-    expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+    expect(_cheio(), findsNothing);
+    expect(_cheio('Escolher arquivo de áudio'), findsOneWidget);
   });
 
   Future<void> rolarNoFluxo(WidgetTester tester, Finder alvo) async {
@@ -455,13 +498,13 @@ void main() {
   }
 
   Future<void> ateSeparacao(WidgetTester tester) async {
-    await tester.tap(find.text('Escolher arquivo de áudio'));
-    await tester.pumpAndSettle();
-    await tester.tap(_continuar());
-    await tester.pumpAndSettle();
+    await _toca(tester, find.text('Escolher arquivo de áudio'));
+    await _toca(tester, _cheio());
+    // Stems são de poucos: ficam em “Mais ferramentas”, a um toque.
+    await rolarNoFluxo(tester, find.text('Mais ferramentas'));
+    await _toca(tester, find.text('Mais ferramentas'));
     await rolarNoFluxo(tester, find.text('Separar stems'));
-    await tester.tap(find.text('Separar stems'));
-    await tester.pumpAndSettle();
+    await _toca(tester, find.text('Separar stems'));
   }
 
   testWidgets('tela estreita: Ver os cinco stems mostra o cartão na tela', (
@@ -508,43 +551,25 @@ void main() {
     expect(find.text('Os cinco stems'), findsNothing);
   });
 
-
-  testWidgets('o resumo do Pronto mostra a etapa que falhou', (tester) async {
-    tester.view.physicalSize = const Size(900, 2000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+  testWidgets('a separação que falhou aparece no Pronto e não barra a cifra', (
+    tester,
+  ) async {
+    _janela(tester, const Size(900, 2000));
     await tester.pumpWidget(
-      _app(separar: (_) async => throw StateError('sem memória')),
+      _app(
+        separar: (_) async => throw StateError('sem memória'),
+        cifraComGrade: _cifraFalsa,
+        salvarCifraTexto: (_, _) async => _salva(),
+      ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Escolher arquivo de áudio'));
-    await tester.pumpAndSettle();
-    await tester.tap(_continuar());
-    await tester.pumpAndSettle();
-    await rolarNoFluxo(tester, find.text('Separar stems'));
-    await tester.tap(find.text('Separar stems'));
-    await tester.pumpAndSettle();
+    await ateSeparacao(tester);
     expect(find.text('Falha na separação de stems'), findsOneWidget);
-    await tester.tap(find.text('Entendi'));
-    await tester.pumpAndSettle();
-    await tester.tap(_continuar());
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('import-sem-letra')));
-    await tester.tap(find.byKey(const Key('import-sem-letra')));
-    await tester.pumpAndSettle();
-    await tester.tap(_continuar());
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.byKey(const Key('import-confirmar-cifra')),
-    );
-    await tester.tap(find.byKey(const Key('import-confirmar-cifra')));
-    await tester.pumpAndSettle();
-    await tester.tap(_continuar());
-    await tester.pumpAndSettle();
-    expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
-    expect(find.text('Arquivo: Concluída'), findsOneWidget);
-    expect(find.text('Separação: Falhou'), findsOneWidget);
-    expect(find.text('Finalizar'), findsOneWidget);
+    await _toca(tester, find.text('Entendi'));
+    await _toca(tester, _cheio());
+    await _toca(tester, _cheio());
+    await _toca(tester, _cheio('Salvar cifra'));
+    expect(find.text('Stems: a separação falhou'), findsOneWidget);
+    expect(find.text('Cifra salva'), findsOneWidget);
   });
-
 }

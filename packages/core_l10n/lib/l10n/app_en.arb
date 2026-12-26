@@ -1410,15 +1410,14 @@
   "@audioImportPick": {
     "description": "Button that opens the file chooser for an audio file."
   },
-  "audioImportHint": "The engine reads the file on your device. Nothing is uploaded.",
+  "audioImportHint": "The audio is read on this device. Nothing is sent.",
   "audioImportEtapaArquivo": "File",
-  "audioImportEtapaSeparacao": "Separation",
+  "audioImportEtapaSeparacao": "Result",
   "audioImportEtapaLetra": "Lyrics",
   "audioImportEtapaCifra": "Chart",
   "audioImportEtapaPronto": "Done",
-  "audioImportSemLetra": "No lyrics",
-  "audioImportConfirmarCifra": "I confirm the chart and key",
-  "audioImportCifraEmRevisao": "Chart under review — continue without confirming",
+  "audioImportSemLetra": "Leave it for later",
+  "audioImportCifraEmRevisao": "In review",
   "audioImportCifraEmRevisaoMarcada": "Chart marked as under review.",
   "@audioImportHint": {
     "description": "Reassurance that analysis is on-device and offline."
@@ -1455,13 +1454,13 @@
   "@audioImportTime": {
     "description": "Label of the time signature read by the engine."
   },
-  "audioImportSections": "Sections",
+  "audioImportSections": "Parts found",
   "@audioImportSections": {
     "description": "Label of the number of sections read by the engine."
   },
-  "audioImportNoReading": "the engine did not decide",
-  "audioImportForaDoTom": "outside the key",
-  "audioImportAvancado": "advanced mode",
+  "audioImportNoReading": "could not tell",
+  "audioImportForaDoTom": "Chords outside the key",
+  "audioImportAvancado": "Chords, one by one",
   "audioImportObterPartitura": "Get sheet music",
   "linhaDoBaixoTitulo": "Bass line",
   "linhaDoBaixoQuatroPorLinha": "4 notes per line",
@@ -1471,29 +1470,25 @@
   "ajustesAcidentesAjuda": "applies to notes outside the key scale; inside it the key signature rules",
   "ajustesAcidentesSalvo": "accidental preference saved",
   "ajustesAcidentesFalhou": "Could not save the preference",
-  "audioImportSustentada": "sustained extension",
-  "audioImportOrnamento": "ornament (drops)",
-  "audioImportMicro": "micro-chord",
-  "audioImportKeyCycle": "cycle",
-  "audioImportKeyCadence": "cadence",
+  "audioImportSustentada": "sustained note",
+  "audioImportOrnamento": "passing note",
+  "audioImportMicro": "very short chord",
+  "audioImportKeyCycle": "Key from the progressions",
+  "audioImportKeyCadence": "Key from the cadences",
   "@audioImportNoReading": {
     "description": "Shown where the engine abstains (e.g. no meter confidence) instead of a guess."
-  },
-  "audioImportSaved": "Analysis saved",
-  "@audioImportSaved": {
-    "description": "Confirmation that the analysis was persisted as analises/<id>.json (E-005 F1.3)."
   },
   "audioImportSaveFailed": "Could not save the analysis",
   "@audioImportSaveFailed": {
     "description": "Error title when persisting the analysis fails, with the reason below."
   },
-  "audioImportAttached": "Attached to version",
-  "audioImportAttachFailed": "Could not attach to the version",
-  "audioImportNoVersion": "no version (standalone)",
-  "audioImportGrade": "expressive grid",
-  "audioImportGradeWeak": "weak grid",
+  "audioImportAttached": "Recording saved with this song",
+  "audioImportAttachFailed": "Could not save the recording with this song",
+  "audioImportNoVersion": "Untitled song",
+  "audioImportGrade": "Tempo through the song",
+  "audioImportGradeWeak": "weak reading",
   "audioImportAbstencao": "no chord (instrumental/solo)",
-  "audioImportOffsetPush": "pushed {valor} tatum",
+  "audioImportOffsetPush": "early {valor}",
   "@audioImportOffsetPush": {
     "placeholders": {
       "valor": {
@@ -1501,7 +1496,7 @@
       }
     }
   },
-  "audioImportOffsetLate": "laid back {valor} tatum",
+  "audioImportOffsetLate": "late {valor}",
   "@audioImportOffsetLate": {
     "placeholders": {
       "valor": {
@@ -1561,8 +1556,8 @@
     }
   },
   "studyGo": "Go to Study",
-  "aderenciaTitle": "Lyrics & adherence",
-  "aderenciaLyrics": "Lyrics (yours)",
+  "aderenciaTitle": "Compare the lyrics with the recording",
+  "aderenciaLyrics": "Song lyrics",
   "scoreTitle": "Score",
   "scoreLoading": "Reading the notation from the engine…",
   "scoreUnavailable": "The score is not available for this recording.",
@@ -1618,37 +1613,28 @@
       }
     }
   },
-  "aderenciaCopiarLetra": "Copy lyrics to transcription",
-  "aderenciaTranscription": "Transcription (ASR or pasted)",
-  "aderenciaMeasure": "Measure adherence",
-  "aderenciaCoverage": "Coverage",
-  "aderenciaDropped": "Dropped lines",
-  "cifraComGrade": "View chord chart with bars",
+  "aderenciaCopiarLetra": "Copy the lyrics here",
+  "aderenciaTranscription": "What the recording says",
+  "aderenciaMeasure": "Compare",
+  "aderenciaCoverage": "Lyrics found in the recording",
+  "aderenciaDropped": "Lines not found",
   "cifraSalvar": "Save chart",
-  "cifraExtrairNovamente": "Extract again and save",
-  "cifraComGradeTitulo": "Chord chart with bars",
+  "cifraExtrairNovamente": "Extract again",
   "audioImportParabens": "Congratulations! Import complete.",
-  "audioImportResumoEtapas": "Step summary",
-  "audioImportResumoConcluida": "Done",
-  "audioImportResumoFalhou": "Failed",
-  "audioImportResumoNaoRealizada": "Not done",
-  "audioImportResumoOpcional": "optional",
-  "audioImportResumoNaoExtraida": "chart not extracted",
-  "audioImportResumoNaoSalva": "not saved to library",
   "audioImportFinalizar": "Finish",
   "transcricaoTitle": "Experimental transcription",
   "transcricaoButton": "Transcribe (experimental)",
   "transcricaoWarning": "No guarantee of success: the result can be wrong without warning and the time varies per song (reference: about 1 minute). Human review is required before any use.",
   "transcricaoContinuar": "Transcribe",
   "transcricaoCancelar": "Cancel",
-  "transcricaoDesktopOnly": "Available only on desktop.",
-  "transcricaoSemModelo": "Download a model to transcribe (the download is above).",
-  "transcricaoSemWhisper": "whisper-cli was not found on this computer.",
+  "transcricaoDesktopOnly": "available on the computer",
+  "transcricaoSemModelo": "Download a model to transcribe.",
+  "transcricaoSemWhisper": "The transcription program is not installed on this computer (whisper-cli).",
   "afinacaoTitle": "Tuning",
-  "afinacaoMeasure": "Measure tuning",
-  "afinacaoGlobal": "Global deviation",
+  "afinacaoMeasure": "Check the tuning",
+  "afinacaoGlobal": "Overall difference",
   "afinacaoCents": "cents",
-  "afinacaoAbstain": "abstained (no evidence)",
+  "afinacaoAbstain": "could not measure",
   "afinacaoEStandard": "E standard",
   "afinacaoMeioTom": "Half step down (E♭)",
   "afinacaoDropD": "Drop D",
@@ -1693,10 +1679,6 @@
       }
     }
   },
-  "appCore": "core",
-  "@appCore": {
-    "description": "Label before the engine/build identifier shown for provenance."
-  },
   "audioImportSeparate": "Separate stems",
   "separacaoVerificarDeNovo": "Check again",
   "audioImportStemsReady": "Stems ready",
@@ -1709,8 +1691,6 @@
       }
     }
   },
-  "audioImportCached": "from cache",
-  "audioImportSeparated": "just separated",
   "audioImportSeparateFailed": "Could not separate the stems",
   "pesosTitulo": "Stem separator",
   "pesosInstalado": "Separator installed",
@@ -1757,7 +1737,7 @@
     }
   },
   "separacaoInfoTitulo": "About stem separation",
-  "separacaoInfoCorpo": "Separation runs locally with the htdemucs_6s model in 7.8 s chunks; the percentage shows real chunk progress. It costs about 3–4 GB of memory even on long songs, because it depends on the model window, not the track length. The attempt can therefore fail or be stopped by Android if memory is under pressure — close other apps and try again, or import stems made on the computer.",
+  "separacaoInfoCorpo": "Separation runs on this device in 7.8 s chunks, and the percentage shows real progress. It uses 3 to 4 GB of memory, even on long songs. With little free memory the attempt can fail, or Android can close the app: close other apps and try again, or import stems made on the computer.",
   "separacaoInfoEntendi": "Got it",
   "separacaoConfirmarTitulo": "Try separating with low memory?",
   "separacaoConfirmarMensagem": "Memory is below the recommended amount. The attempt may fail if Android stops the app under RAM pressure.",
@@ -2226,9 +2206,9 @@
   "obraSemAnalise": "There is no saved analysis for this recording",
   "aderenciaFecha": "The lyrics match this recording.",
   "aderenciaConteudoFora": "The recording sings lines the lyrics do not list ({palavras} words in blocks) — check whether part of the lyrics is missing.",
-  "aderenciaCoberturaBaixa": "Part of the lyrics was not found in this recording ({cobertura} coverage) — it may be another version, or the transcription failed.",
+  "aderenciaCoberturaBaixa": "Only {cobertura} of the lyrics was found in this recording. It may be another version, or the transcription failed.",
   "aderenciaAmbos": "The lyrics and the recording are not the same: {cobertura} of the lyrics is missing and {palavras} sung words are outside them.",
-  "aderenciaForaDaLetra": "Outside the lyrics: {palavras} word(s), {emBloco} in blocks",
+  "aderenciaForaDaLetra": "Words sung that are not in the lyrics: {palavras} ({emBloco} in a row)",
   "@aderenciaConteudoFora": {
     "placeholders": {
       "palavras": {
@@ -2386,7 +2366,7 @@
     }
   },
   "bibliotecaFiltroVazio": "No songs match these filters. Songs without a key, time signature or tempo do not pass a filter that uses it.",
-  "audioImportCompassoDiscorda": "The time signature and the rhythmic grid disagree: one reads duple and the other triple. The readings above are unchanged; check by ear.",
+  "audioImportCompassoDiscorda": "The meter is in doubt between duple and triple. Check by ear.",
   "bibliotecaRemoverComAnotacaoTitulo": "Remove this song?",
   "bibliotecaRemoverComAnotacaoCorpo": "This song has a note of yours, and it goes too. If you change your mind, tap Undo in the notice that follows.",
   "bibliotecaRemovida": "“{musica}” removed",
@@ -2441,9 +2421,9 @@
   },
   "studyNotesLoadFailed": "Could not open this song's note.",
   "studyNotesCorrupted": "The note file was unreadable and was kept aside. It opens empty.",
-  "audioImportCompassoAuto": "automatic",
-  "audioImportCompassoPergunta": "The engine can't tell these time signatures apart. Which one is it?",
-  "audioImportCompassoEscolhido": "Time signature {nome}: the chart will be generated with it.",
+  "audioImportCompassoAuto": "the app finds it by itself",
+  "audioImportCompassoPergunta": "These meters sound alike. Which one is the song's?",
+  "audioImportCompassoEscolhido": "Meter {nome}: the chart comes out with it.",
   "@audioImportCompassoEscolhido": {
     "placeholders": {
       "nome": {
@@ -2459,7 +2439,7 @@
       }
     }
   },
-  "audioImportCompassoParar": "Stop the preview",
+  "audioImportCompassoParar": "Stop",
   "audioImportCompassoOuvirFalhou": "Couldn't build the preview",
   "ajustesCompassoTitulo": "Time signature",
   "ajustesCompassoRegistrar": "Keep my time-signature choices",
@@ -3563,5 +3543,37 @@
   "studyPassageEnd": "Mark where the section ends",
   "studyPassageEndShort": "Mark end",
   "studyPassageClear": "Play the whole song again",
-  "studyStrumShow": "Show the strumming"
+  "studyStrumShow": "Show the strumming",
+  "audioImportTrocar": "Change",
+  "audioImportOuvirComClique": "Listen with the click to check",
+  "audioImportMaisFerramentas": "More tools",
+  "audioImportFerramentasDoResultado": "stems, sheet music, bass line, instrument",
+  "audioImportFerramentasDaLetra": "compare the lyrics with the recording",
+  "audioImportFerramentasDaCifra": "tuning and chord shapes",
+  "audioImportLetraPergunta": "Add the lyrics now?",
+  "audioImportLetraColar": "Paste the lyrics",
+  "audioImportLetraColarDica": "chords land on the right syllable",
+  "audioImportSemLetraDica": "the chart comes out by bars; complete it whenever you want",
+  "audioImportLetraTranscrever": "Transcribe from the audio",
+  "audioImportLetraTranscreverDica": "experimental; check it before using",
+  "audioImportConferir": "Check the chart",
+  "audioImportFazendoCifra": "Writing the chart…",
+  "audioImportCifraEmRevisaoDica": "Saves it and says the chart still needs checking",
+  "audioImportSemCifra": "Continue without a chart",
+  "audioImportSemObra": "The recording is not in the library yet. Saving the chart tries again.",
+  "audioImportCifraNaoSalva": "Could not save the chart",
+  "audioImportFalta": "The chart still needs checking",
+  "audioImportProntoCifra": "Chart saved",
+  "audioImportProntoSemCifra": "Chart: not yet",
+  "audioImportProntoGravacao": "Recording saved",
+  "audioImportProntoSemGravacao": "The recording was not saved",
+  "audioImportProntoLetra": "Lyrics in the chart",
+  "audioImportProntoSemLetra": "Lyrics: not yet",
+  "audioImportProntoSemStems": "Stems: not separated (optional)",
+  "audioImportProntoStemsFalhou": "Stems: separation failed",
+  "audioImportConferirAgora": "Check",
+  "audioImportOutra": "Import another",
+  "audioImportTomEmDuvida": "The key is in doubt. Check with your instrument.",
+  "audioImportStemsProntosAgora": "Stems ready, separated now",
+  "audioImportStemsProntosDeAntes": "Stems ready, from an earlier separation"
 }

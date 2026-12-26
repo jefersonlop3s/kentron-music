@@ -4,9 +4,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/banda.dart';
-import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/bridge.dart'; import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_no_palco.dart';
@@ -260,7 +259,13 @@ Widget _importar(SongDetail cifra, {required bool desktop}) => AudioImportPage(
       }) async => _obra(titulo),
   salvarCifra: (id, resumo) async => _obra('Rua da Estação'),
   lerCifra: (_) async => cifra,
-  salvarCifraTexto: (_, _) async => throw StateError('não usado'),
+  salvarCifraTexto: (_, _) async => ResultadoDaCifra(
+    resumo: _obra('Rua da Estação'),
+    efeito: EfeitoDaGravacao.criada,
+    rev: 'a' * 64,
+    emUso: true,
+    tinhaCifra: true,
+  ),
   cifraComGrade:
       (
         _,
@@ -268,7 +273,7 @@ Widget _importar(SongDetail cifra, {required bool desktop}) => AudioImportPage(
         _, {
         String? compasso,
         List<PalavraTempo> palavras = const <PalavraTempo>[],
-      }) async => throw StateError('grade não usada'),
+      }) async => '{title: Rua da Estação}\n[G]Rua',
   separar: (_) async => _stems,
   separarComProgresso: (_) => Stream<ProgressoStems>.value(
     ProgressoStems(fracao: 1, etapa: EtapaSeparacao.concluida, stems: _stems),
@@ -406,19 +411,12 @@ void main() {
   for (final (nome, tamanho) in <(String, Size)>[
     ('cel', redmi),
     ('mac', macbook),
-    ('longa', const Size(393, 2400)),
+    ('i8', iphone8),
   ]) {
     cena('importar-audio-$nome', (tester) async {
       Future<void> etapa(String n) => foto(tester, 'importar-audio-$nome-$n');
-      Future<void> continuar() => tocar(
-        tester,
-        find
-            .descendant(
-              of: find.byType(PassosDeFluxo),
-              matching: find.byType(FilledButton),
-            )
-            .last,
-      );
+      Future<void> continuar() =>
+          tocar(tester, find.byKey(const Key('fluxo-avancar')));
       final cifra = await _cifra(tester);
       await montar(
         tester,
@@ -430,24 +428,18 @@ void main() {
       await etapa('1b');
       await continuar();
       await etapa('2a');
+      await tocar(tester, find.text('Mais ferramentas'));
       final separar = find.text('Separar stems').first;
       await tester.ensureVisible(separar);
-      await tocar(tester, separar);
+      await assentar(tester);
       await etapa('2b');
       await continuar();
       await etapa('3a');
-      final semLetra = find.byKey(const Key('import-sem-letra'));
-      await tester.ensureVisible(semLetra);
-      await assentar(tester);
+      await tocar(tester, find.byKey(const Key('import-colar-letra')));
       await etapa('3b');
-      await tocar(tester, semLetra);
+      await tocar(tester, find.byKey(const Key('import-sem-letra')));
       await continuar();
       await etapa('4a');
-      final confirmar = find.byKey(const Key('import-confirmar-cifra'));
-      await tester.ensureVisible(confirmar);
-      await assentar(tester);
-      await etapa('4b');
-      await tocar(tester, confirmar);
       await continuar();
       await etapa('5');
     });

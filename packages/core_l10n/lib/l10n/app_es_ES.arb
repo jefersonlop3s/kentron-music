@@ -7,6 +7,7 @@
   "agendaDataSemEscolha": "Pulsa de nuevo la fecha elegida para dejar el evento sin fecha.",
   "stemsImportar": "Importar stems hechos en el ordenador…",
   "stemsImportados": "Stems importados del ordenador",
-  "transcricaoDesktopOnly": "Disponible solo en ordenador (escritorio).",
-  "transcricaoSemWhisper": "whisper-cli no se encontró en este ordenador."
+  "separacaoInfoCorpo": "La separación se ejecuta en este dispositivo, en trozos de 7,8 s, y el porcentaje muestra el avance real. Usa de 3 a 4 GB de memoria, incluso en canciones largas. Con poca memoria libre el intento puede fallar o Android puede cerrar la app: cierra otras apps e inténtalo de nuevo, o importa stems hechos en el ordenador.",
+  "transcricaoDesktopOnly": "disponible en el ordenador",
+  "transcricaoSemWhisper": "Falta instalar el programa de transcripción en este ordenador (whisper-cli)."
 }

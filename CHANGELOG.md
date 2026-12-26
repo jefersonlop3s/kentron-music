@@ -1,5 +1,14 @@
 # Changelog
 
+## [feat] E-016 F4.2: Importar áudio em língua de ensaio (2026-12-26)
+
+- Importar áudio ficou com um botão cheio por etapa, e escolher o arquivo já começa a leitura.
+- Tom, andamento e compasso aparecem em três cartões. O que ficou em dúvida leva “?” e diz como conferir. Stems, partitura e o resto ficam em “Mais ferramentas”.
+- A letra tem três caminhos: colar, deixar para depois ou transcrever do áudio.
+- A cifra aparece inteira antes de salvar. “Parabéns” só aparece com a cifra salva, e o que falta vem com o botão que resolve.
+- A cifra corrigida à mão na importação não é mais trocada por uma extração seguinte.
+- O acorde é dourado também no Estudo e nas prévias de cifra.
+
 ## [feat] E-016 F4.1: Estudo com a cifra grande (2026-12-26)
 
 - No Estudo, a cifra ocupa a tela, com o player embaixo, para uma mão só: voltar e avançar 5 segundos, tocar, repetir um trecho e mudar o andamento.

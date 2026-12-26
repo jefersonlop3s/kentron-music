@@ -426,9 +426,14 @@ class _LibraryPageState extends State<LibraryPage> {
   /// contexto da versão; ao voltar, recarrega para o badge refletir o vínculo.
   Future<void> _anexarAudio(int indice) async {
     if (indice >= _musicas.length) return;
-    final id = _musicas[indice].id;
+    final obra = _musicas[indice];
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => AudioImportPage(versaoId: id)),
+      MaterialPageRoute<void>(
+        builder: (_) => AudioImportPage(
+          versaoId: obra.id,
+          titulo: obra.titulo.isNotEmpty ? obra.titulo : obra.title,
+        ),
+      ),
     );
     await _recarregar();
   }

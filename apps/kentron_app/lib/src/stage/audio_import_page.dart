@@ -31,7 +31,10 @@ import 'package:kentron_app/src/stage/previa_de_compasso.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
 import 'package:kentron_app/src/stage/separacao_de_stems.dart';
 import 'package:kentron_app/src/stage/linha_do_baixo_page.dart';
+import 'package:kentron_app/src/stage/player_do_estudo.dart'
+    show minutosESegundos;
 import 'package:kentron_app/src/stage/score_page.dart';
+import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
@@ -196,6 +199,18 @@ Future<ResultadoDaCifra> salvarCifraTextoNaBiblioteca(
   origem: OrigemDaCifra.gerada,
 );
 
+/// Salva a cifra que o músico **corrigiu à mão**. É digitada, não gerada: extrair de
+/// novo não pode passar por cima dela (ADR-0040).
+Future<ResultadoDaCifra> salvarCorrecaoNaBiblioteca(
+  String id,
+  String chordpro,
+) => salvarCifraTexto(
+  baseDir: bibliotecaDir(),
+  id: id,
+  chordpro: chordpro,
+  origem: OrigemDaCifra.digitada,
+);
+
 /// Mede a **afinação** da gravação contra as cordas-alvo (F5.1, ADR-0026).
 /// Função de topo para a tela receber um dublê nos testes.
 Future<AfinacaoResumo> medirAfinacaoDaGravacao(
@@ -285,10 +300,14 @@ const List<String> compassosDoSeletor = <String>[
 /// Destino padrão do botão **Finalizar**: a tela inicial (Início).
 Widget abrirInicioPadrao() => const HomePage();
 
+/// O que fazer com a letra na importação (E-016, IMP-3).
+enum CaminhoDaLetra { colar, depois, transcrever }
+
 class AudioImportPage extends StatefulWidget {
   const AudioImportPage({
     super.key,
     this.versaoId,
+    this.titulo,
     this.emEtapas = true,
     this.escolher = escolherAudio,
     this.analisar = analisarAudio,
@@ -311,6 +330,7 @@ class AudioImportPage extends StatefulWidget {
     this.lerCifra = lerCifraDaObra,
     this.abrirEditor = abrirEditorDaCifra,
     this.salvarCifraTexto = salvarCifraTextoNaBiblioteca,
+    this.salvarCorrecao = salvarCorrecaoNaBiblioteca,
     this.usarRevisao = usarRevisaoDaCifra,
     this.medirAfinacao = medirAfinacaoDaGravacao,
     this.transcrever = transcreverComWhisper,
@@ -338,7 +358,10 @@ class AudioImportPage extends StatefulWidget {
   /// A versão (bundle) a que a gravação será anexada, quando houver.
   final String? versaoId;
 
-  /// O fluxo em 5 etapas (Arquivo → Separação → Letra → Cifra → Pronto), com as
+  /// O nome da música de [versaoId], para a tela não mostrar um identificador.
+  final String? titulo;
+
+  /// O fluxo em 5 etapas (Arquivo → Resultado → Letra → Cifra → Pronto), com as
   /// travas do insight de 2026-12-10. `false` mantém a tela corrida de antes,
   /// usada pelos testes de conteúdo das seções; o produto usa o fluxo.
   final bool emEtapas;
@@ -442,6 +465,10 @@ class AudioImportPage extends StatefulWidget {
   final Future<ResultadoDaCifra> Function(String id, String chordpro)
   salvarCifraTexto;
 
+  /// Salva a cifra corrigida à mão. Default: a ponte, como cifra digitada.
+  final Future<ResultadoDaCifra> Function(String id, String chordpro)
+  salvarCorrecao;
+
   /// Passa a usar a cifra gerada que ficou ao lado. Default: a ponte.
   final UsarRevisaoDaCifra usarRevisao;
 
@@ -543,7 +570,6 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _erro;
   bool _rodando = false;
   String? _caminho;
-  bool _salvouOk = false;
   String? _erroSalvar;
   bool _anexouOk = false;
   String? _erroAnexar;
@@ -571,6 +597,15 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _cifra;
   SongDetail? _cifraDetalhe;
   bool _salvouCifra = false;
+
+  /// O que gerou a cifra na tela: se a letra ou o compasso mudar, ela é refeita ao
+  /// chegar na etapa.
+  (String, String?, int)? _entradaDaCifra;
+
+  /// O músico mexeu na cifra: dali em diante ela se salva como digitada.
+  bool _corrigida = false;
+  bool _salvandoCifra = false;
+  String? _erroSalvarCifra;
 
   /// A revisão da cifra gerada quando ela ficou **guardada ao lado** da do músico
   /// (não é a em uso); vazio quando passou a ser a em uso.
@@ -614,8 +649,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _importandoStems = false;
   String? _erroImportacao;
   int _etapa = 0;
-  bool _semLetra = false;
-  bool _confirmouCifra = false;
+  late CaminhoDaLetra _escolha = widget.emEtapas
+      ? CaminhoDaLetra.depois
+      : CaminhoDaLetra.colar;
   bool _cifraEmRevisao = false;
   late final bool _desktop = widget.ehDesktop();
   late final bool _binarioWhisper = widget.verWhisper();
@@ -745,12 +781,53 @@ class _AudioImportPageState extends State<AudioImportPage> {
     if (mounted) setState(() {});
   }
 
-  /// A etra 3 está decidida quando há letra digitada/transcrita **ou** o
-  /// músico declarou "sem letra".
+  /// A letra que vai para a cifra: “deixar para depois” não leva a que ficou
+  /// digitada.
+  String get _letraEmUso =>
+      _escolha == CaminhoDaLetra.depois ? '' : _letra.text;
+
+  List<PalavraTempo> get _palavrasEmUso => _escolha == CaminhoDaLetra.depois
+      ? const <PalavraTempo>[]
+      : _palavrasTranscritas;
+
   bool get _letraDecidida =>
-      _semLetra ||
+      _escolha == CaminhoDaLetra.depois ||
       _letra.text.trim().isNotEmpty ||
-      _transcricao.text.trim().isNotEmpty;
+      (_escolha == CaminhoDaLetra.transcrever && _semVozNaGravacao);
+
+  /// A música que recebe a cifra: a que a gravação criou, ou a que já existia.
+  String? get _idDaObra => _gravacaoSalva?.id ?? widget.versaoId;
+
+  String _nomeDaObra(CoreL10n l10n) {
+    final titulo = _gravacaoSalva?.titulo ?? '';
+    return titulo.isNotEmpty
+        ? titulo
+        : (_gravacaoSalva?.title ??
+              widget.titulo ??
+              l10n.audioImportNoVersion);
+  }
+
+  Future<SongDetail?> _ler(String chordpro) async {
+    try {
+      return await widget.lerCifra(chordpro);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Vai a uma etapa. A da cifra a escreve ao abrir, se ainda não há uma ou se a
+  /// letra mudou: o músico vê antes de salvar (ADR-0054, emenda 2).
+  void _irPara(int etapa) {
+    setState(() => _etapa = etapa);
+    final entrada = (
+      _letraEmUso,
+      _compassoEscolhido,
+      _palavrasEmUso.length,
+    );
+    if (etapa == 3 && !_gerandoCifra && _entradaDaCifra != entrada) {
+      unawaited(_gerarCifra());
+    }
+  }
 
   @override
   void dispose() {
@@ -897,6 +974,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
         perfilVocal: perfilVocal,
       );
       if (!mounted) return;
+      // Sem letra colada, a transcrição é o rascunho dela, para conferir.
+      if (_letra.text.trim().isEmpty) _letra.text = resultado.texto;
       _transcricao.text = resultado.texto;
       _transcricao.selection = TextSelection.collapsed(
         offset: resultado.texto.length,
@@ -963,70 +1042,35 @@ class _AudioImportPageState extends State<AudioImportPage> {
       );
     }
     try {
+      final entrada = (
+        _letraEmUso,
+        _compassoEscolhido,
+        _palavrasEmUso.length,
+      );
+      final titulo = _gravacaoSalva?.titulo ?? '';
       final cifra = await widget.cifraComGrade(
         caminho,
-        _letra.text,
-        _gravacaoSalva?.titulo.isNotEmpty == true
-            ? _gravacaoSalva!.titulo
-            : (widget.versaoId ?? 'obra'),
+        _letraEmUso,
+        titulo.isNotEmpty
+            ? titulo
+            : (widget.titulo ?? widget.versaoId ?? 'obra'),
         compasso: _compassoEscolhido,
-        palavras: _palavrasTranscritas,
+        palavras: _palavrasEmUso,
       );
       // O ChordPro é **lido** e desenhado como o músico lê (acorde na sílaba),
       // não despejado como texto cru na tela (dono, 2026-12-02).
-      SongDetail? detalhe;
-      try {
-        detalhe = await widget.lerCifra(cifra);
-      } on Object {
-        detalhe = null;
-      }
-      // A cifra gerada **vira a notação da obra**: é o que o leitor e o Estudo
-      // desenham (antes ela vivia só nesta tela).
-      var salvou = false;
-      var emUsoNovo = false;
-      String? aoLado;
-      final obra = _gravacaoSalva;
-      if (obra != null) {
-        try {
-          final gravavel = _cifraEmRevisao
-              ? definirEstadoDaCifra(cifra, emRevisao: true)
-              : cifra;
-          final resultado = await widget.salvarCifraTexto(obra.id, gravavel);
-          salvou = true;
-          final aviso = avisoDaGravacao(resultado);
-          if (aviso.situacao == SituacaoDaGravacao.aoLado) aoLado = aviso.alvo;
-          emUsoNovo =
-              aviso.situacao == SituacaoDaGravacao.primeira ||
-              aviso.situacao == SituacaoDaGravacao.trocada;
-          if (gravavel != cifra) {
-            try {
-              detalhe = await widget.lerCifra(gravavel);
-            } on Object {
-              detalhe = null;
-            }
-          }
-        } on Object {
-          salvou = false;
-        }
-      }
+      final detalhe = await _ler(cifra);
       if (!mounted) return;
       setState(() {
-        _cifra = salvou && _cifraEmRevisao
-            ? definirEstadoDaCifra(cifra, emRevisao: true)
-            : cifra;
+        _cifra = cifra;
         _cifraDetalhe = detalhe;
-        _salvouCifra = salvou;
-        _geradaAoLado = aoLado;
+        _entradaDaCifra = entrada;
+        _salvouCifra = false;
+        _corrigida = false;
+        _cifraEmRevisao = false;
+        _geradaAoLado = null;
+        _erroSalvarCifra = null;
       });
-      // A oferta de enviar à banda segue a cifra em uso: a gerada que passou a ser
-      // a em uso é cifra nova da obra (a que ficou ao lado não é). Só numa banda.
-      if (emUsoNovo && obra != null) {
-        oferecerEnvioDaEmUso(
-          context,
-          CoreL10n.of(context).obraCifraGerada,
-          obra.id,
-        );
-      }
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _erroCifra = '$erro');
@@ -1035,139 +1079,96 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
-  /// Abre o **modal de visualização** da cifra com grade. O músico lê antes de
-  /// decidir corrigir; a correção mora no rodapé do modal.
-  Future<void> _abrirCifraComGrade() async {
+  /// Salva a cifra que está na tela e vai ao Pronto. “Em revisão” grava a marca no
+  /// próprio ChordPro, e ela viaja com a cifra para a biblioteca e para a banda.
+  Future<void> _salvarCifra({required bool emRevisao}) async {
     final texto = _cifra;
-    if (texto == null) return;
-    final detalhe = _cifraDetalhe;
-    final obra = _gravacaoSalva;
-    final l10n = CoreL10n.of(context);
-    final tema = Theme.of(context);
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        key: const Key('cifra-com-grade-dialog'),
-        insetPadding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720, maxHeight: 640),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        l10n.cifraComGradeTitulo,
-                        style: tema.textTheme.titleMedium,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.acaoFechar,
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: detalhe != null && detalhe.sections.isNotEmpty
-                      ? CifraRenderizada(cifra: detalhe, sistema: _sistema)
-                      : Text(
-                          texto,
-                          style: const TextStyle(
-                            fontFamily: KentronType.mono,
-                            fontSize: 13,
-                          ),
-                        ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: <Widget>[
-                    if (obra != null)
-                      TextButton.icon(
-                        key: const Key('corrigir-cifra'),
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          unawaited(_corrigirCifra());
-                        },
-                        icon: const Icon(Icons.edit_note, size: 18),
-                        label: Text(l10n.cifraCorrigir),
-                      ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      key: const Key('fechar-cifra-com-grade'),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: Text(l10n.acaoFechar),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final resumo = _resumo;
+    final caminho = _caminho;
+    if (texto == null || resumo == null || caminho == null) return;
+    if (_gerandoCifra || _salvandoCifra) return;
+    final desejado = definirEstadoDaCifra(texto, emRevisao: emRevisao);
+    if (_salvouCifra && desejado == texto) return _irPara(4);
+    setState(() {
+      _salvandoCifra = true;
+      _erroSalvarCifra = null;
+    });
+    try {
+      // A gravação que não entrou na biblioteca ganha outra chance aqui.
+      if (_idDaObra == null) await _salvarGravacao(caminho, resumo);
+      final id = _idDaObra;
+      if (id == null) throw StateError(_erroGravacao ?? 'sem obra');
+      final salvar = _corrigida ? widget.salvarCorrecao : widget.salvarCifraTexto;
+      final resultado = await salvar(id, desejado);
+      final detalhe = await _ler(desejado);
+      if (!mounted) return;
+      final aviso = avisoDaGravacao(resultado);
+      setState(() {
+        _cifra = desejado;
+        _cifraDetalhe = detalhe;
+        _salvouCifra = true;
+        _cifraEmRevisao = emRevisao;
+        _geradaAoLado = aviso.situacao == SituacaoDaGravacao.aoLado
+            ? aviso.alvo
+            : null;
+        _etapa = 4;
+      });
+      // A oferta de enviar à banda segue a cifra em uso: a que ficou ao lado não é
+      // cifra nova da música. Só numa banda.
+      if (aviso.situacao == SituacaoDaGravacao.primeira ||
+          aviso.situacao == SituacaoDaGravacao.trocada) {
+        oferecerEnvioDaEmUso(context, CoreL10n.of(context).obraCifraGerada, id);
+      }
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroSalvarCifra = '$erro');
+    } finally {
+      if (mounted) setState(() => _salvandoCifra = false);
+    }
   }
 
   /// Passa a usar a cifra gerada que ficou ao lado; a do músico continua no
   /// histórico da obra.
   Future<void> _usarAGerada() async {
-    final obra = _gravacaoSalva;
+    final id = _idDaObra;
     final rev = _geradaAoLado;
-    if (obra == null || rev == null) return;
+    if (id == null || rev == null) return;
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     try {
-      await widget.usarRevisao(baseDir: bibliotecaDir(), id: obra.id, rev: rev);
+      await widget.usarRevisao(baseDir: bibliotecaDir(), id: id, rev: rev);
       if (!mounted) return;
       setState(() => _geradaAoLado = null);
       // Passar a usar a gerada deixa uma cifra nova em uso: a oferta vem junto.
-      dizerEOferecerEnvio(context, l10n.revisaoUsandoGerada, obra.id);
+      dizerEOferecerEnvio(context, l10n.revisaoUsandoGerada, id);
     } on Object catch (erro) {
       avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
     }
   }
 
-  /// Corrige a cifra gerada no editor nativo (ADR-0057, fatia 3). O texto bruto
-  /// já entrou no histórico como revisão `gerada`; a correção salva pelo mesmo
-  /// `salvarCifraTexto` e vira a revisão `digitada` em uso (ADR-0040 §4).
+  /// Corrige a cifra no editor nativo (ADR-0057, fatia 3). A correção vira a revisão
+  /// `digitada` em uso (ADR-0040 §4): extrair de novo não passa por cima dela.
   Future<void> _corrigirCifra() async {
-    final obra = _gravacaoSalva;
+    final id = _idDaObra;
     final texto = _cifra;
-    if (obra == null || texto == null || _gerandoCifra) return;
+    if (id == null || texto == null || _gerandoCifra) return;
     final l10n = CoreL10n.of(context);
-    final titulo = obra.titulo.isNotEmpty
-        ? obra.titulo
-        : (widget.versaoId ?? l10n.audioImportNoVersion);
+    final titulo = _nomeDaObra(l10n);
     final editada = await widget.abrirEditor(
       context,
-      id: obra.id,
+      id: id,
       titulo: titulo,
       textoInicial: texto,
-      salvar: (chordpro) => widget.salvarCifraTexto(obra.id, chordpro),
+      salvar: (chordpro) => widget.salvarCorrecao(id, chordpro),
     );
     if (!mounted || editada == null) return;
-    SongDetail? detalhe;
-    try {
-      detalhe = await widget.lerCifra(editada.texto);
-    } on Object {
-      detalhe = null;
-    }
+    final detalhe = await _ler(editada.texto);
     if (!mounted) return;
     final aviso = avisoDaGravacao(editada.resultado);
     setState(() {
       _cifra = editada.texto;
       _cifraDetalhe = detalhe;
       _salvouCifra = true;
+      _corrigida = true;
       _cifraEmRevisao = textoDaCifraEmRevisao(editada.texto);
       _geradaAoLado = aviso.situacao == SituacaoDaGravacao.aoLado
           ? aviso.alvo
@@ -1176,9 +1177,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
     final avisou = mostrarAvisoDaGravacao(
       context,
       resultado: editada.resultado,
-      id: obra.id,
+      id: id,
       titulo: titulo,
-      aoMudar: () => _recarregarCifraDaObra(obra.id),
+      aoMudar: () => _recarregarCifraDaObra(id),
       usar: widget.usarRevisao,
     );
     if (!avisou) {
@@ -1188,64 +1189,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
-  /// Avança da etapa Cifra para Pronto, gravando a marca "em revisão" no
-  /// próprio ChordPro quando o músico escolheu avançar sem confirmar. A marca
-  /// viaja com a cifra para a biblioteca e para a banda.
-  Future<void> _avancarDaCifra() async {
-    final obra = _gravacaoSalva;
-    final texto = _cifra;
-    if (obra != null && texto != null && !_gerandoCifra) {
-      final desejado = definirEstadoDaCifra(
-        texto,
-        emRevisao: _cifraEmRevisao,
-      );
-      if (desejado != texto) {
-        final l10n = CoreL10n.of(context);
-        final mensageiro = ScaffoldMessenger.of(context);
-        setState(() => _gerandoCifra = true);
-        try {
-          final resultado = await widget.salvarCifraTexto(obra.id, desejado);
-          SongDetail? detalhe;
-          try {
-            detalhe = await widget.lerCifra(desejado);
-          } on Object {
-            detalhe = null;
-          }
-          if (!mounted) return;
-          final aviso = avisoDaGravacao(resultado);
-          setState(() {
-            _cifra = desejado;
-            _cifraDetalhe = detalhe;
-            _salvouCifra = true;
-            _gerandoCifra = false;
-            _geradaAoLado = aviso.situacao == SituacaoDaGravacao.aoLado
-                ? aviso.alvo
-                : null;
-            _etapa = 4;
-          });
-        } on Object catch (erro) {
-          if (!mounted) return;
-          setState(() => _gerandoCifra = false);
-          avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
-        }
-        return;
-      }
-    }
-    if (mounted) setState(() => _etapa = 4);
-  }
-
   Future<void> _recarregarCifraDaObra(String id) async {
     try {
       final texto = await carregarDaBiblioteca(
         baseDir: bibliotecaDir(),
         id: id,
       );
-      SongDetail? detalhe;
-      try {
-        detalhe = await widget.lerCifra(texto);
-      } on Object {
-        detalhe = null;
-      }
+      final detalhe = await _ler(texto);
       if (!mounted) return;
       setState(() {
         _cifra = texto;
@@ -1262,17 +1212,36 @@ class _AudioImportPageState extends State<AudioImportPage> {
   Future<void> _importar() async {
     final caminho = await widget.escolher();
     if (caminho == null) return; // o usuário cancelou: nada a fazer
+    // Nada da gravação anterior passa para esta.
+    _letra.clear();
+    _transcricao.clear();
     setState(() {
       _rodando = true;
       _etapa = 0;
-      _semLetra = false;
-      _confirmouCifra = false;
+      if (_caminho != null) _compassoEscolhido = null;
+      if (widget.emEtapas) _escolha = CaminhoDaLetra.depois;
       _cifraEmRevisao = false;
+      _cifra = null;
+      _cifraDetalhe = null;
+      _entradaDaCifra = null;
+      _salvouCifra = false;
+      _corrigida = false;
+      _geradaAoLado = null;
+      _erroCifra = null;
+      _erroSalvarCifra = null;
+      _palavrasTranscritas = const <PalavraTempo>[];
+      _trechosSemTexto = const <TrechoSemTexto>[];
+      _semVozNaGravacao = false;
+      _erroTranscricao = null;
+      _modeloTranscritor = null;
+      _aderencia = null;
+      _erroAderencia = null;
+      _afinacao = null;
+      _erroAfinacao = null;
       _resumo = null;
       _erro = null;
       _progresso = null;
       _caminho = caminho;
-      _salvouOk = false;
       _erroSalvar = null;
       _anexouOk = false;
       _erroAnexar = null;
@@ -1347,14 +1316,12 @@ class _AudioImportPageState extends State<AudioImportPage> {
       await widget.salvar(caminho, resumo);
       if (mounted) {
         setState(() {
-          _salvouOk = true;
           _erroSalvar = null;
         });
       }
     } on Object catch (erro) {
       if (mounted) {
         setState(() {
-          _salvouOk = false;
           _erroSalvar = '$erro';
         });
       }
@@ -1726,57 +1693,6 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
-  /// Resumo direto das cinco etapas para o Pronto: o que concluiu, o que
-  /// falhou e o que não foi feito (com o porquê curto quando é opcional/ausente).
-  List<({String etapa, String situacao, String? detalhe})> _resumoDasEtapas(
-    CoreL10n l10n,
-  ) {
-    final arquivoOk = _resumo != null && _erroSalvar == null;
-    final separacaoOk = _stems != null;
-    final letraOk =
-        _letra.text.trim().isNotEmpty || _transcricao.text.trim().isNotEmpty;
-    final cifraOk = _salvouCifra;
-    final prontoOk = _gravacaoSalva != null;
-    String situacao(bool ok, String? erro) => ok
-        ? l10n.audioImportResumoConcluida
-        : (erro != null
-              ? l10n.audioImportResumoFalhou
-              : l10n.audioImportResumoNaoRealizada);
-    return <({String etapa, String situacao, String? detalhe})>[
-      (
-        etapa: l10n.audioImportEtapaArquivo,
-        situacao: situacao(arquivoOk, _erro ?? _erroSalvar),
-        detalhe: null,
-      ),
-      (
-        etapa: l10n.audioImportEtapaSeparacao,
-        situacao: situacao(separacaoOk, _erroStems),
-        detalhe: !separacaoOk && _erroStems == null
-            ? l10n.audioImportResumoOpcional
-            : null,
-      ),
-      (
-        etapa: l10n.audioImportEtapaLetra,
-        situacao: situacao(letraOk, null),
-        detalhe: !letraOk && _semLetra ? l10n.audioImportSemLetra : null,
-      ),
-      (
-        etapa: l10n.audioImportEtapaCifra,
-        situacao: situacao(cifraOk, _erroCifra),
-        detalhe: !cifraOk && _erroCifra == null
-            ? l10n.audioImportResumoNaoExtraida
-            : null,
-      ),
-      (
-        etapa: l10n.audioImportEtapaPronto,
-        situacao: situacao(prontoOk, _erroGravacao),
-        detalhe: !prontoOk && _erroGravacao == null
-            ? l10n.audioImportResumoNaoSalva
-            : null,
-      ),
-    ];
-  }
-
   /// Botão **Finalizar** do Pronto: sai do fluxo e abre a tela inicial (Início).
   void _finalizarImportacao() {
     Navigator.of(context).pushAndRemoveUntil(
@@ -1793,11 +1709,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
     final resumo = _resumo;
     // A cifra vai para o Estudo — é o que o músico espera ler enquanto ouve.
     SongDetail? cifra;
-    final salvo = _gravacaoSalva;
-    if (salvo != null) {
+    final id = _idDaObra;
+    if (id != null) {
       try {
         cifra = await widget.lerCifra(
-          await carregarDaBiblioteca(baseDir: bibliotecaDir(), id: salvo.id),
+          await carregarDaBiblioteca(baseDir: bibliotecaDir(), id: id),
         );
       } on Object {
         cifra = null;
@@ -1807,14 +1723,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StudyPage(
-          titulo:
-              _gravacaoSalva?.title ??
-              widget.versaoId ??
-              l10n.audioImportNoVersion,
+          titulo: _nomeDaObra(l10n),
           mix: caminho,
           bpm: resumo?.bpm,
           cifra: cifra,
-          obraId: _gravacaoSalva?.id,
+          obraId: id,
           acordes: resumo?.acordes ?? const <TrechoAcorde>[],
           stems: _stems,
         ),
@@ -1822,58 +1735,88 @@ class _AudioImportPageState extends State<AudioImportPage> {
     );
   }
 
-  /// Etapa 1 do fluxo: **arquivo**. Aviso de privacidade, a escolha do áudio e o
-  /// compasso manual — que é decisão de leitura, não etapa final (dono,
-  /// 2026-12-06). Extraído do corpo da página em 2026-12-10 para que a etapa
-  /// possa ser montada sozinha, sem arrastar a rolagem inteira.
-  List<Widget> _etapaArquivo(CoreL10n l10n) => <Widget>[
-    Text(l10n.audioImportHint, style: Theme.of(context).textTheme.bodyMedium),
-    const SizedBox(height: 16),
-    FilledButton.icon(
-      onPressed: _rodando ? null : _importar,
-      icon: const Icon(Icons.audio_file_outlined),
-      label: Text(l10n.audioImportPick),
-    ),
-    const SizedBox(height: 12),
-    // O compasso fica **junto da escolha do arquivo** (dono, 2026-12-06):
-    // é decisão de leitura, não etapa final; o motor propõe, o músico decide.
-    Row(
-      children: <Widget>[
-        Text(l10n.audioImportTime),
-        const SizedBox(width: 12),
-        DropdownButton<String?>(
-          value: _compassoEscolhido,
-          onChanged: (valor) => setState(() {
-            _compassoEscolhido = valor;
-            _escolheuVendoOMotor = false;
-          }),
-          items: <DropdownMenuItem<String?>>[
-            // `null` aqui é a escolha **automática** ("o motor propõe"),
-            // não a abstenção do motor: o texto antigo dizia "o motor não
-            // decidiu" ao lado do cartão que dizia 4/4 — contradição
-            // vista no retrato de 2026-12-10.
-            DropdownMenuItem<String?>(
-              value: null,
-              child: Text(l10n.audioImportCompassoAuto),
-            ),
-            for (final nome in compassosDoSeletor)
-              DropdownMenuItem<String?>(value: nome, child: Text(nome)),
-          ],
+  /// Abre a música no Palco. Voltar dali sai da importação, que já acabou.
+  void _abrirNoPalco(SongSummary obra) =>
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => SongReaderPage(
+            input: '',
+            biblioteca: <SongSummary>[obra],
+            indiceNaBiblioteca: 0,
+            diretorioBase: bibliotecaDir(),
+          ),
         ),
-      ],
-    ),
-  ];
+      );
 
-  @override
-  Widget build(BuildContext context) {
-    final CoreL10n l10n = CoreL10n.of(context);
-    final cores = Theme.of(context).colorScheme;
-    final arquivo = <Widget>[
-      // Etapa 1 (**Arquivo**) isolada: o texto, a escolha do áudio e o
-      // compasso manual. O resto do fluxo fica nas etapas seguintes, e esta
-      // lista é o que a etapa 1 desenha quando o fluxo em etapas entrar.
-      ..._etapaArquivo(l10n),
-      const SizedBox(height: 24),
+  /// Etapa 1: o arquivo, a duração e o compasso, que é decisão de leitura e fica
+  /// junto da escolha do arquivo (dono, 2026-12-06).
+  List<Widget> _etapaArquivo(CoreL10n l10n) {
+    final caminho = _caminho;
+    final duracao = _resumo?.duracaoS;
+    return <Widget>[
+      if (caminho != null)
+        KentronCard(
+          child: Row(
+            spacing: 12,
+            children: <Widget>[
+              const Icon(Icons.audio_file_outlined),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      nomeDoArquivo(caminho),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (duracao != null) Text(_duracao(duracao)),
+                  ],
+                ),
+              ),
+              TextButton(
+                key: const Key('import-trocar'),
+                onPressed: _rodando ? null : _importar,
+                child: Text(l10n.audioImportTrocar),
+              ),
+            ],
+          ),
+        ),
+      if (!widget.emEtapas)
+        FilledButton.icon(
+          onPressed: _rodando ? null : _importar,
+          icon: const Icon(Icons.audio_file_outlined),
+          label: Text(l10n.audioImportPick),
+        ),
+      const SizedBox(height: 12),
+      Row(
+        spacing: 12,
+        children: <Widget>[
+          Text(l10n.audioImportTime),
+          Expanded(
+            child: DropdownButton<String?>(
+            isExpanded: true,
+            value: _compassoEscolhido,
+            onChanged: _rodando
+                ? null
+                : (valor) => setState(() {
+                    _compassoEscolhido = valor;
+                    _escolheuVendoOMotor = false;
+                  }),
+            items: <DropdownMenuItem<String?>>[
+              // `null` é a escolha automática, não a abstenção do motor.
+              DropdownMenuItem<String?>(
+                value: null,
+                child: Text(l10n.audioImportCompassoAuto),
+              ),
+              for (final nome in compassosDoSeletor)
+                DropdownMenuItem<String?>(value: nome, child: Text(nome)),
+            ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text(l10n.audioImportHint),
+      const SizedBox(height: 16),
       if (_rodando) _ProgressoDeAnalise(evento: _progresso, l10n: l10n),
       if (_erro != null)
         AreaDeErro(
@@ -1882,44 +1825,54 @@ class _AudioImportPageState extends State<AudioImportPage> {
           onTentarNovamente: _importar,
         ),
     ];
-    final separacao = <Widget>[
-      if (_resumo != null)
+  }
+
+  /// O que é de poucos fica atrás de um toque, com o nome do que há ali dentro.
+  Widget _maisFerramentas(String onde, String oQue, List<Widget> filhos) =>
+      Padding(
+        // As chaves guardam o aberto quando entra uma linha acima e quando a
+        // lista rola para longe.
+        key: Key('import-ferramentas-$onde'),
+        padding: const EdgeInsets.only(top: 16),
+        child: ExpansionTile(
+          key: PageStorageKey<String>('import-ferramentas-$onde-aberto'),
+          initiallyExpanded: !widget.emEtapas,
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          title: Text(CoreL10n.of(context).audioImportMaisFerramentas),
+          subtitle: Text(oQue),
+          children: filhos,
+        ),
+      );
+
+  /// Etapa 2: tom, andamento e compasso. O resto fica em “Mais ferramentas”.
+  List<Widget> _etapaResultado(CoreL10n l10n) {
+    final cores = Theme.of(context).colorScheme;
+    final resumo = _resumo;
+    return <Widget>[
+      if (resumo != null)
         _ResumoDaAnalise(
-          resumo: _resumo!,
+          resumo: resumo,
           l10n: l10n,
-          caminho: _caminho,
           compassoEscolhido: _compassoEscolhido,
           aoEscolherCompasso: _escolherCompasso,
           ouvindo: _ouvindo,
           aoOuvirCompasso: kIsWeb ? null : _ouvirPrevia,
         ),
-      if (_salvouOk)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(l10n.audioImportSaved),
-        ),
       if (_gravacaoSalva != null)
         Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Row(
-            children: <Widget>[
-              Icon(
-                Icons.library_music_outlined,
-                size: 18,
-                color: cores.primary,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  l10n.audioImportNaBiblioteca(_gravacaoSalva!.title),
-                ),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(l10n.audioImportNaBiblioteca(_gravacaoSalva!.title)),
+        ),
+      if (_anexouOk)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(l10n.audioImportAttached),
         ),
       if (_erroGravacao != null)
         Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.only(top: 12),
           child: FraseDeErro(
             l10n.audioImportNaBibliotecaFalhou,
             detalhe: _erroGravacao!,
@@ -1933,86 +1886,15 @@ class _AudioImportPageState extends State<AudioImportPage> {
             detalhe: _erroSalvar!,
           ),
         ),
-      if (widget.versaoId != null || _anexouOk)
+      if (_erroAnexar != null)
         Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: switch (_erroAnexar) {
-            null => Text('${l10n.audioImportAttached}: ${widget.versaoId}'),
-            final erro => FraseDeErro(
-              l10n.audioImportAttachFailed,
-              detalhe: erro,
-            ),
-          },
-        ),
-      if (_resumo != null)
-        SecaoMaterial(
-          material: _material,
-          classificando: _classificando,
-          erro: _erroMaterial,
-          motivoMix: _motivoMix,
-          onIdentificar: _identificarMaterial,
-          l10n: l10n,
-        ),
-      if (_resumo != null && _caminho != null) ...<Widget>[
-        const SizedBox(height: 20),
-        _PesosDoSeparador(
-          pesos: _pesos,
-          erro: _erroPesos,
-          baixando: _baixandoPesos,
-          progresso: _progressoPesos,
-          l10n: l10n,
-          onBaixar: _baixarPesos,
-          onInstalarDeArquivo: _instalarPesosDeArquivo,
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: <Widget>[
-            OutlinedButton.icon(
-              // O separador de stems **não** é limitado pela memória: abaixo do
-              // recomendado a tela avisa e o usuário confirma se quer tentar
-              // (ADR-0062).
-              onPressed: (_separando || (_pesos != null && !_pesos!.instalado))
-                  ? null
-                  : () => _separar(_caminho!),
-              icon: const Icon(Icons.graphic_eq, size: 18),
-              label: Text(l10n.audioImportSeparate),
-            ),
-            IconButton(
-              key: const Key('audio-import-separacao-info'),
-              tooltip: l10n.separacaoInfoTitulo,
-              onPressed: () => mostrarInfoSeparacao(context, l10n),
-              icon: const Icon(Icons.info_outline, size: 20),
-            ),
-          ],
-        ),
-        // O aviso é da **separação local**, não do download: o cartão do
-        // peso acima continua sempre liberado (baixar 136 MB não precisa de
-        // RAM). Ficava lá e o dono leu como "não posso baixar" (2026-12-06).
-        // Abaixo do recomendado é só aviso; o botão acima segue acionável.
-        if (_memoria != null && !_memoria!.pode)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  l10n.separacaoIncompativelLocal,
-                  style: TextStyle(color: cores.tertiary),
-                ),
-                if (_memoria!.motivo != null)
-                  Text(
-                    _memoria!.motivo!,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                TextButton(
-                  onPressed: _verificarMemoria,
-                  child: Text(l10n.separacaoVerificarDeNovo),
-                ),
-              ],
-            ),
+          padding: const EdgeInsets.only(top: 12),
+          child: FraseDeErro(
+            l10n.audioImportAttachFailed,
+            detalhe: _erroAnexar!,
           ),
+        ),
+      if (resumo != null && _caminho != null) ...<Widget>[
         if (_separando)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -2020,46 +1902,6 @@ class _AudioImportPageState extends State<AudioImportPage> {
               etapa: _etapaSeparacao,
               fracao: _progressoSeparacao,
               l10n: l10n,
-            ),
-          ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: _importandoStems ? null : _importarStems,
-          icon: const Icon(Icons.folder_open_outlined, size: 18),
-          label: Text(l10n.stemsImportar),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(
-            l10n.stemsImportarDica,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        if (_importandoStems)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: LinearProgressIndicator(),
-          ),
-        if (_erroImportacao != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: FraseDeErro(
-              fraseDoNucleo(l10n, _erroImportacao!, l10n.stemsImportarFalhou),
-              detalhe: _erroImportacao!,
-            ),
-          ),
-        if (_stems != null && _erroImportacao == null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(l10n.stemsImportados),
-          ),
-        if (_stems != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${l10n.audioImportStemsReady}: ${_stems!.separador} · '
-              '${_stems!.cacheado ? l10n.audioImportCached : l10n.audioImportSeparated} · '
-              '${_stems!.hashModelo.substring(0, 12)}',
             ),
           ),
         if (_erroStems != null)
@@ -2073,585 +1915,828 @@ class _AudioImportPageState extends State<AudioImportPage> {
         if (_stems != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
+            child: Text(
+              _stems!.cacheado
+                  ? l10n.audioImportStemsProntosDeAntes
+                  : l10n.audioImportStemsProntosAgora,
+            ),
+          ),
+        _maisFerramentas(
+          'resultado',
+          l10n.audioImportFerramentasDoResultado,
+          <Widget>[
+            _PesosDoSeparador(
+              pesos: _pesos,
+              erro: _erroPesos,
+              baixando: _baixandoPesos,
+              progresso: _progressoPesos,
+              l10n: l10n,
+              onBaixar: _baixarPesos,
+              onInstalarDeArquivo: _instalarPesosDeArquivo,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 OutlinedButton.icon(
-                  key: const Key('audio-import-ver-cinco'),
-                  icon: _agrupando
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.layers),
-                  label: Text(l10n.stemsVerCinco),
-                  onPressed: _agrupando ? null : _agrupar,
-                ),
-                OutlinedButton.icon(
-                  key: const Key('audio-import-separar-novamente'),
-                  icon: const Icon(Icons.refresh, size: 18),
-                  label: Text(l10n.stemsExcluirESeparar),
-                  onPressed:
-                      (_separando ||
-                          _importandoStems ||
-                          (_pesos != null && !_pesos!.instalado))
+                  // O separador de stems **não** é limitado pela memória: abaixo do
+                  // recomendado a tela avisa e o usuário confirma se quer tentar
+                  // (ADR-0062).
+                  onPressed: (_separando || (_pesos != null && !_pesos!.instalado))
                       ? null
-                      : _separarNovamente,
+                      : () => _separar(_caminho!),
+                  icon: const Icon(Icons.graphic_eq, size: 18),
+                  label: Text(l10n.audioImportSeparate),
                 ),
-                TextButton.icon(
-                  key: const Key('audio-import-excluir-stems'),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: Text(l10n.stemsExcluir),
-                  onPressed: (_separando || _importandoStems)
-                      ? null
-                      : _excluirStems,
+                IconButton(
+                  key: const Key('audio-import-separacao-info'),
+                  tooltip: l10n.separacaoInfoTitulo,
+                  onPressed: () => mostrarInfoSeparacao(context, l10n),
+                  icon: const Icon(Icons.info_outline, size: 20),
                 ),
               ],
             ),
+            // O aviso é da **separação local**, não do download: o cartão do
+            // peso acima continua sempre liberado (baixar 136 MB não precisa de
+            // RAM). Ficava lá e o dono leu como "não posso baixar" (2026-12-06).
+            // Abaixo do recomendado é só aviso; o botão acima segue acionável.
+            if (_memoria != null && !_memoria!.pode)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.separacaoIncompativelLocal,
+                      style: TextStyle(color: cores.tertiary),
+                    ),
+                    if (_memoria!.motivo != null)
+                      Text(
+                        _memoria!.motivo!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    TextButton(
+                      onPressed: _verificarMemoria,
+                      child: Text(l10n.separacaoVerificarDeNovo),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: _importandoStems ? null : _importarStems,
+              icon: const Icon(Icons.folder_open_outlined, size: 18),
+              label: Text(l10n.stemsImportar),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                l10n.stemsImportarDica,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            if (_importandoStems)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(),
+              ),
+            if (_erroImportacao != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FraseDeErro(
+                  fraseDoNucleo(l10n, _erroImportacao!, l10n.stemsImportarFalhou),
+                  detalhe: _erroImportacao!,
+                ),
+              ),
+            if (_stems != null && _erroImportacao == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(l10n.stemsImportados),
+              ),
+            if (_stems != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      key: const Key('audio-import-ver-cinco'),
+                      icon: _agrupando
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.layers),
+                      label: Text(l10n.stemsVerCinco),
+                      onPressed: _agrupando ? null : _agrupar,
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('audio-import-separar-novamente'),
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: Text(l10n.stemsExcluirESeparar),
+                      onPressed:
+                          (_separando ||
+                              _importandoStems ||
+                              (_pesos != null && !_pesos!.instalado))
+                          ? null
+                          : _separarNovamente,
+                    ),
+                    TextButton.icon(
+                      key: const Key('audio-import-excluir-stems'),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: Text(l10n.stemsExcluir),
+                      onPressed: (_separando || _importandoStems)
+                          ? null
+                          : _excluirStems,
+                    ),
+                  ],
+                ),
+              ),
+            if (_erroGrupos != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FraseDeErro(
+                  l10n.stemsCincoFalhou,
+                  key: const Key('audio-import-cinco-erro'),
+                  detalhe: _erroGrupos!,
+                ),
+              ),
+            if (_grupos != null)
+              Padding(
+                key: _chaveGrupos,
+                padding: const EdgeInsets.only(top: 12),
+                child: GruposDeStems(grupos: _grupos!),
+              ),
+            SecaoMaterial(
+              material: _material,
+              classificando: _classificando,
+              erro: _erroMaterial,
+              motivoMix: _motivoMix,
+              onIdentificar: _identificarMaterial,
+              l10n: l10n,
+            ),
+            _LeiturasDeQuemEstuda(
+              resumo: resumo,
+              l10n: l10n,
+              caminho: _caminho,
+            ),
+          ],
+        ),
+      ],
+    ];
+  }
+
+  /// Etapa 3: a letra, em três caminhos.
+  List<Widget> _etapaLetra(CoreL10n l10n) {
+    final cores = Theme.of(context).colorScheme;
+    final lista = !widget.emEtapas;
+    final podeTranscrever = _desktop && _binarioWhisper;
+    final transcrever = _escolha == CaminhoDaLetra.transcrever;
+    return <Widget>[
+      if (lista)
+        const SizedBox(height: 24)
+      else ...<Widget>[
+        Text(
+          l10n.audioImportLetraPergunta,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        RadioGroup<CaminhoDaLetra>(
+          groupValue: _escolha,
+          onChanged: (escolha) {
+            if (escolha != null) setState(() => _escolha = escolha);
+          },
+          child: Column(
+            children: <Widget>[
+              RadioListTile<CaminhoDaLetra>(
+                key: const Key('import-colar-letra'),
+                contentPadding: EdgeInsets.zero,
+                value: CaminhoDaLetra.colar,
+                title: Text(l10n.audioImportLetraColar),
+                subtitle: Text(l10n.audioImportLetraColarDica),
+              ),
+              RadioListTile<CaminhoDaLetra>(
+                key: const Key('import-sem-letra'),
+                contentPadding: EdgeInsets.zero,
+                value: CaminhoDaLetra.depois,
+                title: Text(l10n.audioImportSemLetra),
+                subtitle: Text(l10n.audioImportSemLetraDica),
+              ),
+              RadioListTile<CaminhoDaLetra>(
+                key: const Key('import-transcrever-letra'),
+                contentPadding: EdgeInsets.zero,
+                enabled: podeTranscrever,
+                value: CaminhoDaLetra.transcrever,
+                title: Text(l10n.audioImportLetraTranscrever),
+                subtitle: Text(
+                  !_desktop
+                      ? l10n.transcricaoDesktopOnly
+                      : podeTranscrever
+                      ? l10n.audioImportLetraTranscreverDica
+                      : l10n.transcricaoSemWhisper,
+                ),
+              ),
+            ],
           ),
-        if (_erroGrupos != null)
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (lista || transcrever) ...<Widget>[
+        // O **modelo da transcrição** (F4.3): catálogo com o small como
+        // padrão — o de melhor erro medido — e o download na pasta de dados
+        // do app, não em /tmp. O turbo existe como opção, dizendo o tamanho.
+        if (_desktop && _modelosWhisper.isNotEmpty) ...<Widget>[
+          KentronSectionTitle(l10n.modeloWhisperTitulo),
+          const SizedBox(height: 4),
+          DropdownButtonFormField<String>(
+            initialValue: _modeloEscolhido,
+            isExpanded: true,
+            decoration: InputDecoration(
+              isDense: true,
+              helperText: l10n.modeloWhisperEscolhaDica,
+              helperMaxLines: 2,
+            ),
+            items: <DropdownMenuItem<String>>[
+              for (final m in _modelosWhisper)
+                DropdownMenuItem<String>(
+                  value: m.id,
+                  child: Text(
+                    '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
+                    '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}'
+                    '${m.id == _modeloEmUso?.id ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: _baixandoModelo ? null : _escolherModelo,
+          ),
+          if (_baixandoModelo) ...<Widget>[
+            const SizedBox(height: 6),
+            LinearProgressIndicator(value: _progressoModelo?.fracao),
+            if (_progressoModelo != null)
+              Text(
+                l10n.modeloWhisperBaixando(
+                  (_progressoModelo!.recebidos / 1000000).round(),
+                  (_progressoModelo!.total / 1000000).round(),
+                ),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ] else if (_modeloEmUso == null) ...<Widget>[
+            const SizedBox(height: 6),
+            FilledButton.tonalIcon(
+              onPressed: () {
+                final escolhido = _modelosWhisper.firstWhere(
+                  (m) => m.id == _modeloEscolhido,
+                  orElse: () => _modelosWhisper.first,
+                );
+                _baixarModelo(escolhido);
+              },
+              icon: const Icon(Icons.download_outlined, size: 18),
+              label: Text(
+                l10n.modeloWhisperBaixar(
+                  ((_modelosWhisper
+                              .firstWhere(
+                                (m) => m.id == _modeloEscolhido,
+                                orElse: () => _modelosWhisper.first,
+                              )
+                              .bytes
+                              .toInt()) /
+                          1000000)
+                      .round(),
+                ),
+              ),
+            ),
+          ] else ...<Widget>[
+            Row(
+              children: <Widget>[
+                Icon(Icons.check_circle_outline, size: 16, color: cores.primary),
+                const SizedBox(width: 6),
+                Text(l10n.modeloWhisperEmUso),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: _removerModelo,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: Text(l10n.modeloWhisperRemover),
+                ),
+              ],
+            ),
+          ],
+          if (_erroModelo != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: FraseDeErro(
+                l10n.modeloWhisperFalhou,
+                detalhe: _erroModelo!,
+              ),
+            ),
+        ],
+        const SizedBox(height: 8),
+        // A transcrição experimental (F4.3): só desktop, com `whisper-cli`
+        // local e o aviso do termo §7.6. Sem o binário ou sem modelo, o
+        // botão diz o que falta.
+        OutlinedButton.icon(
+          onPressed:
+              !_desktop ||
+                  _transcrevendo ||
+                  _caminho == null ||
+                  !_whisperDisponivel
+              ? null
+              : _transcrever,
+          icon: const Icon(Icons.record_voice_over),
+          label: Text(l10n.transcricaoButton),
+        ),
+        if (!_desktop)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              l10n.transcricaoDesktopOnly,
+              style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
+            ),
+          )
+        else if (!_whisperDisponivel)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              // A mensagem diz **o que falta**: sem o binário é uma coisa;
+              // com o binário e o modelo ainda baixando é outra (o dono viu
+              // "whisper-cli não encontrado" com o binário no lugar e o
+              // modelo em 277/1625 MB, 2026-12-07).
+              _binarioWhisper
+                  ? l10n.transcricaoSemModelo
+                  : l10n.transcricaoSemWhisper,
+              style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
+            ),
+          ),
+        if (_transcrevendo)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: LinearProgressIndicator(),
+          ),
+        if (_semVozNaGravacao)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(l10n.audioImportInstrumental),
+          ),
+        if (_erroTranscricao != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: FraseDeErro(
-              l10n.stemsCincoFalhou,
-              key: const Key('audio-import-cinco-erro'),
-              detalhe: _erroGrupos!,
+              l10n.transcricaoFalhou,
+              detalhe: _erroTranscricao!,
             ),
           ),
-        if (_grupos != null)
+        if (_trechosSemTexto.isNotEmpty)
           Padding(
-            key: _chaveGrupos,
-            padding: const EdgeInsets.only(top: 12),
-            child: GruposDeStems(grupos: _grupos!),
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              l10n.audioImportVozSemTexto(descreverTrechos(_trechosSemTexto)),
+              key: const Key('aviso-voz-sem-texto'),
+              style: TextStyle(color: cores.error),
+            ),
           ),
+        const SizedBox(height: 12),
       ],
-    ];
-    final letra = <Widget>[
-      const SizedBox(height: 24),
-      KentronSectionTitle(l10n.aderenciaTitle),
-      const SizedBox(height: 8),
-      TextField(
-        controller: _letra,
-        minLines: 2,
-        maxLines: 6,
-        decoration: InputDecoration(
-          labelText: l10n.aderenciaLyrics,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      const SizedBox(height: 8),
-      // Copiar a letra para a transcrição em **um clique**: é o caminho
-      // para medir a aderência quando a fonte é a própria letra (dono,
-      // 2026-12-06).
-      ValueListenableBuilder<TextEditingValue>(
-        valueListenable: _letra,
-        builder: (context, valor, _) => Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            // O botão nasce desabilitado; **digitar** na letra precisa
-            // reabilitá-lo — sem a escuta, ele ficava morto até outro
-            // rebuild (achado pelo teste, 2026-12-06).
-            onPressed: valor.text.trim().isEmpty
-                ? null
-                : () {
-                    final texto = _letra.text;
-                    setState(() {
-                      _transcricao.text = texto;
-                      _transcricao.selection = TextSelection.collapsed(
-                        offset: texto.length,
-                      );
-                    });
-                  },
-            icon: const Icon(Icons.content_copy, size: 18),
-            label: Text(l10n.aderenciaCopiarLetra),
-          ),
-        ),
-      ),
-      TextField(
-        controller: _transcricao,
-        minLines: 1,
-        maxLines: 4,
-        decoration: InputDecoration(
-          labelText: l10n.aderenciaTranscription,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      if (_modeloTranscritor != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(
-            l10n.modeloWhisperUsado(_modeloTranscritor!),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      const SizedBox(height: 8),
-      // O **modelo da transcrição** (F4.3): catálogo com o small como
-      // padrão — o de melhor erro medido — e o download na pasta de dados
-      // do app, não em /tmp. O turbo existe como opção, dizendo o tamanho.
-      if (_desktop && _modelosWhisper.isNotEmpty) ...<Widget>[
-        KentronSectionTitle(l10n.modeloWhisperTitulo),
-        const SizedBox(height: 4),
-        DropdownButtonFormField<String>(
-          initialValue: _modeloEscolhido,
-          isExpanded: true,
+      if (lista ||
+          _escolha == CaminhoDaLetra.colar ||
+          (transcrever && _letra.text.isNotEmpty))
+        TextField(
+          key: const Key('import-letra'),
+          controller: _letra,
+          minLines: 4,
+          maxLines: 10,
           decoration: InputDecoration(
-            isDense: true,
-            helperText: l10n.modeloWhisperEscolhaDica,
-            helperMaxLines: 2,
+            labelText: l10n.aderenciaLyrics,
+            alignLabelWithHint: true,
+            border: const OutlineInputBorder(),
           ),
-          items: <DropdownMenuItem<String>>[
-            for (final m in _modelosWhisper)
-              DropdownMenuItem<String>(
-                value: m.id,
-                child: Text(
-                  '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
-                  '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}'
-                  '${m.id == _modeloEmUso?.id ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
-                  overflow: TextOverflow.ellipsis,
+        ),
+      if (_escolha != CaminhoDaLetra.depois)
+        _maisFerramentas(
+          'letra',
+          l10n.audioImportFerramentasDaLetra,
+          <Widget>[
+            KentronSectionTitle(l10n.aderenciaTitle),
+            const SizedBox(height: 8),
+            // Copiar a letra para a transcrição em **um clique**: é o caminho
+            // para medir a aderência quando a fonte é a própria letra (dono,
+            // 2026-12-06).
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _letra,
+              builder: (context, valor, _) => Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  // O botão nasce desabilitado; **digitar** na letra precisa
+                  // reabilitá-lo — sem a escuta, ele ficava morto até outro
+                  // rebuild (achado pelo teste, 2026-12-06).
+                  onPressed: valor.text.trim().isEmpty
+                      ? null
+                      : () {
+                          final texto = _letra.text;
+                          setState(() {
+                            _transcricao.text = texto;
+                            _transcricao.selection = TextSelection.collapsed(
+                              offset: texto.length,
+                            );
+                          });
+                        },
+                  icon: const Icon(Icons.content_copy, size: 18),
+                  label: Text(l10n.aderenciaCopiarLetra),
+                ),
+              ),
+            ),
+            TextField(
+              controller: _transcricao,
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: l10n.aderenciaTranscription,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            if (_modeloTranscritor != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(l10n.modeloWhisperUsado(_modeloTranscritor!)),
+              ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _medindo ? null : () => _medirAderencia('voz'),
+              icon: const Icon(Icons.rule),
+              label: Text(l10n.aderenciaMeasure),
+            ),
+            if (_aderencia != null)
+              _ResultadoAderencia(aderencia: _aderencia!, l10n: l10n),
+            if (_erroAderencia != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FraseDeErro(
+                  l10n.aderenciaFalhou,
+                  detalhe: _erroAderencia!,
                 ),
               ),
           ],
-          onChanged: _baixandoModelo ? null : _escolherModelo,
         ),
-        if (_baixandoModelo) ...<Widget>[
-          const SizedBox(height: 6),
-          LinearProgressIndicator(value: _progressoModelo?.fracao),
-          if (_progressoModelo != null)
-            Text(
-              l10n.modeloWhisperBaixando(
-                (_progressoModelo!.recebidos / 1000000).round(),
-                (_progressoModelo!.total / 1000000).round(),
-              ),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-        ] else if (_modeloEmUso == null) ...<Widget>[
-          const SizedBox(height: 6),
-          FilledButton.tonalIcon(
-            onPressed: () {
-              final escolhido = _modelosWhisper.firstWhere(
-                (m) => m.id == _modeloEscolhido,
-                orElse: () => _modelosWhisper.first,
-              );
-              _baixarModelo(escolhido);
-            },
-            icon: const Icon(Icons.download_outlined, size: 18),
-            label: Text(
-              l10n.modeloWhisperBaixar(
-                ((_modelosWhisper
-                            .firstWhere(
-                              (m) => m.id == _modeloEscolhido,
-                              orElse: () => _modelosWhisper.first,
-                            )
-                            .bytes
-                            .toInt()) /
-                        1000000)
-                    .round(),
-              ),
-            ),
-          ),
-        ] else ...<Widget>[
-          Row(
-            children: <Widget>[
-              Icon(Icons.check_circle_outline, size: 16, color: cores.primary),
-              const SizedBox(width: 6),
-              Text(l10n.modeloWhisperEmUso),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: _removerModelo,
-                icon: const Icon(Icons.delete_outline, size: 18),
-                label: Text(l10n.modeloWhisperRemover),
-              ),
-            ],
-          ),
-        ],
-        if (_erroModelo != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: FraseDeErro(
-              l10n.modeloWhisperFalhou,
-              detalhe: _erroModelo!,
-            ),
-          ),
-      ],
-      const SizedBox(height: 8),
-      // A transcrição experimental (F4.3): só desktop, com `whisper-cli`
-      // local e o aviso do termo §7.6. Sem o binário ou sem modelo, o
-      // botão diz o que falta.
-      OutlinedButton.icon(
-        onPressed:
-            !_desktop ||
-                _transcrevendo ||
-                _caminho == null ||
-                !_whisperDisponivel
-            ? null
-            : _transcrever,
-        icon: const Icon(Icons.record_voice_over),
-        label: Text(l10n.transcricaoButton),
-      ),
-      if (!_desktop)
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            l10n.transcricaoDesktopOnly,
-            style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
-          ),
-        )
-      else if (!_whisperDisponivel)
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            // A mensagem diz **o que falta**: sem o binário é uma coisa;
-            // com o binário e o modelo ainda baixando é outra (o dono viu
-            // "whisper-cli não encontrado" com o binário no lugar e o
-            // modelo em 277/1625 MB, 2026-12-07).
-            _binarioWhisper
-                ? l10n.transcricaoSemModelo
-                : l10n.transcricaoSemWhisper,
-            style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
-          ),
-        ),
-      if (_transcrevendo)
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: LinearProgressIndicator(),
-        ),
-      if (_semVozNaGravacao)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(l10n.audioImportInstrumental),
-        ),
-      if (_erroTranscricao != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: FraseDeErro(
-            l10n.transcricaoFalhou,
-            detalhe: _erroTranscricao!,
-          ),
-        ),
-      if (_trechosSemTexto.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            l10n.audioImportVozSemTexto(descreverTrechos(_trechosSemTexto)),
-            key: const Key('aviso-voz-sem-texto'),
-            style: TextStyle(color: cores.error),
-          ),
-        ),
-      const SizedBox(height: 8),
-      FilledButton.tonalIcon(
-        onPressed: _medindo ? null : () => _medirAderencia('voz'),
-        icon: const Icon(Icons.rule),
-        label: Text(l10n.aderenciaMeasure),
-      ),
-      if (_aderencia != null)
-        _ResultadoAderencia(aderencia: _aderencia!, l10n: l10n),
-      if (_erroAderencia != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: FraseDeErro(l10n.aderenciaFalhou, detalhe: _erroAderencia!),
-        ),
-      const SizedBox(height: 12),
-      FilterChip(
-        key: const Key('import-sem-letra'),
-        label: Text(l10n.audioImportSemLetra),
-        selected: _semLetra,
-        onSelected: (marcado) => setState(() => _semLetra = marcado),
-      ),
     ];
-    final cifra = <Widget>[
-      if (_salvouCifra && _geradaAoLado == null)
+  }
+
+  /// Etapa 4: a cifra inteira, antes de salvar (ADR-0054, emenda 2).
+  List<Widget> _etapaCifra(CoreL10n l10n) {
+    final cores = Theme.of(context).colorScheme;
+    final detalhe = _cifraDetalhe;
+    return <Widget>[
+      if (_gerandoCifra) ...<Widget>[
+        Text(l10n.audioImportFazendoCifra),
+        const SizedBox(height: 8),
+        const LinearProgressIndicator(),
+        const SizedBox(height: 12),
+      ],
+      if (_erroCifra != null)
+        FraseDeErro(l10n.obraCifraFalhou, detalhe: _erroCifra!),
+      if (_erroSalvarCifra != null)
         Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(l10n.cifraSalvaNaObra),
-        ),
-      if (_salvouCifra && _geradaAoLado != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: <Widget>[
-              Text(l10n.revisaoGeradaAoLado),
-              TextButton(
-                key: const Key('usar-a-gerada'),
-                onPressed: _usarAGerada,
-                child: Text(l10n.revisaoAcaoUsarGerada),
-              ),
-            ],
+          padding: const EdgeInsets.only(bottom: 12),
+          child: FraseDeErro(
+            fraseDoNucleo(
+              l10n,
+              _erroSalvarCifra!,
+              l10n.audioImportCifraNaoSalva,
+            ),
+            detalhe: _erroSalvarCifra!,
           ),
         ),
-      if (_cifra == null)
-        FilledButton.tonalIcon(
-          key: const Key('salvar-cifra'),
-          onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
-          icon: const Icon(Icons.save_alt_outlined),
-          label: Text(l10n.cifraSalvar),
-        )
-      else
+      if (_cifra != null && !_gerandoCifra) ...<Widget>[
+        Text(
+          l10n.audioImportConferir,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         Wrap(
-          spacing: 8,
-          runSpacing: 4,
+          spacing: 4,
           children: <Widget>[
-            OutlinedButton.icon(
-              key: const Key('ver-cifra-com-grade'),
-              onPressed: _gerandoCifra ? null : _abrirCifraComGrade,
-              icon: const Icon(Icons.visibility_outlined),
-              label: Text(l10n.cifraComGrade),
-            ),
-            OutlinedButton.icon(
+            if (_idDaObra != null)
+              TextButton.icon(
+                key: const Key('corrigir-cifra'),
+                onPressed: _corrigirCifra,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(l10n.cifraCorrigir),
+              ),
+            TextButton.icon(
               key: const Key('extrair-novamente-cifra'),
-              onPressed: _gerandoCifra || _caminho == null
-                  ? null
-                  : _gerarCifra,
-              icon: const Icon(Icons.refresh),
+              onPressed: _gerarCifra,
+              icon: const Icon(Icons.refresh, size: 18),
               label: Text(l10n.cifraExtrairNovamente),
             ),
           ],
         ),
-      if (_gerandoCifra)
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: LinearProgressIndicator(),
-        ),
-      if (_erroCifra != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: FraseDeErro(l10n.obraCifraFalhou, detalhe: _erroCifra!),
-        ),
-      const SizedBox(height: 24),
-      KentronSectionTitle(l10n.afinacaoTitle),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: <Widget>[
-          for (var i = 0; i < kAfinacoes.length; i++)
-            ChoiceChip(
-              label: Text(_nomeDaAfinacao(l10n, kAfinacoes[i].id)),
-              selected: _afinacaoEscolhida == i,
-              onSelected: (_) => setState(() {
-                _afinacaoEscolhida = i;
-                _afinacao = null;
-              }),
+        if (_idDaObra == null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              l10n.audioImportSemObra,
+              style: TextStyle(color: cores.tertiary),
             ),
-        ],
-      ),
-      const SizedBox(height: 8),
-      FilledButton.tonalIcon(
-        onPressed: _medindoAfinacao || _caminho == null ? null : _medirAfinacao,
-        icon: const Icon(Icons.tune),
-        label: Text(l10n.afinacaoMeasure),
-      ),
-      if (_medindoAfinacao)
-        const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: LinearProgressIndicator(),
-        ),
-      if (_afinacao != null)
-        _ResultadoAfinacao(
-          afinacao: _afinacao!,
-          cordas: kAfinacoes[_afinacaoEscolhida].cordas,
-          l10n: l10n,
-        ),
-      if (_erroAfinacao != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: FraseDeErro(l10n.afinacaoFalhou, detalhe: _erroAfinacao!),
-        ),
-      if (_acordesDaAnalise.isNotEmpty) ...<Widget>[
-        const SizedBox(height: 24),
-        KentronSectionTitle(l10n.dicionarioTitle),
-        const SizedBox(height: 8),
-        FilledButton.tonalIcon(
-          onPressed: _abrirDicionario,
-          icon: const Icon(Icons.piano),
-          label: Text(l10n.dicionarioOpen),
-        ),
-      ],
-      const SizedBox(height: 16),
-      CheckboxListTile(
-        key: const Key('import-confirmar-cifra'),
-        value: _confirmouCifra,
-        onChanged: (valor) => setState(() {
-          _confirmouCifra = valor ?? false;
-          if (_confirmouCifra) _cifraEmRevisao = false;
-        }),
-        title: Text(l10n.audioImportConfirmarCifra),
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: EdgeInsets.zero,
-      ),
-      CheckboxListTile(
-        key: const Key('import-revisao-cifra'),
-        value: _cifraEmRevisao,
-        onChanged: (valor) => setState(() {
-          _cifraEmRevisao = valor ?? false;
-          if (_cifraEmRevisao) _confirmouCifra = false;
-        }),
-        title: Text(l10n.audioImportCifraEmRevisao),
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: EdgeInsets.zero,
-      ),
-    ];
-    // O Estudo toca a mix completa sem stems; o foco no instrumento depende
-    // deles, mas não bloqueia o caminho depois da análise (decisão do dono,
-    // 2026-12-20: não separar stem não pode barrar a cifra).
-    final botaoEstudo = Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: FilledButton.icon(
-        key: const Key('import-ir-estudo'),
-        icon: const Icon(Icons.queue_music),
-        label: Text(l10n.studyGo),
-        onPressed: () => _abrirEstudo(l10n),
-      ),
-    );
-    final etapas = _resumoDasEtapas(l10n);
-    final pronto = <Widget>[
-      Text(
-        l10n.audioImportParabens,
-        key: const Key('import-parabens'),
-        style: Theme.of(
-          context,
-        ).textTheme.titleMedium?.copyWith(color: cores.primary),
-      ),
-      const SizedBox(height: 12),
-      Text(
-        l10n.audioImportResumoEtapas,
-        style: Theme.of(context).textTheme.titleSmall,
-      ),
-      const SizedBox(height: 4),
-      for (final item in etapas)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Icon(
-                item.situacao == l10n.audioImportResumoFalhou
-                    ? Icons.error_outline
-                    : item.situacao == l10n.audioImportResumoConcluida
-                    ? Icons.check_circle_outline
-                    : Icons.radio_button_unchecked,
-                size: 18,
-                color: item.situacao == l10n.audioImportResumoFalhou
-                    ? cores.error
-                    : item.situacao == l10n.audioImportResumoConcluida
-                    ? cores.primary
-                    : cores.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  item.detalhe == null
-                      ? '${item.etapa}: ${item.situacao}'
-                      : '${item.etapa}: ${item.situacao} — ${item.detalhe}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            ],
+          ),
+        KentronCard(
+          key: const Key('import-cifra'),
+          child: SizedBox(
+            width: double.infinity,
+            child: detalhe == null
+                ? SelectableText(_cifra!)
+                : CifraRenderizada(
+                    cifra: detalhe,
+                    sistema: _sistema,
+                    comTitulo: false,
+                  ),
           ),
         ),
+      ],
+      if (!widget.emEtapas) _acoesDaCifra(l10n),
+      _maisFerramentas(
+        'cifra',
+        l10n.audioImportFerramentasDaCifra,
+        <Widget>[
+          KentronSectionTitle(l10n.afinacaoTitle),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (var i = 0; i < kAfinacoes.length; i++)
+                ChoiceChip(
+                  label: Text(_nomeDaAfinacao(l10n, kAfinacoes[i].id)),
+                  selected: _afinacaoEscolhida == i,
+                  onSelected: (_) => setState(() {
+                    _afinacaoEscolhida = i;
+                    _afinacao = null;
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: _medindoAfinacao || _caminho == null ? null : _medirAfinacao,
+            icon: const Icon(Icons.tune),
+            label: Text(l10n.afinacaoMeasure),
+          ),
+          if (_medindoAfinacao)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: LinearProgressIndicator(),
+            ),
+          if (_afinacao != null)
+            _ResultadoAfinacao(
+              afinacao: _afinacao!,
+              cordas: kAfinacoes[_afinacaoEscolhida].cordas,
+              l10n: l10n,
+            ),
+          if (_erroAfinacao != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: FraseDeErro(l10n.afinacaoFalhou, detalhe: _erroAfinacao!),
+            ),
+          if (_acordesDaAnalise.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _abrirDicionario,
+              icon: const Icon(Icons.piano),
+              label: Text(l10n.dicionarioOpen),
+            ),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  /// Os dois botões da cifra quando a tela é uma lista só (`emEtapas: false`).
+  Widget _acoesDaCifra(CoreL10n l10n) => Wrap(
+    spacing: 8,
+    children: <Widget>[
+      if (_cifra == null)
+        OutlinedButton(
+          key: const Key('escrever-cifra'),
+          onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
+          child: Text(l10n.cifraExtrairNovamente),
+        )
+      else
+        FilledButton(
+          key: const Key('salvar-cifra'),
+          onPressed: _salvandoCifra
+              ? null
+              : () => _salvarCifra(emRevisao: false),
+          child: Text(l10n.cifraSalvar),
+        ),
+    ],
+  );
+
+  /// Etapa 5: o que ficou pronto e o que falta, cada um com o toque que resolve.
+  List<Widget> _etapaPronto(CoreL10n l10n) {
+    final resumo = _resumo;
+    final guardada =
+        _gravacaoSalva != null || (widget.versaoId != null && _anexouOk);
+    final comLetra = _salvouCifra && _letraEmUso.trim().isNotEmpty;
+    return <Widget>[
+      Text(
+        _salvouCifra ? l10n.audioImportParabens : l10n.audioImportFalta,
+        key: Key(_salvouCifra ? 'import-parabens' : 'import-falta'),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      if (guardada)
+        Text(l10n.audioImportNaBiblioteca(_nomeDaObra(l10n))),
       const SizedBox(height: 12),
-      if (_gravacaoSalva != null)
-        Row(
+      KentronCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        child: Column(
           children: <Widget>[
-            Icon(Icons.library_music_outlined, size: 18, color: cores.primary),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(l10n.audioImportNaBiblioteca(_gravacaoSalva!.title)),
+            if (_geradaAoLado != null)
+              _ItemDoPronto(
+                feito: true,
+                titulo: l10n.revisaoGeradaAoLado,
+                acao: l10n.revisaoAcaoUsarGerada,
+                chaveDaAcao: const Key('usar-a-gerada'),
+                aoTocar: _usarAGerada,
+              )
+            else
+              _ItemDoPronto(
+                feito: _salvouCifra,
+                titulo: _salvouCifra
+                    ? l10n.audioImportProntoCifra
+                    : l10n.audioImportProntoSemCifra,
+                detalhe: _salvouCifra && _cifraEmRevisao
+                    ? l10n.audioImportCifraEmRevisaoMarcada
+                    : null,
+                acao: _salvouCifra ? null : l10n.audioImportConferirAgora,
+                chaveDaAcao: const Key('import-conferir-cifra'),
+                aoTocar: () => _irPara(3),
+              ),
+            _ItemDoPronto(
+              feito: guardada,
+              falhou: !guardada,
+              titulo: guardada
+                  ? l10n.audioImportProntoGravacao
+                  : l10n.audioImportProntoSemGravacao,
+              detalhe: resumo == null
+                  ? null
+                  : _duracao(resumo.duracaoS),
+            ),
+            _ItemDoPronto(
+              feito: comLetra,
+              titulo: comLetra
+                  ? l10n.audioImportProntoLetra
+                  : l10n.audioImportProntoSemLetra,
+              acao: comLetra ? null : l10n.bibliotecaAcrescentar,
+              chaveDaAcao: const Key('import-adicionar-letra'),
+              aoTocar: () {
+                _escolha = CaminhoDaLetra.colar;
+                _irPara(2);
+              },
+            ),
+            _ItemDoPronto(
+              feito: _stems != null,
+              falhou: _stems == null && _erroStems != null,
+              titulo: _stems != null
+                  ? l10n.audioImportStemsReady
+                  : _erroStems != null
+                  ? l10n.audioImportProntoStemsFalhou
+                  : l10n.audioImportProntoSemStems,
             ),
           ],
         ),
-      if (_cifraEmRevisao && _cifra != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 4),
-          child: Text(
-            l10n.audioImportCifraEmRevisaoMarcada,
-            key: const Key('import-pronto-revisao'),
-            style: TextStyle(color: cores.tertiary),
-          ),
-        ),
-      botaoEstudo,
-      if (_gravacaoSalva == null && _stems == null)
-        Text(l10n.audioImportSaved, textAlign: TextAlign.center),
+      ),
+      const SizedBox(height: 16),
+      _botaoDoEstudo(l10n),
+      const SizedBox(height: 4),
+      TextButton(
+        key: const Key('import-outra'),
+        onPressed: _importar,
+        child: Text(l10n.audioImportOutra),
+      ),
     ];
-    final arquivoFinal = <Widget>[
-      ...arquivo,
-      if (_resumo != null && !_rodando)
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Row(
-            children: <Widget>[
-              Icon(Icons.check_circle_outline, size: 18, color: cores.primary),
-              const SizedBox(width: 6),
-              Text(l10n.audioImportStageDone),
-            ],
-          ),
-        ),
-    ];
-    final secoes = <List<Widget>>[
-      arquivoFinal,
-      separacao,
-      letra,
-      cifra,
-      pronto,
-    ];
-    return Scaffold(
-      appBar: KentronAppBar(titulo: l10n.audioImportTitle),
-      body: widget.emEtapas
-          ? _fluxoEmEtapas(l10n, secoes)
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: <Widget>[
-                ...arquivoFinal,
-                ...separacao,
-                botaoEstudo,
-                ...letra,
-                ...cifra,
-              ],
-            ),
-    );
   }
 
-  Widget _fluxoEmEtapas(CoreL10n l10n, List<List<Widget>> secoes) {
-    final atual = _etapa.clamp(0, secoes.length - 1);
-    final podeAvancar = switch (atual) {
-      0 => _resumo != null && !_rodando,
-      // A separação é opcional: a análise salva basta para seguir para a
-      // letra/cifra; os stems só habilitam o foco de escuta no Estudo.
-      1 => _resumo != null && !_rodando,
-      2 => _letraDecidida,
-      3 => _confirmouCifra || _cifraEmRevisao,
-      4 => true,
-      _ => false,
-    };
-    return PassosDeFluxo(
-      rotulos: <String>[
-        l10n.audioImportEtapaArquivo,
-        l10n.audioImportEtapaSeparacao,
-        l10n.audioImportEtapaLetra,
-        l10n.audioImportEtapaCifra,
-        l10n.audioImportEtapaPronto,
-      ],
-      atual: atual,
-      podeAvancar: podeAvancar,
-      aoVoltar: atual > 0 ? () => setState(() => _etapa = atual - 1) : null,
-      rotuloAvancar: atual >= secoes.length - 1
-          ? l10n.audioImportFinalizar
-          : null,
-      aoAvancar: atual >= secoes.length - 1
-          ? _finalizarImportacao
-          : atual == 3
-          ? () => unawaited(_avancarDaCifra())
-          : () => setState(() => _etapa = atual + 1),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: secoes[atual],
+  // O Estudo toca a mix completa sem stems: não separar não barra o caminho
+  // (decisão do dono, 2026-12-20).
+  Widget _botaoDoEstudo(CoreL10n l10n) => OutlinedButton.icon(
+    key: const Key('import-ir-estudo'),
+    icon: const Icon(Icons.queue_music),
+    label: Text(l10n.studyGo),
+    onPressed: () => _abrirEstudo(l10n),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final CoreL10n l10n = CoreL10n.of(context);
+    // Voltar volta um passo; só a primeira etapa sai da importação.
+    return PopScope(
+      canPop: !widget.emEtapas || _etapa == 0,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu) _irPara(_etapa - 1);
+      },
+      child: Scaffold(
+        appBar: KentronAppBar(titulo: l10n.audioImportTitle),
+        bottomNavigationBar: widget.emEtapas ? _botoesDaEtapa(l10n) : null,
+        body: widget.emEtapas
+            ? _fluxoEmEtapas(l10n)
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: <Widget>[
+                  ..._etapaArquivo(l10n),
+                  ..._etapaResultado(l10n),
+                  _botaoDoEstudo(l10n),
+                  ..._etapaLetra(l10n),
+                  ..._etapaCifra(l10n),
+                ],
+              ),
       ),
     );
   }
+
+  /// Um botão cheio por etapa, com o verbo dela, e no máximo outra saída ao lado.
+  Widget _botoesDaEtapa(CoreL10n l10n) {
+    final obra = _gravacaoSalva;
+    final (
+      String verbo,
+      VoidCallback? avancar,
+      Widget? outra,
+    ) = switch (_etapa) {
+      0 when _resumo == null => (
+        l10n.audioImportPick,
+        _rodando ? null : _importar,
+        null,
+      ),
+      0 || 1 => (
+        l10n.onboardingContinue,
+        _rodando || _resumo == null ? null : () => _irPara(_etapa + 1),
+        null,
+      ),
+      2 => (
+        l10n.onboardingContinue,
+        _letraDecidida && !_transcrevendo ? () => _irPara(3) : null,
+        null,
+      ),
+      3 when _cifra == null => (
+        l10n.cifraExtrairNovamente,
+        _gerandoCifra ? null : _gerarCifra,
+        TextButton(
+          key: const Key('import-sem-cifra'),
+          onPressed: _gerandoCifra ? null : () => _irPara(4),
+          child: Text(l10n.audioImportSemCifra),
+        ),
+      ),
+      3 => (
+        l10n.cifraSalvar,
+        _gerandoCifra || _salvandoCifra
+            ? null
+            : () => _salvarCifra(emRevisao: false),
+        Tooltip(
+          message: l10n.audioImportCifraEmRevisaoDica,
+          child: OutlinedButton(
+            key: const Key('import-revisao-cifra'),
+            onPressed: _gerandoCifra || _salvandoCifra
+                ? null
+                : () => _salvarCifra(emRevisao: true),
+            child: Text(l10n.audioImportCifraEmRevisao),
+          ),
+        ),
+      ),
+      _ when _salvouCifra && obra != null => (
+        l10n.agendaOpenInStage,
+        () => _abrirNoPalco(obra),
+        OutlinedButton(
+          key: const Key('import-finalizar'),
+          onPressed: _finalizarImportacao,
+          child: Text(l10n.audioImportFinalizar),
+        ),
+      ),
+      _ => (l10n.audioImportFinalizar, _finalizarImportacao, null),
+    };
+    return BotoesDoFluxo(verbo: verbo, aoAvancar: avancar, outra: outra);
+  }
+
+  Widget _fluxoEmEtapas(CoreL10n l10n) => PassosDeFluxo(
+    rotulos: <String>[
+      l10n.audioImportEtapaArquivo,
+      l10n.audioImportEtapaSeparacao,
+      l10n.audioImportEtapaLetra,
+      l10n.audioImportEtapaCifra,
+      l10n.audioImportEtapaPronto,
+    ],
+    atual: _etapa,
+    child: ListView(
+      // Cada etapa começa do alto.
+      key: ValueKey<int>(_etapa),
+      padding: const EdgeInsets.all(16),
+      children: switch (_etapa) {
+        0 => _etapaArquivo(l10n),
+        1 => _etapaResultado(l10n),
+        2 => _etapaLetra(l10n),
+        3 => _etapaCifra(l10n),
+        _ => _etapaPronto(l10n),
+      },
+    ),
+  );
 
   /// Os acordes **distintos** da análise, na ordem em que aparecem na cifra.
   List<String> get _acordesDaAnalise {
@@ -2862,12 +2947,12 @@ String _rotuloDaEtapa(CoreL10n l10n, EtapaAnalise etapa) {
   }
 }
 
-/// Os números que o motor devolveu, com a abstenção marcada como tal.
+/// Tom, andamento e compasso: o que o músico procura primeiro. O que ficou em
+/// dúvida leva “?” e a frase que diz o que fazer.
 class _ResumoDaAnalise extends StatelessWidget {
   const _ResumoDaAnalise({
     required this.resumo,
     required this.l10n,
-    required this.caminho,
     this.compassoEscolhido,
     this.aoEscolherCompasso,
     this.ouvindo,
@@ -2876,7 +2961,6 @@ class _ResumoDaAnalise extends StatelessWidget {
 
   final ResumoAnalise resumo;
   final CoreL10n l10n;
-  final String? caminho;
 
   /// O compasso que o músico escolheu (`null` = automático) e o que fazer
   /// quando ele escolhe entre as alternativas do motor.
@@ -2888,96 +2972,78 @@ class _ResumoDaAnalise extends StatelessWidget {
   final String? ouvindo;
   final void Function(String nome)? aoOuvirCompasso;
 
+  /// O tom e se ele ficou em dúvida. A **cobertura com terça** é o teto do que os
+  /// acordes podem decidir: sem terça, nenhum método é confiável (medido: 25–27%
+  /// no repertório).
+  (String, bool) get _tom {
+    final fundida = resumo.fundida;
+    final ciclo = resumo.ciclo;
+    final cadencia = resumo.cadencia;
+    if (resumo.consenso && fundida != null) return (fundida.nome, false);
+    if (ciclo != null && cadencia != null && ciclo.nome != cadencia.nome) {
+      return ('${ciclo.nome} · ${cadencia.nome}?', true);
+    }
+    final nome = fundida?.nome ?? ciclo?.nome ?? resumo.tonalidade.nome;
+    final fragil =
+        !resumo.consenso ||
+        resumo.tercaCobertura < 0.4 ||
+        (fundida == null ? resumo.tonalidade.fragil : fundida.margem < 0.10);
+    return (fragil ? '$nome?' : nome, fragil);
+  }
+
   @override
   Widget build(BuildContext context) {
     final estilo = Theme.of(context).textTheme;
     final cores = Theme.of(context).colorScheme;
     final compasso = resumo.compasso;
-    // Modo simplificado: o **fundido** (ciclo × cadência) escolhe pela margem.
-    // Modo avançado: as **duas leituras**. Sem consenso, a tela mostra as duas
-    // em vez de afirmar — o tom que a cifra usa é o fundido, mas o músico vê
-    // onde os estimadores discordam.
-    final fundida = resumo.fundida;
-    final ciclo = resumo.ciclo;
-    final cadencia = resumo.cadencia;
-    final String tom;
-    if (resumo.consenso && fundida != null) {
-      tom = fundida.nome;
-    } else if (ciclo != null &&
-        cadencia != null &&
-        ciclo.nome != cadencia.nome) {
-      tom =
-          '${ciclo.nome} (${l10n.audioImportKeyCycle}) × '
-          '${cadencia.nome} (${l10n.audioImportKeyCadence})';
-    } else {
-      final nomeTom = fundida?.nome ?? ciclo?.nome ?? resumo.tonalidade.nome;
-      // A **cobertura com terça** é o teto do que os acordes podem decidir:
-      // sem terça, nenhum método é confiável (medido: 25–27% no repertório).
-      final fragil =
-          !resumo.consenso ||
-          resumo.tercaCobertura < 0.4 ||
-          (fundida == null ? resumo.tonalidade.fragil : fundida.margem < 0.10);
-      tom = fragil ? '$nomeTom (${l10n.audioImportNoReading})' : nomeTom;
-    }
-    // Sem decisão confiável, a linha **não** mostra um compasso: exibir "3/4 (o
-    // motor não decidiu)" contradiz a si mesma (medido na tela em 2026-12-02).
-    // Quantos acordes ficaram **fora do tom** (empréstimo/dominante secundária):
-    // é o "porquê harmônico" que a estrutura em graus trouxe ao relatório.
-    final foraDoTom = resumo.acordes.where((a) => a.diatonico == false).length;
-    // Nível métrico ambíguo (2 × 4): o motor sabe as duas barras e a tela dizia
-    // "sem leitura", escondendo o que ele sabe. Agora mostra "2 ou 4" — a
-    // ambiguidade é a informação, não a ausência dela.
-    final alternativa = compasso.nivelAmbiguoBatidas;
+    final (tom, tomEmDuvida) = _tom;
     final grade = resumo.gradeRitmica;
-    // O que o motor **sabe** quando não decide: as leituras que a barra medida
-    // comporta (`3/4 · 6/8?`). Só com duas ou mais há o que escolher; com uma ou
-    // nenhuma, a tela continua dizendo "sem leitura" — não inventa escolha.
+    // Nível métrico ambíguo (2 × 4): a tela mostra "2 ou 4", que é o que se sabe.
+    final alternativa = compasso.nivelAmbiguoBatidas;
+    // As leituras que a barra medida comporta (`3/4 · 6/8?`). Só com duas ou mais
+    // há o que escolher.
     final alternativas = compasso.alternativas;
     final ofereceEscolha = alternativas.length >= 2;
-    final compassoTexto = compasso.batidas == 0 || !compasso.confiavel
-        ? (alternativa != null
-              ? l10n.audioImportCompassoAlternativa(
-                  '${compasso.batidas}/4',
-                  '$alternativa/4',
-                )
-              : (ofereceEscolha
-                    ? '${alternativas.join(' · ')}?'
-                    : l10n.audioImportNoReading))
-        : (compasso.nomeSugerido ?? '${compasso.batidas}/4');
+    final decidido = compasso.batidas != 0 && compasso.confiavel
+        ? (compasso.nomeSugerido ?? '${compasso.batidas}/4')
+        : null;
+    final compassoTexto =
+        compassoEscolhido ??
+        decidido ??
+        (alternativa != null
+            ? l10n.audioImportCompassoAlternativa(
+                '${compasso.batidas}/4',
+                '$alternativa/4',
+              )
+            : (ofereceEscolha
+                  ? '${alternativas.join(' · ')}?'
+                  : l10n.audioImportNoReading));
+    final aOuvir = compassoEscolhido ?? decidido;
+    final leituras = <Widget>[
+      _Leitura(rotulo: l10n.audioImportKey, valor: tom),
+      _Leitura(
+        rotulo: l10n.audioImportBpm,
+        valor: '${comUmaCasa(resumo.bpm, l10n.localeName)} BPM',
+      ),
+      _Leitura(rotulo: l10n.audioImportTime, valor: compassoTexto),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        // As três leituras do motor **lado a lado**, em cartões: é o que o
-        // músico procura primeiro (andamento, tom, compasso). A linha
-        // rótulo/valor de antes obrigava a ler em coluna e não tinha cara de
-        // instrumento (retrato de 2026-12-10).
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            _Leitura(
-              rotulo: l10n.audioImportBpm,
-              valor: '${resumo.bpm.toStringAsFixed(1)} BPM',
-            ),
-            _Leitura(rotulo: l10n.audioImportKey, valor: tom),
-            _Leitura(rotulo: l10n.audioImportTime, valor: compassoTexto),
-            if (grade != null && grade.batidasPorCompasso > 0)
-              _Leitura(
-                rotulo: l10n.audioImportGrade,
-                valor:
-                    '${grade.bpmMediano.toStringAsFixed(1)} BPM · '
-                    '${grade.batidasPorCompasso}/4'
-                    '${!grade.confiavel ? ' · ${l10n.audioImportGradeWeak}' : ''}',
-              ),
-            if (foraDoTom > 0)
-              _Leitura(rotulo: l10n.audioImportForaDoTom, valor: '$foraDoTom'),
-          ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: <Widget>[
+              for (final leitura in leituras) Expanded(child: leitura),
+            ],
+          ),
         ),
-        // O cartão do compasso e a grade rítmica leem famílias diferentes
-        // (binário × ternário): a tela **só avisa**. As duas leituras acima
-        // ficam como estão (ADR-0059; a regra que escolheria entre elas foi
-        // medida e não foi aceita).
+        if (tomEmDuvida) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(l10n.audioImportTomEmDuvida, key: const Key('tom-em-duvida')),
+        ],
         if (compassoDiscorda(compasso, grade)) ...<Widget>[
           const SizedBox(height: 8),
           Row(
@@ -3038,6 +3104,64 @@ class _ResumoDaAnalise extends StatelessWidget {
               ),
             ),
         ],
+        if (!ofereceEscolha && aOuvir != null && aoOuvirCompasso != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: OutlinedButton.icon(
+              key: const Key('ouvir-com-clique'),
+              onPressed: () => aoOuvirCompasso!(aOuvir),
+              icon: Icon(ouvindo == aOuvir ? Icons.stop : Icons.play_arrow),
+              label: Text(
+                ouvindo == aOuvir
+                    ? l10n.audioImportCompassoParar
+                    : l10n.audioImportOuvirComClique,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// As leituras de quem estuda a gravação: ficam em “Mais ferramentas”.
+class _LeiturasDeQuemEstuda extends StatelessWidget {
+  const _LeiturasDeQuemEstuda({
+    required this.resumo,
+    required this.l10n,
+    required this.caminho,
+  });
+
+  final ResumoAnalise resumo;
+  final CoreL10n l10n;
+  final String? caminho;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final grade = resumo.gradeRitmica;
+    final ciclo = resumo.ciclo;
+    final cadencia = resumo.cadencia;
+    // Quantos acordes ficaram **fora do tom** (empréstimo/dominante secundária).
+    final foraDoTom = resumo.acordes.where((a) => a.diatonico == false).length;
+    Widget linha(String rotulo, String valor) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text('$rotulo: $valor'),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const SizedBox(height: 12),
+        if (ciclo != null) linha(l10n.audioImportKeyCycle, ciclo.nome),
+        if (cadencia != null) linha(l10n.audioImportKeyCadence, cadencia.nome),
+        if (grade != null && grade.batidasPorCompasso > 0)
+          linha(
+            l10n.audioImportGrade,
+            '${comUmaCasa(grade.bpmMediano, l10n.localeName)} BPM · '
+            '${grade.batidasPorCompasso}/4'
+            '${!grade.confiavel ? ' · ${l10n.audioImportGradeWeak}' : ''}',
+          ),
+        if (foraDoTom > 0) linha(l10n.audioImportForaDoTom, '$foraDoTom'),
+        linha(l10n.audioImportSections, '${resumo.secoes.length}'),
         // **Modo avançado** (ADR-0030): o nome **completo**, as extensões com a
         // evidência de sustentação, o **grau** e a marca de empréstimo. O nome
         // simplificado fica na coluna da esquerda; o avançado ao lado, quando
@@ -3224,12 +3348,6 @@ class _ResumoDaAnalise extends StatelessWidget {
             ],
           ),
         ],
-        _Leitura(
-          rotulo: l10n.audioImportSections,
-          valor: '${resumo.secoes.length}',
-        ),
-        const SizedBox(height: 12),
-        Text('${l10n.appCore}: ${resumo.motor}', style: estilo.labelSmall),
       ],
     );
   }
@@ -3244,11 +3362,91 @@ class _Leitura extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 112,
-      child: KentronCard(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        child: KentronMetric(rotulo: rotulo, valor: valor),
+    return KentronCard(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(rotulo),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              valor,
+              maxLines: 1,
+              style: KentronType.notationMd.copyWith(
+                fontSize: 20,
+                color: KentronColors.secondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma linha do Pronto: feito ou não, e o toque que resolve o que falta.
+class _ItemDoPronto extends StatelessWidget {
+  const _ItemDoPronto({
+    required this.feito,
+    required this.titulo,
+    this.falhou = false,
+    this.detalhe,
+    this.acao,
+    this.chaveDaAcao,
+    this.aoTocar,
+  });
+
+  final bool feito;
+  final bool falhou;
+  final String titulo;
+  final String? detalhe;
+  final String? acao;
+  final Key? chaveDaAcao;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        spacing: 12,
+        children: <Widget>[
+          Icon(
+            feito
+                ? Icons.check_circle
+                : falhou
+                ? Icons.error_outline
+                : Icons.radio_button_unchecked,
+            color: feito
+                ? cores.primary
+                : falhou
+                ? cores.error
+                : cores.onSurfaceVariant,
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(titulo),
+                if (detalhe != null)
+                  Text(
+                    detalhe!,
+                    style: TextStyle(color: cores.onSurfaceVariant),
+                  ),
+              ],
+            ),
+          ),
+          if (acao != null)
+            TextButton(
+              key: chaveDaAcao,
+              onPressed: aoTocar,
+              child: Text(acao!),
+            ),
+        ],
       ),
     );
   }
@@ -3374,6 +3572,9 @@ class _LegendaDaCifra extends StatelessWidget {
     );
   }
 }
+
+String _duracao(double segundos) =>
+    minutosESegundos(Duration(milliseconds: (segundos * 1000).round()));
 
 /// O grau em número romano (0 = tônica), com os acidentes do menor/modal.
 const _grausRomanos = <String>[
