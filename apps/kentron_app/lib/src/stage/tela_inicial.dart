@@ -1,23 +1,48 @@
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart' show LibraryPage;
+import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/primeiro_uso.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Decide a tela inicial **depois** do onboarding: Biblioteca (se há dados) ou
-/// Início (vazio). Existia no `main.dart`; ganhou arquivo próprio porque o
-/// onboarding também precisa dela ao concluir.
-Future<Widget> telaInicialComRestauracao({String? diretorioBase}) async {
+/// Quantos dias antes de um evento o app abre no Início (ADR-0056, emenda 1).
+const int diasAntesDoEvento = 7;
+
+/// Decide a tela inicial **depois** do onboarding. Com evento nos próximos sete
+/// dias, o Início, que diz o que falta para ele; fora disso, a Biblioteca. Sem
+/// nada, o Início vazio.
+///
+/// Falha ao ler não segura a entrada: a tela que abrir mostra a sua.
+Future<Widget> telaInicialComRestauracao({
+  String? diretorioBase,
+  Future<List<SongSummary>> Function({required String baseDir}) listarMusicas =
+      listarBiblioteca,
+  Future<List<EventoAgenda>> Function({required String baseDir}) listarEventos =
+      listarAgenda,
+  DateTime Function() relogio = agora,
+}) async {
+  final base = diretorioBase ?? bibliotecaDir();
   try {
-    final musicas = await listarBiblioteca(
-      baseDir: diretorioBase ?? bibliotecaDir(),
-    );
-    if (musicas.isNotEmpty) {
+    final hoje = relogio();
+    final proximo = AgendaEmOrdem(
+      await listarEventos(baseDir: base),
+      hoje,
+    ).proximos.firstOrNull;
+    final limite = DateTime(hoje.year, hoje.month, hoje.day + diasAntesDoEvento);
+    if (proximo != null && !diaDoEvento(proximo)!.isAfter(limite)) {
+      return const HomePage();
+    }
+  } on Object {
+    // Sem a agenda, quem decide é a biblioteca.
+  }
+  try {
+    if ((await listarMusicas(baseDir: base)).isNotEmpty) {
       return const LibraryPage();
     }
   } on Object {
-    // Falha ao listar: mostra a HomePage mesmo.
+    // O Início mostra a falha, com “Tentar novamente”.
   }
   return const HomePage();
 }

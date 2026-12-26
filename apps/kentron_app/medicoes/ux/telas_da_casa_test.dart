@@ -10,6 +10,7 @@ import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/backup_arquivo.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/casar_lote_page.dart';
 import 'package:kentron_app/src/stage/comunidade_page.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
@@ -27,6 +28,7 @@ import 'package:kentron_app/src/stage/referencias_por_link_page.dart';
 import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/stems_page.dart';
+import 'package:kentron_app/src/stage/ultimas_abertas.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,6 +71,7 @@ void _tela(
   Size tamanho, {
   double teclado = 0,
   double texto = 1,
+  BandaDaTela? banda,
   Future<void> Function(WidgetTester tester)? antes,
 }) => cena(nome, (tester) async {
   await _lerAgenda(tester);
@@ -78,6 +81,7 @@ void _tela(
     tamanho: tamanho,
     teclado: teclado,
     texto: texto,
+    banda: banda,
   );
   await antes?.call(tester);
   await foto(tester, nome);
@@ -153,6 +157,29 @@ void main() {
       if (mede) _tela('${tela.key}-${t.key}', tela.value, t.value);
     }
   }
+  // O Início de quem conduz, com um pedido e duas músicas abertas antes.
+  for (final t in tamanhos.entries) {
+    _tela(
+      'inicio-esperando-${t.key}',
+      () => HomePage(
+        diretorioBase: acervo,
+        relogio: relogio,
+        abertas: UltimasAbertas()
+          ..abriu(
+            _eventos.first.execucoes.last.songId,
+            quando: relogio().subtract(const Duration(days: 1)),
+          )
+          ..abriu(
+            rua,
+            quando: relogio(),
+            estudoEm: const Duration(seconds: 72),
+          ),
+      ),
+      t.value,
+      banda: bandaDeExemplo(),
+    );
+  }
+
   // A tela inteira, sem rolar.
   for (final (nome, altura) in <(String, double)>[
     ('evento', 1500),

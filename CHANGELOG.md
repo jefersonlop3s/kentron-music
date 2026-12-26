@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F3.7: Início que responde “e agora?” (2026-12-26)
+
+- Nos sete dias antes de um evento, o app abre no Início, que mostra o próximo evento, o que espera por você e as últimas músicas abertas.
+- Tocar num evento abre aquele evento; tocar numa música abre aquela música. Um estudo interrompido volta de onde parou.
+- Pedido para entrar na banda, música sem cifra e backup atrasado aparecem no Início.
+
 ## [feat] E-016 F3.8: Backup em um botão (2026-12-26)
 
 - O Backup abre com o botão “Fazer backup agora”, o que vai entrar e o tamanho. Cifras, gravações e stems entram ou saem com uma chave cada; escolher música por música é opcional.

@@ -8,6 +8,7 @@ import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/foco_de_escuta.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
+import 'package:kentron_app/src/stage/ultimas_abertas.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O caminho de volta: uma **obra com gravação** salva na biblioteca reabre no
@@ -103,7 +104,7 @@ Future<String?> escolherAudioParaRelocalizar() async {
 
 /// Abre o **Estudo** de uma obra já salva: resolve a gravação, pede
 /// relocalização quando o arquivo sumiu e lê a análise (compasso) para o
-/// metrônomo.
+/// metrônomo. [comecarEm] é onde a pessoa parou da última vez.
 ///
 /// A separação de stems **não** acontece aqui: o Estudo toca a gravação e o
 /// laboratório de stems está fora (GAP de 2026-12-02).
@@ -117,6 +118,7 @@ Future<void> abrirEstudoDaObra(
   Future<String?> Function() escolherArquivo = escolherAudioParaRelocalizar,
   Future<ResumoAnalise?> Function(String hash)? lerAnalise,
   Future<SongDetail?> Function(String id)? lerCifra,
+  Duration comecarEm = Duration.zero,
 }) async {
   final navigator = Navigator.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
@@ -182,6 +184,8 @@ Future<void> abrirEstudoDaObra(
         obraId: id,
         acordes: resumo?.acordes ?? const <TrechoAcorde>[],
         stems: lerStemsDoCache(gravacao.hash),
+        comecarEm: comecarEm,
+        aoFechar: (onde) => ultimasAbertas.abriu(id, estudoEm: onde),
       ),
     ),
   );

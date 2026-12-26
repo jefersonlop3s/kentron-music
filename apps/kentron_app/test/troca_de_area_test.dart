@@ -107,6 +107,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(linha);
+    await tester.pumpAndSettle();
     expect(
       find.descendant(of: linha, matching: find.text('Menu')),
       findsOneWidget,

@@ -19,6 +19,7 @@ import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/tela_inicial.dart';
 import 'package:kentron_app/src/stage/troca_de_area.dart';
+import 'package:kentron_app/src/stage/ultimas_abertas.dart';
 export 'package:kentron_app/src/stage/tela_inicial.dart'
     show telaInicialComRestauracao;
 import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
@@ -38,6 +39,7 @@ Future<void> main() async {
   // índice vazio) e isso passa pela FFI.
   await RustLib.init();
   await inicializarBibliotecaDir();
+  ultimasAbertas = UltimasAbertas(raiz: raizDoApp());
   // `.ics` aberto/compartilhado com o app (ACTION_VIEW/ACTION_SEND no Android)
   // entra direto na agenda, em vez de ficar pendente até alguém abrir a aba.
   final String? icsInicial = await consumirIcsRecebidoDoAparelho();

@@ -110,7 +110,7 @@ void main() {
       ..minhaChave = 'bb22'
       ..transporte = meu,
     (mao) async {
-      final abrir = find.byKey(const Key('home-abrir-no-palco'));
+      final abrir = find.byKey(const Key('agenda-proximo-palco'));
       await mao.rolaAte(abrir);
       await mao.toca(abrir);
       daBanda.enviar(
@@ -128,12 +128,19 @@ void main() {
     },
   );
 
-  _tarefa('aprovar um músico', (mao) async {
-    await abrirPeloMenu(mao, 'Banda');
-    final aprovar = find.byKey(const Key('banda-aprovar-p1'));
-    await mao.rolaAte(aprovar);
-    await mao.toca(aprovar);
-  });
+  // O pedido aparece no Início; antes era menu, Banda e Aprovar.
+  _tarefa(
+    'aprovar um músico',
+    comeco: () => HomePage(diretorioBase: acervo, relogio: relogio),
+    (mao) async {
+      final pedido = find.byKey(const Key('home-pedido-p1'));
+      await mao.rolaAte(pedido);
+      await mao.toca(pedido);
+      final aprovar = find.byKey(const Key('banda-aprovar-p1'));
+      await mao.rolaAte(aprovar);
+      await mao.toca(aprovar);
+    },
+  );
 
   _tarefa('fazer um backup', (mao) async {
     await abrirPeloMenu(mao, 'Ajustes');

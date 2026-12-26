@@ -76,6 +76,58 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "homeEsperando": "Waiting for you",
+  "@homeEsperando": {
+    "description": "Home section: things only this person can resolve."
+  },
+  "homeContinuar": "Continue",
+  "@homeContinuar": {
+    "description": "Home section: the songs opened most recently."
+  },
+  "homeDepois": "After that",
+  "@homeDepois": {
+    "description": "Home section: the event after the next one."
+  },
+  "homeVer": "See",
+  "@homeVer": {
+    "description": "Trailing word on a Home row that opens what the row says."
+  },
+  "homeSemCifra": "{n, plural, =1{1 song without a chart} other{{n} songs without a chart}}",
+  "@homeSemCifra": {
+    "description": "Home row: songs of the next event that have no chart yet.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "homePedido": "{nome} wants to join the band",
+  "@homePedido": {
+    "description": "Home row: someone asked to join the band.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEstudoParado": "Study stopped at {tempo}",
+  "@homeEstudoParado": {
+    "description": "Where the person stopped studying a song, like 1:12.",
+    "placeholders": {
+      "tempo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAberta": "{dias, plural, =0{Opened today} =1{Opened yesterday} other{Opened {dias} days ago}}",
+  "@homeAberta": {
+    "description": "When the song was last opened.",
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
   "backupNenhum": "No backup yet",
   "@backupNenhum": {
     "description": "Shown on Backup, Home and Settings when no backup was ever made."
@@ -1885,7 +1937,6 @@
   "homeLead": "Your repertoire stays on this device. Import a recording and the engine reads key, tempo and structure — the library grows from there.",
   "homeLibraryLoadFailed": "Could not load the library",
   "homeAgendaLoadFailed": "Could not load the schedule",
-  "homeLibraryOpen": "Open library",
   "homeAgendaOpen": "Open schedule",
   "homeAgendaSemProximos": "No events coming up.",
   "@homeAgendaSemProximos": {

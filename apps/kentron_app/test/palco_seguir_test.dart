@@ -79,7 +79,7 @@ void main() {
       banda: _bandaDoBruno(rede),
     );
     // Toque 1.
-    await tester.tap(find.byKey(const Key('home-abrir-no-palco')));
+    await tester.tap(find.byKey(const Key('agenda-proximo-palco')));
     await tester.pumpAndSettle();
     expect(_seguir, findsNothing, reason: 'ninguém conduz ainda');
 

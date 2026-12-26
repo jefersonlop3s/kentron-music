@@ -36,6 +36,7 @@ import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/tela_acesa.dart';
+import 'package:kentron_app/src/stage/ultimas_abertas.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tokens do DESIGN.md usados no Modo Palco. O fundo é o preto absoluto.
@@ -616,6 +617,7 @@ class _SongReaderPageState extends State<SongReaderPage>
       await _carregar(chordpro);
       await _aplicarTomDoEvento(indice);
       if (!mounted) return;
+      ultimasAbertas.abriu(id);
       unawaited(_carregarAnotacao(id));
       unawaited(_carregarProximas(indice));
     } on Object catch (e) {

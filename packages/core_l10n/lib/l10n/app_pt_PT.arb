@@ -1,5 +1,6 @@
 {
   "@@locale": "pt_PT",
+  "homeEsperando": "À sua espera",
   "backupUltimoSoAqui": "{ultimo}, só neste dispositivo",
   "backupSemSenha": "O ficheiro não tem palavra-passe: quem tiver uma cópia consegue ler as cifras, a agenda e os contactos. Guarde-o num lugar seu.",
   "settingsAreasHelp": "Só vale neste dispositivo. Mude quando quiser.",

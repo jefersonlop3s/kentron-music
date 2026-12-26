@@ -65,6 +65,8 @@ class StudyPage extends StatefulWidget {
         consumirSeparacaoInterrompidaNaBiblioteca,
     this.excluirStems = excluirStemsNaBiblioteca,
     this.raiz,
+    this.comecarEm = Duration.zero,
+    this.aoFechar,
   });
 
   /// Título da obra, para o cabeçalho.
@@ -142,6 +144,12 @@ class StudyPage extends StatefulWidget {
   /// Raiz do `ajustes.json`; `null` usa a pasta de dados real do app. Os testes
   /// injetam uma pasta temporária para não ler nem gravar os ajustes do usuário.
   final String? raiz;
+
+  /// Onde a gravação começa: quem volta pelo “Continuar” segue de onde parou.
+  final Duration comecarEm;
+
+  /// Recebe onde a gravação estava ao sair. Zero quando ela tinha terminado.
+  final ValueChanged<Duration>? aoFechar;
 
   @override
   State<StudyPage> createState() => _StudyPageState();
@@ -481,6 +489,10 @@ class _StudyPageState extends State<StudyPage> {
       }
       final motor = widget.criarEngine(caminho);
       await motor.abrir(caminho);
+      if (widget.comecarEm > Duration.zero) {
+        await motor.buscar(widget.comecarEm);
+        if (mounted) setState(() => _posicao = widget.comecarEm);
+      }
       _player = motor;
     } on Object catch (erro) {
       if (mounted) setState(() => _erro = '$erro');
@@ -520,6 +532,10 @@ class _StudyPageState extends State<StudyPage> {
     unawaited(_cliquePlayer?.liberar());
     unawaited(_player?.pausar());
     unawaited(_player?.liberar());
+    final fim = _duracao;
+    final terminou =
+        fim != null && _posicao >= fim - const Duration(seconds: 2);
+    widget.aoFechar?.call(terminou ? Duration.zero : _posicao);
     super.dispose();
   }
 
@@ -1226,7 +1242,7 @@ class _Transporte extends StatelessWidget {
             Text(
               loopA == null || loopB == null
                   ? l10n.studyLoop
-                  : '${l10n.studyLoop}: ${_mmss(loopA!)}–${_mmss(loopB!)}',
+                  : '${l10n.studyLoop}: ${minutosESegundos(loopA!)}–${minutosESegundos(loopB!)}',
             ),
             if (loopA != null || loopB != null)
               IconButton(
@@ -1290,7 +1306,7 @@ typedef MixarFoco =
       required FocoDeEscuta foco,
     });
 
-String _mmss(Duration d) {
+String minutosESegundos(Duration d) {
   final minutos = d.inMinutes;
   final segundos = d.inSeconds % 60;
   return '$minutos:${segundos.toString().padLeft(2, '0')}';

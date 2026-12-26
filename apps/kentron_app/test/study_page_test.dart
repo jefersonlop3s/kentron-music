@@ -304,6 +304,48 @@ void main() {
     );
   });
 
+  testWidgets('começa de onde parou e, ao sair, diz onde estava', (
+    tester,
+  ) async {
+    Future<Duration?> sair(Duration parouEm) async {
+      Duration? saida;
+      final motor = MotorDuble();
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: StudyPage(
+            raiz: _raizTemp.path,
+            titulo: 'Rua da Estação',
+            mix: '/tmp/mix.wav',
+            criarEngine: (_) => motor,
+            comecarEm: const Duration(seconds: 72),
+            aoFechar: (onde) => saida = onde,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(motor.chamadas, contains('buscar:72000'));
+      motor._duracao.add(const Duration(minutes: 3));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Slider>(find.byType(Slider).first).value,
+        closeTo(72 * 1000, 1),
+        reason: 'a barra já mostra de onde vai tocar',
+      );
+      motor._posicao.add(parouEm);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      return saida;
+    }
+
+    expect(
+      await sair(const Duration(seconds: 95)),
+      const Duration(seconds: 95),
+    );
+    // Quem ouviu até o fim volta ao começo.
+    expect(await sair(const Duration(minutes: 3)), Duration.zero);
+  });
+
   testWidgets('abre a gravação num player só', (tester) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores));

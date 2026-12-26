@@ -3,17 +3,25 @@ import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/rust/banda.dart' show PedidoVisto;
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
+import 'package:kentron_app/src/stage/banda_page.dart';
+import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
+import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
 import 'package:kentron_app/src/stage/evento_na_lista.dart';
+import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
+import 'package:kentron_app/src/stage/song_reader_page.dart';
+import 'package:kentron_app/src/stage/study_page.dart' show minutosESegundos;
+import 'package:kentron_app/src/stage/ultimas_abertas.dart';
 import 'package:kentron_app/src/stage/ultimo_backup.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,14 +38,32 @@ Widget abrirImportacaoPadrao() => const AudioImportPage();
 /// Abre o Backup a partir da Início.
 Widget abrirBackupPadrao() => const BackupPage();
 
-/// A tela inicial: a saudação e a ação de importar **sempre**; quando já há
-/// acervo, os widgets da **biblioteca** (obras e quantas) e da **agenda**
-/// (próximos eventos, com data, tipo e músicas) aparecem abaixo — a Início
-/// deixa de ser só um botão de importar áudio.
+/// Abre a Banda a partir da Início, onde se aprova quem pediu para entrar.
+Widget abrirBandaPadrao() => const BandaPage();
+
+/// Abre a cifra [id] a partir da Início; virar de música segue pela biblioteca.
+Widget abrirCifraPadrao(
+  List<SongSummary> musicas,
+  String id,
+  String diretorio,
+) => SongReaderPage(
+  input: '',
+  biblioteca: musicas,
+  indiceNaBiblioteca: musicas.indexWhere((musica) => musica.id == id),
+  diretorioBase: diretorio,
+);
+
+/// Sem backup há tantos dias, ele passa a esperar pela pessoa.
+const int diasParaCobrarBackup = 14;
+
+/// O Início responde “o que eu faço agora?” (ADR-0056, emenda 1): o próximo
+/// evento, o que espera pela pessoa e as últimas músicas que ela abriu. Cada
+/// toque abre exatamente o que foi tocado.
 ///
-/// A leitura é injetável (`carregarBiblioteca`/`carregarAgenda`): os testes
-/// herméticos passam dublês; o app usa o núcleo. Falha de leitura aparece na
-/// tela com "Tentar de novo" (fail-loud) e não finge acervo vazio.
+/// Sem música nem evento, é a saudação e a ação de importar.
+///
+/// A leitura é injetável: os testes passam dublês; o app usa o núcleo. Falha de
+/// leitura aparece na tela com “Tentar novamente” e não finge acervo vazio.
 class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
@@ -48,6 +74,11 @@ class HomePage extends StatefulWidget {
     this.abrirAgenda = abrirAgendaPadrao,
     this.abrirImportar = abrirImportacaoPadrao,
     this.abrirBackup = abrirBackupPadrao,
+    this.abrirBanda = abrirBandaPadrao,
+    this.abrirCifra = abrirCifraPadrao,
+    this.abrirEstudo = abrirEstudoDaObra,
+    this.carregarTabela = tabelaDaAgendaDoNucleo,
+    this.abertas,
     this.abrirSetlist = abrirSetlistNoPalco,
     this.relogio = agora,
   });
@@ -64,6 +95,24 @@ class HomePage extends StatefulWidget {
   final Widget Function() abrirAgenda;
   final Widget Function() abrirImportar;
   final Widget Function() abrirBackup;
+  final Widget Function() abrirBanda;
+  final Widget Function(List<SongSummary> musicas, String id, String diretorio)
+  abrirCifra;
+
+  /// Abre o Estudo de onde a pessoa parou.
+  final Future<void> Function(
+    BuildContext context, {
+    required String id,
+    required String titulo,
+    Duration comecarEm,
+  })
+  abrirEstudo;
+
+  /// O que há de cada música do evento; dela sai quantas estão sem cifra.
+  final CarregarTabelaDaAgenda carregarTabela;
+
+  /// As últimas músicas abertas; `null` usa as do app.
+  final UltimasAbertas? abertas;
 
   /// Abre as músicas do próximo evento no Palco.
   final AbrirSetlist abrirSetlist;
@@ -76,7 +125,16 @@ class _HomePageState extends State<HomePage> {
   List<SongSummary> _musicas = const <SongSummary>[];
   List<EventoAgenda> _eventos = const <EventoAgenda>[];
   String? _erroBiblioteca;
+
+  /// Antes da primeira leitura a tela não diz nada: “Bem-vindo” apareceria por um
+  /// instante para quem já tem músicas.
+  bool _leu = false;
   String? _erroAgenda;
+
+  /// Músicas do próximo evento que ainda não têm cifra.
+  int _semCifra = 0;
+
+  String get _diretorio => widget.diretorioBase ?? bibliotecaDir();
 
   @override
   void initState() {
@@ -85,9 +143,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _carregar() async {
-    final diretorio = widget.diretorioBase ?? bibliotecaDir();
-    unawaited(_carregarBiblioteca(diretorio));
-    unawaited(_carregarAgenda(diretorio));
+    final diretorio = _diretorio;
+    await Future.wait(<Future<void>>[
+      _carregarBiblioteca(diretorio),
+      _carregarAgenda(diretorio),
+    ]);
+    if (mounted) setState(() => _leu = true);
   }
 
   Future<void> _carregarBiblioteca(String diretorio) async {
@@ -112,10 +173,58 @@ class _HomePageState extends State<HomePage> {
         _eventos = eventos;
         _erroAgenda = null;
       });
+      unawaited(_contarSemCifra(diretorio));
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _erroAgenda = '$erro');
     }
+  }
+
+  /// Se a tabela não abre, o Início só não diz nada; a tela do evento mostra a
+  /// falha.
+  Future<void> _contarSemCifra(String diretorio) async {
+    var faltam = 0;
+    final proximo = AgendaEmOrdem(
+      _eventos,
+      widget.relogio(),
+    ).proximos.firstOrNull;
+    if (proximo != null) {
+      try {
+        final tabela = await widget.carregarTabela(
+          baseDir: diretorio,
+          eventoId: proximo.id,
+        );
+        faltam = tabela.linhas.where((linha) => !linha.temCifra).length;
+      } on Object {
+        faltam = 0;
+      }
+    }
+    if (mounted) setState(() => _semCifra = faltam);
+  }
+
+  Future<void> _abrirEvento(EventoAgenda evento) => _abrir(
+    () => EventoDaAgendaPage(
+      evento: evento,
+      todosOsEventos: _eventos,
+      diretorioBase: _diretorio,
+      carregarTabela: widget.carregarTabela,
+      abrirSetlist: widget.abrirSetlist,
+      relogio: widget.relogio,
+    ),
+  );
+
+  Future<void> _continuar(UltimaAberta aberta, SongSummary musica) async {
+    final onde = aberta.estudoEm;
+    if (onde == null) {
+      return _abrir(() => widget.abrirCifra(_musicas, musica.id, _diretorio));
+    }
+    await widget.abrirEstudo(
+      context,
+      id: musica.id,
+      titulo: musica.title,
+      comecarEm: onde,
+    );
+    if (mounted) await _carregar();
   }
 
   Future<void> _abrir(Widget Function() construir) async {
@@ -130,425 +239,311 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final CoreL10n l10n = CoreL10n.of(context);
-    final temDados =
-        _musicas.isNotEmpty ||
-        _eventos.isNotEmpty ||
-        _erroBiblioteca != null ||
-        _erroAgenda != null;
-    final temProximo = AgendaEmOrdem(
-      _eventos,
-      widget.relogio(),
-    ).proximos.isNotEmpty;
-    final daAgenda = <Widget>[
-      if (_erroAgenda != null) ...<Widget>[
-        const SizedBox(height: 20),
+    final l10n = CoreL10n.of(context);
+    final pedidos =
+        BandaScope.maybeOf(context)?.pedidos ?? const <PedidoVisto>[];
+    final vazio =
+        _musicas.isEmpty &&
+        _eventos.isEmpty &&
+        pedidos.isEmpty &&
+        _erroBiblioteca == null &&
+        _erroAgenda == null;
+    return AreaPrincipal(
+      tela: TelaPrincipal.inicio,
+      appBar: KentronAppBar(titulo: l10n.navHome),
+      body: !_leu
+          ? const SizedBox.shrink()
+          : Center(
+              child: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Padding(
+                    padding: EdgeInsets.all(vazio ? 24 : 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: vazio
+                          ? _boasVindas(l10n)
+                          : _painel(l10n, pedidos),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  List<Widget> _boasVindas(CoreL10n l10n) => <Widget>[
+    const Align(
+      alignment: Alignment.centerLeft,
+      child: KentronEmptyMark(icone: Icons.graphic_eq),
+    ),
+    const SizedBox(height: 20),
+    Text(l10n.homeWelcome, style: KentronType.displayLgMobile),
+    const SizedBox(height: 10),
+    Text(
+      l10n.homeLead,
+      style: KentronType.bodyMd.copyWith(color: KentronColors.onSurfaceVariant),
+    ),
+    const SizedBox(height: 24),
+    // O caminho natural do primeiro uso: o áudio é o que enche o acervo.
+    KentronCard(
+      destaque: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // O que o músico ganha ao importar, em etiquetas: é a promessa
+          // concreta da tela, não adjetivo.
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              KentronTag(l10n.audioImportBpm),
+              KentronTag(l10n.audioImportKey),
+              KentronTag(l10n.audioImportTime),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const Key('home-importar-audio'),
+            onPressed: () => _abrir(widget.abrirImportar),
+            child: Text(l10n.audioImportTitle),
+          ),
+        ],
+      ),
+    ),
+  ];
+
+  List<Widget> _painel(CoreL10n l10n, List<PedidoVisto> pedidos) {
+    final agora = widget.relogio();
+    final proximos = AgendaEmOrdem(_eventos, agora).proximos;
+    final proximo = proximos.firstOrNull;
+    final backup = lerUltimoBackup(pastaDeBackupsDe(_diretorio));
+    final cobrarBackup =
+        backup == null ||
+        agora.difference(backup.quando).inDays >= diasParaCobrarBackup;
+    final linhaDoBackup = _Linha(
+      key: const Key('home-backup'),
+      texto: fraseDoUltimoBackup(l10n, backup, agora),
+      espera: cobrarBackup,
+      aoTocar: () => _abrir(widget.abrirBackup),
+    );
+    final porId = <String, SongSummary>{for (final m in _musicas) m.id: m};
+    final continuar = <(UltimaAberta, SongSummary)>[
+      for (final aberta in (widget.abertas ?? ultimasAbertas).lista)
+        if (porId[aberta.id] case final musica?) (aberta, musica),
+    ].take(3);
+    return <Widget>[
+      if (_erroAgenda case final erro?)
         _FalhaNaHome(
           key: const Key('home-erro-agenda'),
           mensagem: l10n.homeAgendaLoadFailed,
-          detalhe: _erroAgenda!,
+          detalhe: erro,
           aoTentarNovamente: _carregar,
-        ),
-      ] else if (_eventos.isNotEmpty) ...<Widget>[
-        const SizedBox(height: 20),
-        _SecaoDaAgenda(
-          agora: widget.relogio(),
-          eventos: _eventos,
-          l10n: l10n,
-          aoAbrir: () => _abrir(widget.abrirAgenda),
-          aoAbrirNoPalco: (evento) => _abrir(
-            () => abrirEventoNoPalco(
-              widget.abrirSetlist,
-              evento,
-              widget.diretorioBase ?? bibliotecaDir(),
-            ),
+        )
+      else if (proximo != null)
+        CartaoDoProximoEvento(
+          key: const Key('home-proximo'),
+          evento: proximo,
+          todos: _eventos,
+          agora: agora,
+          semCifra: _semCifra,
+          aoTocar: () => _abrirEvento(proximo),
+          aoAbrirNoPalco: () => _abrir(
+            () => abrirEventoNoPalco(widget.abrirSetlist, proximo, _diretorio),
           ),
-          aoEnsaiar: (evento) => _abrir(
+          aoEnsaiar: () => _abrir(
             () => EnsaioPage(
               diretorioBase: widget.diretorioBase,
-              evento: evento,
+              evento: proximo,
               abrirSetlist: widget.abrirSetlist,
               relogio: widget.relogio,
             ),
           ),
         ),
-      ],
-    ];
-    final daBiblioteca = <Widget>[
-      if (_erroBiblioteca != null) ...<Widget>[
-        const SizedBox(height: 20),
+      if (_erroBiblioteca case final erro?) ...<Widget>[
+        const SizedBox(height: 16),
         _FalhaNaHome(
           key: const Key('home-erro-biblioteca'),
           mensagem: l10n.homeLibraryLoadFailed,
-          detalhe: _erroBiblioteca!,
+          detalhe: erro,
           aoTentarNovamente: _carregar,
         ),
-      ] else if (_musicas.isNotEmpty) ...<Widget>[
-        const SizedBox(height: 20),
-        _SecaoDaBiblioteca(
-          musicas: _musicas,
-          l10n: l10n,
-          aoAbrir: () => _abrir(widget.abrirBiblioteca),
-        ),
       ],
-    ];
-    return AreaPrincipal(
-      tela: TelaPrincipal.inicio,
-      appBar: KentronAppBar(titulo: l10n.navHome),
-      body: Center(
-        // Rolável: em tela baixa (o teste roda em 800×600) a coluna nova passa
-        // e estourava 36 px; o estado vazio não pode depender da altura.
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  if (!temDados) ...<Widget>[
-                    const KentronEmptyMark(icone: Icons.graphic_eq),
-                    const SizedBox(height: 20),
-                    // A manchete em serifa é a assinatura tipográfica do design; o
-                    // texto em mono acima dela é o "kicker" que dá cara de estúdio.
-                    Text(l10n.homeWelcome, style: KentronType.displayLgMobile),
-                    const SizedBox(height: 10),
-                    Text(
-                      l10n.homeLead,
-                      style: KentronType.bodyMd.copyWith(
-                        color: KentronColors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    // O caminho natural do primeiro uso: o áudio é o que enche o
-                    // acervo (a cifra e a agenda vêm depois). O cartão de destaque
-                    // dá o peso visual que o botão solto não tinha.
-                    KentronCard(
-                      destaque: true,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          // O que o músico ganha ao importar, em etiquetas: o
-                          // motor lê **tom, andamento e compasso** — é a
-                          // promessa concreta da tela, não adjetivo.
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: <Widget>[
-                              KentronTag(l10n.audioImportBpm),
-                              KentronTag(l10n.audioImportKey),
-                              KentronTag(l10n.audioImportTime),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton(
-                              key: const Key('home-importar-audio'),
-                              onPressed: () => _abrir(widget.abrirImportar),
-                              child: Text(l10n.audioImportTitle),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ] else ...<Widget>[
-                    // Com acervo/agenda, a Início vira o painel: a saudação em
-                    // uma linha e o importar como ação secundária, para os
-                    // widgets de Biblioteca e Agenda caberem na tela.
-                    Text(
-                      l10n.homeWelcome,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      key: const Key('home-importar-audio'),
-                      onPressed: () => _abrir(widget.abrirImportar),
-                      icon: const Icon(Icons.audio_file_outlined, size: 18),
-                      label: Text(l10n.audioImportTitle),
-                    ),
-                  ],
-                  // O próximo evento vem antes: é o que a pessoa abre no dia. Sem
-                  // evento à frente, a biblioteca é o que há para abrir.
-                  if (temProximo) ...<Widget>[
-                    ...daAgenda,
-                    ...daBiblioteca,
-                  ] else ...<Widget>[...daBiblioteca, ...daAgenda],
-                  if (temDados)
-                    ListTile(
-                      key: const Key('home-backup'),
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.settings_backup_restore),
-                      title: Text(
-                        fraseDoUltimoBackup(
-                          l10n,
-                          lerUltimoBackup(
-                            pastaDeBackupsDe(
-                              widget.diretorioBase ?? bibliotecaDir(),
-                            ),
-                          ),
-                          widget.relogio(),
-                        ),
-                      ),
-                      trailing: const Icon(Icons.chevron_right, size: 18),
-                      onTap: () => _abrir(widget.abrirBackup),
-                    ),
-                ],
+      if (pedidos.isNotEmpty || _semCifra > 0 || cobrarBackup)
+        _Secao(
+          key: const Key('home-esperando'),
+          titulo: l10n.homeEsperando,
+          linhas: <Widget>[
+            for (final pedido in pedidos)
+              _Linha(
+                key: Key('home-pedido-${pedido.id}'),
+                texto: l10n.homePedido(pedido.nome),
+                espera: true,
+                aoTocar: () => _abrir(widget.abrirBanda),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// O resumo da biblioteca na Início: contagem e até 3 obras (título, artista,
-/// tom/BPM e a marca de gravação), com o caminho para a Biblioteca inteira.
-class _SecaoDaBiblioteca extends StatelessWidget {
-  const _SecaoDaBiblioteca({
-    required this.musicas,
-    required this.l10n,
-    required this.aoAbrir,
-  });
-
-  final List<SongSummary> musicas;
-  final CoreL10n l10n;
-  final VoidCallback aoAbrir;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    final mostradas = musicas.take(3).toList(growable: false);
-    return Column(
-      key: const Key('home-biblioteca'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        KentronSectionTitle(
-          l10n.navLibrary,
-          trailing: Text(
-            l10n.setlistSongCount(musicas.length),
-            style: KentronType.labelSm.copyWith(color: KentronColors.outline),
-          ),
-        ),
-        const SizedBox(height: 4),
-        KentronCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: <Widget>[
-              for (var i = 0; i < mostradas.length; i++) ...<Widget>[
-                if (i > 0)
-                  const Divider(height: 1, color: KentronColors.borderSubtle),
-                _ObraNaHome(
-                  musica: mostradas[i],
-                  l10n: l10n,
-                  cores: cores,
-                  aoTocar: aoAbrir,
-                ),
-              ],
-            ],
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            key: const Key('home-abrir-biblioteca'),
-            onPressed: aoAbrir,
-            icon: const Icon(Icons.chevron_right, size: 18),
-            label: Text(l10n.homeLibraryOpen),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ObraNaHome extends StatelessWidget {
-  const _ObraNaHome({
-    required this.musica,
-    required this.l10n,
-    required this.cores,
-    required this.aoTocar,
-  });
-
-  final SongSummary musica;
-  final CoreL10n l10n;
-  final ColorScheme cores;
-  final VoidCallback aoTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
-    final inicial = titulo.trim().isEmpty
-        ? '?'
-        : titulo.trim().characters.first;
-    final detalhes = <String>[
-      if ((musica.artist ?? musica.interprete ?? '').trim().isNotEmpty)
-        musica.artist ?? musica.interprete!,
-      if (musica.bpm != null) '${musica.bpm!.round()} BPM',
-      if ((musica.key ?? '').trim().isNotEmpty) musica.key!,
-    ].join(' · ');
-    return InkWell(
-      key: ValueKey<String>('home-obra-${musica.id}'),
-      onTap: aoTocar,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: KentronColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: musica.temGravacao
-                      ? KentronColors.secondaryContainer
-                      : KentronColors.borderSubtle,
-                ),
+            if (_semCifra > 0 && proximo != null)
+              _Linha(
+                key: const Key('home-sem-cifra'),
+                texto: l10n.homeSemCifra(_semCifra),
+                detalhe: proximo.nome,
+                espera: true,
+                aoTocar: () => _abrirEvento(proximo),
               ),
-              alignment: Alignment.center,
-              child: Text(
-                inicial.toUpperCase(),
-                style: KentronType.titleMd.copyWith(fontSize: 15),
+            if (cobrarBackup) linhaDoBackup,
+          ],
+        ),
+      if (continuar.isNotEmpty)
+        _Secao(
+          key: const Key('home-continuar'),
+          titulo: l10n.homeContinuar,
+          linhas: <Widget>[
+            for (final (aberta, musica) in continuar)
+              _Linha(
+                key: ValueKey<String>('home-obra-${musica.id}'),
+                texto: musica.titulo.isEmpty ? musica.title : musica.titulo,
+                detalhe: _ondeParou(l10n, aberta, agora),
+                aoTocar: () => _continuar(aberta, musica),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    titulo.isEmpty ? '(sem título)' : titulo,
-                    style: KentronType.titleMd.copyWith(fontSize: 15),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    <String>[
-                      if (detalhes.isNotEmpty) detalhes,
-                      if (musica.temGravacao) l10n.libraryHasAudio,
-                    ].join(' · '),
-                    style: KentronType.labelSm.copyWith(
-                      color: cores.onSurfaceVariant,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: KentronColors.outline,
+          ],
+        )
+      // Quem ainda não abriu nenhuma vai à lista inteira.
+      else if (_musicas.isNotEmpty)
+        _Secao(
+          key: const Key('home-biblioteca'),
+          titulo: l10n.navLibrary,
+          linhas: <Widget>[
+            _Linha(
+              key: const Key('home-abrir-biblioteca'),
+              texto: l10n.setlistSongCount(_musicas.length),
+              aoTocar: () => _abrir(widget.abrirBiblioteca),
             ),
           ],
         ),
-      ),
-    );
+      if (_eventos.isNotEmpty)
+        _Secao(
+          key: const Key('home-agenda'),
+          titulo: proximos.length > 1 ? l10n.homeDepois : l10n.navAgenda,
+          acao: TextButton(
+            key: const Key('home-abrir-agenda'),
+            onPressed: () => _abrir(widget.abrirAgenda),
+            child: Text(l10n.homeAgendaOpen),
+          ),
+          linhas: <Widget>[
+            if (proximo == null)
+              Padding(
+                key: const Key('home-sem-proximos'),
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.homeAgendaSemProximos),
+              ),
+            for (final depois in proximos.skip(1).take(1))
+              EventoNaLista(
+                key: ValueKey<String>('home-evento-${depois.id}'),
+                evento: depois,
+                todos: _eventos,
+                agora: agora,
+                aoTocar: () => _abrirEvento(depois),
+              ),
+          ],
+        ),
+      if (!cobrarBackup) ...<Widget>[
+        const SizedBox(height: 12),
+        KentronCard(padding: EdgeInsets.zero, child: linhaDoBackup),
+      ],
+    ];
+  }
+
+  String _ondeParou(CoreL10n l10n, UltimaAberta aberta, DateTime agora) {
+    if (aberta.estudoEm case final onde?) {
+      return l10n.homeEstudoParado(minutosESegundos(onde));
+    }
+    final dias = DateTime.utc(agora.year, agora.month, agora.day)
+        .difference(
+          DateTime.utc(
+            aberta.quando.year,
+            aberta.quando.month,
+            aberta.quando.day,
+          ),
+        )
+        .inDays;
+    return l10n.homeAberta(dias < 0 ? 0 : dias);
   }
 }
 
-/// O resumo da agenda na Início: os próximos eventos (até 2) com data, tipo,
-/// quantidade de músicas e quem toca; o botão abre a Agenda inteira.
-class _SecaoDaAgenda extends StatelessWidget {
-  const _SecaoDaAgenda({
-    required this.agora,
-    required this.eventos,
-    required this.l10n,
-    required this.aoAbrir,
-    required this.aoAbrirNoPalco,
-    required this.aoEnsaiar,
+/// Um título e as linhas dele, num cartão só. Sem linhas, fica o título.
+class _Secao extends StatelessWidget {
+  const _Secao({
+    super.key,
+    required this.titulo,
+    required this.linhas,
+    this.acao,
   });
 
-  final DateTime agora;
-  final List<EventoAgenda> eventos;
-  final CoreL10n l10n;
-  final VoidCallback aoAbrir;
-  final ValueChanged<EventoAgenda> aoAbrirNoPalco;
-  final ValueChanged<EventoAgenda> aoEnsaiar;
+  final String titulo;
+  final List<Widget> linhas;
+  final Widget? acao;
 
   @override
-  Widget build(BuildContext context) {
-    final mostrados = AgendaEmOrdem(
-      eventos,
-      agora,
-    ).proximos.take(2).toList(growable: false);
-    return Column(
-      key: const Key('home-agenda'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        KentronSectionTitle(
-          l10n.navAgenda,
-          trailing: Text(
-            l10n.homeAgendaSummary(eventos.length),
-            style: KentronType.labelSm.copyWith(color: KentronColors.outline),
-          ),
-        ),
+        KentronSectionTitle(titulo, trailing: acao),
         const SizedBox(height: 4),
-        KentronCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: <Widget>[
-              if (mostrados.isEmpty)
-                Padding(
-                  key: const Key('home-sem-proximos'),
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    l10n.homeAgendaSemProximos,
-                    style: KentronType.bodyMd,
-                  ),
-                ),
-              for (var i = 0; i < mostrados.length; i++) ...<Widget>[
-                if (i > 0)
-                  const Divider(height: 1, color: KentronColors.borderSubtle),
-                EventoNaLista(
-                  key: ValueKey<String>('home-evento-${mostrados[i].id}'),
-                  evento: mostrados[i],
-                  todos: eventos,
-                  agora: agora,
-                  aoTocar: aoAbrir,
-                ),
-                // Do Início ao Palco em um toque, sem passar pela Agenda.
-                if (i == 0 && mostrados[i].execucoes.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: <Widget>[
-                        FilledButton.icon(
-                          key: const Key('home-abrir-no-palco'),
-                          onPressed: () => aoAbrirNoPalco(mostrados[i]),
-                          icon: const Icon(Icons.play_arrow, size: 18),
-                          label: Text(l10n.agendaOpenInStage),
-                        ),
-                        OutlinedButton(
-                          key: const Key('home-ensaiar'),
-                          onPressed: () => aoEnsaiar(mostrados[i]),
-                          child: Text(l10n.agendaEnsaiar),
-                        ),
-                      ],
-                    ),
-                  ),
+        if (linhas.isNotEmpty)
+          KentronCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final (i, linha) in linhas.indexed) ...<Widget>[
+                  if (i > 0)
+                    const Divider(height: 1, color: KentronColors.borderSubtle),
+                  linha,
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            key: const Key('home-abrir-agenda'),
-            onPressed: aoAbrir,
-            icon: const Icon(Icons.chevron_right, size: 18),
-            label: Text(l10n.homeAgendaOpen),
-          ),
-        ),
       ],
-    );
-  }
+    ),
+  );
+}
+
+/// Uma linha que abre o que diz. A que [espera] pela pessoa leva o ponto dourado
+/// e a palavra “Ver”.
+class _Linha extends StatelessWidget {
+  const _Linha({
+    super.key,
+    required this.texto,
+    required this.aoTocar,
+    this.detalhe,
+    this.espera = false,
+  });
+
+  final String texto;
+  final String? detalhe;
+  final bool espera;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: ListTile(
+      minLeadingWidth: 12,
+      leading: espera
+          ? const Icon(Icons.circle, size: 10, color: KentronColors.secondary)
+          : null,
+      title: Text(texto),
+      subtitle: detalhe == null ? null : Text(detalhe!),
+      trailing: espera
+          ? Text(
+              CoreL10n.of(context).homeVer,
+              style: KentronType.labelMd.copyWith(color: KentronColors.primary),
+            )
+          : const Icon(Icons.chevron_right, size: 18),
+      onTap: aoTocar,
+    ),
+  );
 }
 
 /// Falha de leitura de uma das seções da Início: a mensagem fica visível

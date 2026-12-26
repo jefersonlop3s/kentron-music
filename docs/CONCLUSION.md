@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F3.7: Início que responde “e agora?” (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Medido:** aprovar um músico, 2 toques (eram 4 ações); abrir o próximo evento seguindo a banda continua em 2.
+- **Onde abre:** evento de hoje a sete dias → Início; sem evento perto → Biblioteca. Se a agenda não se lê, a biblioteca decide.
+- **Continuar:** as dez últimas ficam no `ajustes.json` deste aparelho (`ultimas_abertas.dart`) e o Início mostra três. A cifra diz quando foi aberta; o Estudo diz onde parou e recomeça dali. Música apagada some da lista.
+- **Backup:** cobra depois de 14 dias, ou se nunca houve um. Antes disso fica no fim da tela, sem cobrar.
+- **Saiu do Início:** “Importar áudio” para quem já tem músicas (está na Biblioteca e em Ajustes) e o “Bem-vindo”, que piscava antes de o conteúdo carregar.
+- **Testes:** `home_page_test.dart`, `tela_inicial_test.dart`, `ultimas_abertas_test.dart`, `study_page_test.dart`.
+
 ## E-016 · F3.8: Backup em um botão (2026-12-26)
 
 **Status:** 🟢 entregue
