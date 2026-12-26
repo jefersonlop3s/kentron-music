@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/exp-asr-qwen-cohere — experimento ASR: Qwen3-ASR e Cohere Transcribe 2 (sem trocar o app)
-- **Início**: 2026-12-26 2026-12-26 12:03 (UTC) · **Última atualização**: 2026-12-26 2026-12-26 12:03 (UTC)
-- **Repositórios**: app-music (`main` local em `2bc2ca60`; worktree separado `/Users/jefersonlopes/Develop/Projects/app-music-wt-experimento-asr`) · **Branches**: `opencode/exp-asr-qwen-cohere` (worktree separado) · **Worktrees**: `app-music-wt-experimento-asr`
+- **Início**: 2026-12-26 12:03 (UTC) · **Última atualização**: 2026-12-26 12:56 (UTC)
+- **Repositórios**: app-music (`main` local em `fb16b958`; worktree separado `/Users/jefersonlopes/Develop/Projects/app-music-wt-experimento-asr`) · **Branches**: `opencode/exp-asr-qwen-cohere` (commit `fdc9a7b`, **não integrada** — só o insight) · **Worktrees**: `app-music-wt-experimento-asr`
 - **Demanda**: dono (2026-12-26): *"Explore, faça o download e realize os testes, branch apartada, outro worktree e testar.. é experimentação ... Não estamos trocando nada, quero os números para decidir algo ou mante como está"* — testar Qwen3-ASR e Cohere Transcribe 2 (pesos <4–5B) contra a verdade das 5 faixas de estúdio, medindo cobertura/precisão/WER/créditos/tempo/memória; sem alterar código do app nem escolher modelo.
-- **Paths sob edição**: nenhum no app/main; scripts e dados de experimento em `/private/tmp/asr-exp/` (fora do repositório; letras de terceiros fora do repo) e, se valer registrar, um insight/script na branch `opencode/exp-asr-qwen-cohere`. **Não tocar** em `apps/`, `crates/`, ARBs, `models/MANIFEST.toml`, `docs/PENDING.md`/CONCLUSION/CHANGELOG.
-- **Status**: em andamento — provisionar runtime/baixar Cohere 2B, rodar Qwen3-ASR-1.7B e Cohere 2B (mix; se der, stem) e calcular os números; depois devolver ao dono sem trocar nada.
+- **Paths sob edição**: nenhum no app/main. Scripts e dados brutos fora do repositório em `~/.cache/asr-exp/` (letras de terceiros fora do repo); na branch só `docs/insights/2026-12-26-qwen3-asr-e-cohere-transcribe-2b-contra-whisper.md`. **Não tocar** em `apps/`, `crates/`, ARBs, `models/MANIFEST.toml`, `docs/PENDING.md`/CONCLUSION/CHANGELOG.
+- **Status**: aguardando decisão do dono — medição concluída nas 5 faixas (mix): Cohere Transcribe 2.0 média **0,947 · 0,888 · WER 0,172**; Qwen3-ASR 1.7B **0,879 · 0,863 · 0,221**; Whisper turbo re-medido hoje **0,897 · 0,758 · 0,422** (baseline 2026-12-22: 0,901 · 0,772 · 0,323). Insights e números completos no arquivo da branch; nada integrado na `main`, branch/worktree preservados para o dono decidir.
 - **PRs**: nenhum
 
 ### e016/fase-3-entrar — E-016, Fase 3 · Entrar e não perder: oito entregas
