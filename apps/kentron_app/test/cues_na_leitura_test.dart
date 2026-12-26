@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
+import 'package:kentron_app/src/stage/folha_de_avisos.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
@@ -65,7 +66,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('sessao-cues')));
     await tester.pumpAndSettle();
-    expect(find.text('Alert the band'), findsOneWidget);
+    expect(find.byType(FolhaDeAvisos), findsOneWidget);
     await tester.tap(find.byKey(const Key('cue-banda_completa')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('sessao-cue-ativo')), findsOneWidget);

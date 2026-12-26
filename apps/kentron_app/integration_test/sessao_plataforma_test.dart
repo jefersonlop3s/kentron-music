@@ -40,6 +40,16 @@ Future<SongDetail> _transpor(String _, String tom) async => SongDetail(
   core: _cifra.core,
 );
 
+/// No celular os comandos da banda ficam na folha; na tela larga, no rodapé.
+Future<void> _comando(WidgetTester tester, Finder comando) async {
+  final folha = find.byKey(const Key('palco-banda'));
+  if (folha.evaluate().isNotEmpty) {
+    await tester.tap(folha);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(comando);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -88,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 de 2 · Seguindo a banda'), findsOneWidget);
 
-    await tester.tap(find.text('Pausar'));
+    await _comando(tester, find.text('Pausar'));
     await tester.pumpAndSettle();
     expect(find.text('1 de 2 · Pausado'), findsOneWidget);
 
@@ -96,11 +106,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 de 2 · Seguindo a banda'), findsOneWidget);
 
-    await tester.tap(find.text('Desligar sync'));
+    await _comando(tester, find.text('Desligar sync'));
     await tester.pumpAndSettle();
     expect(find.text('1 de 2 · Por conta própria'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Próxima'));
+    await tester.tap(find.byKey(const Key('palco-proxima')));
     await tester.pumpAndSettle();
     expect(sessao.local, 1);
     expect(sessao.canonico, 0, reason: 'a banda não se moveu');

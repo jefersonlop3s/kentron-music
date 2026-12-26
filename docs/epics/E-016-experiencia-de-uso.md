@@ -2,7 +2,7 @@
 
 **Aberto em 2026-12-25** a pedido do dono (*"Sim, registre o plano como épico E-016, sem push."*). Repositório: `kentron-music`. A sessão de engenharia executa as entregas; o dono decide o que mudar no plano.
 
-**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 começou em 2026-12-25**, antes do ensaio, por decisão do dono (*"Sim, e prossiga com a próxima fase"*).
+**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 também** (8 de 8), feita antes do ensaio por decisão do dono (*"Sim, e prossiga com a próxima fase"*). As próximas são a 2 e a 3.
 
 ## Resultado e escopo
 
@@ -173,27 +173,31 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 
 ## Ganho esperado
 
-“Hoje” foi contado no app em execução, num celular de 393×851 com 313 músicas inventadas. “Proposta” foi contada nos mocks, então é projeção até a fase ser medida no app. “Fase 0” foi medida em 2026-12-25 com o mesmo instrumento. Uma ação é um toque, uma rolagem ou uma palavra digitada.
+“Hoje” foi contado no app em execução, num celular de 393×851 com 313 músicas inventadas. “Proposta” foi contada nos mocks, então é projeção até a fase ser medida no app. “Fase 0” e “Fase 1” foram medidas em 2026-12-25 com o mesmo instrumento. Uma ação é um toque, uma rolagem ou uma palavra digitada.
 
-| Tarefa | Ações hoje | Fase 0 | Proposta |
-|---|---|---|---|
-| Achar uma música no meio da lista | 42 | 25 | 3 |
-| Fazer um backup | 54 | 54 | 4 |
-| Ensaio avulso com 5 músicas | 47 | 47 | 9 |
-| Montar evento com 6 músicas | 36 | 36 | 18 |
-| Áudio até a cifra salva | 16 | não recontada | 8 |
-| Abrir o próximo evento seguindo a banda | 6 | 6 | 2 |
-| Aprovar um músico | 4 | 3 | 2 |
+| Tarefa | Ações hoje | Fase 0 | Fase 1 | Proposta |
+|---|---|---|---|---|
+| Achar uma música no meio da lista | 42 | 25 | 25 | 3 |
+| Fazer um backup | 54 | 54 | 55 | 4 |
+| Ensaio avulso com 5 músicas | 47 | 47 | 47 | 9 |
+| Montar evento com 6 músicas | 36 | 36 | 36 | 18 |
+| Áudio até a cifra salva | 16 | não recontada | não recontada | 8 |
+| Abrir o próximo evento seguindo a banda | 6 | 6 | **2** | 2 |
+| Aprovar um músico | 4 | 3 | 3 | 2 |
 
 A Fase 0 trata de confiança, não de atalho: as tarefas longas caem nas Fases 2 e 3. “Áudio até a cifra” é contada à mão no fluxo e fica para a fase que mexe nela (F4).
 
-| Quanto da tela mostra a cifra | Hoje | Fase 0 | Proposta |
-|---|---|---|---|
-| Palco no celular (393×851) | 67% | 67% | 71% |
-| Palco no iPhone 8 (375×667) | 50% | 58% | 69% |
-| Palco no notebook (1440×900) | 75% | 75% | 83% |
-| Estudo no celular (393×851) | 28% | 40% | 66% |
-| Estudo no iPhone 8 (375×667) | 8% | 24% | 57% |
+A Fase 1 mexe no Palco, e por isso só uma tarefa cai. “Abrir o próximo evento seguindo a banda” passou a ser contada a partir do Início. O backup ganhou uma rolagem, porque a tela de Ajustes cresceu com a seção “No palco”; a F3.8 o leva a 4 ações.
+
+| Quanto da tela mostra a cifra | Hoje | Fase 0 | Fase 1 | Proposta |
+|---|---|---|---|---|
+| Palco no celular (393×851) | 67% | 67% | **74%** | 71% |
+| Palco no iPhone 8 (375×667) | 50% | 58% | **67%** | 69% |
+| Palco no notebook (1440×900) | 75% | 75% | **80%** | 83% |
+| Estudo no celular (393×851) | 28% | 40% | 40% | 66% |
+| Estudo no iPhone 8 (375×667) | 8% | 24% | 24% | 57% |
+
+No notebook e nos tablets a música da foto agora cabe inteira, em colunas: antes faltava rolar 440 px a 1440×900 e 540 px a 1280×800. No iPhone 8 o Palco ficou em 67%, abaixo dos 69% do desenho e acima dos 65% do aceite.
 
 ## Aceites
 
