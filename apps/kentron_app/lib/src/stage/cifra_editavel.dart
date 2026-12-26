@@ -45,12 +45,227 @@ class SecaoEditavel {
   String? name;
   final List<LinhaEditavel> lines;
 
+  /// A letra da parte, uma linha por linha da cifra.
+  String get letra => lines.map((l) => l.text).join('\n');
+
+  /// A mesma parte com outra letra. **O acorde acompanha a palavra em que
+  /// está**, mesmo que ela mude de linha ou de grafia. O da palavra apagada vai
+  /// para a vizinha da mesma linha; o da linha apagada sai com ela.
+  SecaoEditavel comLetra(String nova) => SecaoEditavel(
+    name: name,
+    lines: _acompanharPalavras(lines, nova.split('\n')),
+  );
+
   Map<String, Object?> paraJson() => <String, Object?>{
     'name': name,
     'lines': <Map<String, Object?>>[
       for (final linha in lines) linha.paraJson(),
     ],
   };
+}
+
+/// Uma palavra da linha: onde começa e onde termina, em caracteres.
+typedef PalavraDaLinha = ({int inicio, int fim, String texto});
+
+/// As palavras de [linha], na mesma conta de colunas dos acordes.
+List<PalavraDaLinha> palavrasDaLinha(String linha) {
+  final palavras = <PalavraDaLinha>[];
+  final letras = linha.runes.toList(growable: false);
+  int? inicio;
+  for (var i = 0; i <= letras.length; i++) {
+    final vazio =
+        i == letras.length || String.fromCharCode(letras[i]).trim().isEmpty;
+    if (!vazio) {
+      inicio ??= i;
+    } else if (inicio != null) {
+      palavras.add((
+        inicio: inicio,
+        fim: i,
+        texto: String.fromCharCodes(letras, inicio, i),
+      ));
+      inicio = null;
+    }
+  }
+  return palavras;
+}
+
+/// Uma palavra com a linha dela e os acordes que carrega. Linha sem letra vira
+/// uma palavra vazia, para os acordes dela terem onde ficar.
+class _Palavra {
+  _Palavra(this.linha, this.inicio, this.texto, this.acordes);
+
+  final int linha;
+  final int inicio;
+  final String texto;
+  final List<AcordeEditavel> acordes;
+}
+
+List<_Palavra> _palavrasCom(List<LinhaEditavel> linhas) {
+  final todas = <_Palavra>[];
+  for (var l = 0; l < linhas.length; l++) {
+    final palavras = palavrasDaLinha(linhas[l].text);
+    if (palavras.isEmpty) {
+      todas.add(_Palavra(l, 0, '', linhas[l].chords));
+      continue;
+    }
+    for (var p = 0; p < palavras.length; p++) {
+      final de = p == 0 ? 0 : palavras[p].inicio;
+      final ate = p + 1 < palavras.length ? palavras[p + 1].inicio : null;
+      todas.add(
+        _Palavra(l, palavras[p].inicio, palavras[p].texto, <AcordeEditavel>[
+          for (final a in linhas[l].chords)
+            if (a.position >= de && (ate == null || a.position < ate)) a,
+        ]),
+      );
+    }
+  }
+  return todas;
+}
+
+/// Quanto duas palavras se parecem: 1 é igual, e a trocada por outra vale pouco,
+/// mas vale: a linha só de acordes que ganhou letra fica com eles. A linha que
+/// perdeu a letra toda não os guarda.
+double _semelhanca(String a, String b) {
+  if (a == b) return 1;
+  if (b.isEmpty) return -1;
+  final menor = a.length < b.length ? a.length : b.length;
+  var comeco = 0;
+  while (comeco < menor && a[comeco] == b[comeco]) {
+    comeco++;
+  }
+  var fim = 0;
+  while (fim < menor - comeco &&
+      a[a.length - 1 - fim] == b[b.length - 1 - fim]) {
+    fim++;
+  }
+  return 0.05 + 0.8 * (comeco + fim) / (a.length > b.length ? a.length : b.length);
+}
+
+/// Para cada palavra antiga, o índice da nova que ficou no lugar dela (ou -1).
+List<int> _casarPalavras(List<_Palavra> antes, List<_Palavra> depois) {
+  final par = List<int>.filled(antes.length, -1);
+  var ini = 0;
+  while (ini < antes.length &&
+      ini < depois.length &&
+      antes[ini].texto == depois[ini].texto) {
+    par[ini] = ini;
+    ini++;
+  }
+  var fa = antes.length;
+  var fd = depois.length;
+  while (fa > ini && fd > ini && antes[fa - 1].texto == depois[fd - 1].texto) {
+    fa--;
+    fd--;
+    par[fa] = fd;
+  }
+  final n = fa - ini;
+  final m = fd - ini;
+  if (n == 0 || m == 0) return par;
+  final nota = List<List<double>>.generate(
+    n + 1,
+    (_) => List<double>.filled(m + 1, 0),
+  );
+  double juntas(int i, int j) => _semelhanca(
+    antes[ini + i].texto,
+    depois[ini + j].texto,
+  );
+  for (var i = n - 1; i >= 0; i--) {
+    for (var j = m - 1; j >= 0; j--) {
+      final casa = juntas(i, j) + nota[i + 1][j + 1];
+      final pula = nota[i + 1][j] > nota[i][j + 1]
+          ? nota[i + 1][j]
+          : nota[i][j + 1];
+      nota[i][j] = casa > pula ? casa : pula;
+    }
+  }
+  var i = 0;
+  var j = 0;
+  while (i < n && j < m) {
+    if (nota[i][j] == juntas(i, j) + nota[i + 1][j + 1]) {
+      par[ini + i++] = ini + j++;
+    } else if (nota[i][j] == nota[i + 1][j]) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+  return par;
+}
+
+List<LinhaEditavel> _acompanharPalavras(
+  List<LinhaEditavel> linhas,
+  List<String> letra,
+) {
+  final novas = <LinhaEditavel>[
+    for (final texto in letra) LinhaEditavel(text: texto),
+  ];
+  final antes = _palavrasCom(linhas);
+  final depois = _palavrasCom(novas);
+  final par = _casarPalavras(antes, depois);
+  void por(AcordeEditavel acorde, _Palavra palavra, int distancia) {
+    final posicao = palavra.inicio + distancia;
+    novas[palavra.linha].chords.add(
+      AcordeEditavel(
+        position: posicao < 0 ? 0 : posicao,
+        chord: acorde.chord,
+        articulacao: acorde.articulacao,
+      ),
+    );
+  }
+
+  for (var i = 0; i < antes.length; i++) {
+    final velha = antes[i];
+    if (velha.acordes.isEmpty) continue;
+    if (par[i] >= 0) {
+      final nova = depois[par[i]];
+      final tamanho = velha.texto.runes.length;
+      final cabe = nova.texto.runes.length;
+      for (final acorde in velha.acordes) {
+        final dentro = acorde.position - velha.inicio;
+        // Dentro da palavra que encolheu, o acorde não passa do fim dela.
+        final novo = tamanho > 0 && dentro >= tamanho
+            ? dentro - tamanho + cabe
+            : (tamanho > 0 && dentro > 0 && dentro >= cabe ? cabe - 1 : dentro);
+        por(acorde, nova, novo);
+      }
+      continue;
+    }
+    int? vizinha(int passo) {
+      for (
+        var k = i + passo;
+        k >= 0 && k < antes.length && antes[k].linha == velha.linha;
+        k += passo
+      ) {
+        if (par[k] >= 0) return par[k];
+      }
+      return null;
+    }
+
+    final seguinte = vizinha(1);
+    final destino = seguinte ?? vizinha(-1);
+    if (destino == null) continue;
+    for (final acorde in velha.acordes) {
+      por(
+        acorde,
+        depois[destino],
+        seguinte != null ? 0 : depois[destino].texto.runes.length,
+      );
+    }
+  }
+  for (final linha in novas) {
+    final ordem = List<AcordeEditavel>.of(linha.chords);
+    final posicao = <AcordeEditavel, int>{
+      for (var k = 0; k < ordem.length; k++) ordem[k]: k,
+    };
+    linha.chords.sort((a, b) {
+      final porColuna = a.position.compareTo(b.position);
+      return porColuna != 0 ? porColuna : posicao[a]!.compareTo(posicao[b]!);
+    });
+  }
+  // Linha em branco que a pessoa abriu e não tem acorde não é linha da cifra.
+  return novas
+      .where((l) => l.text.trim().isNotEmpty || l.chords.isNotEmpty)
+      .toList();
 }
 
 /// A cifra em forma editável (seções, linhas, texto e acordes com posição),
@@ -66,6 +281,20 @@ class CifraEditavel {
 
   final Map<String, String> metadata;
   final List<SecaoEditavel> sections;
+
+  /// Os acordes que a música já usa, do primeiro ao último a aparecer.
+  List<String> get acordesUsados => <String>{
+    for (final secao in sections)
+      for (final linha in secao.lines)
+        for (final acorde in linha.chords) acorde.chord,
+  }.toList();
+
+  /// O nome de parte que, escrito entre colchetes, seria lido como acorde ou
+  /// comentário (“A”, “Em”) não serve: a parte viraria uma linha de acorde.
+  static bool nomeDeParteServe(String nome) =>
+      !nome.contains(RegExp(r'[\[\]]')) &&
+      !nome.startsWith('comment:') &&
+      !_ehAcorde('[$nome]');
 
   /// Lê o ChordPro como o núcleo lê: diretivas, comentários ignorados, seção em
   /// bloco único que não é acorde, e acordes inline por coluna.

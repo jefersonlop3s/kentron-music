@@ -38,7 +38,15 @@ Future<SongDetail> _validar(String texto) async {
 }
 
 Future<void> _irParaChordPro(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('editor-modo-chordpro')));
+  await tester.tap(find.byKey(const Key('editor-mais')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('editor-texto-avancado')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _irParaJson(WidgetTester tester) async {
+  await _irParaChordPro(tester);
+  await tester.tap(find.byKey(const Key('editor-modo-json')));
   await tester.pumpAndSettle();
 }
 
@@ -101,7 +109,7 @@ void main() {
       expect(find.byKey(const Key('editor-previa')), findsOneWidget);
       expect(find.text('Prévia'), findsOneWidget);
 
-      final botaoSalvar = tester.widget<TextButton>(
+      final botaoSalvar = tester.widget<FilledButton>(
         find.byKey(const Key('editor-salvar')),
       );
       expect(
@@ -117,7 +125,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<TextButton>(find.byKey(const Key('editor-salvar')))
+            .widget<FilledButton>(find.byKey(const Key('editor-salvar')))
             .onPressed,
         isNotNull,
       );
@@ -185,7 +193,7 @@ void main() {
             .text,
         'INVALIDA',
       );
-      final salvar = tester.widget<TextButton>(
+      final salvar = tester.widget<FilledButton>(
         find.byKey(const Key('editor-salvar')),
       );
       expect(salvar.onPressed, isNull);
@@ -236,19 +244,25 @@ void main() {
       final navigator = tester.state<NavigatorState>(
         find.byType(Navigator).first,
       );
+      // Voltar volta um passo: do texto para os acordes, e só então pergunta.
+      unawaited(navigator.maybePop());
+      await tester.pumpAndSettle();
+      expect(find.text('Descartar alterações?'), findsNothing);
+      expect(find.byKey(const Key('editor-trecho-0-0-1')), findsOneWidget);
+
       unawaited(navigator.maybePop());
       await tester.pumpAndSettle();
       expect(find.text('Descartar alterações?'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('editor-continuar')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('editor-cifra-texto')), findsOneWidget);
+      expect(find.byKey(const Key('editor-trecho-0-0-1')), findsOneWidget);
 
       unawaited(navigator.maybePop());
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('editor-descartar')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('editor-cifra-texto')), findsNothing);
+      expect(find.byKey(const Key('editor-salvar')), findsNothing);
       expect(find.byKey(const Key('abrir-editor')), findsOneWidget);
       expect(resultado, isNull);
     },
@@ -360,7 +374,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<TextButton>(find.byKey(const Key('editor-salvar')))
+            .widget<FilledButton>(find.byKey(const Key('editor-salvar')))
             .onPressed,
         isNotNull,
       );
@@ -395,27 +409,24 @@ void main() {
       expect(find.byKey(const Key('editor-trecho-0-0-0')), findsOneWidget);
       expect(find.text('Santo'), findsOneWidget);
 
-      // 12 menores: troca C por Dm no primeiro trecho.
-      await tester.tap(find.byKey(const Key('editor-trecho-0-0-0')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('editor-escolher-acorde')), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('editor-raiz-D')));
-      await tester.tap(find.byKey(const Key('editor-raiz-D')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('editor-acorde-Dm')));
-      await tester.tap(find.byKey(const Key('editor-acorde-Dm')));
-      await tester.pumpAndSettle();
-      expect(find.text('Dm'), findsOneWidget);
+      Future<void> escolher(String trecho, String raiz, String acorde) async {
+        await tester.tap(find.byKey(Key('editor-trecho-$trecho')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('editor-escolher-acorde')), findsOneWidget);
+        final outro = find.byKey(const Key('editor-outro-acorde'));
+        if (outro.evaluate().isNotEmpty) {
+          await tester.tap(outro);
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byKey(Key('editor-raiz-$raiz')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key('editor-acorde-$acorde')));
+        await tester.pumpAndSettle();
+      }
 
-      // Dissonância sobre a raiz escolhida: A7.
-      await tester.tap(find.byKey(const Key('editor-trecho-0-0-0')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('editor-raiz-A')));
-      await tester.tap(find.byKey(const Key('editor-raiz-A')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('editor-acorde-A7')));
-      await tester.tap(find.byKey(const Key('editor-acorde-A7')));
-      await tester.pumpAndSettle();
+      await escolher('0-0-0', 'D', 'Dm');
+      expect(find.text('Dm'), findsOneWidget);
+      await escolher('0-0-0', 'A', 'A7');
       expect(find.text('A7'), findsOneWidget);
 
       // Remover o acorde do trecho.
@@ -425,12 +436,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('A7'), findsNothing);
 
-      // Maior no segundo trecho: G.
-      await tester.tap(find.byKey(const Key('editor-trecho-0-0-1')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('editor-acorde-G')));
-      await tester.tap(find.byKey(const Key('editor-acorde-G')));
-      await tester.pumpAndSettle();
+      // Sem nenhum acorde na música, a folha já abre nas notas.
+      await escolher('0-0-1', 'G', 'G');
       expect(find.text('G'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('editor-salvar')));
@@ -464,8 +471,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('editor-modo-json')));
-    await tester.pumpAndSettle();
+    await _irParaJson(tester);
     final campo = tester.widget<TextField>(
       find.byKey(const Key('editor-json-texto')),
     );
@@ -481,7 +487,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('editor-salvar')))
+          .widget<FilledButton>(find.byKey(const Key('editor-salvar')))
           .onPressed,
       isNotNull,
     );
@@ -508,8 +514,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('editor-modo-json')));
-    await tester.pumpAndSettle();
+    await _irParaJson(tester);
     await tester.enterText(
       find.byKey(const Key('editor-json-texto')),
       '{"metadata": ',
@@ -519,7 +524,7 @@ void main() {
     await esperarDetalheDoErro(tester, 'JSON inválido');
     expect(
       tester
-          .widget<TextButton>(find.byKey(const Key('editor-salvar')))
+          .widget<FilledButton>(find.byKey(const Key('editor-salvar')))
           .onPressed,
       isNull,
     );

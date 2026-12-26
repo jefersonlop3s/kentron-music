@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F4.3: Editor de cifra sem código (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Desfazer:** dez mudanças e dez ↶ devolvem o texto idêntico ao que foi aberto, e dez ↷ trazem tudo de volta. O que se digita seguido desfaz de uma vez.
+- **Letra e partes:** o acorde segue a palavra corrigida, trocada, movida de linha ou inserida no meio. O da palavra apagada vai para a vizinha; o da linha apagada sai com ela.
+- **Alvos:** 52 px de altura e 48 de largura, até em “a” e “o”. Textos abaixo de 12 px no editor: de 53 para nenhum.
+- **Acordes:** de 53 alvos na folha para 11: os da música, “Tirar” e “Outro acorde”.
+- **Defeitos corrigidos no caminho:** trocar o acorde de uma palavra que tinha dois apagava os dois. O acorde que caía no espaço entre palavras não aparecia no modo de toque. Trocar um acorde perdia a marca de ataque.
+- **Nome de parte:** “A” sozinho seria lido como acorde pela cifra; o campo avisa e sugere “Parte A”.
+- **Ficou de fora:** “Ouvir daqui”, que o mock mostrava: o editor não tem a gravação. Baixo invertido novo (D/F#) que a música ainda não usa continua a ser escrito em “Texto (avançado)”.
+- **Testes:** `editor_de_cifra_sem_codigo_test.dart` e `cifra_editavel_test.dart`. Oito mudanças desfeitas de propósito, oito reprovações.
+
 ## E-016 · F4.2: Importar áudio em língua de ensaio (2026-12-26)
 
 **Status:** 🟢 entregue

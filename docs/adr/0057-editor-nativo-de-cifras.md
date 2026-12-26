@@ -5,6 +5,8 @@
 - **Repositório(s) afetado(s):** kentron-music
 - **Relaciona-se com:** [ADR-0040](0040-versionamento-de-cifras-por-revisao.md) (a revisão e o único caminho de escrita), [ADR-0043](0043-historico-de-revisoes-do-evento.md) (histórico do evento, fora desta), [ADR-0054](0054-importacao-em-cinco-etapas.md) (as cinco etapas da importação, onde nasce a cifra gerada), [ADR-0023](0023-inventario-de-telas-e-navegacao.md) (inventário de telas) e [ADR-0055](0055-wasm-web-sem-ort-e-sem-disco.md) (o alvo web não tem FS — o editor segue o alcance da Biblioteca).
 
+**Nota de execução (2026-12-26, E-016, F4.3; não muda a decisão):** o texto canônico continua a ser a fonte, e salvar continua a criar revisão `digitada`. A tela abre nos acordes por toque; “Editar letra e partes” corrige o resto sem código; ChordPro e JSON ficam em “Mais opções”, em “Texto (avançado)”. Toda mudança se desfaz com ↶.
+
 ## Contexto
 
 O pedido do dono tem três lugares: **(a)** editar a cifra de uma obra; **(b)** corrigir durante o Estudo, com o áudio tocando; **(c)** corrigir a cifra gerada na separação de stems/geração. Medido no código em 2026-12-18:

@@ -63,4 +63,103 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  group('a letra muda e o acorde acompanha a palavra', () {
+    String depois(String linhas, String letra) {
+      final parte = CifraEditavel.parse('[Verso 1]\n$linhas\n').sections.single;
+      return CifraEditavel(
+        metadata: <String, String>{},
+        sections: <SecaoEditavel>[parte.comLetra(letra)],
+      ).paraChordPro().trim().split('\n').skip(1).join('\n');
+    }
+
+    const linha = '[G]Eu guardo a ja[D/F#]nela [Em]aberta';
+
+    test('sem mudança, sai igual', () {
+      expect(depois(linha, 'Eu guardo a janela aberta'), linha);
+      expect(
+        depois('  recuo [G]aqui\n[^C]fim[D]', '  recuo aqui\nfim'),
+        '  recuo [G]aqui\n[^C]fim[D]',
+      );
+    });
+
+    test('palavra corrigida, trocada, inserida e apagada', () {
+      expect(
+        depois(linha, 'Eu guardei a janela aberta'),
+        '[G]Eu guardei a ja[D/F#]nela [Em]aberta',
+      );
+      expect(
+        depois(linha, 'Eu guardo a porta aberta'),
+        '[G]Eu guardo a po[D/F#]rta [Em]aberta',
+      );
+      expect(
+        depois(linha, 'Hoje eu guardo a minha janela bem aberta'),
+        contains('minha ja[D/F#]nela bem [Em]aberta'),
+      );
+      expect(
+        depois(linha, 'guardo a janela aberta'),
+        '[G]guardo a ja[D/F#]nela [Em]aberta',
+      );
+      expect(
+        depois(linha, 'Eu guardo a janela'),
+        '[G]Eu guardo a ja[D/F#]nela[Em]',
+      );
+    });
+
+    test('a linha quebrada, juntada ou apagada leva os acordes dela', () {
+      expect(
+        depois(linha, 'Eu guardo a\njanela aberta'),
+        '[G]Eu guardo a\nja[D/F#]nela [Em]aberta',
+      );
+      expect(
+        depois('[G]Um dia\n[C]outro dia', 'Um dia outro dia'),
+        '[G]Um dia [C]outro dia',
+      );
+      expect(
+        depois('[G]Um dia\n[C]outro mar\n[D]mais um', 'Um dia\nmais um'),
+        '[G]Um dia\n[D]mais um',
+      );
+    });
+
+    test('a linha só de acordes fica, e a em branco nova não vira linha', () {
+      expect(
+        depois('[G][D]\n[C]Um dia', '\nUm belo dia\n\n'),
+        '[G][D]\n[C]Um belo dia',
+      );
+      expect(depois('[C]Um dia', '\n\nUm dia'), '[C]Um dia');
+      expect(
+        depois('[G][D]\n[C]Um dia', 'Hoje\nUm dia'),
+        '[G][D]Hoje\n[C]Um dia',
+        reason: 'a linha só de acordes ganhou letra',
+      );
+      expect(
+        depois('[G]Um dia\n[C]outro\n[D]mais um', 'Um dia\n\nmais um'),
+        '[G]Um dia\n[D]mais um',
+        reason: 'a linha esvaziada sai com o acorde',
+      );
+    });
+
+    test('letra acentuada e emoji contam uma coluna cada', () {
+      expect(
+        depois('coração 🎸 é [G]nosso', 'o coração 🎸 é nosso'),
+        'o coração 🎸 é [G]nosso',
+      );
+    });
+  });
+
+  test('os acordes da música saem uma vez, na ordem em que aparecem', () {
+    expect(
+      CifraEditavel.parse('[G]a [D]b\n[Refrão]\n[^D]c [Em]d [G]e').acordesUsados,
+      <String>['G', 'D', 'Em'],
+    );
+  });
+
+  test('nome de parte que seria lido como acorde não serve', () {
+    for (final nome in <String>['A', 'Em', 'D/F#', 'x]y', '[z']) {
+      expect(CifraEditavel.nomeDeParteServe(nome), isFalse, reason: nome);
+    }
+    for (final nome in <String>['', 'Parte A', 'Refrão', 'Ponte', 'Intro']) {
+      expect(CifraEditavel.nomeDeParteServe(nome), isTrue, reason: nome);
+    }
+  });
 }

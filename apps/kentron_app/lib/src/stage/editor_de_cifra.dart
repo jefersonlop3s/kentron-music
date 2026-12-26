@@ -10,6 +10,7 @@ import 'package:kentron_app/src/stage/cifra_editavel.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O que o editor de cifra devolve ao fechar depois de **salvar** (ADR-0057).
@@ -58,9 +59,12 @@ Future<CifraEditada?> abrirEditorDaCifra(
   );
 }
 
-/// O **editor nativo de cifras** (ADR-0057): edita o ChordPro canônico da obra
-/// em campo monoespaçado, com pré-visualização desenhada e validação pelo mesmo
-/// parser do núcleo (`read_song`).
+/// O **editor nativo de cifras** (ADR-0057): por baixo é sempre o ChordPro
+/// canônico da obra, validado pelo mesmo parser do núcleo (`read_song`).
+///
+/// O músico corrige **sem escrever código** (E-016, F4.3): toca na palavra para
+/// mudar o acorde e abre “Editar letra e partes” para mudar o resto. O texto
+/// ChordPro e o JSON ficam em “Mais opções”. Toda mudança se desfaz com ↶.
 ///
 /// A escrita **não** inventa caminho: `Salvar` chama `salvar_cifra_texto`
 /// (origem `digitada`) e é a operação única da ADR-0040 que cria a revisão,
@@ -113,14 +117,66 @@ class EditorDeCifraPage extends StatefulWidget {
   State<EditorDeCifraPage> createState() => _EditorDeCifraPageState();
 }
 
-enum _ModoDoEditor { toque, json, chordpro }
+enum _ModoDoEditor { toque, letra, json, chordpro }
+
+/// O que se toca para mudar um acorde: uma palavra, ou um acorde de uma linha
+/// sem letra. [inicio] é a coluna em que um acorde novo entra.
+class _Trecho {
+  const _Trecho(this.texto, this.inicio, this.acordes);
+
+  final String texto;
+  final int inicio;
+  final List<AcordeEditavel> acordes;
+}
+
+/// Uma parte da música enquanto a letra dela é editada. [base] é como a parte
+/// estava ao abrir: comparar sempre com ela devolve o acorde ao lugar quando a
+/// pessoa apaga uma palavra e escreve outra.
+class _ParteEmEdicao {
+  _ParteEmEdicao(this.base)
+    : nome = TextEditingController(text: base.name ?? ''),
+      letra = TextEditingController(text: base.letra);
+
+  final SecaoEditavel base;
+  final TextEditingController nome;
+  final TextEditingController letra;
+  final GlobalKey chave = GlobalKey();
+
+  String get _nome => nome.text.trim();
+
+  bool get nomeServe => CifraEditavel.nomeDeParteServe(_nome);
+
+  SecaoEditavel pronta() => base.comLetra(letra.text)
+    ..name = _nome.isEmpty ? null : (nomeServe ? _nome : base.name);
+
+  void dispose() {
+    nome.dispose();
+    letra.dispose();
+  }
+}
+
+/// A letra é só letra: o que a cifra leria como acorde, comando ou comentário
+/// sai do texto digitado ou colado.
+final TextInputFormatter _soLetra = TextInputFormatter.withFunction((_, novo) {
+  final limpo = novo.text
+      .replaceAll(RegExp(r'\[[^\]\n]*\]|[\[\]{}]'), '')
+      .replaceAll(RegExp(r'^[ \t]*#+', multiLine: true), '');
+  if (limpo == novo.text) return novo;
+  final fim = novo.selection.end - (novo.text.length - limpo.length);
+  return TextEditingValue(
+    text: limpo,
+    selection: TextSelection.collapsed(offset: fim.clamp(0, limpo.length)),
+  );
+});
 
 class _EscolhaDeAcorde {
-  const _EscolhaDeAcorde.aplicar(this.acorde) : remover = false;
-  const _EscolhaDeAcorde.remover() : acorde = null, remover = true;
+  const _EscolhaDeAcorde(this.qual, this.acorde);
 
+  /// Qual dos acordes da palavra muda; a palavra pode ter mais de um.
+  final int qual;
+
+  /// O acorde novo; `null` tira o que está lá.
   final String? acorde;
-  final bool remover;
 }
 
 class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
@@ -138,10 +194,26 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
   bool _validando = false;
   bool _salvando = false;
   bool _ignorarJson = false;
+  String _jsonVisto = '';
   _ModoDoEditor _modo = _ModoDoEditor.toque;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   Timer? _timer;
   int _geracaoValidacao = 0;
+
+  /// Os textos por onde a cifra passou, para ↶ e ↷. [_agora] é o de agora.
+  final List<String> _antes = <String>[];
+  final List<String> _depois = <String>[];
+  String _agora = '';
+
+  /// O que se digita seguido desfaz de uma vez; a pausa fecha o grupo.
+  Timer? _grupo;
+  static const Duration _pausaDoGrupo = Duration(milliseconds: 800);
+
+  List<_ParteEmEdicao> _partes = <_ParteEmEdicao>[];
+
+  bool get _podeDesfazer =>
+      !_salvando && (_antes.isNotEmpty || _erroJson != null);
+  bool get _podeRefazer => !_salvando && _depois.isNotEmpty;
 
   bool get _sujo =>
       !_carregando &&
@@ -156,6 +228,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
       _detalhe != null &&
       _erroSintaxe == null &&
       _erroJson == null &&
+      _partes.every((p) => p.nomeServe) &&
       !_validando;
 
   @override
@@ -182,6 +255,8 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _grupo?.cancel();
+    _largarPartes();
     _texto
       ..removeListener(_aoDigitar)
       ..dispose();
@@ -205,12 +280,11 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
 
   void _aplicarTextoCarregado(String texto) {
     _original = texto;
+    _agora = texto;
     _texto.text = texto;
     _modelo = _tentarModelo(texto);
     _carregando = false;
-    _ignorarJson = true;
-    _json.text = _modelo?.jsonBonito() ?? '';
-    _ignorarJson = false;
+    _escreverJson();
     _agendarValidacao(Duration.zero);
   }
 
@@ -235,13 +309,117 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
   }
 
   void _aoDigitar() {
-    if (!mounted) return;
-    setState(() => _modelo = _tentarModelo(_texto.text));
+    // O campo também avisa quando só o cursor anda.
+    if (!mounted || _texto.text == _agora) return;
+    setState(() {
+      if (_grupo == null) _antes.add(_agora);
+      _depois.clear();
+      _agora = _texto.text;
+      _modelo = _tentarModelo(_agora);
+    });
+    _grupo?.cancel();
+    _grupo = Timer(_pausaDoGrupo, _fecharGrupo);
     _agendarValidacao(widget.atrasoDaValidacao);
   }
 
+  void _fecharGrupo() {
+    _grupo?.cancel();
+    _grupo = null;
+  }
+
+  void _desfazer() {
+    _fecharGrupo();
+    // O JSON que não se lê nem chegou à cifra: desfazer é jogá-lo fora.
+    if (_erroJson != null) return _irPara(_agora);
+    if (_antes.isEmpty) return;
+    _depois.add(_agora);
+    _irPara(_antes.removeLast());
+  }
+
+  void _refazer() {
+    _fecharGrupo();
+    if (_depois.isEmpty) return;
+    _antes.add(_agora);
+    _irPara(_depois.removeLast());
+  }
+
+  /// Mostra [texto] em qualquer modo, sem contar como mudança nova.
+  void _irPara(String texto) {
+    setState(() {
+      _agora = texto;
+      _texto.text = texto;
+      _modelo = _tentarModelo(texto);
+      _erroJson = null;
+      if (_modo == _ModoDoEditor.json) _escreverJson();
+      if (_modo == _ModoDoEditor.letra) _abrirPartes();
+    });
+    _agendarValidacao(Duration.zero);
+  }
+
+  void _escreverJson() {
+    _ignorarJson = true;
+    _jsonVisto = _modelo?.jsonBonito() ?? '';
+    _json.text = _jsonVisto;
+    _ignorarJson = false;
+  }
+
+  void _largarPartes() {
+    for (final parte in _partes) {
+      parte.dispose();
+    }
+    _partes = <_ParteEmEdicao>[];
+  }
+
+  void _abrirPartes() {
+    final velhas = _partes;
+    final secoes = _modelo?.sections ?? <SecaoEditavel>[];
+    _partes = <_ParteEmEdicao>[
+      for (final secao in secoes) _ParteEmEdicao(secao),
+      if (secoes.isEmpty) _ParteEmEdicao(SecaoEditavel(name: null)),
+    ];
+    _largarDepoisDoQuadro(velhas);
+  }
+
+  /// Os campos antigos ainda estão na tela até o próximo quadro.
+  void _largarDepoisDoQuadro(List<_ParteEmEdicao> velhas) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final parte in velhas) {
+        parte.dispose();
+      }
+    });
+  }
+
+  void _aoMudarPartes() {
+    final novo = CifraEditavel(
+      metadata: _modelo?.metadata ?? <String, String>{},
+      sections: <SecaoEditavel>[for (final p in _partes) p.pronta()],
+    ).paraChordPro();
+    setState(() {});
+    _texto.text = novo;
+  }
+
+  /// Mexe nas partes inteiras: cada toque desfaz sozinho.
+  void _mudarPartes(void Function(List<_ParteEmEdicao>) mudar) {
+    _fecharGrupo();
+    mudar(_partes);
+    _aoMudarPartes();
+    _fecharGrupo();
+  }
+
+  Future<void> _editarLetra({int parte = 0}) async {
+    await _mudarModo(_ModoDoEditor.letra);
+    if (parte == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || parte >= _partes.length) return;
+      final alvo = _partes[parte].chave.currentContext;
+      if (alvo != null) unawaited(Scrollable.ensureVisible(alvo));
+    });
+  }
+
   void _aoDigitarJson() {
-    if (_ignorarJson || !mounted) return;
+    // O campo também avisa quando só o cursor anda.
+    if (_ignorarJson || !mounted || _json.text == _jsonVisto) return;
+    _jsonVisto = _json.text;
     CifraEditavel? modelo;
     String? erro;
     try {
@@ -268,14 +446,21 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     // JSON inválido não é descartado em silêncio ao trocar de aba: fica no
     // campo com o erro até o músico corrigir.
     if (_modo == _ModoDoEditor.json && _erroJson != null) return;
-    if (novo == _ModoDoEditor.json) {
-      final modelo = _modelo ?? _tentarModelo(_texto.text);
-      _ignorarJson = true;
-      _json.text = modelo?.jsonBonito() ?? '';
-      _ignorarJson = false;
-      _erroJson = null;
-    }
-    if (mounted) setState(() => _modo = novo);
+    if (!mounted) return;
+    _fecharGrupo();
+    setState(() {
+      if (_modo == _ModoDoEditor.letra) {
+        final velhas = _partes;
+        _partes = <_ParteEmEdicao>[];
+        _largarDepoisDoQuadro(velhas);
+      }
+      _modo = novo;
+      if (novo == _ModoDoEditor.letra) _abrirPartes();
+      if (novo == _ModoDoEditor.json) {
+        _escreverJson();
+        _erroJson = null;
+      }
+    });
   }
 
   void _agendarValidacao(Duration depois) {
@@ -380,7 +565,10 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     'B',
   ];
 
-  static const List<String> _dissonancias = <String>[
+  /// O maior, o menor e as variações, sobre a nota escolhida.
+  static const List<String> _variacoes = <String>[
+    '',
+    'm',
     '7',
     'm7',
     'maj7',
@@ -410,7 +598,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     'B#': 'C',
   };
 
-  String _raizDe(String acorde) {
+  static String _raizDe(String acorde) {
     final m = RegExp(r'^([A-G][#b]?)').firstMatch(acorde.trim());
     if (m == null) return 'C';
     final bruta = m.group(1)!;
@@ -426,69 +614,58 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     return '$prefixo${acorde.chord}$sufixo';
   }
 
-  /// Trechos de letra (palavras) com o intervalo de colunas em que caem. Linha
-  /// sem letra (só acordes) vira um trecho único para poder editá-la.
-  List<({int inicio, int fim, String texto})> _trechosDaLetra(String texto) {
-    final achados = RegExp(r'\S+').allMatches(texto).toList();
-    if (achados.isEmpty) {
-      return <({int inicio, int fim, String texto})>[
-        (inicio: 0, fim: 1, texto: ''),
+  /// O que se toca em cada linha: as palavras, cada uma com os acordes que caem
+  /// nela. Linha sem letra dá um trecho por acorde e um para pôr mais um.
+  List<_Trecho> _trechosDaLinha(LinhaEditavel linha) {
+    final palavras = palavrasDaLinha(linha.text);
+    if (palavras.isEmpty) {
+      return <_Trecho>[
+        for (final a in linha.chords)
+          _Trecho('', a.position, <AcordeEditavel>[a]),
+        _Trecho('', linha.text.runes.length, const <AcordeEditavel>[]),
       ];
     }
-    return <({int inicio, int fim, String texto})>[
-      for (var i = 0; i < achados.length; i++)
-        (
-          inicio: achados[i].start,
-          fim: i == achados.length - 1
-              ? achados[i].end + 1
-              : achados[i].end,
-          texto: achados[i].group(0)!,
-        ),
+    return <_Trecho>[
+      for (var i = 0; i < palavras.length; i++)
+        _Trecho(palavras[i].texto, palavras[i].inicio, <AcordeEditavel>[
+          for (final a in linha.chords)
+            if ((i == 0 || a.position >= palavras[i].inicio) &&
+                (i + 1 == palavras.length ||
+                    a.position < palavras[i + 1].inicio))
+              a,
+        ]),
     ];
   }
 
-  void _aplicarMudancaNoModelo(void Function(CifraEditavel) mudar) {
-    final atual = CifraEditavel.parse(_texto.text);
-    mudar(atual);
-    final novo = atual.paraChordPro();
-    if (novo == _texto.text) {
-      setState(() => _modelo = atual);
-    } else {
-      _texto.text = novo;
-    }
-  }
-
-  Future<void> _abrirSeletorDeAcorde(
-    int secao,
-    int linha,
-    ({int inicio, int fim, String texto}) trecho,
-    List<AcordeEditavel> atuais,
-  ) async {
+  Future<void> _abrirSeletorDeAcorde(int secao, int linha, int ordem) async {
     if (_salvando) return;
-    final l10n = CoreL10n.of(context);
+    final cifra = CifraEditavel.parse(_texto.text);
+    final alvo = cifra.sections[secao].lines[linha];
+    final trecho = _trechosDaLinha(alvo)[ordem];
     final escolha = await showModalBottomSheet<_EscolhaDeAcorde>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => _EscolherAcordeSheet(
         trecho: trecho.texto,
-        atuais: <String>[for (final a in atuais) _comArticulacao(a)],
-        inicial: _raizDe(atuais.isNotEmpty ? atuais.first.chord : 'C'),
-        l10n: l10n,
+        atuais: <String>[for (final a in trecho.acordes) _comArticulacao(a)],
+        nomes: <String>[for (final a in trecho.acordes) a.chord],
+        daMusica: cifra.acordesUsados,
       ),
     );
     if (!mounted || escolha == null) return;
-    final posicao = atuais.isNotEmpty ? atuais.first.position : trecho.inicio;
-    _aplicarMudancaNoModelo((modelo) {
-      final linhaAlvo = modelo.sections[secao].lines[linha];
-      linhaAlvo.chords.removeWhere(
-        (a) => a.position >= trecho.inicio && a.position < trecho.fim,
-      );
-      if (!escolha.remover && escolha.acorde != null) {
-        linhaAlvo.chords.add(
-          AcordeEditavel(position: posicao, chord: escolha.acorde!),
-        );
-      }
-    });
+    final novo = escolha.acorde;
+    if (trecho.acordes.isEmpty) {
+      if (novo == null) return;
+      alvo.chords.add(AcordeEditavel(position: trecho.inicio, chord: novo));
+    } else if (novo == null) {
+      alvo.chords.remove(trecho.acordes[escolha.qual]);
+    } else {
+      trecho.acordes[escolha.qual].chord = novo;
+    }
+    _fecharGrupo();
+    _texto.text = cifra.paraChordPro();
+    _fecharGrupo();
   }
 
   @override
@@ -496,22 +673,67 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     final l10n = CoreL10n.of(context);
     final cores = Theme.of(context).colorScheme;
     return PopScope(
-      canPop: !_sujo,
+      canPop: !_sujo && _modo == _ModoDoEditor.toque,
       onPopInvokedWithResult: (didPop, resultado) {
-        if (!didPop) unawaited(_tentarSair());
+        if (didPop) return;
+        // Voltar volta um passo: da letra ou do texto, para os acordes.
+        if (_modo != _ModoDoEditor.toque && _erroJson == null) {
+          unawaited(_mudarModo(_ModoDoEditor.toque));
+        } else {
+          unawaited(_tentarSair());
+        }
       },
       child: Scaffold(
         appBar: AppBar(
           title: NomeDaTela(widget.titulo, detalhe: l10n.cifraEditar),
-          actions: <Widget>[
-            TextButton(
-              key: const Key('editor-salvar'),
-              onPressed: _podeSalvar ? _salvar : null,
-              child: Text(l10n.editorSalvar),
+          actions: acoesDaBarra(context, <AcaoDaBarra>[
+            AcaoDaBarra(
+              chave: const Key('editor-desfazer'),
+              icone: Icons.undo,
+              nome: l10n.comumDesfazer,
+              fazer: _podeDesfazer ? _desfazer : null,
+              fixa: true,
             ),
+            AcaoDaBarra(
+              chave: const Key('editor-refazer'),
+              icone: Icons.redo,
+              nome: l10n.editorRefazer,
+              fazer: _podeRefazer ? _refazer : null,
+              fixa: true,
+            ),
+            AcaoDaBarra(
+              chave: const Key('editor-texto-avancado'),
+              icone: Icons.code,
+              nome: l10n.editorTextoAvancado,
+              fazer: _carregando || _erroCarga != null
+                  ? null
+                  : () => _mudarModo(_ModoDoEditor.chordpro),
+              recolhida: true,
+            ),
+          ], chaveDoMenu: const Key('editor-mais')),
+        ),
+        body: Column(
+          children: <Widget>[
+            Expanded(child: _corpo(l10n, cores)),
+            if (!_carregando && _erroCarga == null)
+              KentronRodape(
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        key: const Key('editor-salvar'),
+                        onPressed: _podeSalvar ? _salvar : null,
+                        child: Text(l10n.editorSalvar),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
-        body: _corpo(l10n, cores),
       ),
     );
   }
@@ -544,33 +766,38 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: <Widget>[
-              ChoiceChip(
-                key: const Key('editor-modo-toque'),
-                label: Text(l10n.editorModoToque),
-                selected: _modo == _ModoDoEditor.toque,
-                onSelected: (_) => _mudarModo(_ModoDoEditor.toque),
+          if (_modo != _ModoDoEditor.toque)
+            TextButton.icon(
+              key: const Key('editor-modo-toque'),
+              onPressed: () => _mudarModo(_ModoDoEditor.toque),
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: Text(l10n.editorVoltarAosAcordes),
+            ),
+          if (_modo == _ModoDoEditor.json || _modo == _ModoDoEditor.chordpro)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: <Widget>[
+                  ChoiceChip(
+                    key: const Key('editor-modo-chordpro'),
+                    label: Text(l10n.editorModoChordPro),
+                    selected: _modo == _ModoDoEditor.chordpro,
+                    onSelected: (_) => _mudarModo(_ModoDoEditor.chordpro),
+                  ),
+                  ChoiceChip(
+                    key: const Key('editor-modo-json'),
+                    label: Text(l10n.editorModoJson),
+                    selected: _modo == _ModoDoEditor.json,
+                    onSelected: (_) => _mudarModo(_ModoDoEditor.json),
+                  ),
+                ],
               ),
-              ChoiceChip(
-                key: const Key('editor-modo-json'),
-                label: Text(l10n.editorModoJson),
-                selected: _modo == _ModoDoEditor.json,
-                onSelected: (_) => _mudarModo(_ModoDoEditor.json),
-              ),
-              ChoiceChip(
-                key: const Key('editor-modo-chordpro'),
-                label: Text(l10n.editorModoChordPro),
-                selected: _modo == _ModoDoEditor.chordpro,
-                onSelected: (_) => _mudarModo(_ModoDoEditor.chordpro),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+            ),
           ...switch (_modo) {
             _ModoDoEditor.toque => _corpoToque(l10n, cores),
+            _ModoDoEditor.letra => _corpoLetra(l10n, cores),
             _ModoDoEditor.json => _corpoJson(l10n, cores),
             _ModoDoEditor.chordpro => _corpoChordPro(l10n, cores),
           },
@@ -582,13 +809,14 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
   List<Widget> _corpoToque(CoreL10n l10n, ColorScheme cores) {
     final modelo = _modelo;
     final filhos = <Widget>[
-      Text(
-        l10n.editorToqueDica,
-        style: KentronType.bodyMd.copyWith(
-          fontSize: 13,
-          color: KentronColors.onSurfaceVariant,
+      _dica(l10n.editorToqueDica),
+      if (modelo != null)
+        TextButton.icon(
+          key: const Key('editor-editar-letra'),
+          onPressed: _editarLetra,
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: Text(l10n.editorEditarLetra),
         ),
-      ),
       if (modelo == null)
         Padding(
           padding: const EdgeInsets.only(top: 12),
@@ -609,80 +837,45 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
       if (secao.name != null) {
         filhos.add(
           Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 4),
-            child: Text(
-              secao.name!,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: cores.primary),
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    secao.name!,
+                    style: KentronType.bodyMd.copyWith(
+                      color: cores.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: Key('editor-editar-parte-$si'),
+                  tooltip: l10n.editorEditarLetra,
+                  onPressed: () => _editarLetra(parte: si),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                ),
+              ],
             ),
           ),
         );
       }
       for (var li = 0; li < secao.lines.length; li++) {
-        final linha = secao.lines[li];
-        final trechos = _trechosDaLetra(linha.text);
-        final tiles = <Widget>[];
-        for (var ti = 0; ti < trechos.length; ti++) {
-          final trecho = trechos[ti];
-          final noTrecho = <AcordeEditavel>[
-            for (final acorde in linha.chords)
-              if (acorde.position >= trecho.inicio &&
-                  acorde.position < trecho.fim)
-                acorde,
-          ];
-          tiles.add(
-            InkWell(
-              key: Key('editor-trecho-$si-$li-$ti'),
-              onTap: () =>
-                  _abrirSeletorDeAcorde(si, li, trecho, noTrecho),
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: noTrecho.isEmpty
-                      ? KentronColors.surfaceContainerLow
-                      : KentronColors.primaryContainer.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: noTrecho.isEmpty
-                        ? KentronColors.borderSubtle
-                        : cores.primary.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      noTrecho.isEmpty
-                          ? '—'
-                          : noTrecho.map(_comArticulacao).join(' '),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: noTrecho.isEmpty
-                            ? cores.onSurfaceVariant
-                            : cores.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      trecho.texto.isEmpty ? '—' : trecho.texto,
-                      style: KentronType.bodyMd.copyWith(fontSize: 15),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
+        final trechos = _trechosDaLinha(secao.lines[li]);
         filhos.add(
           Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(spacing: 4, runSpacing: 6, children: tiles),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Wrap(
+              children: <Widget>[
+                for (var ti = 0; ti < trechos.length; ti++)
+                  _trechoParaTocar(
+                    Key('editor-trecho-$si-$li-$ti'),
+                    trechos[ti],
+                    l10n,
+                    () => _abrirSeletorDeAcorde(si, li, ti),
+                  ),
+              ],
+            ),
           ),
         );
       }
@@ -690,14 +883,201 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     return filhos;
   }
 
-  List<Widget> _corpoJson(CoreL10n l10n, ColorScheme cores) => <Widget>[
-    Text(
-      l10n.editorJsonDica,
-      style: KentronType.bodyMd.copyWith(
-        fontSize: 13,
-        color: KentronColors.onSurfaceVariant,
-      ),
+  Widget _dica(String texto) => Text(
+    texto,
+    style: KentronType.bodyMd.copyWith(
+      fontSize: 14,
+      color: KentronColors.onSurfaceVariant,
     ),
+  );
+
+  /// Uma palavra com o acorde em cima. O alvo tem 52 px de altura e 48 de
+  /// largura mesmo na palavra de uma letra.
+  Widget _trechoParaTocar(
+    Key chave,
+    _Trecho trecho,
+    CoreL10n l10n,
+    VoidCallback aoTocar,
+  ) {
+    final porAcorde = trecho.texto.isEmpty && trecho.acordes.isEmpty;
+    return InkWell(
+      key: chave,
+      onTap: aoTocar,
+      borderRadius: BorderRadius.circular(8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52, minWidth: 48),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(5, 2, 7, 2),
+          child: porAcorde
+              ? Icon(
+                  Icons.add,
+                  size: 20,
+                  semanticLabel: l10n.editorPorAcorde,
+                  color: KentronColors.onSurfaceVariant,
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      trecho.acordes.map(_comArticulacao).join(' '),
+                      style: KentronType.bodyMd.copyWith(
+                        fontFamily: KentronType.mono,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: KentronColors.secondary,
+                      ),
+                    ),
+                    if (trecho.texto.isNotEmpty)
+                      Text(
+                        trecho.texto,
+                        style: KentronType.bodyMd.copyWith(fontSize: 18),
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _corpoLetra(CoreL10n l10n, ColorScheme cores) => <Widget>[
+    _dica(l10n.editorLetraDica),
+    const SizedBox(height: 12),
+    for (var i = 0; i < _partes.length; i++) _parteParaEditar(i, l10n),
+    TextButton.icon(
+      key: const Key('editor-nova-parte'),
+      onPressed: () => _novaParte(_partes.length),
+      icon: const Icon(Icons.add, size: 18),
+      label: Text(l10n.editorNovaParte),
+    ),
+  ];
+
+  void _novaParte(int onde) => _mudarPartes(
+    (partes) =>
+        partes.insert(onde, _ParteEmEdicao(SecaoEditavel(name: null))),
+  );
+
+  Widget _parteParaEditar(int i, CoreL10n l10n) {
+    final parte = _partes[i];
+    final temSoAcordes = parte.base.lines.any(
+      (l) => l.text.trim().isEmpty && l.chords.isNotEmpty,
+    );
+    PopupMenuItem<VoidCallback> item(
+      String chave,
+      IconData icone,
+      String nome,
+      VoidCallback fazer,
+    ) => PopupMenuItem<VoidCallback>(
+      key: Key('editor-parte-$i-$chave'),
+      value: fazer,
+      child: Row(
+        children: <Widget>[
+          Icon(icone),
+          const SizedBox(width: 12),
+          Flexible(child: Text(nome)),
+        ],
+      ),
+    );
+    return Padding(
+      key: parte.chave,
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: TextField(
+                  key: Key('editor-parte-$i-nome'),
+                  controller: parte.nome,
+                  enabled: !_salvando,
+                  onChanged: (_) => _aoMudarPartes(),
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: <TextInputFormatter>[_soLetra],
+                  decoration: InputDecoration(
+                    labelText: l10n.editorNomeDaParte,
+                    hintText: l10n.editorNomeDaParteExemplo,
+                    errorText: parte.nomeServe
+                        ? null
+                        : l10n.editorNomePareceAcorde,
+                    errorMaxLines: 3,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              PopupMenuButton<VoidCallback>(
+                key: Key('editor-parte-$i-mais'),
+                tooltip: l10n.stageMore,
+                enabled: !_salvando,
+                onSelected: (fazer) => fazer(),
+                itemBuilder: (_) => <PopupMenuEntry<VoidCallback>>[
+                  if (i > 0)
+                    item(
+                      'subir',
+                      Icons.arrow_upward,
+                      l10n.editorSubirParte,
+                      () => _mudarPartes(
+                        (p) => p.insert(i - 1, p.removeAt(i)),
+                      ),
+                    ),
+                  if (i + 1 < _partes.length)
+                    item(
+                      'descer',
+                      Icons.arrow_downward,
+                      l10n.editorDescerParte,
+                      () => _mudarPartes(
+                        (p) => p.insert(i + 1, p.removeAt(i)),
+                      ),
+                    ),
+                  item(
+                    'nova',
+                    Icons.add,
+                    l10n.editorNovaParteDepois,
+                    () => _novaParte(i + 1),
+                  ),
+                  if (_partes.length > 1) ...<PopupMenuEntry<VoidCallback>>[
+                    const PopupMenuDivider(),
+                    item(
+                      'tirar',
+                      Icons.delete_outline,
+                      l10n.editorTirarParte,
+                      () => _mudarPartes((p) {
+                        _largarDepoisDoQuadro(<_ParteEmEdicao>[p.removeAt(i)]);
+                      }),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: Key('editor-parte-$i-letra'),
+            controller: parte.letra,
+            enabled: !_salvando,
+            onChanged: (_) => _aoMudarPartes(),
+            maxLines: null,
+            minLines: 2,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: <TextInputFormatter>[_soLetra],
+            style: KentronType.bodyMd.copyWith(fontSize: 16),
+            decoration: InputDecoration(
+              labelText: l10n.editorLetraDaParte,
+              alignLabelWithHint: true,
+              helperText: temSoAcordes ? l10n.editorLinhasSoDeAcordes : null,
+              helperMaxLines: 2,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _corpoJson(CoreL10n l10n, ColorScheme cores) => <Widget>[
+    _dica(l10n.editorJsonDica),
     const SizedBox(height: 10),
     TextField(
       key: const Key('editor-json-texto'),
@@ -727,13 +1107,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
   ];
 
   List<Widget> _corpoChordPro(CoreL10n l10n, ColorScheme cores) => <Widget>[
-    Text(
-      l10n.editorDica,
-      style: KentronType.bodyMd.copyWith(
-        fontSize: 13,
-        color: KentronColors.onSurfaceVariant,
-      ),
-    ),
+    _dica(l10n.editorDica),
     const SizedBox(height: 10),
     TextField(
       key: const Key('editor-cifra-texto'),
@@ -778,135 +1152,171 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
   ];
 }
 
-/// A folha de escolha de acorde: nota (raiz) e as 12 maiores, 12 menores e as
-/// dissonâncias sobre a raiz selecionada. Devolve a escolha e fecha.
+/// A folha de escolha de acorde. Primeiro os que a música já usa; a nota e as
+/// variações dela ficam em “Outro acorde”. Devolve a escolha e fecha.
 class _EscolherAcordeSheet extends StatefulWidget {
   const _EscolherAcordeSheet({
     required this.trecho,
     required this.atuais,
-    required this.inicial,
-    required this.l10n,
+    required this.nomes,
+    required this.daMusica,
   });
 
   final String trecho;
+
+  /// Os acordes que já estão ali, como a cifra os escreve.
   final List<String> atuais;
-  final String inicial;
-  final CoreL10n l10n;
+
+  /// Os mesmos, sem a marca de ataque.
+  final List<String> nomes;
+  final List<String> daMusica;
 
   @override
   State<_EscolherAcordeSheet> createState() => _EscolherAcordeSheetState();
 }
 
 class _EscolherAcordeSheetState extends State<_EscolherAcordeSheet> {
-  late String _raiz = widget.inicial;
+  int _qual = 0;
+  late String _raiz = _raizDaAtual();
+  late bool _outro = widget.daMusica.isEmpty;
 
-  void _aplicar(String acorde) =>
-      Navigator.of(context).pop(_EscolhaDeAcorde.aplicar(acorde));
+  /// “Outro acorde” abre na nota do acorde que está ali.
+  String _raizDaAtual() => widget.nomes.isEmpty
+      ? 'C'
+      : _EditorDeCifraPageState._raizDe(widget.nomes[_qual]);
+
+  void _fechar(String? acorde) =>
+      Navigator.of(context).pop(_EscolhaDeAcorde(_qual, acorde));
+
+  Widget _titulo(String texto) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 4),
+    child: Text(
+      texto,
+      style: KentronType.bodyMd.copyWith(
+        fontSize: 14,
+        color: KentronColors.onSurfaceVariant,
+      ),
+    ),
+  );
+
+  /// Um acorde para tocar: 48 px de altura e 56 de largura.
+  Widget _acorde(
+    Key chave,
+    String nome,
+    VoidCallback aoTocar, {
+    bool marcado = false,
+  }) => ChoiceChip(
+    key: chave,
+    showCheckmark: false,
+    selected: marcado,
+    onSelected: (_) => aoTocar(),
+    label: ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          nome,
+          style: const TextStyle(fontFamily: KentronType.mono, fontSize: 16),
+        ),
+      ),
+    ),
+  );
+
+  Widget _fileira(List<Widget> acordes) =>
+      Wrap(spacing: 8, runSpacing: 4, children: acordes);
 
   @override
   Widget build(BuildContext context) {
-    final l10n = widget.l10n;
+    final l10n = CoreL10n.of(context);
     final cores = Theme.of(context).colorScheme;
+    final atual = widget.nomes.isEmpty ? null : widget.nomes[_qual];
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(
-              l10n.editorEscolherAcorde(
-                widget.trecho.isEmpty ? '—' : widget.trecho,
-              ),
-              key: const Key('editor-escolher-acorde'),
-              style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    widget.trecho.isEmpty
+                        ? l10n.editorEscolherAcordeSemLetra
+                        : l10n.editorEscolherAcorde(widget.trecho),
+                    key: const Key('editor-escolher-acorde'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                if (atual != null)
+                  TextButton.icon(
+                    key: const Key('editor-remover-acorde'),
+                    style: TextButton.styleFrom(foregroundColor: cores.error),
+                    onPressed: () => _fechar(null),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(l10n.editorRemoverAcorde),
+                  ),
+              ],
             ),
-            if (widget.atuais.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                widget.atuais.join(' '),
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(color: cores.primary),
-              ),
-              TextButton.icon(
-                key: const Key('editor-remover-acorde'),
-                onPressed: () =>
-                    Navigator.of(context).pop(const _EscolhaDeAcorde.remover()),
-                icon: const Icon(Icons.delete_outline, size: 18),
-                label: Text(l10n.editorRemoverAcorde),
-              ),
+            if (widget.atuais.length > 1) ...<Widget>[
+              _titulo(l10n.editorQualAcorde),
+              _fileira(<Widget>[
+                for (var i = 0; i < widget.atuais.length; i++)
+                  _acorde(
+                    Key('editor-qual-$i'),
+                    widget.atuais[i],
+                    () => setState(() {
+                      _qual = i;
+                      _raiz = _raizDaAtual();
+                    }),
+                    marcado: _qual == i,
+                  ),
+              ]),
             ],
-            const SizedBox(height: 12),
-            Text(l10n.editorRaiz, style: Theme.of(context).textTheme.labelMedium),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: <Widget>[
+            if (widget.daMusica.isNotEmpty) ...<Widget>[
+              _titulo(l10n.editorNestaMusica),
+              _fileira(<Widget>[
+                for (final nome in widget.daMusica)
+                  _acorde(
+                    Key('editor-da-musica-$nome'),
+                    nome,
+                    () => _fechar(nome),
+                    marcado: nome == atual,
+                  ),
+              ]),
+            ],
+            if (!_outro)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextButton.icon(
+                  key: const Key('editor-outro-acorde'),
+                  onPressed: () => setState(() => _outro = true),
+                  icon: const Icon(Icons.expand_more, size: 18),
+                  label: Text(l10n.editorOutroAcorde),
+                ),
+              )
+            else ...<Widget>[
+              _titulo(l10n.editorRaiz),
+              _fileira(<Widget>[
                 for (final raiz in _EditorDeCifraPageState._raizes)
-                  ChoiceChip(
-                    key: Key('editor-raiz-$raiz'),
-                    label: Text(raiz),
-                    selected: _raiz == raiz,
-                    onSelected: (_) => setState(() => _raiz = raiz),
+                  _acorde(
+                    Key('editor-raiz-$raiz'),
+                    raiz,
+                    () => setState(() => _raiz = raiz),
+                    marcado: _raiz == raiz,
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.editorAcordesMaiores,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: <Widget>[
-                for (final raiz in _EditorDeCifraPageState._raizes)
-                  ActionChip(
-                    key: Key('editor-acorde-$raiz'),
-                    label: Text(raiz),
-                    onPressed: () => _aplicar(raiz),
+              ]),
+              _titulo(l10n.editorAcordesDissonantes(_raiz)),
+              _fileira(<Widget>[
+                for (final sufixo in _EditorDeCifraPageState._variacoes)
+                  _acorde(
+                    Key('editor-acorde-$_raiz$sufixo'),
+                    '$_raiz$sufixo',
+                    () => _fechar('$_raiz$sufixo'),
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.editorAcordesMenores,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: <Widget>[
-                for (final raiz in _EditorDeCifraPageState._raizes)
-                  ActionChip(
-                    key: Key('editor-acorde-${raiz}m'),
-                    label: Text('${raiz}m'),
-                    onPressed: () => _aplicar('${raiz}m'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.editorAcordesDissonantes(_raiz),
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: <Widget>[
-                for (final sufixo in _EditorDeCifraPageState._dissonancias)
-                  ActionChip(
-                    key: Key('editor-acorde-$_raiz$sufixo'),
-                    label: Text('$_raiz$sufixo'),
-                    onPressed: () => _aplicar('$_raiz$sufixo'),
-                  ),
-              ],
-            ),
+              ]),
+            ],
           ],
         ),
       ),

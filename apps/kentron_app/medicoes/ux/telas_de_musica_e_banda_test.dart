@@ -459,13 +459,18 @@ void main() {
       await tester.tap(find.text('Em').first, warnIfMissed: false);
       await assentar(tester);
       await foto(tester, 'editor-cifra-$nome-acorde');
+      await tocar(tester, find.byKey(const Key('editor-outro-acorde')));
+      await foto(tester, 'editor-cifra-$nome-outro-acorde');
       navegador(tester).pop();
       await assentar(tester);
-      for (final modo in <String>['JSON', 'ChordPro']) {
-        await tester.tap(find.text(modo).first, warnIfMissed: false);
-        await assentar(tester);
-        await foto(tester, 'editor-cifra-$nome-${modo.toLowerCase()}');
-      }
+      await tocar(tester, find.byKey(const Key('editor-editar-letra')));
+      await foto(tester, 'editor-cifra-$nome-letra');
+      await tocar(tester, find.byKey(const Key('editor-modo-toque')));
+      await tocar(tester, find.byKey(const Key('editor-mais')));
+      await tocar(tester, find.byKey(const Key('editor-texto-avancado')));
+      await foto(tester, 'editor-cifra-$nome-chordpro');
+      await tocar(tester, find.byKey(const Key('editor-modo-json')));
+      await foto(tester, 'editor-cifra-$nome-json');
     });
     cena('historico-cifra-$nome', (tester) async {
       await montar(
