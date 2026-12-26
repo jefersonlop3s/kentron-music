@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e006/desistir-do-pedido — E-006: desistir do pedido de entrada na banda
+- **Início**: 2026-12-26 20:02 (UTC) · **Última atualização**: 2026-12-26 20:02 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `e006/desistir-do-pedido` · **Worktrees**: `.claude/worktrees/desistir-do-pedido`
+- **Demanda**: "Sim, resolva o GAP de desistir do pedido de entrada. Atualize o PENDING" (dono, 2026-12-26)
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (`pareamento_da_banda`, `banda_no_app`, `bandas_no_app`, `entrar_na_banda`, `banda_page`) e testes da banda; os ARBs de `packages/core_l10n`; `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. **Não** toca em `crates/` nem em `lib/src/rust/`.
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
 - **Início**: 2026-12-26 14:08 (UTC) · **Última atualização**: 2026-12-26 19:33 (UTC)
 - **Repositórios**: app-music (`main` local em `77b76935`; branch rebased nela) · **Branches**: `opencode/adocao-cohere-asr` (worktree separado; commits `2796fa5d`, `c6900433`, `577129d5`, `123ccc9a`, `7693ce01`, `994de2f6`) · **Worktrees**: `app-music-wt-adocao-cohere-asr`
