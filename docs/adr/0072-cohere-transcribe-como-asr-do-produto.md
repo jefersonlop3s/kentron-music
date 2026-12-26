@@ -1,6 +1,6 @@
 # ADR-0072: Cohere Transcribe como ASR do produto (Nano 450M padrão; 2B opcional no desktop)
 
-**Status**: **Proposto** — aguardando aceite do dono. O dono anunciou a decisão de adotar o Cohere Transcribe em 2026-12-26 (*"Vamos adotar .. os números são melhores do que temos hoje"*); escopo, runtime, portões e fallback ficam nesta proposta para aceite ou ajuste. **Nenhum código foi iniciado.**
+**Status**: **ACEITA** pelo dono em 2026-12-26 (*"ADR aceita. Tudo deve ser realizado em branch apartada."*). Implementação em andamento na branch `opencode/adocao-cohere-asr` (branch apartada, por fatias; nada integrado à `main` sem pedido). Escopo: Nano 450M padrão; 2B opcional no desktop; ONNX int8 em `ort`; contrato `PalavraTempo`; Whisper como fallback até os portões.
 **Data**: 2026-12-26
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-008 — Transcrição de letra cantada (ASR)](../epics/E-008-transcricao-de-letra-cantada-asr.md)
