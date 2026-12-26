@@ -13,7 +13,7 @@
 
 ## Origem e decisões
 
-Triagem de 2026-12-19: itens 73, 97, 99, 100, 101, 102, 103, 104, 105, 106, 109, 125 e 126 da lista do [PENDING](../PENDING.md). Decisões existentes: [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md) (procedência e limites), [ADR-0032](../adr/0032-alinhador-de-silaba-cantada.md) (alinhador de sílaba — spike viável, não integrado agora), e a transcrição experimental da [E-005](E-005-integracao-do-motor-no-app.md) F4.3. O dono já decidiu os quatro pontos de transcrição de letra (2026-11-27) e que o modelo deve ser trocável; as decisões de licença/hospedagem e o termo de aceite seguem no dono ([E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md)).
+Triagem de 2026-12-19: itens 73, 97, 99, 100, 101, 102, 103, 104, 105, 106, 109, 125 e 126 da lista do [PENDING](../PENDING.md). Decisões existentes: [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md) (procedência e limites), [ADR-0032](../adr/0032-alinhador-de-silaba-cantada.md) (alinhador de sílaba — spike viável, não integrado agora), e a transcrição experimental da [E-005](E-005-integracao-do-motor-no-app.md) F4.3, e a adoção do Cohere Transcribe proposta na [ADR-0072](../adr/0072-cohere-transcribe-como-asr-do-produto.md) (Proposto — aguardando aceite do dono). O dono já decidiu os quatro pontos de transcrição de letra (2026-11-27) e que o modelo deve ser trocável; as decisões de licença/hospedagem e o termo de aceite seguem no dono ([E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md)).
 
 ## Fases e dependências
 

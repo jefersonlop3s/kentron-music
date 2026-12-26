@@ -103,5 +103,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0070 | Portão e escopo do alpha da banda: ensaio em LAN real, Wi-Fi no pareamento e decisões D2–D4 | **ACEITA** pelo dono em 2026-12-24 (respostas 1–8) — emenda o portão da ADR-0009/0021 para ensaio com a banda em LAN real; D2 lista aparelhos/testers; D3 cifra+tom (projeção Holyrics/OBS fora; Master Clock/cues/FOH desejáveis, não obrigatórios na V1); Bluetooth fora do alpha (Wi-Fi; iPhone 100% Wi-Fi quando compatível); QR câmera validado Mac × Moto Edge; líder presente = formação/administração (detalhes depois); F5.10 mínimo confirmado · **emenda 1 (2026-12-25):** depois do alpha, “Entrar na minha banda” na primeira tela | 2026-12-24 | kentron-music |
 | ADR-0071 | Servidor próprio da banda, opcional, para separação de stems e transcrição | **ACEITA** pelo dono em 2026-12-24; pós-V1, sem código | kentron-music |
+| ADR-0072 | Cohere Transcribe como ASR do produto (Nano 450M padrão; 2B opcional no desktop) | **Proposto** — aguardando aceite do dono; decisão de adotar anunciada em 2026-12-26 | 2026-12-26 | kentron-music |
 
-**Próximo número livre**: ADR-0072.
+**Próximo número livre**: ADR-0073.

@@ -192,8 +192,15 @@ RSS de um runtime nativo; nada medido em Android/iOS nem em CPU.
 
 **Isto é estimativa de engenharia, não número medido.** Premissas: 1 pessoa
 familiarizada com o app, dias úteis, inclui testes e docs do escopo, não inclui
-espera por aprovação do dono; margem de erro de ±50%. O que vem de runtimes ou
-conversões da comunidade foi **lido na fonte em 2026-12-26 e não medido aqui**.
+espera por aprovação do dono. O que vem de runtimes ou conversões da comunidade
+foi **lido na fonte em 2026-12-26 e não medido aqui**.
+
+**Correção de calibração pelo dono (2026-12-26):** o planejamento antigo
+apontava **24 semanas até a V1**; o projeto está com **~6 semanas e próximo da
+V1** (~4× mais rápido que o plano). As faixas abaixo foram **recalibradas por
+essa velocidade real** e substituem a primeira versão (que dizia 3–5 / 10–15 /
+20–40 / 30–50 dias); continuam estimativa, a confirmar em fatias curtas, e o
+próprio experimento de adoção foi proposto em cortes de 1–2 dias a 2–3 semanas.
 
 **O que a arquitetura atual dá e o que falta** (conferido em 2026-12-26):
 
@@ -212,12 +219,12 @@ conversões da comunidade foi **lido na fonte em 2026-12-26 e não medido aqui**
 
 **Caminhos possíveis (ordem de grandeza, 1 engenheiro):**
 
-| Caminho | Escopo | Esforço |
+| Caminho | Escopo | Esforço (recalibrado pela velocidade real do projeto) |
 |---|---|---|
-| **A · Piloto desktop em 1 SO** | binário externo comunitário (ex.: `cohere_transcribe_rs`, llama.cpp) tratado como o `whisper-cli` de hoje; peso de 2B (4,29 GB) ou Nano (912 MB) em disco, parser de texto/timestamps, teste nas 5 faixas | **3–5 dias** |
-| **B · Desktop experimental multiplataforma** | catálogo + `MANIFEST` + download com sha256/progresso, seletor de modelo, texto/timestamps no `PalavraTempo`, falhas/loop, testes e docs de adoção, validação macOS/Windows/Linux; ainda depende de binário externo (ou Python) | **10–15 dias** (~2–3 semanas) |
-| **C · Desktop nativo (sem binário externo)** | motor no `mir_engine`/FFI via ONNX/GGUF/llama.cpp, pré-processamento de áudio/mel, tokenizer, chunk de 35 s, laço do decoder, timestamps, download/cache, assinatura/notarização e provas | **20–40 dias** (~4–8 semanas) |
-| **D · Mobile (Android/iOS)** | **2B não recomendado** (4,29 GB; 6,2–6,9 GB no driver MPS). Com **Nano 450M**: 30–50 dias — exportação/quantização (ONNX/CoreML/GGUF), integração por SO, e2e em emulador/simulador e aparelho, UI experimental | **30–50 dias** (~6–10 semanas) |
+| **A · Piloto desktop em 1 SO** | binário externo comunitário (ex.: `cohere_transcribe_rs`, llama.cpp) tratado como o `whisper-cli` de hoje; peso de 2B (4,29 GB) ou Nano (912 MB) em disco, parser de texto/timestamps, teste nas 5 faixas | **~1 dia** |
+| **B · Desktop experimental multiplataforma** | catálogo + `MANIFEST` + download com sha256/progresso, seletor de modelo, texto/timestamps no `PalavraTempo`, falhas/loop, testes e docs de adoção, validação macOS/Windows/Linux; ainda depende de binário externo (ou Python) | **3–5 dias** |
+| **C · Desktop nativo (sem binário externo)** | motor no `mir_engine`/FFI via ONNX/GGUF/llama.cpp, pré-processamento de áudio/mel, tokenizer, chunk de 35 s, laço do decoder, timestamps, download/cache, assinatura/notarização e provas | **1–2 semanas** (5–10 dias úteis) |
+| **D · Mobile (Android/iOS)** | **2B não recomendado** (4,29 GB; 6,2–6,9 GB no driver MPS). Com **Nano 450M**: exportação/quantização (ONNX/CoreML/GGUF), integração por SO, e2e em emulador/simulador e aparelho, UI experimental | **2–3 semanas** (10–15 dias úteis) |
 
 Fora desta conta: o servidor próprio da banda (ADR-0071, pós-V1) rodando
 Python/transformers ou vLLM — ~1–2 semanas de serviço, decisão separada.
@@ -263,23 +270,21 @@ em Windows/Linux. Só então as estimativas acima viram decisão de esforço.
 
 ## Governança: precisa de ADR?
 
-**Agora, não.** O que existe é um **insight** (medição + análise de esforço),
-sem decisão de produto tomada e sem código. Pelo método do projeto, ADR não é
-preventiva: ela registra uma decisão estrutural que o dono aprovou e que a
-engenharia vai executar. O experimento não alterou app, ARBs, modelo atual nem
-`models/MANIFEST.toml`.
+**Antes da decisão do dono, não:** o que existia era um **insight** (medição +
+análise de esforço), sem decisão de produto tomada e sem código. Pelo método do
+projeto, ADR não é preventiva: ela registra uma decisão estrutural que o dono
+aprovou e que a engenharia vai executar. O experimento não alterou app, ARBs,
+modelo atual nem `models/MANIFEST.toml`.
 
-**Passaria a precisar quando o dono decidir adotar o Cohere** (Nano mobile
-e/ou 2B desktop) como transcritor: isso é decisão estrutural — troca/ampliação
-de runtime (Python/ONNX/GGUF/CoreML), distribuição de 0,9–4,3 GB de pesos,
-contrato de timestamp por palavra e escopo desktop/mobile — e exige **ADR
-proposta antes da implementação**, ligada a [E-008](../epics/E-008-transcricao-de-letra-cantada-asr.md),
-[ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md) (letra/alinhamento),
-[ADR-0032](../adr/0032-alinhador-de-silaba-cantada.md) (alinhador),
-[ADR-0071](../adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md)
-(servidor) e às regras de licença/distribuição do `MANIFEST` (ADR-0001/ADR-0027).
-
-**Se a decisão for manter o Whisper como está**, não precisa de ADR: o desfecho
-se registra em `CONCLUSION` e este insight fica como evidência e limite. Um ADR
-só para dizer "não vamos adotar" seria prematuro; a decisão de adotar é que abre
-o ADR.
+**Decisão do dono em 2026-12-26:** o dono decidiu adotar — *"Vamos adotar .. os
+números são melhores do que temos hoje"* — e abriu-se a
+[ADR-0072](../adr/0072-cohere-transcribe-como-asr-do-produto.md) (**Proposto,
+aguardando aceite do dono**): Cohere Transcribe 2.0 Nano (450M) como padrão do
+produto, 2B como opção desktop, runtime ONNX/int8 em `ort` (alternativa
+GGUF/llama.cpp ou `cohere_transcribe_rs` se a fatia de paridade/timestamp não
+fechar), contrato de `PalavraTempo` preservado, Whisper mantido como fallback
+até os portões e distribuição por download oficial com sha256 + `MANIFEST`.
+Nenhum código foi iniciado; a implementação só começa com o aceite (ou emenda de
+escopo: só 2B no desktop, adiar mobile etc.). Se o dono decidir manter o Whisper,
+a ADR é rejeitada e o desfecho se registra em `CONCLUSION`, com este insight
+como evidência e limite.
