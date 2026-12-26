@@ -172,7 +172,7 @@ void main() {
       expect(find.text('Publish this session'), findsNothing);
       expect(
         find.text(
-          'Only the anchor or the musician leading can publish the session.',
+          "Only whoever leads the band changes everyone's song.",
         ),
         findsOneWidget,
       );
@@ -266,7 +266,7 @@ void main() {
 
       expect(
         find.text(
-          'Only the anchor or the musician leading can publish the session.',
+          "Only whoever leads the band changes everyone's song.",
         ),
         findsOneWidget,
         reason: 'o botão ainda estava na tela, mas a guarda recusa',

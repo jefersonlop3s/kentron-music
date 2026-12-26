@@ -446,7 +446,7 @@ void main() {
           'o líder recusou a entrada',
           falha: FalhaDaBanda.recusado,
         ),
-        'The leader refused the request.',
+        'The request to join was declined.',
       );
     });
 
@@ -462,8 +462,8 @@ void main() {
       await falhar(
         tester,
         const ErroDePareamento('x', falha: FalhaDaBanda.inalcancavel),
-        'Could not reach the leader. Check that both devices are on the same '
-        'network.',
+        "Could not reach the band's main device. Check that both are on the same "
+        'Wi-Fi.',
       );
     });
 
@@ -502,7 +502,7 @@ void main() {
       expect(find.text('2 in the band · you lead'), findsOneWidget);
       final ancora = find.byKey(const Key('banda-membro-$_ancora'));
       expect(
-        find.descendant(of: ancora, matching: find.text('Anchor')),
+        find.descendant(of: ancora, matching: find.text('Main device: keeps the band and approves who joins')),
         findsOneWidget,
       );
       expect(
@@ -510,17 +510,17 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: ancora, matching: find.text('Leads')),
+        find.descendant(of: ancora, matching: find.textContaining('Leads: ')),
         findsOneWidget,
         reason: 'sem condutor nomeado, quem conduz é a âncora',
       );
       final teclado = find.byKey(const Key('banda-membro-$_teclado'));
       expect(
-        find.descendant(of: teclado, matching: find.text('Successor')),
+        find.descendant(of: teclado, matching: find.textContaining('Backup: ')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: teclado, matching: find.text('Leads')),
+        find.descendant(of: teclado, matching: find.textContaining('Leads: ')),
         findsNothing,
       );
       expect(
@@ -542,11 +542,11 @@ void main() {
       final teclado = find.byKey(const Key('banda-membro-$_teclado'));
       final ancora = find.byKey(const Key('banda-membro-$_ancora'));
       expect(
-        find.descendant(of: teclado, matching: find.text('Leads')),
+        find.descendant(of: teclado, matching: find.textContaining('Leads: ')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: ancora, matching: find.text('Leads')),
+        find.descendant(of: ancora, matching: find.textContaining('Leads: ')),
         findsNothing,
       );
     });
@@ -722,7 +722,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-menu-$_teclado')));
       await tester.pumpAndSettle();
-      expect(find.text('Give the lead back to the anchor'), findsOneWidget);
+      expect(find.text('Give the lead back to the main device'), findsOneWidget);
       await tester.tap(find.byKey(const Key('banda-acao-condutor')));
       await tester.pumpAndSettle();
       expect(banda.chamadas.last, 'definirCondutor(null)');
@@ -735,7 +735,7 @@ void main() {
       await _escolher(tester, _teclado, 'banda-acao-sucessor');
 
       expect(
-        find.textContaining('with the same trust as this device'),
+        find.textContaining('with the same trust as this one'),
         findsOneWidget,
         reason: 'C-4: o líder é avisado do que está entregando',
       );
@@ -761,7 +761,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('banda-menu-$_teclado')));
       await tester.pumpAndSettle();
-      expect(find.text('Remove successor'), findsOneWidget);
+      expect(find.text('Remove as backup'), findsOneWidget);
       await tester.tap(find.byKey(const Key('banda-acao-sucessor')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, <String>['designarSucessores()']);
@@ -817,7 +817,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Successor'),
+        find.textContaining('Backup: '),
         findsNothing,
         reason: 'quem não foi designado não aparece como sucessor',
       );
@@ -855,7 +855,7 @@ void main() {
       expect(find.byKey(const Key('banda-voce-e-sucessor')), findsOneWidget);
       final eu = find.byKey(const Key('banda-membro-$_minha'));
       expect(
-        find.descendant(of: eu, matching: find.text('Successor')),
+        find.descendant(of: eu, matching: find.textContaining('Backup: ')),
         findsOneWidget,
       );
 
@@ -945,7 +945,7 @@ void main() {
         estado: (b) => b.saida = MotivoDaSaida.removido,
       );
       expect(
-        find.text('The leader removed this device from the band.'),
+        find.text('Whoever manages the band removed this device from it.'),
         findsOneWidget,
       );
       expect(
@@ -964,7 +964,7 @@ void main() {
     ) async {
       await _montar(tester, estado: (b) => b.saida = MotivoDaSaida.superada);
       expect(
-        find.textContaining('Another anchor took over the band'),
+        find.textContaining('Another device became'),
         findsOneWidget,
       );
     });

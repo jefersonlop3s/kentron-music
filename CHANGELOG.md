@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F3.5: Nomes dos papéis (2026-12-26)
+
+- Os papéis da banda têm nome e explicação: aparelho principal, quem conduz e reserva.
+- Quem perde contato com a banda lê o que conferir, sem termos técnicos.
+
 ## [feat] E-016 F3.4: Banda de quem participa (2026-12-26)
 
 - “Seguir” também está na tela Banda, com o nome da música em que a banda está.

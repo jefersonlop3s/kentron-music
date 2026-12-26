@@ -76,6 +76,27 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "bandaVotacaoEmpateEspera": "Tie: waiting for {nome} to choose",
+  "@bandaVotacaoEmpateEspera": {
+    "description": "Votação empatada, para quem não desempata.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaAncoraExplica": "keeps the band and approves who joins",
+  "@bandaAncoraExplica": {
+    "description": "Depois do nome do papel “Aparelho principal”, na lista de músicos."
+  },
+  "bandaCondutorExplica": "changes the song for everyone",
+  "@bandaCondutorExplica": {
+    "description": "Depois de “Conduz”, na lista de músicos."
+  },
+  "bandaSucessorExplica": "takes over if the main device stops",
+  "@bandaSucessorExplica": {
+    "description": "Depois de “Reserva”, na lista de músicos."
+  },
   "bandaNoPalcoAgora": "{nome} is on stage now",
   "@bandaNoPalcoAgora": {
     "description": "Na tela Banda, quando quem conduz está publicando.",
@@ -2791,7 +2812,7 @@
       }
     }
   },
-  "sessaoFaltaAMusica": "This device does not have the song the leader opened. Ask them to send the chart.",
+  "sessaoFaltaAMusica": "This device does not have the song the band is playing. Ask them to send the chart.",
   "@sessaoFaltaAMusica": {
     "description": "Stage follower: the song the leader opened is not in this device library."
   },
@@ -2813,7 +2834,7 @@
     }
   },
   "sessaoSemSync": "not synced",
-  "sessaoRedeAjuda": "On the same network, the leader publishes the position and followers follow. Without network, the session stays local.",
+  "sessaoRedeAjuda": "On the same Wi-Fi, whoever leads changes the song and the others follow. Without a network, only this device changes.",
   "comumVoltar": "Back",
   "bibliotecaImportarCifra": "Import chart",
   "bibliotecaImportarFeito": "{titulo} imported.",
@@ -2942,15 +2963,15 @@
   "bandaRecusar": "Refuse",
   "bandaMembrosTitulo": "Musicians",
   "bandaVoce": "You",
-  "bandaEhAncora": "Anchor",
+  "bandaEhAncora": "Main device",
   "bandaEhCondutor": "Leads",
-  "bandaEhSucessor": "Successor",
+  "bandaEhSucessor": "Backup",
   "bandaTornarCondutor": "Hand over the lead",
-  "bandaDevolverCondutor": "Give the lead back to the anchor",
-  "bandaDesignarSucessor": "Name as successor",
-  "bandaDesfazerSucessor": "Remove successor",
+  "bandaDevolverCondutor": "Give the lead back to the main device",
+  "bandaDesignarSucessor": "Make it the backup",
+  "bandaDesfazerSucessor": "Remove as backup",
   "bandaDesignarConfirmar": "Name",
-  "bandaSucessorAviso": "The successor keeps a copy of the band and can take over as anchor, with the same trust as this device. Only name someone you would trust with the whole band. Replacing or removing the successor later changes every musician's key.",
+  "bandaSucessorAviso": "The backup keeps a copy of the band and can become the main device, with the same trust as this one. Only choose someone you would trust with the whole band. Replacing or removing the backup later changes every musician's key.",
   "bandaRemover": "Remove from the band",
   "bandaRemoverTitulo": "Remove {nome}?",
   "@bandaRemoverTitulo": {
@@ -2963,23 +2984,23 @@
   "bandaRemoverCorpo": "The device loses its key and leaves the band. To return it needs a new invitation and your approval.",
   "bandaRemoverConfirmar": "Remove",
   "bandaEncerrar": "End the band on this device",
-  "bandaEncerrarCorpo": "The anchor stops and erases what it kept. Musicians stay without an anchor until another one takes over or you create the band again.",
+  "bandaEncerrarCorpo": "This is the main device: it stops and erases what it kept about the band. Musicians have no one leading until the backup takes over or you create the band again.",
   "bandaEncerrarConfirmar": "End the band",
   "bandaSair": "Leave the band",
   "bandaSairCorpo": "You stop receiving the session and this device's key is erased. To return you need a new invitation.",
   "bandaSairConfirmar": "Leave",
-  "bandaVoceESucessor": "You are the successor: this device keeps a copy of the band.",
-  "bandaAssumir": "Take over as anchor",
-  "bandaAssumirCorpo": "This device becomes the band's anchor and the current anchor stops operating. Use it when the current anchor can no longer continue.",
+  "bandaVoceESucessor": "You are the backup: this device keeps a copy of the band.",
+  "bandaAssumir": "Become the main device",
+  "bandaAssumirCorpo": "This device starts keeping the band and approving who joins, and the current main device stops doing it. Use it when that one can no longer continue.",
   "bandaAssumirConfirmar": "Take over",
-  "bandaSaidaRemovido": "The leader removed this device from the band.",
-  "bandaSaidaSuperada": "Another anchor took over the band. This device stopped operating as anchor; join again through the QR to take part.",
+  "bandaSaidaRemovido": "Whoever manages the band removed this device from it.",
+  "bandaSaidaSuperada": "Another device became the band's main device, and this one no longer is. To take part, join again through the QR.",
   "bandaCofreIndisponivel": "The system vault did not respond. Without it the band does not work on this device (keys are never stored in a file).",
   "bandaEsquecer": "Forget the band on this device",
   "bandaFalhaConvite": "This is not a band invitation.",
-  "bandaFalhaRecusado": "The leader refused the request.",
+  "bandaFalhaRecusado": "The request to join was declined.",
   "bandaFalhaSemRede": "No network: turn on Wi-Fi to invite.",
-  "bandaFalhaInalcancavel": "Could not reach the leader. Check that both devices are on the same network.",
+  "bandaFalhaInalcancavel": "Could not reach the band's main device. Check that both are on the same Wi-Fi.",
   "recusaOutraGravacao": "This file is a different recording. Choose the same audio that was analysed.",
   "@recusaOutraGravacao": {
     "description": "The audio chosen to replace a missing recording is not the same recording."
@@ -3012,7 +3033,7 @@
   "@bandaFalhaNaoAprovado": {
     "description": "Approving a join request was refused by the band."
   },
-  "bandaFalhaSoLider": "Only the band leader can do this.",
+  "bandaFalhaSoLider": "Only the band's main device can do this.",
   "@bandaFalhaSoLider": {
     "description": "A band action that only the leader device can do."
   },
@@ -3059,7 +3080,7 @@
   "sessaoPrecisaDeBanda": "Join or create a band to sync the reading with it.",
   "sessaoIrParaBanda": "Open Band",
   "sessaoSeguirBanda": "Follow the band",
-  "sessaoSoCondutorPublica": "Only the anchor or the musician leading can publish the session.",
+  "sessaoSoCondutorPublica": "Only whoever leads the band changes everyone's song.",
   "bandaCifrasTitulo": "From the band",
   "bandaCifrasBuscar": "Check now",
   "bandaCifrasNada": "Nothing received yet.",
@@ -3087,7 +3108,7 @@
       }
     }
   },
-  "bandaCifrasSemContato": "No contact with the band's anchor right now.",
+  "bandaCifrasSemContato": "No contact with the band's main device right now.",
   "bandaEnviarCifra": "Send to the band",
   "bandaEnviarEvento": "Send the event and its charts to the band",
   "bandaCifraEnviada": "Sent to the band.",
@@ -3487,11 +3508,11 @@
   "agendaSubstituto1": "Backup",
   "agendaSubstituto2": "Second backup",
   "agendaSemAncora": "None",
-  "bandaVotacaoTitulo": "Emergency anchor vote",
-  "bandaVotacaoAbrir": "Open emergency vote",
+  "bandaVotacaoTitulo": "Is the main device gone? The band chooses another.",
+  "bandaVotacaoAbrir": "Open the vote",
   "bandaVotacaoStatus": "{votos} of {quorum} votes",
   "@bandaVotacaoStatus": {"placeholders": {"votos": {"type": "String"}, "quorum": {"type": "String"}}},
-  "bandaVotacaoEmpate": "Tie: the leader present decides",
+  "bandaVotacaoEmpate": "Tie: choose who takes over",
   "bandaVotacaoEleito": "Elected: {nome}",
   "@bandaVotacaoEleito": {"placeholders": {"nome": {"type": "String"}}},
   "bandaVotacaoPrazoEsgotado": "The vote deadline ended without a change.",

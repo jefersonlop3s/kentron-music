@@ -233,7 +233,7 @@ void main() {
       await tester.tap(find.byKey(const Key('leitura-enviar-a-banda')));
       await tester.pumpAndSettle();
       expect(
-        find.text("No contact with the band's anchor right now."),
+        find.text("No contact with the band's main device right now."),
         findsOneWidget,
       );
     });
@@ -318,7 +318,7 @@ void main() {
       await tester.tap(find.byKey(const Key('agenda-enviar-a-banda')));
       await tester.pumpAndSettle();
       expect(
-        find.text("No contact with the band's anchor right now."),
+        find.text("No contact with the band's main device right now."),
         findsOneWidget,
       );
     });

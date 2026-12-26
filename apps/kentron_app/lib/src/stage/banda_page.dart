@@ -853,26 +853,49 @@ class _LinhaDoMembro extends StatelessWidget {
         ? banda.sucessores.contains(membro.chave)
         : (souEu && banda.souSucessor);
     final comMenu = ehAncora && !souEu && !membro.ehHost;
+    // Cada papel com o que ele faz: o nome sozinho não explica.
+    final papeis = <Widget>[
+      for (final (nome, explica, ativo) in <(String, String, bool)>[
+        if (membro.ehHost)
+          (l10n.bandaEhAncora, l10n.bandaAncoraExplica, false),
+        if (conduz) (l10n.bandaEhCondutor, l10n.bandaCondutorExplica, true),
+        if (sucessor) (l10n.bandaEhSucessor, l10n.bandaSucessorExplica, false),
+      ])
+        Text(
+          '$nome: $explica',
+          style: KentronType.bodyMd.copyWith(
+            color: ativo ? KentronColors.secondary : null,
+          ),
+        ),
+    ];
     return ListTile(
       key: Key('banda-membro-${membro.chave}'),
       leading: Icon(
         membro.ehHost ? Icons.hub_outlined : Icons.person_outline,
         color: conduz ? KentronColors.secondary : KentronColors.outline,
       ),
-      title: Text(membro.nome, style: KentronType.titleMd),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: <Widget>[
-            if (souEu) KentronTag(l10n.bandaVoce),
-            if (membro.ehHost) KentronTag(l10n.bandaEhAncora),
-            if (conduz) KentronTag(l10n.bandaEhCondutor, destaque: true),
-            if (sucessor) KentronTag(l10n.bandaEhSucessor),
+      title: Text.rich(
+        TextSpan(
+          text: membro.nome,
+          children: <InlineSpan>[
+            if (souEu)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: KentronTag(l10n.bandaVoce),
+                ),
+              ),
           ],
         ),
+        style: KentronType.titleMd,
       ),
+      subtitle: papeis.isEmpty
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: papeis,
+            ),
       trailing: comMenu
           ? PopupMenuButton<_AcaoDoMembro>(
               key: Key('banda-menu-${membro.chave}'),
@@ -1068,7 +1091,13 @@ class _CartaoDeVotacao extends StatelessWidget {
             ),
             if (vista.empatados.isNotEmpty) ...<Widget>[
               const SizedBox(height: 8),
-              Text(l10n.bandaVotacaoEmpate),
+              Text(
+                switch (vista.lider) {
+                  final lider? when lider != banda.minhaChave =>
+                    l10n.bandaVotacaoEmpateEspera(_nome(lider)),
+                  _ => l10n.bandaVotacaoEmpate,
+                },
+              ),
               if (vista.lider == banda.minhaChave)
                 Wrap(
                   spacing: 8,

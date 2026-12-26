@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F3.5: Nomes dos papéis (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Na lista de músicos:** cada papel vem com o que faz: “guarda a banda e aprova quem entra”, “troca de música para todo mundo”, “assume se o aparelho principal parar”.
+- **Avisos e confirmações:** 20 textos reescritos em português, inglês e espanhol.
+- **Empate na votação:** só quem desempata lê “escolha quem fica”; os outros leem de quem falta a escolha. Antes todos liam a mesma frase.
+- **Verificador:** `palavras_do_musico_test.dart` reprova âncora, sucessor, condutor e líder em qualquer texto dos cinco arquivos de idioma. Ficam de fora a função “Líder” em Pessoas e quatro termos de mesa de som da prévia.
+- **O código e as ADRs não mudaram:** lá os nomes continuam os mesmos.
+
 ## E-016 · F3.4: Banda de quem participa (2026-12-26)
 
 **Status:** 🟢 entregue

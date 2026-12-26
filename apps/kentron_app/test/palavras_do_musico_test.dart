@@ -55,4 +55,42 @@ void main() {
       expect(erradas, isEmpty);
     });
   }
+
+  // F3.5 (BAL-3): os papéis da banda pelo que fazem. “Líder” é a função da pessoa
+  // na lista de Pessoas; “voz líder” e “split maestro” são da mesa de som.
+  const funcaoDaPessoa = <String>{'comunidadeLider'};
+  const mesaDeSom = <String>{
+    'familyWorkstationDetail',
+    'shortcutWorkstationSplit',
+    'wsSplit',
+    'fohSoloVox',
+  };
+  final papeis = <String, RegExp>{
+    'pt': RegExp('âncora|sucessor|condutor|líder', caseSensitive: false),
+    'pt_PT': RegExp('âncora|sucessor|condutor|líder', caseSensitive: false),
+    'es': RegExp(r'\bancla|sucesor|conductor|líder', caseSensitive: false),
+    'es_ES': RegExp(r'\bancla|sucesor|conductor|líder', caseSensitive: false),
+    'en': RegExp(r'\banchor|successor|conductor|leader', caseSensitive: false),
+  };
+  for (final MapEntry(key: lingua, value: proibida) in papeis.entries) {
+    test('os textos em $lingua dizem o papel pelo que ele faz', () {
+      final arb =
+          jsonDecode(
+                File(
+                  '../../packages/core_l10n/lib/l10n/app_$lingua.arb',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      expect(<String>[
+        for (final MapEntry(:key, :value) in arb.entries)
+          if (!key.startsWith('@') &&
+              !funcaoDaPessoa.contains(key) &&
+              !mesaDeSom.contains(key) &&
+              proibida.hasMatch(
+                (value as String).replaceAll(RegExp(r'\{\w+\}'), ''),
+              ))
+            '$key: $value',
+      ], isEmpty);
+    });
+  }
 }
