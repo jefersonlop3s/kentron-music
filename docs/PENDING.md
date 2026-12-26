@@ -987,7 +987,7 @@ Ou seja: **40 trechos em 23.558 (0,17%, um em 590) ficam sem explicação.** **N
 Plano no [épico E-016](epics/E-016-experiencia-de-uso.md), aberto a pedido do dono em 2026-12-25 com base na [auditoria de UX](audits/2026-12-24-auditoria-de-ux.md). O “pronto quando” de cada entrega fica no épico, e as regras de tela, na skill `padrao-de-ux`. O dono respondeu às dez perguntas em 2026-12-25 ([CONCLUSION](CONCLUSION.md)); nenhuma entrega espera decisão.
 
 - [ ] **Fase 0 · Confiança: entregue (13 de 13); falta conferir no ensaio, nos aparelhos da banda.** Os 5 achados críticos estão fechados, com testes de aparelho no emulador Android e no simulador iOS ([conclusão](CONCLUSION.md)). No ensaio: deixar o Palco quinze minutos sem toque em cada aparelho e, ao sair, ver a tela apagar no tempo dele; conferir a folha “Salvar em…” do backup. Seguem abertos: no Linux a tela ainda apaga, e no Windows a tela acesa só passou pela análise do código.
-- [ ] **Fase 1 · Palco: 3 de 8 entregas prontas.** Começou em 2026-12-25, antes do ensaio, por decisão do dono. A F1.7 toca os deltas (b) da Banda e (a) da Workstation, que seguem na E-006.
+- [ ] **Fase 1 · Palco: 4 de 8 entregas prontas.** Começou em 2026-12-25, antes do ensaio, por decisão do dono. A F1.7 toca os deltas (b) da Banda e (a) da Workstation, que seguem na E-006.
 - [ ] **Fase 2 · Achar e preparar: 13 entregas, não iniciada.**
 - [ ] **Fase 3 · Entrar e não perder: 9 entregas, não iniciada.**
 - [ ] **Fase 4 · Estudar e importar: 6 entregas, não iniciada.**

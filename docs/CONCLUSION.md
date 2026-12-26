@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F1.6: a cifra em colunas na tela grande (2026-12-25)
+
+**Status:** 🟢 entregue
+
+- **Medido:** a música da foto passava 540 px da tela em 1280×800 e 440 px em 1440×900. Agora cabe inteira nos dois, em duas colunas, e também em 800×1280. Com o painel de quem conduz aberto no notebook, também cabe.
+- **Quando divide:** cada coluna precisa de 20 letras de largura no tamanho escolhido, e a janela, de 360 px de altura. Celular em pé e deitado continuam rolando para baixo.
+- **O que não se parte:** a linha com os acordes dela e a tablatura. Um trecho de tablatura maior que a coluna sai em pedaços.
+- **Achado no caminho, corrigido:** as teclas da F1.2 roubavam as setas do campo de recado, e depois de enviar um recado o pedal não valia mais.
+- **Medidor:** passou a ler a janela da cifra quando ela anda para o lado.
+- **Testes:** `palco_colunas_test.dart` confere a ordem de leitura, a roda, o arrastar e que nenhuma linha sai cortada em três telas, cinco letras e texto de 100% e 200%.
+
 ## E-016 · F1.2: virar sem mirar (2026-12-25)
 
 **Status:** 🟢 entregue; o pedal de verdade falta conferir com a banda

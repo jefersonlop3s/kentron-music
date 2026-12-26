@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F1.6: a cifra em colunas na tela grande (2026-12-25)
+
+- Na tela larga, a cifra do Palco se divide em até três colunas, com o menor número delas em que a música cabe inteira. O nome da parte nunca fica separado da primeira linha.
+- Quando nem em três colunas cabe, toque, seta, pedal, roda e arrastar para cima andam uma coluna.
+- Escrevendo um recado no painel de quem conduz, as setas movem o cursor, e não a cifra.
+
 ## [feat] E-016 F1.2: virar sem mirar (2026-12-25)
 
 - No Palco, tocar na metade de baixo da cifra avança meia página; na de cima, volta. Setas, Page Up, Page Down, espaço e pedal fazem o mesmo.

@@ -102,51 +102,79 @@ class LinhasDaCifra extends StatelessWidget {
   /// Uma chave por linha: é por ela que o Estudo rola até o acorde que soa.
   final List<GlobalKey>? chaves;
 
-  static final _colunas = RegExp(r'-{3}|(?:^|\S) {3,}\S', multiLine: true);
-
   @override
-  Widget build(BuildContext context) {
-    final filhos = <Widget>[];
-    var ativo = acordeAtivo ?? -1;
-    for (var i = 0; i < linhas.length;) {
-      var fim = i;
-      while (fim < linhas.length && linhas[fim].chords.isEmpty) {
-        fim++;
-      }
-      final soTexto = linhas.sublist(i, fim).map((l) => l.text).join('\n');
-      if (_colunas.hasMatch(soTexto)) {
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 6,
+    children: blocosDaCifra(
+      linhas: linhas,
+      estilo: estilo,
+      sistema: sistema,
+      tom: tom,
+      acordeAtivo: acordeAtivo,
+      chaves: chaves,
+    ),
+  );
+}
+
+final _colunas = RegExp(r'-{3}|(?:^|\S) {3,}\S', multiLine: true);
+
+/// Os pedaços de uma seção que não se partem: uma linha com os acordes dela, ou um
+/// trecho que depende da coluna. O [LinhasDaCifra] os empilha; no Palco largo eles
+/// se dividem em colunas, e aí o trecho sai em pedaços de até [maxJuntas] linhas.
+List<Widget> blocosDaCifra({
+  required List<SongLine> linhas,
+  required EstiloDaCifra estilo,
+  SistemaDeNotacao sistema = SistemaDeNotacao.common,
+  String? tom,
+  int? acordeAtivo,
+  List<GlobalKey>? chaves,
+  int? maxJuntas,
+}) {
+  final filhos = <Widget>[];
+  var ativo = acordeAtivo ?? -1;
+  for (var i = 0; i < linhas.length;) {
+    var fim = i;
+    while (fim < linhas.length && linhas[fim].chords.isEmpty) {
+      fim++;
+    }
+    final soTexto = linhas.sublist(i, fim).map((l) => l.text).join('\n');
+    if (_colunas.hasMatch(soTexto)) {
+      final passo = maxJuntas ?? fim - i;
+      for (var j = i; j < fim; j += passo) {
         filhos.add(
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Text(soTexto, softWrap: false, style: estilo.colunas),
+            child: Text(
+              linhas
+                  .sublist(j, math.min(j + passo, fim))
+                  .map((l) => l.text)
+                  .join('\n'),
+              softWrap: false,
+              style: estilo.colunas,
+            ),
           ),
         );
-        i = fim;
-        continue;
       }
-      for (fim = math.max(fim, i + 1); i < fim; i++) {
-        final linha = linhas[i];
-        filhos.add(
-          LinhaDaCifra(
-            key: chaves?.elementAtOrNull(i),
-            linha: linha,
-            estilo: estilo,
-            sistema: sistema,
-            tom: tom,
-            acordeAtivo: ativo >= 0 && ativo < linha.chords.length
-                ? ativo
-                : null,
-          ),
-        );
-        ativo -= linha.chords.length;
-      }
+      i = fim;
+      continue;
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: filhos,
-    );
+    for (fim = math.max(fim, i + 1); i < fim; i++) {
+      final linha = linhas[i];
+      filhos.add(
+        LinhaDaCifra(
+          key: chaves?.elementAtOrNull(i),
+          linha: linha,
+          estilo: estilo,
+          sistema: sistema,
+          tom: tom,
+          acordeAtivo: ativo >= 0 && ativo < linha.chords.length ? ativo : null,
+        ),
+      );
+      ativo -= linha.chords.length;
+    }
   }
+  return filhos;
 }
 
 /// Uma linha da cifra: **cada acorde começa onde começa a sílaba dele**.

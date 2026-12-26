@@ -118,6 +118,17 @@ Future<void> montarPalco(
   await tester.pumpAndSettle();
 }
 
+/// Entra na rede pela tela, como quem conduz ou como quem segue. Não espera
+/// assentar: a folha e o aviso têm relógio próprio.
+Future<void> entrarNaRede(WidgetTester tester, {required bool conduz}) async {
+  await tester.tap(find.byKey(const Key('sessao-rede')));
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.text(conduz ? 'Publicar esta sessão' : 'Entrar na sessão da banda'),
+  );
+  await tester.pumpAndSettle();
+}
+
 /// As fontes do app: sem elas o texto sai com largura falsa.
 Future<void> carregarFontesDoPalco() async {
   for (final (familia, arquivo) in <(String, String)>[

@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'suporte/palco_de_teste.dart';
@@ -104,6 +105,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(_visiveis(tester).first, greaterThan(inicio.first));
   });
+
+  testWidgets(
+    'escrevendo um recado, as setas são do texto; depois de enviar, o '
+    'pedal volta a virar',
+    (tester) async {
+      final (lider, _) = TransporteEmMemoria.par();
+      await montarPalco(
+        tester,
+        palcoDeTeste(
+          cifra: cifraDeTeste(secoes: 40),
+          sessao: SessaoDePalco(musicas: idsDoPalco),
+          rede: lider,
+        ),
+        tamanho: tablet,
+      );
+      await entrarNaRede(tester, conduz: true);
+      final inicio = _visiveis(tester);
+      final campo = find.byKey(const Key('talkback-texto'));
+      await tester.tap(campo);
+      await tester.enterText(campo, 'oi');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(_visiveis(tester), inicio);
+
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+      expect(_visiveis(tester).last, greaterThan(inicio.last));
+    },
+  );
 
   testWidgets('dois toques seguidos somam, e a próxima música abre do alto', (
     tester,

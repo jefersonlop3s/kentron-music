@@ -105,7 +105,7 @@ Ler e conduzir sem mirar na tela. Começou antes do ensaio, por decisão do dono
 | ✅ **F1.3** Mais cifra na tela | PAL-7, PAL-9 | `song_reader_page.dart` | P | A cifra ocupa 70% da altura ou mais em 393×851 e 65% ou mais em 375×667. **Em 2026-12-25:** 74% e 67%; eram 67% e 58% ([conclusão](../CONCLUSION.md)). | — |
 | ⬜ **F1.4** Seguir com um toque | PAL-8 | `song_reader_page.dart`, `banda_page.dart` | M | Do Início ao palco, seguindo quem conduz, em 2 toques. | — |
 | ⬜ **F1.5** Avisar sem esconder a cifra | LID-1, LID-2, LID-3 | `song_reader_page.dart` | M | A folha de avisos cobre no máximo 40% da tela, e a estrofe em uso continua visível, em 393×851 e em 375×667. | — |
-| ⬜ **F1.6** Tela grande de verdade | GRD-1 | `song_reader_page.dart` | M | A música da foto cabe inteira em 1280×800, sem rolar. | F0.1, acorde preso à sílaba |
+| ✅ **F1.6** Tela grande de verdade | GRD-1 | `song_reader_page.dart` | M | A música da foto cabe inteira em 1280×800, sem rolar. **Em 2026-12-25:** duas colunas; passavam 540 px da tela e agora nada passa. Em 1440×900 também cabe ([conclusão](../CONCLUSION.md)). | F0.1, acorde preso à sílaba |
 | ⬜ **F1.7** Quem acompanha e o que vem | GRD-2, GRD-3 | `song_reader_page.dart` | M | A lista mostra nome e estado, e muda quando um aparelho sai da rede. | Já é pendência registrada |
 | ⬜ **F1.8** Detalhes do palco | OUV-1, TRA-4, PAL-13 | `links_de_audio.dart`, `song_reader_page.dart` | P | A gravação do aparelho vem primeiro. Avisar, virar e aprovar vibram. A linha de quem toca só aparece quando ligada, e nunca no modo de direção. | — |
 

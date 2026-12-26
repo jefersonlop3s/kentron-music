@@ -312,6 +312,19 @@ Future<void> foto(WidgetTester tester, String nome) async {
   leitor.dispose();
 
   ScrollPosition? maior;
+  // No Palco largo a cifra anda por colunas, para o lado (E-016, F1.6): a altura é
+  // a da janela, e a rolagem, o que ficou à direita.
+  final janela = find.byKey(const Key('leitura-janela'));
+  final deLado = janela.evaluate().isEmpty
+      ? null
+      : tester
+            .state<ScrollableState>(
+              find
+                  .descendant(of: janela, matching: find.byType(Scrollable))
+                  .first,
+            )
+            .position;
+  final colunas = deLado?.axis == Axis.horizontal ? deLado : null;
   for (final e in find.byType(Scrollable).evaluate()) {
     final p = ((e as StatefulElement).state as ScrollableState).position;
     if (p.axis != Axis.vertical || !p.hasContentDimensions) continue;
@@ -334,8 +347,13 @@ Future<void> foto(WidgetTester tester, String nome) async {
     quantos(textos, (x) => x.contraste < 4.5),
     quantos(textos, (x) => x.cortado),
     _estouros,
-    maior?.viewportDimension.round() ?? 0,
-    maior?.maxScrollExtent.round() ?? 0,
+    if (colunas == null) ...<Object>[
+      maior?.viewportDimension.round() ?? 0,
+      maior?.maxScrollExtent.round() ?? 0,
+    ] else ...<Object>[
+      tester.getSize(janela).height.round(),
+      colunas.maxScrollExtent.round(),
+    ],
   ]);
   _estouros = 0;
 }
