@@ -59,7 +59,7 @@ Future<void> _salvar(WidgetTester tester) async {
     posicao.jumpTo(posicao.maxScrollExtent);
     await tester.pumpAndSettle();
   }
-  final botao = find.text('Salvar evento');
+  final botao = find.byKey(const Key('agenda-salvar'));
   expect(botao, findsOneWidget);
   await tester.tap(botao);
   await tester.pumpAndSettle();

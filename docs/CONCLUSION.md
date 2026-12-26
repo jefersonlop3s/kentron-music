@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.4: montar o evento (2026-12-25)
+
+- **Medido em 393×851, com 313 músicas:** seis músicas em 18 ações (eram 36), sem nenhuma rolagem.
+- **Feito:** `EscolherMusicasPage`, com a mesma busca do Ensaio; `MusicaNoEditor`, fechada ou aberta. “Escala desta música” sem ninguém escalado leva direto a “Quem toca”.
+- **Mudou de lugar:** o link de reunião desceu para depois das músicas; histórico e enviar à banda foram para o ⋮ no celular.
+- **Achado no caminho:** a linha da escala estourava 6 px em 360 px de largura. O teste novo pegou.
+- **Prova:** `agenda_editor_page_test.dart`, com 360×640.
+
 ## E-016 · F2.6: evento legível no celular (2026-12-25)
 
 - **Feito:** `MusicaDoEvento` substitui a tabela de 620 px. `quem_sou.dart` guarda o nome no `ajustes.json`; aceita mais de um, porque a mesma pessoa pode ter nomes diferentes em duas bandas. A lista de quem toca foi para depois das músicas.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-016 F2.4: montar o evento (2026-12-25)
+
+- Ao montar um evento, você marca várias músicas de uma vez, com busca por nome ou artista.
+- Cada música do evento mostra tom, capotraste e BPM numa linha; os campos abrem ao tocar, uma música por vez. Remover tem “Desfazer”.
+- “Salvar” fica no topo, sempre à vista. O que impede de salvar aparece embaixo, com o nome da música.
+- “Quem toca” fica no rodapé e abre a escala, a formação e os aparelhos.
+- “Âncora do evento” agora se chama “Aparelho principal”; os substitutos, “Reserva” e “Segunda reserva”.
+
 ## [feat] E-016 F2.6: evento legível no celular (2026-12-25)
 
 - O evento mostra tom, capotraste, BPM e compasso de cada música sem rolar de lado, também a nota de transição e o medley.

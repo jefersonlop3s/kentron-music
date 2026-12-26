@@ -53,6 +53,7 @@ class _EnsaioPageState extends State<EnsaioPage>
     with MantemTelaAcesa<EnsaioPage> {
   List<EventoAgenda> _eventos = const <EventoAgenda>[];
   List<SongSummary> _musicas = const <SongSummary>[];
+
   /// Na ordem em que foram marcadas: é a ordem do ensaio.
   final List<String> _selecionadas = <String>[];
   final TextEditingController _busca = TextEditingController();
@@ -117,13 +118,7 @@ class _EnsaioPageState extends State<EnsaioPage>
     setState(() {
       if (!_selecionadas.remove(id)) _selecionadas.add(id);
     });
-    // O próximo nome digitado entra no lugar deste.
-    if (_foco.hasFocus && _busca.text.isNotEmpty) {
-      _busca.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _busca.text.length,
-      );
-    }
+    prepararProximaBusca(_busca, _foco);
   }
 
   @override

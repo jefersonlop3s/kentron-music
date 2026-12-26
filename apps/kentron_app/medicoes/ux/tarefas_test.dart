@@ -160,29 +160,22 @@ void main() {
     final mao = _Mao(tester);
     await montar(tester, AgendaPage(diretorioBase: acervo), tamanho: redmi);
     await mao.toca(find.byType(FloatingActionButton));
-    mao
-      ..toques +=
-          1 // o campo do nome
-      ..digitacoes += 1
-      ..toques += 3; // calendário, dia e OK
-    Finder noDialogo(Type tipo) => find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.byType(tipo),
-    );
+    mao.digitacoes++; // o nome: o campo já abre com o teclado
+    await mao.toca(find.byKey(const Key('agenda-domingo-0')));
+    await mao.rolaAte(find.text('Adicionar músicas'));
+    await mao.toca(find.text('Adicionar músicas'));
+    // Uma busca por música: o texto anterior já está selecionado.
     for (final musica in <String>[
       'Rua da Estação', 'Rio de Quinta', 'Vento da Estação', 'Maré de Terra', //
       'Serra de Terra', 'Ponte de Dezembro',
     ]) {
-      await tester.pump(const Duration(milliseconds: 400));
-      await mao.rolaAte(find.text('Adicionar música'));
-      await mao.toca(find.text('Adicionar música'));
-      await mao.toca(noDialogo(TextField));
-      await tester.enterText(noDialogo(TextField), musica);
+      await tester.enterText(find.byType(TextField), musica);
       mao.digitacoes++;
       await assentar(tester);
-      await mao.toca(noDialogo(ListTile));
+      await mao.toca(find.byType(CheckboxListTile));
     }
-    await mao.rolaAte(find.text('Salvar evento'));
+    await mao.toca(find.text('Adicionar 6 músicas'));
+    expect(find.text('Salvar').hitTestable(), findsOneWidget);
     mao.toques++; // salvar
     registrar('montar um evento com 6 músicas', <Object>[
       mao.toques,

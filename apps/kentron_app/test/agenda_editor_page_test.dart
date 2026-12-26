@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
+import 'package:kentron_app/src/stage/escolher_musicas_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'apoio_de_erro.dart';
@@ -166,6 +167,35 @@ Future<void> _abrirEditor(
   await tester.pumpAndSettle();
 }
 
+/// Escolhe uma música na tela de várias e abre os campos dela no editor.
+Future<void> _adicionar(WidgetTester tester, String nome) async {
+  await tester.tap(find.byKey(const Key('agenda-adicionar-musicas')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(nome));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('escolher-adicionar')));
+  await tester.pumpAndSettle();
+  await _abrirMusica(tester, nome);
+}
+
+Future<void> _abrirMusica(WidgetTester tester, String nome) async {
+  await tester.ensureVisible(find.text(nome));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(nome));
+  await tester.pumpAndSettle();
+}
+
+/// Entra em “Quem toca”, no rodapé do editor.
+Future<void> _quemToca(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('agenda-quem-toca')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _voltar(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('o evento novo chega ao núcleo com nome, data, tipo e execuções', (
     tester,
@@ -194,11 +224,7 @@ void main() {
     await tester.tap(find.text('Rehearsal').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Add song'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pick the song'), findsOneWidget);
-    await tester.tap(find.text('Santo'));
-    await tester.pumpAndSettle();
+    await _adicionar(tester, 'Santo');
 
     await tester.enterText(
       find.widgetWithText(TextField, 'Version'),
@@ -209,17 +235,7 @@ void main() {
     await tester.tap(find.text('D').last);
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     expect(espiao.chamadas, 1);
@@ -259,22 +275,9 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Ensaio de quinta',
     );
-    await tester.tap(find.text('Add song'));
-    await tester.pumpAndSettle();
     // A obra está em `E` na biblioteca: é o tom que a execução já traz.
-    await tester.tap(find.text('Santo (arranjo do coral)'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await _adicionar(tester, 'Santo (arranjo do coral)');
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     expect(espiao.execucoes!.single.songId, 'arranjo-coral');
@@ -304,28 +307,16 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Culto da noite',
     );
-    await tester.tap(find.text('Add song'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Santo'));
-    await tester.pumpAndSettle();
+    await _adicionar(tester, 'Santo');
 
     // A escala do evento: Ana e Bia no vocal.
-    await tester.scrollUntilVisible(
-      find.text('Add participant'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _quemToca(tester);
     await tester.tap(find.text('Add participant'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Name').first, 'Ana');
     await tester.enterText(
       find.widgetWithText(TextField, 'Roles (keys, vocals…)').first,
       'voz',
-    );
-    await tester.scrollUntilVisible(
-      find.text('Add participant'),
-      300,
-      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Add participant'));
     await tester.pumpAndSettle();
@@ -336,11 +327,8 @@ void main() {
     );
 
     // Nesta música, só a Ana canta.
-    await tester.scrollUntilVisible(
-      find.text("This song's roster"),
-      -300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _voltar(tester);
+    await tester.ensureVisible(find.text("This song's roster"));
     await tester.tap(find.text("This song's roster"));
     await tester.pumpAndSettle();
     expect(
@@ -349,18 +337,13 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilterChip, 'Ana'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
     await tester.pumpAndSettle();
 
     // O resumo aparece no cartão da execução.
     expect(find.text('voz: Ana'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     final atribuicoes = espiao.execucoes!.single.atribuicoes;
@@ -387,28 +370,16 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Culto da noite',
     );
-    await tester.tap(find.text('Add song'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Santo'));
-    await tester.pumpAndSettle();
+    await _adicionar(tester, 'Santo');
 
     // A escala do evento tem só a Ana no vocal.
-    await tester.scrollUntilVisible(
-      find.text('Add participant'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _quemToca(tester);
     await tester.tap(find.text('Add participant'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Name').first, 'Ana');
     await tester.enterText(
       find.widgetWithText(TextField, 'Roles (keys, vocals…)').first,
       'voz',
-    );
-    await tester.scrollUntilVisible(
-      find.text('Add participant'),
-      300,
-      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Add participant'));
     await tester.pumpAndSettle();
@@ -419,11 +390,8 @@ void main() {
     );
 
     // Nesta música o vocal é da Bia — a escala do evento continua Ana.
-    await tester.scrollUntilVisible(
-      find.text("This song's roster"),
-      -300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _voltar(tester);
+    await tester.ensureVisible(find.text("This song's roster"));
     await tester.tap(find.text("This song's roster"));
     await tester.pumpAndSettle();
     expect(find.text('Event roster: Ana'), findsOneWidget);
@@ -431,16 +399,11 @@ void main() {
     await tester.tap(find.widgetWithText(FilterChip, 'Bia').last);
     await tester.pumpAndSettle();
     expect(find.text('voz: Bia (replaces Ana)'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
     await tester.pumpAndSettle();
     expect(find.text('voz: Bia (replaces Ana)'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
     expect(espiao.participantes!.map((p) => p.nome), <String>['Ana', 'Bia']);
     expect(espiao.participantes!.first.papeis, <String>['voz']);
@@ -461,17 +424,7 @@ void main() {
       ),
     );
 
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     expect(find.text('Name the event before saving.'), findsOneWidget);
@@ -505,17 +458,7 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Culto da noite',
     );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     expect(
@@ -546,17 +489,7 @@ void main() {
         find.widgetWithText(TextField, 'Event name'),
         'Culto da noite',
       );
-      await tester.scrollUntilVisible(
-        find.text('Save event'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.scrollUntilVisible(
-        find.text('Save event'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Save event'));
+      await tester.tap(find.byKey(const Key('agenda-salvar')));
       await tester.pumpAndSettle();
 
       expect(find.text('Could not save the event'), findsOneWidget);
@@ -589,19 +522,9 @@ void main() {
     expect(find.text('Culto da manhã'), findsOneWidget);
     expect(find.text('Sun, Nov 22'), findsOneWidget);
     expect(find.text('Santo'), findsOneWidget);
-    expect(find.text('versão do coral'), findsOneWidget);
+    expect(find.textContaining('versão do coral'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     expect(espiao.id, 'culto-1', reason: 'o id é o do evento: isto é edição');
@@ -643,12 +566,7 @@ void main() {
     expect(find.text('Sun, Dec 6'), findsOneWidget);
     await tester.tap(find.byKey(const Key('agenda-domingo-1')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
     expect(espiao.data, isNull);
   });
@@ -668,21 +586,12 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Remove song'));
+    await _abrirMusica(tester, 'Santo');
+    await tester.tap(find.text('Remove song'));
     await tester.pumpAndSettle();
     expect(find.text('No song in this event yet.'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     expect(espiao.execucoes, isEmpty, reason: 'o evento fica sem execução');
@@ -702,19 +611,14 @@ void main() {
       ),
     );
 
-    await tester.scrollUntilVisible(
-      find.text('Add song'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Add song'));
+    await tester.tap(find.byKey(const Key('agenda-adicionar-musicas')));
     await tester.pumpAndSettle();
 
     // `santo` já está no evento: o núcleo recusaria a execução repetida, então a
     // tela não a oferece — mas a outra obra continua ali.
     expect(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(EscolherMusicasPage),
         matching: find.text('Santo'),
       ),
       findsNothing,
@@ -736,7 +640,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Add song'));
+    await tester.tap(find.byKey(const Key('agenda-adicionar-musicas')));
     await tester.pumpAndSettle();
 
     expect(find.text('Could not list the library'), findsOneWidget);
@@ -757,15 +661,15 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Add song'));
+    await tester.tap(find.byKey(const Key('agenda-adicionar-musicas')));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'Filter by title'),
+      find.byType(TextField),
       'zzz',
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No song with this title.'), findsOneWidget);
+    expect(find.textContaining('No song matches “zzz”'), findsOneWidget);
     expect(find.text('The library has no chord chart yet.'), findsNothing);
   });
 
@@ -780,11 +684,11 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Add song'));
+    await tester.tap(find.byKey(const Key('agenda-adicionar-musicas')));
     await tester.pumpAndSettle();
 
     expect(find.text('The library has no chord chart yet.'), findsOneWidget);
-    expect(find.text('No song with this title.'), findsNothing);
+    expect(find.textContaining('No song matches'), findsNothing);
   });
 
   testWidgets('participantes chegam ao núcleo com os papéis', (tester) async {
@@ -803,12 +707,7 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Culto',
     );
-    final rolagem = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('Add participant'),
-      300,
-      scrollable: rolagem,
-    );
+    await _quemToca(tester);
     await tester.tap(find.text('Add participant'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Jeferson');
@@ -816,12 +715,8 @@ void main() {
       find.widgetWithText(TextField, 'Roles (keys, vocals…)'),
       'teclado, violão',
     );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: rolagem,
-    );
-    await tester.tap(find.text('Save event'));
+    await _voltar(tester);
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     expect(espiao.participantes!.single.nome, 'Jeferson');
@@ -880,22 +775,16 @@ void main() {
     await tester.tap(find.byKey(const Key('agenda-transpor-mais')));
     await tester.pumpAndSettle();
     // D +2 = E; E +2 = Gb (grafia do círculo da tela).
-    expect(find.text('E'), findsWidgets);
-    expect(find.text('Gb'), findsWidgets);
+    expect(find.textContaining('E'), findsWidgets);
+    expect(find.textContaining('Gb'), findsWidgets);
 
     await tester.tap(find.byKey(const Key('agenda-transpor-menos')));
     await tester.pumpAndSettle();
     // E -1 = Eb; Gb -1 = F.
-    expect(find.text('Eb'), findsWidgets);
-    expect(find.text('F'), findsWidgets);
+    expect(find.textContaining('Eb'), findsWidgets);
+    expect(find.textContaining('F'), findsWidgets);
 
-    final rolagem = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: rolagem,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
     expect(espiao.execucoes![0].tom, 'Eb');
     expect(espiao.execucoes![1].tom, 'F');
@@ -925,16 +814,12 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Culto com setlist',
     );
-    await tester.tap(find.text('Add song'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Santo'));
-    await tester.pumpAndSettle();
+    await _adicionar(tester, 'Santo');
 
-    final rolagem = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
       find.byKey(const Key('agenda-bpm-santo')),
       300,
-      scrollable: rolagem,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.byKey(const Key('agenda-capo-santo')));
     await tester.pumpAndSettle();
@@ -952,12 +837,7 @@ void main() {
     await tester.tap(find.byKey(const Key('agenda-medley-santo')));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: rolagem,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     final salva = espiao.execucoes!.single;
@@ -983,45 +863,31 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Culto inválido',
     );
-    await tester.tap(find.text('Add song'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Santo'));
-    await tester.pumpAndSettle();
-    final rolagem = find.byType(Scrollable).first;
+    await _adicionar(tester, 'Santo');
     await tester.scrollUntilVisible(
       find.byKey(const Key('agenda-bpm-santo')),
       300,
-      scrollable: rolagem,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.enterText(find.byKey(const Key('agenda-bpm-santo')), '10');
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: rolagem,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
-    expect(find.text('Invalid BPM (use 20–400)'), findsOneWidget);
+    expect(find.textContaining('Santo: Invalid BPM (use 20–400)'), findsOneWidget);
     expect(espiao.chamadas, 0);
 
     await tester.enterText(find.byKey(const Key('agenda-bpm-santo')), '72');
     await tester.scrollUntilVisible(
       find.byKey(const Key('agenda-compasso-santo')),
       300,
-      scrollable: rolagem,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.enterText(
       find.byKey(const Key('agenda-compasso-santo')),
       '4/5',
     );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: rolagem,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
-    expect(find.text('Invalid measure (use N/D, e.g. 4/4)'), findsOneWidget);
+    expect(find.textContaining('Santo: Invalid measure (use N/D, e.g. 4/4)'), findsOneWidget);
     expect(espiao.chamadas, 0);
   });
 
@@ -1049,13 +915,7 @@ void main() {
     await gesto.up();
     await tester.pumpAndSettle();
 
-    final rolagem = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: rolagem,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
     expect(espiao.execucoes![0].songId, 'arranjo-coral');
     expect(espiao.execucoes![1].songId, 'santo');
@@ -1088,12 +948,7 @@ void main() {
       '17:00',
     );
     await tester.enterText(find.byKey(const Key('agenda-hora-fim')), '18:30');
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
     await tester.pumpAndSettle();
 
     expect(espiao.chamadas, 1);
@@ -1131,12 +986,7 @@ void main() {
       if (fim != null) {
         await tester.enterText(find.byKey(const Key('agenda-hora-fim')), fim);
       }
-      await tester.scrollUntilVisible(
-        find.text('Save event'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Save event'));
+      await tester.tap(find.byKey(const Key('agenda-salvar')));
       await tester.pumpAndSettle();
     }
 
@@ -1347,15 +1197,18 @@ void main() {
         'compasso': () => digitar(chave('compasso-santo'), '3/4'),
         'transição': () => digitar(chave('transicao-santo'), 'emendar'),
         'medley': () => tester.tap(chave('medley-santo')),
-        'músicas': () => tester.tap(find.byTooltip('Remove song')),
+        'músicas': () => tester.tap(find.text('Remove song')),
         'participantes': () async {
+          await _quemToca(tester);
           await tester.tap(find.text('Add participant'));
           await tester.pumpAndSettle();
           await digitar(campo('Name'), 'Ana');
+          await _voltar(tester);
         },
       };
       await _abrirEditor(tester, editor(SalvarEspiao()));
       for (final MapEntry(key: nome, value: mudar) in mudancas.entries) {
+        await _abrirMusica(tester, 'Santo');
         await mudar();
         await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
@@ -1363,6 +1216,8 @@ void main() {
         expect(pergunta, findsOneWidget, reason: 'mudou: $nome');
         await tester.tap(find.byKey(const Key('sair-descartar')));
         await tester.pumpAndSettle();
+        // O aviso de “saiu do evento” não sobra para a tela de baixo.
+        expect(find.byType(SnackBar), findsNothing, reason: nome);
         await tester.tap(find.text('abrir editor'));
         await tester.pumpAndSettle();
       }
@@ -1415,6 +1270,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      await _quemToca(tester);
       await carregar();
       expect(find.text('1 person added to the list'), findsOneWidget);
       expect(find.text('Beto'), findsOneWidget);
@@ -1423,7 +1279,9 @@ void main() {
       expect(find.text('Beto'), findsNothing);
 
       await carregar();
-      await tester.tap(find.text('Save event'));
+      await _voltar(tester);
+      expect(find.text('Ana, Beto'), findsOneWidget, reason: 'no rodapé');
+      await tester.tap(find.byKey(const Key('agenda-salvar')));
       await tester.pumpAndSettle();
       expect(
         <String, List<String>>{
@@ -1434,6 +1292,69 @@ void main() {
           'Beto': <String>['teclado'],
         },
       );
+    });
+
+    testWidgets('várias músicas de uma vez, na ordem em que se marcou, e uma '
+        'aberta por vez', (tester) async {
+      final espiao = SalvarEspiao();
+      await _abrirEditor(
+        tester,
+        AgendaEditorPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarBiblioteca: _biblioteca,
+          tons: _tons,
+          relogio: () => DateTime.utc(2026, 11, 27, 19, 30, 5),
+          salvar: espiao.chamar,
+        ),
+      );
+      tester.view.physicalSize = const Size(360, 640);
+      await tester.pumpAndSettle();
+      await tester.enterText(nomeDoEvento, 'Culto');
+      final adicionar = find.byKey(const Key('agenda-adicionar-musicas'));
+      await tester.scrollUntilVisible(
+        adicionar,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(adicionar);
+      await tester.pumpAndSettle();
+      await tester.tap(adicionar);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Santo (arranjo do coral)'));
+      await tester.tap(find.text('Santo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add 2 songs'));
+      await tester.pumpAndSettle();
+
+      // Fechadas: nenhum campo de música à vista. Abrir uma fecha a outra.
+      Finder bpm(String id) => find.byKey(Key('agenda-bpm-$id'));
+      expect(bpm('santo'), findsNothing);
+      await _abrirMusica(tester, 'Santo');
+      expect(bpm('santo'), findsOneWidget);
+      await _abrirMusica(tester, 'Santo (arranjo do coral)');
+      expect(bpm('arranjo-coral'), findsOneWidget);
+      expect(bpm('santo'), findsNothing);
+
+      // Tirar pergunta depois, não antes: “Undo” a devolve ao lugar dela.
+      await tester.ensureVisible(find.text('Remove song'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove song'));
+      await tester.pumpAndSettle();
+      expect(find.text('Santo (arranjo do coral)'), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('agenda-salvar')).hitTestable(),
+        findsOneWidget,
+        reason: 'Salvar nunca sai da tela',
+      );
+      await tester.tap(find.byKey(const Key('agenda-salvar')));
+      await tester.pumpAndSettle();
+      expect(espiao.execucoes!.map((e) => e.songId), <String>[
+        'arranjo-coral',
+        'santo',
+      ]);
     });
   });
 }

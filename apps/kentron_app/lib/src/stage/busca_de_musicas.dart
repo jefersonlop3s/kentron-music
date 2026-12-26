@@ -37,6 +37,16 @@ List<SongSummary> buscarMusicas(List<SongSummary> musicas, String busca) {
   return <SongSummary>[...comecam, ...contem];
 }
 
+/// Depois de marcar uma música, seleciona o texto buscado: o próximo nome digitado
+/// entra no lugar deste, sem apagar nada à mão.
+void prepararProximaBusca(TextEditingController busca, FocusNode foco) {
+  if (!foco.hasFocus || busca.text.isEmpty) return;
+  busca.selection = TextSelection(
+    baseOffset: 0,
+    extentOffset: busca.text.length,
+  );
+}
+
 /// O campo de busca de toda lista de músicas (E-016 F2.1): Biblioteca, ensaio e
 /// evento. Diz em quantas músicas procura e tem o botão de limpar.
 class CampoDeBusca extends StatelessWidget {

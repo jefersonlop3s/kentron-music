@@ -383,7 +383,7 @@ void main() {
     telas['editor-novo']!,
     redmi,
     antes: (t) async {
-      final adicionar = find.text('Adicionar música').first;
+      final adicionar = find.text('Adicionar músicas');
       await t.scrollUntilVisible(
         adicionar,
         200,
@@ -391,6 +391,18 @@ void main() {
       );
       await tocar(t, adicionar);
     },
+  );
+  _tela(
+    'editor-musica-aberta-cel',
+    telas['editor-cheio']!,
+    redmi,
+    antes: (t) => tocar(t, find.text('Rua da Estação')),
+  );
+  _tela(
+    'editor-quem-toca-cel',
+    telas['editor-cheio']!,
+    redmi,
+    antes: (t) => tocar(t, find.byKey(const Key('agenda-quem-toca'))),
   );
   cena('importar-agenda-cel', (tester) async {
     await tester.runAsync(

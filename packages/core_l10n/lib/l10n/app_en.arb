@@ -76,6 +76,28 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "musicasAdicionarN": "{n, plural, =0{Tick the songs} =1{Add 1 song} other{Add {n} songs}}",
+  "@musicasAdicionarN": {
+    "description": "Button at the bottom of the song picker, with how many are ticked.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaMusicaRemovida": "“{musica}” left the event",
+  "@agendaMusicaRemovida": {
+    "description": "Notice after removing a song from an event, next to Undo.",
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaNinguemEscalado": "Nobody assigned yet",
+  "@agendaNinguemEscalado": {
+    "description": "At the bottom of the event editor, when the event has no people yet."
+  },
   "eventoPessoaNaoGuardada": "Could not remember who you are. The choice lasts until you close the event.",
   "@eventoPessoaNaoGuardada": {
     "description": "Error when the app cannot save the person's name for events."
@@ -477,7 +499,7 @@
   "@agendaNoExecutions": {
     "description": "Empty state of the executions list in the event editor."
   },
-  "agendaAddExecution": "Add song",
+  "agendaAddExecution": "Add songs",
   "@agendaAddExecution": {
     "description": "Opens the picker that adds a song from the library to the event."
   },
@@ -492,10 +514,6 @@
   "agendaExecutionTransitionNote": "Transition note",
   "agendaBpmInvalid": "Invalid BPM (use 20–400)",
   "agendaCompassoInvalid": "Invalid measure (use N/D, e.g. 4/4)",
-  "agendaExecutionKey": "Key in this event",
-  "@agendaExecutionKey": {
-    "description": "Field of one execution: the key the band plays in this event, which may differ from the key written in the chord chart."
-  },
   "agendaTransposeAll": "Transpose all",
   "agendaTransposeDown": "One semitone down",
   "agendaTransposeUp": "One semitone up",
@@ -504,29 +522,13 @@
   "@agendaExecutionRemove": {
     "description": "Removes one execution from the event being edited. The event on disk only changes on save."
   },
-  "agendaPickSong": "Pick the song",
-  "@agendaPickSong": {
-    "description": "Title of the picker dialog that lists the library."
-  },
-  "agendaFilterSongs": "Filter by title",
-  "@agendaFilterSongs": {
-    "description": "Filter field of the song picker."
-  },
   "agendaPickerEmpty": "The library has no chord chart yet.",
   "@agendaPickerEmpty": {
     "description": "Empty state of the song picker: there is nothing in the library to add."
   },
-  "agendaPickerNoMatch": "No song with this title.",
-  "@agendaPickerNoMatch": {
-    "description": "Shown when the filter hides every song: the library is not empty, the filter is."
-  },
   "agendaPickerFailed": "Could not list the library",
   "@agendaPickerFailed": {
     "description": "Shown when the core fails to list the library inside the picker. The core's message appears next to it."
-  },
-  "agendaCancel": "Cancel",
-  "@agendaCancel": {
-    "description": "Closes the picker without adding anything."
   },
   "agendaSaveEvent": "Save event",
   "@agendaSaveEvent": {
@@ -2062,7 +2064,7 @@
   "agendaYouPlayPick": "Who are you?",
   "agendaYouPlayNone": "not assigned",
   "agendaYouPlayOnlyMine": "Only songs I play",
-  "agendaParticipants": "Participants",
+  "agendaParticipants": "Who plays",
   "@bandSessionLinkedDetail": {
     "placeholders": {
       "horario": {
@@ -2086,7 +2088,7 @@
   "agendaAddParticipant": "Add participant",
   "agendaParticipantName": "Name",
   "agendaParticipantRoles": "Roles (keys, vocals…)",
-  "agendaNoParticipants": "No participants in this event yet.",
+  "agendaNoParticipants": "Nobody assigned yet. Add names or load a formation.",
   "comumExcluir": "Delete",
   "ajustesSistemaNotacao": "Notation system",
   "ajustesSistemaNotacaoAjuda": "How chords appear in the chart. The stored chart does not change — only the display.",
@@ -2220,7 +2222,6 @@
       }
     }
   },
-  "agendaScaleSemEscala": "Add the event participants to assign this song.",
   "linksDicaYoutube": "https://youtu.be/...",
   "linksDicaDeezer": "https://www.deezer.com/track/...",
   "linksDicaSpotify": "https://open.spotify.com/track/...",
@@ -2877,9 +2878,9 @@
   "agendaImportarIcsFalhou": "Could not import the .ics file.",
   "agendaAdicionarCalendario": "Add to device calendar",
   "agendaCalendarioFalhou": "Could not open the device calendar.",
-  "agendaAncora": "Event anchor",
-  "agendaSubstituto1": "Substitute 1",
-  "agendaSubstituto2": "Substitute 2",
+  "agendaAncora": "Main device",
+  "agendaSubstituto1": "Backup",
+  "agendaSubstituto2": "Second backup",
   "agendaSemAncora": "None",
   "bandaVotacaoTitulo": "Emergency anchor vote",
   "bandaVotacaoAbrir": "Open emergency vote",

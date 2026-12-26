@@ -10,11 +10,15 @@ import 'package:kentron_app/src/stage/escala_da_agenda.dart';
 import 'package:kentron_app/src/stage/circulo_de_quintas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
+import 'package:kentron_app/src/stage/busca_de_musicas.dart';
 import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/escolher_musicas_page.dart';
+import 'package:kentron_app/src/stage/evento_na_lista.dart' show estiloDaAgenda;
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/musica_no_editor.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
 import 'package:kentron_app/src/stage/sair_sem_salvar.dart';
@@ -151,9 +155,17 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   String? _substituto1;
   String? _substituto2;
   String? _tipo;
-  final List<_ExecucaoEditavel> _execucoes = <_ExecucaoEditavel>[];
+  final List<ExecucaoEditavel> _execucoes = <ExecucaoEditavel>[];
   final List<_ParticipanteEditavel> _participantes = <_ParticipanteEditavel>[];
-  final ScrollController _rolagem = ScrollController();
+
+  /// Muda junto com quem toca, para a tela [_quemToca] se refazer.
+  final ValueNotifier<int> _pessoas = ValueNotifier<int>(0);
+
+  /// A música com os campos à vista: uma por vez.
+  ExecucaoEditavel? _aberta;
+
+  /// Removidas que ainda podem voltar por “Desfazer”.
+  final List<ExecucaoEditavel> _removidas = <ExecucaoEditavel>[];
   List<String> _tons = const <String>[];
   bool _salvando = false;
   String? _recusa;
@@ -230,7 +242,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     for (final ExecucaoAgenda execucao
         in evento?.execucoes ?? const <ExecucaoAgenda>[]) {
       _execucoes.add(
-        _ExecucaoEditavel(
+        ExecucaoEditavel(
           songId: execucao.songId,
           titulo: execucao.titulo,
           versao: execucao.versao,
@@ -270,8 +282,8 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     _horaInicio.dispose();
     _horaFim.dispose();
     _linksReuniao.dispose();
-    _rolagem.dispose();
-    for (final _ExecucaoEditavel execucao in _execucoes) {
+    _pessoas.dispose();
+    for (final execucao in <ExecucaoEditavel>[..._execucoes, ..._removidas]) {
       execucao.dispose();
     }
     for (final _ParticipanteEditavel pessoa in _participantes) {
@@ -321,34 +333,63 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     setState(() => controller.text = '$hora:$minuto');
   }
 
-  /// Abre o seletor de obra e acrescenta a execução escolhida.
+  /// Escolhe músicas na biblioteca e as acrescenta, na ordem em que foram
+  /// marcadas.
   ///
-  /// O tom começa no que a biblioteca declara hoje para a obra: é o tom da obra
-  /// agora, e quem monta o evento decide se muda.
-  Future<void> _adicionarExecucao() async {
-    final SongSummary? escolhida = await showDialog<SongSummary>(
-      context: context,
-      builder: (BuildContext _) => _SeletorDeObra(
-        carregar: widget.carregarBiblioteca,
-        diretorio: _diretorio,
-        jaNoEvento: _execucoes
-            .map((_ExecucaoEditavel execucao) => execucao.songId)
-            .toSet(),
+  /// O tom começa no que a biblioteca declara hoje para cada uma, e quem monta o
+  /// evento decide se muda.
+  Future<void> _adicionarMusicas() async {
+    final escolhidas = await Navigator.of(context).push<List<SongSummary>>(
+      MaterialPageRoute<List<SongSummary>>(
+        builder: (_) => EscolherMusicasPage(
+          carregar: () => widget.carregarBiblioteca(_diretorio),
+          jaEscolhidas: <String>{
+            for (final execucao in _execucoes) execucao.songId,
+          },
+        ),
       ),
     );
-    if (escolhida == null || !mounted) return;
-    final execucao = _ExecucaoEditavel(
-      songId: escolhida.id,
-      titulo: escolhida.title,
-      versao: null,
-      tom: escolhida.key,
-    );
-    _ouvir(execucao.campos);
-    setState(() => _execucoes.add(execucao));
+    if (escolhidas == null || !mounted) return;
+    final novas = <ExecucaoEditavel>[
+      for (final musica in escolhidas)
+        ExecucaoEditavel(
+          songId: musica.id,
+          titulo: nomeDaMusica(musica),
+          tom: musica.key,
+        ),
+    ];
+    novas.map((execucao) => execucao.campos).forEach(_ouvir);
+    setState(() => _execucoes.addAll(novas));
   }
 
   void _removerExecucao(int indice) {
-    setState(() => _execucoes.removeAt(indice).dispose());
+    final l10n = CoreL10n.of(context);
+    final removida = _execucoes[indice];
+    setState(() {
+      _execucoes.removeAt(indice);
+      _removidas.add(removida);
+      _aberta = null;
+    });
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.agendaMusicaRemovida(removida.nome)),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.comumDesfazer,
+            onPressed: () {
+              if (!mounted || !_removidas.remove(removida)) return;
+              setState(
+                () => _execucoes.insert(
+                  indice.clamp(0, _execucoes.length),
+                  removida,
+                ),
+              );
+            },
+          ),
+        ),
+      );
   }
 
   /// Reordena a lista de músicas do evento (F1.2).
@@ -383,12 +424,11 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       papeis: TextEditingController(),
     );
     _ouvir(pessoa.campos);
-    setState(() => _participantes.add(pessoa));
+    _mudarPessoas(() => _participantes.add(pessoa));
   }
 
   void _removerParticipante(int indice) {
-    _participantes.removeAt(indice).dispose();
-    setState(() {});
+    _mudarPessoas(() => _participantes.removeAt(indice).dispose());
   }
 
   /// Os nomes da escala do evento, em minúsculas, para filtrar atribuições.
@@ -423,7 +463,8 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         .where((String nome) => nome.isNotEmpty)
         .toList(growable: false);
     if (papeis.isEmpty || nomes.isEmpty) {
-      setState(() => _recusa = l10n.agendaScaleSemEscala);
+      // Sem ninguém escalado, o passo que falta é este.
+      await _abrirQuemToca();
       return;
     }
     final selecao = <String, Set<String>>{
@@ -547,26 +588,17 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     if (salvo != null && mounted) Navigator.of(context).pop(salvo);
   }
 
-  /// Diz por que não gravou, no fim da página, junto do botão de salvar.
-  /// [detalhe] é o texto do núcleo, quando a recusa veio dele.
-  bool _recusar(String motivo, {String? detalhe}) {
+  /// Diz por que não gravou, embaixo, sempre à vista. [detalhe] é o texto do
+  /// núcleo, quando a recusa veio dele; [em] é a música que precisa de conserto.
+  bool _recusar(String motivo, {String? detalhe, ExecucaoEditavel? em}) {
     setState(() {
       _salvando = false;
-      _recusa = motivo;
+      _recusa = em == null ? motivo : '${em.nome}: $motivo';
       _erroDoNucleo = detalhe;
+      _aberta = em ?? _aberta;
     });
-    _irAoFim();
     return false;
   }
-
-  /// A lista mede a altura aos poucos: repete até o fim parar de crescer.
-  void _irAoFim() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!_rolagem.hasClients) return;
-    final double fim = _rolagem.position.maxScrollExtent;
-    if (_rolagem.offset >= fim) return;
-    _rolagem.jumpTo(fim);
-    _irAoFim();
-  });
 
   Future<void> _salvar() async {
     // O evento salvo volta para a agenda: ela recarrega e mostra o que o núcleo
@@ -615,17 +647,17 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         }
       }
     }
-    for (final _ExecucaoEditavel execucao in _execucoes) {
+    for (final ExecucaoEditavel execucao in _execucoes) {
       final String bpmTexto = execucao.bpm.text.trim();
       if (bpmTexto.isNotEmpty) {
         final int? bpm = int.tryParse(bpmTexto);
         if (bpm == null || bpm < 20 || bpm > 400) {
-          return _recusar(l10n.agendaBpmInvalid);
+          return _recusar(l10n.agendaBpmInvalid, em: execucao);
         }
       }
       final String compasso = execucao.compasso.text.trim();
       if (compasso.isNotEmpty && !_compassoValido(compasso)) {
-        return _recusar(l10n.agendaCompassoInvalid);
+        return _recusar(l10n.agendaCompassoInvalid, em: execucao);
       }
     }
 
@@ -652,7 +684,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         ].whereType<String>().join('\n'),
         execucoes: _execucoes
             .map(
-              (_ExecucaoEditavel execucao) => EntradaAgenda(
+              (ExecucaoEditavel execucao) => EntradaAgenda(
                 songId: execucao.songId,
                 versao: _textoOuNulo(execucao.versao.text),
                 tom: execucao.tom,
@@ -821,7 +853,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         );
       }
       novos.map((pessoa) => pessoa.campos).forEach(_ouvir);
-      setState(() => _participantes.addAll(novos));
+      _mudarPessoas(() => _participantes.addAll(novos));
       mensageiro.showSnackBar(
         SnackBar(
           content: Text(l10n.agendaFormationAdded(novos.length)),
@@ -832,7 +864,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                   label: l10n.comumDesfazer,
                   onPressed: () {
                     if (!mounted) return;
-                    setState(
+                    _mudarPessoas(
                       () => novos
                           .where(_participantes.remove)
                           .forEach((pessoa) => pessoa.dispose()),
@@ -856,339 +888,401 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         ? cifrasDaBandaDaTela(context)
         : null;
     _mudou = _retrato() != _retratoSalvo;
+    final nomes = _nomesParticipantes;
     return PopScope(
       canPop: !_mudou && _gravado == null,
       onPopInvokedWithResult: (saiu, _) {
-        if (!saiu) unawaited(_tentarSair());
+        if (!saiu) return unawaited(_tentarSair());
+        // “Desfazer” de uma música removida não faz sentido fora daqui.
+        ScaffoldMessenger.of(context).clearSnackBars();
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: NomeDaTela(
-          _editando ? l10n.agendaEditEvent : l10n.agendaNewEvent,
-        ),
-        actions: <Widget>[
-          if (_editando)
-            IconButton(
-              key: const Key('agenda-historico'),
-              tooltip: l10n.eventoHistoricoTitulo,
-              onPressed: _abrirHistorico,
-              icon: const Icon(Icons.history),
-            ),
-          if (cifras != null)
-            IconButton(
-              key: const Key('agenda-enviar-a-banda'),
-              tooltip: l10n.bandaEnviarEvento,
-              onPressed: _salvando ? null : () => _enviar(cifras),
-              icon: const Icon(Icons.send_outlined),
-            ),
-        ],
-      ),
-      body: ListView(
-        controller: _rolagem,
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          TextField(
-            controller: _nome,
-            decoration: InputDecoration(
-              labelText: l10n.agendaEventName,
-              border: const OutlineInputBorder(),
-            ),
+        appBar: AppBar(
+          title: NomeDaTela(
+            _editando ? l10n.agendaEditEvent : l10n.agendaNewEvent,
           ),
-          const SizedBox(height: 12),
-          _EscolhaDaData(
-            data: _data.text.trim(),
-            hoje: widget.relogio(),
-            aoEscolher: (dia) =>
-                setState(() => _data.text = dia == null ? '' : dataIso(dia)),
-            aoPedirOutra: _escolherData,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: TextField(
-                  key: const Key('agenda-hora-inicio'),
-                  controller: _horaInicio,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                    labelText: l10n.agendaEventStartTime,
-                    hintText: l10n.agendaTimeHint,
-                    border: const OutlineInputBorder(),
+          actions: <Widget>[
+            ...acoesDaBarra(
+              context,
+              chaveDoMenu: const Key('agenda-editor-mais'),
+              <AcaoDaBarra>[
+                if (_editando)
+                  AcaoDaBarra(
+                    chave: const Key('agenda-historico'),
+                    icone: Icons.history,
+                    nome: l10n.eventoHistoricoTitulo,
+                    fazer: _abrirHistorico,
                   ),
-                ),
-              ),
-              IconButton(
-                key: const Key('agenda-escolher-hora-inicio'),
-                tooltip: l10n.agendaEventStartTime,
-                onPressed: () => _escolherHora(_horaInicio),
-                icon: const Icon(Icons.schedule),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  key: const Key('agenda-hora-fim'),
-                  controller: _horaFim,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                    labelText: l10n.agendaEventEndTime,
-                    hintText: l10n.agendaTimeHint,
-                    border: const OutlineInputBorder(),
+                if (cifras != null)
+                  AcaoDaBarra(
+                    chave: const Key('agenda-enviar-a-banda'),
+                    icone: Icons.send_outlined,
+                    nome: l10n.bandaEnviarEvento,
+                    fazer: _salvando ? null : () => _enviar(cifras),
                   ),
-                ),
-              ),
-              IconButton(
-                key: const Key('agenda-escolher-hora-fim'),
-                tooltip: l10n.agendaEventEndTime,
-                onPressed: () => _escolherHora(_horaFim),
-                icon: const Icon(Icons.schedule),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('agenda-links-reuniao'),
-            controller: _linksReuniao,
-            maxLines: 2,
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(
-              labelText: l10n.agendaEventLinks,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Text(l10n.agendaEventType),
-              const SizedBox(width: 12),
-              DropdownButton<String>(
-                value: _tipo,
-                hint: Text(l10n.agendaEventType),
-                items: <DropdownMenuItem<String>>[
-                  DropdownMenuItem<String>(
-                    value: 'culto',
-                    child: Text(l10n.agendaTypeService),
-                  ),
-                  DropdownMenuItem<String>(
-                    value: 'ensaio',
-                    child: Text(l10n.agendaTypeRehearsal),
-                  ),
-                  DropdownMenuItem<String>(
-                    value: 'evento',
-                    child: Text(l10n.agendaTypeEvent),
-                  ),
-                ],
-                onChanged: (String? valor) => setState(() => _tipo = valor),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  l10n.agendaExecutions,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              if (_execucoes.isNotEmpty) ...<Widget>[
-                Text(
-                  l10n.agendaTransposeAll,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-                IconButton(
-                  key: const Key('agenda-transpor-menos'),
-                  tooltip: l10n.agendaTransposeDown,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  padding: EdgeInsets.zero,
-                  onPressed: () => _transporTodas(-1),
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
-                IconButton(
-                  key: const Key('agenda-transpor-mais'),
-                  tooltip: l10n.agendaTransposeUp,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  padding: EdgeInsets.zero,
-                  onPressed: () => _transporTodas(1),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
               ],
-            ],
-          ),
-          if (_execucoes.isEmpty)
+            ),
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(l10n.agendaNoExecutions),
-            )
-          else
-            ReorderableListView.builder(
-              key: const Key('agenda-lista-execucoes'),
-              shrinkWrap: true,
-              padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              buildDefaultDragHandles: false,
-              itemCount: _execucoes.length,
-              onReorderItem: _reordenarExecucoes,
-              itemBuilder: (BuildContext context, int indice) =>
-                  _LinhaDaExecucao(
-                    key: ValueKey<Object>(_execucoes[indice]),
-                    execucao: _execucoes[indice],
-                    tons: _tons,
-                    l10n: l10n,
-                    alca: ReorderableDragStartListener(
-                      index: indice,
-                      child: Tooltip(
-                        message: l10n.agendaReorderHandle,
-                        child: const Icon(Icons.drag_handle),
-                      ),
+              padding: const EdgeInsetsDirectional.only(start: 4, end: 12),
+              child: FilledButton(
+                key: const Key('agenda-salvar'),
+                onPressed: _salvando ? null : _salvar,
+                child: Text(l10n.comumSalvar),
+              ),
+            ),
+          ],
+        ),
+        body: Column(
+          children: <Widget>[
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: <Widget>[
+                  TextField(
+                    controller: _nome,
+                    autofocus: !_editando,
+                    decoration: InputDecoration(
+                      labelText: l10n.agendaEventName,
+                      border: const OutlineInputBorder(),
                     ),
-                    onRemover: () => _removerExecucao(indice),
-                    onTom: (String? tom) => setState(
-                      () => _execucoes[indice].tom = _textoOuNulo(tom),
+                  ),
+                  const SizedBox(height: 12),
+                  _EscolhaDaData(
+                    data: _data.text.trim(),
+                    hoje: widget.relogio(),
+                    aoEscolher: (dia) => setState(
+                      () => _data.text = dia == null ? '' : dataIso(dia),
                     ),
-                    onCapo: (int? capo) =>
-                        setState(() => _execucoes[indice].capo = capo),
-                    onMedley: (bool medley) =>
-                        setState(() => _execucoes[indice].medley = medley),
-                    onEscala: () => _editarEscala(indice),
-                    participantes: <ParticipanteAgenda>[
-                      for (final pessoa in _participantes)
-                        if (pessoa.nome.text.trim().isNotEmpty)
-                          ParticipanteAgenda(
-                            nome: pessoa.nome.text.trim(),
-                            papeis: pessoa.papeis.text
-                                .split(',')
-                                .map((p) => p.trim())
-                                .where((p) => p.isNotEmpty)
-                                .toList(growable: false),
+                    aoPedirOutra: _escolherData,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: TextField(
+                          key: const Key('agenda-hora-inicio'),
+                          controller: _horaInicio,
+                          keyboardType: TextInputType.datetime,
+                          decoration: InputDecoration(
+                            labelText: l10n.agendaEventStartTime,
+                            hintText: l10n.agendaTimeHint,
+                            border: const OutlineInputBorder(),
                           ),
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('agenda-escolher-hora-inicio'),
+                        tooltip: l10n.agendaEventStartTime,
+                        onPressed: () => _escolherHora(_horaInicio),
+                        icon: const Icon(Icons.schedule),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          key: const Key('agenda-hora-fim'),
+                          controller: _horaFim,
+                          keyboardType: TextInputType.datetime,
+                          decoration: InputDecoration(
+                            labelText: l10n.agendaEventEndTime,
+                            hintText: l10n.agendaTimeHint,
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('agenda-escolher-hora-fim'),
+                        tooltip: l10n.agendaEventEndTime,
+                        onPressed: () => _escolherHora(_horaFim),
+                        icon: const Icon(Icons.schedule),
+                      ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: <Widget>[
+                      Text(l10n.agendaEventType),
+                      const SizedBox(width: 12),
+                      DropdownButton<String>(
+                        value: _tipo,
+                        hint: Text(l10n.agendaEventType),
+                        items: <DropdownMenuItem<String>>[
+                          DropdownMenuItem<String>(
+                            value: 'culto',
+                            child: Text(l10n.agendaTypeService),
+                          ),
+                          DropdownMenuItem<String>(
+                            value: 'ensaio',
+                            child: Text(l10n.agendaTypeRehearsal),
+                          ),
+                          DropdownMenuItem<String>(
+                            value: 'evento',
+                            child: Text(l10n.agendaTypeEvent),
+                          ),
+                        ],
+                        onChanged: (String? valor) =>
+                            setState(() => _tipo = valor),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          l10n.agendaExecutions,
+                          style: KentronType.titleMd,
+                        ),
+                      ),
+                      if (_execucoes.isNotEmpty) ...<Widget>[
+                        Text(l10n.agendaTransposeAll, style: estiloDaAgenda),
+                        IconButton(
+                          key: const Key('agenda-transpor-menos'),
+                          tooltip: l10n.agendaTransposeDown,
+                          onPressed: () => _transporTodas(-1),
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        IconButton(
+                          key: const Key('agenda-transpor-mais'),
+                          tooltip: l10n.agendaTransposeUp,
+                          onPressed: () => _transporTodas(1),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (_execucoes.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(l10n.agendaNoExecutions),
+                    )
+                  else
+                    ReorderableListView.builder(
+                      key: const Key('agenda-lista-execucoes'),
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      physics: const NeverScrollableScrollPhysics(),
+                      buildDefaultDragHandles: false,
+                      itemCount: _execucoes.length,
+                      onReorderItem: _reordenarExecucoes,
+                      itemBuilder: (_, indice) => _musica(l10n, indice),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('agenda-adicionar-musicas'),
+                      onPressed: _adicionarMusicas,
+                      icon: const Icon(Icons.playlist_add),
+                      label: Text(l10n.agendaAddExecution),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('agenda-links-reuniao'),
+                    controller: _linksReuniao,
+                    maxLines: 2,
+                    keyboardType: TextInputType.url,
+                    decoration: InputDecoration(
+                      labelText: l10n.agendaEventLinks,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  if (_erroDosTons case final erro?)
+                    FraseDeErro(l10n.agendaTonsFalhou, detalhe: erro),
+                ],
+              ),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _adicionarExecucao,
-              icon: const Icon(Icons.playlist_add),
-              label: Text(l10n.agendaAddExecution),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            l10n.agendaParticipants,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          if (_participantes.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(l10n.agendaNoParticipants),
-            ),
-          for (int indice = 0; indice < _participantes.length; indice++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+            // Fora da rolagem: o motivo aparece onde quer que a pessoa esteja.
+            if (_recusa case final recusa?)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 200),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: _erroDoNucleo == null
+                      ? AreaDeErro(
+                          mensagem: l10n.agendaSaveFailed,
+                          motivo: recusa,
+                        )
+                      : FraseDeErro(recusa, detalhe: _erroDoNucleo!),
+                ),
+              ),
+            KentronRodape(
               child: Row(
                 children: <Widget>[
                   Expanded(
-                    flex: 2,
-                    child: TextField(
-                      controller: _participantes[indice].nome,
-                      decoration: InputDecoration(
-                        labelText: l10n.agendaParticipantName,
-                        isDense: true,
-                      ),
+                    child: Text(
+                      nomes.isEmpty
+                          ? l10n.agendaNinguemEscalado
+                          : nomes.join(', '),
+                      style: KentronType.bodyMd,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 3,
-                    child: TextField(
-                      controller: _participantes[indice].papeis,
-                      decoration: InputDecoration(
-                        labelText: l10n.agendaParticipantRoles,
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.comumExcluir,
-                    onPressed: () => _removerParticipante(indice),
-                    icon: const Icon(Icons.delete_outline, size: 18),
+                  const SizedBox(width: 12),
+                  OutlinedButton(
+                    key: const Key('agenda-quem-toca'),
+                    onPressed: _abrirQuemToca,
+                    child: Text(l10n.agendaParticipants),
                   ),
                 ],
               ),
             ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: <Widget>[
-              TextButton.icon(
-                key: const Key('agenda-carregar-formacao'),
-                onPressed: _carregarFormacao,
-                icon: const Icon(Icons.groups_outlined),
-                label: Text(l10n.comunidadeCarregarFormacao),
-              ),
-              TextButton.icon(
-                onPressed: _adicionarParticipante,
-                icon: const Icon(Icons.person_add_alt),
-                label: Text(l10n.agendaAddParticipant),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _seletorDePessoa(
-            chave: 'agenda-ancora',
-            rotulo: l10n.agendaAncora,
-            valor: _ancora,
-            aoMudar: (v) => setState(() => _ancora = v),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _seletorDePessoa(
-                  chave: 'agenda-substituto-1',
-                  rotulo: l10n.agendaSubstituto1,
-                  valor: _substituto1,
-                  aoMudar: (v) => setState(() => _substituto1 = v),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _seletorDePessoa(
-                  chave: 'agenda-substituto-2',
-                  rotulo: l10n.agendaSubstituto2,
-                  valor: _substituto2,
-                  aoMudar: (v) => setState(() => _substituto2 = v),
-                ),
-              ),
-            ],
-          ),
-          if (_erroDosTons case final erro?)
-            FraseDeErro(l10n.agendaTonsFalhou, detalhe: erro),
-          if (_recusa != null)
-            if (_erroDoNucleo case final detalhe?)
-              FraseDeErro(_recusa!, detalhe: detalhe)
-            else
-              AreaDeErro(mensagem: l10n.agendaSaveFailed, motivo: _recusa!),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _salvando ? null : _salvar,
-            icon: const Icon(Icons.save),
-            label: Text(l10n.agendaSaveEvent),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _musica(CoreL10n l10n, int indice) {
+    final musica = _execucoes[indice];
+    return MusicaNoEditor(
+      key: ValueKey<Object>(musica),
+      musica: musica,
+      aberta: identical(_aberta, musica),
+      tons: _tons,
+      alca: ReorderableDragStartListener(
+        index: indice,
+        child: Tooltip(
+          message: l10n.agendaReorderHandle,
+          child: const SizedBox.square(
+            dimension: 48,
+            child: Icon(Icons.drag_handle),
+          ),
+        ),
+      ),
+      onAbrir: () =>
+          setState(() => _aberta = identical(_aberta, musica) ? null : musica),
+      onRemover: () => _removerExecucao(indice),
+      onMudar: (mudar) => setState(mudar),
+      onEscala: () => _editarEscala(indice),
+      participantes: <ParticipanteAgenda>[
+        for (final pessoa in _participantes)
+          if (pessoa.nome.text.trim().isNotEmpty)
+            ParticipanteAgenda(
+              nome: pessoa.nome.text.trim(),
+              papeis: pessoa.papeis.text
+                  .split(',')
+                  .map((p) => p.trim())
+                  .where((p) => p.isNotEmpty)
+                  .toList(growable: false),
+            ),
+      ],
+    );
+  }
+
+  /// Quem toca, com o aparelho principal e as reservas. É outra tela com o mesmo
+  /// estado: nada se grava antes de “Salvar”.
+  Future<void> _abrirQuemToca() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ListenableBuilder(
+          listenable: _pessoas,
+          builder: (context, _) => _quemToca(CoreL10n.of(context)),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  /// Muda algo de quem toca e refaz as duas telas.
+  void _mudarPessoas(VoidCallback mudar) {
+    setState(mudar);
+    _pessoas.value++;
+  }
+
+  Widget _quemToca(CoreL10n l10n) => Scaffold(
+    appBar: AppBar(title: NomeDaTela(l10n.agendaParticipants)),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        if (_participantes.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(l10n.agendaNoParticipants),
+          ),
+        for (int indice = 0; indice < _participantes.length; indice++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: _participantes[indice].nome,
+                    decoration: InputDecoration(
+                      labelText: l10n.agendaParticipantName,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    controller: _participantes[indice].papeis,
+                    decoration: InputDecoration(
+                      labelText: l10n.agendaParticipantRoles,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.comumExcluir,
+                  onPressed: () => _removerParticipante(indice),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                ),
+              ],
+            ),
+          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: <Widget>[
+            TextButton.icon(
+              key: const Key('agenda-carregar-formacao'),
+              onPressed: _carregarFormacao,
+              icon: const Icon(Icons.groups_outlined),
+              label: Text(l10n.comunidadeCarregarFormacao),
+            ),
+            TextButton.icon(
+              onPressed: _adicionarParticipante,
+              icon: const Icon(Icons.person_add_alt),
+              label: Text(l10n.agendaAddParticipant),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _seletorDePessoa(
+          chave: 'agenda-ancora',
+          rotulo: l10n.agendaAncora,
+          valor: _ancora,
+          aoMudar: (v) => _mudarPessoas(() => _ancora = v),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _seletorDePessoa(
+                chave: 'agenda-substituto-1',
+                rotulo: l10n.agendaSubstituto1,
+                valor: _substituto1,
+                aoMudar: (v) => _mudarPessoas(() => _substituto1 = v),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _seletorDePessoa(
+                chave: 'agenda-substituto-2',
+                rotulo: l10n.agendaSubstituto2,
+                valor: _substituto2,
+                aoMudar: (v) => _mudarPessoas(() => _substituto2 = v),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 /// Quando é: os dois próximos domingos a um toque, ou outra data no calendário.
@@ -1265,148 +1359,6 @@ class _EscolhaDaData extends StatelessWidget {
   }
 }
 
-/// O seletor de obra: a biblioteca do núcleo, com filtro por título.
-///
-/// A lista sai da biblioteca **agora** — inclusive o que a obra declara hoje — e
-/// o erro do núcleo aparece aqui dentro, com o caminho de recarregar. Obra que já
-/// está no evento não é oferecida: o núcleo recusaria a execução repetida.
-class _SeletorDeObra extends StatefulWidget {
-  const _SeletorDeObra({
-    required this.carregar,
-    required this.diretorio,
-    required this.jaNoEvento,
-  });
-
-  final ListarObras carregar;
-  final String diretorio;
-  final Set<String> jaNoEvento;
-
-  @override
-  State<_SeletorDeObra> createState() => _SeletorDeObraState();
-}
-
-class _SeletorDeObraState extends State<_SeletorDeObra> {
-  List<SongSummary> _obras = const <SongSummary>[];
-  final TextEditingController _filtro = TextEditingController();
-  bool _carregando = true;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    _carregar();
-  }
-
-  @override
-  void dispose() {
-    _filtro.dispose();
-    super.dispose();
-  }
-
-  Future<void> _carregar() async {
-    setState(() {
-      _carregando = true;
-      _erro = null;
-    });
-    try {
-      final obras = await widget.carregar(widget.diretorio);
-      if (!mounted) return;
-      setState(() {
-        _obras = obras;
-        _carregando = false;
-      });
-    } on Object catch (erro) {
-      if (!mounted) return;
-      setState(() {
-        _obras = const <SongSummary>[];
-        _erro = erro.toString();
-        _carregando = false;
-      });
-    }
-  }
-
-  List<SongSummary> get _visiveis {
-    final String filtro = _filtro.text.trim().toLowerCase();
-    return _obras
-        .where((SongSummary obra) => !widget.jaNoEvento.contains(obra.id))
-        .where(
-          (SongSummary obra) =>
-              filtro.isEmpty || obra.title.toLowerCase().contains(filtro),
-        )
-        .toList(growable: false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final CoreL10n l10n = CoreL10n.of(context);
-    return AlertDialog(
-      title: Text(l10n.agendaPickSong),
-      content: SizedBox(
-        width: double.maxFinite,
-        height: 360,
-        child: _corpo(l10n),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.agendaCancel),
-        ),
-      ],
-    );
-  }
-
-  Widget _corpo(CoreL10n l10n) {
-    if (_carregando) return const Center(child: CircularProgressIndicator());
-    if (_erro != null) {
-      return SingleChildScrollView(
-        child: AreaDeErro(
-          mensagem: l10n.agendaPickerFailed,
-          detalheTecnico: _erro!,
-          onTentarNovamente: _carregar,
-        ),
-      );
-    }
-
-    final List<SongSummary> visiveis = _visiveis;
-    return Column(
-      children: <Widget>[
-        TextField(
-          controller: _filtro,
-          onChanged: (String _) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: l10n.agendaFilterSongs,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (_obras.isEmpty)
-          Expanded(child: Center(child: Text(l10n.agendaPickerEmpty)))
-        else if (visiveis.isEmpty)
-          // Biblioteca cheia e filtro sem resultado não é "biblioteca vazia".
-          Expanded(child: Center(child: Text(l10n.agendaPickerNoMatch)))
-        else
-          Expanded(
-            child: ListView.builder(
-              itemCount: visiveis.length,
-              itemBuilder: (BuildContext context, int indice) {
-                final SongSummary obra = visiveis[indice];
-                return ListTile(
-                  leading: const Icon(Icons.music_note),
-                  title: Text(obra.title.isEmpty ? obra.id : obra.title),
-                  // Sem prosa: o id identifica a obra e o tom vem do bundle.
-                  subtitle: Text(
-                    obra.key == null ? obra.id : '${obra.id} · ${obra.key}',
-                  ),
-                  onTap: () => Navigator.of(context).pop(obra),
-                );
-              },
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 String? _textoOuNulo(String? texto) {
   final String limpo = (texto ?? '').trim();
   return limpo.isEmpty ? null : limpo;
@@ -1415,250 +1367,6 @@ String? _textoOuNulo(String? texto) {
 final RegExp _compassoValidoRe = RegExp(r'^([1-9]|1[0-2])/(1|2|4|8|16)$');
 
 bool _compassoValido(String compasso) => _compassoValidoRe.hasMatch(compasso);
-
-/// Uma execução em edição: a obra, a versão, o tom e os campos do setlist
-/// operacional (F1.1: capo, BPM, compasso, medley e nota de transição).
-class _ExecucaoEditavel {
-  _ExecucaoEditavel({
-    required this.songId,
-    required this.titulo,
-    String? versao,
-    this.tom,
-    this.capo,
-    int? bpm,
-    String? compasso,
-    this.medley = false,
-    String? notaTransicao,
-    Map<String, Set<String>>? atribuicoes,
-  }) : versao = TextEditingController(text: versao ?? ''),
-       bpm = TextEditingController(text: bpm?.toString() ?? ''),
-       compasso = TextEditingController(text: compasso ?? ''),
-       notaTransicao = TextEditingController(text: notaTransicao ?? ''),
-       atribuicoes = atribuicoes ?? <String, Set<String>>{};
-
-  /// O id da obra na biblioteca — é ele que o núcleo grava na execução.
-  final String songId;
-
-  /// Título da obra, só para a tela: o núcleo lê o título do bundle.
-  final String titulo;
-
-  /// O campo de versão. Vazio é "não declarada" — o núcleo registra a ausência.
-  final TextEditingController versao;
-
-  /// Tom declarado para o evento, ou `null` para "não declarado".
-  String? tom;
-
-  /// Capotraste (0–12), ou `null` para "não declarado".
-  int? capo;
-
-  /// Andamento em BPM (20–400), como texto até salvar; vazio = não declarado.
-  final TextEditingController bpm;
-
-  /// Compasso `N/D` (`4/4`, `6/8`), como texto; vazio = não declarado.
-  final TextEditingController compasso;
-
-  /// `true` quando a música emenda na próxima (medley).
-  bool medley;
-
-  /// Nota de transição para a próxima música; vazio = não declarada.
-  final TextEditingController notaTransicao;
-
-  /// A escala **desta música**: papel → nomes. Vazio = escala do evento.
-  Map<String, Set<String>> atribuicoes;
-
-  List<TextEditingController> get campos => <TextEditingController>[
-    versao,
-    bpm,
-    compasso,
-    notaTransicao,
-  ];
-
-  void dispose() {
-    for (final campo in campos) {
-      campo.dispose();
-    }
-  }
-}
-
-/// Uma execução na lista: obra, versão e o tom daquele evento.
-class _LinhaDaExecucao extends StatelessWidget {
-  const _LinhaDaExecucao({
-    super.key,
-    required this.execucao,
-    required this.tons,
-    required this.l10n,
-    required this.alca,
-    required this.onRemover,
-    required this.onTom,
-    required this.onCapo,
-    required this.onMedley,
-    required this.onEscala,
-    required this.participantes,
-  });
-
-  final _ExecucaoEditavel execucao;
-  final List<String> tons;
-  final CoreL10n l10n;
-  final Widget alca;
-  final VoidCallback onRemover;
-  final ValueChanged<String?> onTom;
-  final ValueChanged<int?> onCapo;
-  final ValueChanged<bool> onMedley;
-  final VoidCallback onEscala;
-  final List<ParticipanteAgenda> participantes;
-
-  @override
-  Widget build(BuildContext context) {
-    // O valor corrente **tem** de estar entre os itens: um evento antigo pode
-    // declarar um tom que a lista de hoje não traz (`C#`), e o seletor não pode
-    // estourar por isso.
-    final String tom = execucao.tom ?? '';
-    final List<String> valores = <String>[
-      '',
-      if (!tons.contains(tom) && tom.isNotEmpty) tom,
-      ...tons,
-    ];
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    execucao.titulo.isEmpty ? execucao.songId : execucao.titulo,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                alca,
-                IconButton(
-                  tooltip: l10n.agendaExecutionRemove,
-                  onPressed: onRemover,
-                  icon: const Icon(Icons.delete_outline),
-                ),
-              ],
-            ),
-            TextField(
-              controller: execucao.versao,
-              decoration: InputDecoration(
-                labelText: l10n.agendaExecutionVersion,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: <Widget>[
-                Text(l10n.agendaExecutionKey),
-                const SizedBox(width: 12),
-                DropdownButton<String>(
-                  value: tom,
-                  items: <DropdownMenuItem<String>>[
-                    for (final String valor in valores)
-                      DropdownMenuItem<String>(
-                        value: valor,
-                        // Vazio é "não declarado": um traço, sem inventar tom.
-                        child: Text(valor.isEmpty ? '—' : valor),
-                      ),
-                  ],
-                  onChanged: onTom,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: <Widget>[
-                Text(l10n.agendaExecutionCapo),
-                const SizedBox(width: 8),
-                DropdownButton<int?>(
-                  key: Key('agenda-capo-${execucao.songId}'),
-                  value: execucao.capo,
-                  items: <DropdownMenuItem<int?>>[
-                    const DropdownMenuItem<int?>(value: null, child: Text('—')),
-                    for (int c = 0; c <= 12; c++)
-                      DropdownMenuItem<int?>(value: c, child: Text('$c')),
-                  ],
-                  onChanged: onCapo,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    key: Key('agenda-bpm-${execucao.songId}'),
-                    controller: execucao.bpm,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.agendaExecutionBpm,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    key: Key('agenda-compasso-${execucao.songId}'),
-                    controller: execucao.compasso,
-                    decoration: InputDecoration(
-                      labelText: l10n.agendaExecutionCompasso,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    key: Key('agenda-transicao-${execucao.songId}'),
-                    controller: execucao.notaTransicao,
-                    decoration: InputDecoration(
-                      labelText: l10n.agendaExecutionTransitionNote,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  key: Key('agenda-medley-${execucao.songId}'),
-                  label: Text(l10n.agendaExecutionMedley),
-                  selected: execucao.medley,
-                  onSelected: onMedley,
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    execucao.atribuicoes.isEmpty
-                        ? l10n.agendaScaleEvento
-                        : resumoDaEscalaDaMusica(
-                            atribuicoes: execucao.atribuicoes,
-                            participantes: participantes,
-                            l10n: l10n,
-                          ).join(' · '),
-                    style: Theme.of(context).textTheme.bodySmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: onEscala,
-                  icon: const Icon(Icons.groups_outlined, size: 18),
-                  label: Text(l10n.agendaExecutionScale),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Um participante em edição: nome e papéis (texto separado por vírgula).
 class _ParticipanteEditavel {
