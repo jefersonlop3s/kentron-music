@@ -158,18 +158,18 @@ void main() {
   });
 
   test('o Palco de verdade nasce seguindo, com o tom do evento', () {
-    final evento = EventoAgenda(
+    const evento = EventoAgenda(
       id: 'e',
       nome: 'Ensaio',
-      execucoes: const <ExecucaoAgenda>[
+      execucoes: <ExecucaoAgenda>[
         ExecucaoAgenda(songId: 'a', titulo: 'A', tom: 'D', atribuicoes: []),
       ],
-      participantes: const <ParticipanteAgenda>[],
+      participantes: <ParticipanteAgenda>[],
       core: 'teste',
     );
     final palco =
         abrirSeguindo(
-              ListaParaSeguir(ids: const <String>['a'], evento: evento),
+              const ListaParaSeguir(ids: <String>['a'], evento: evento),
               0,
               '/tmp/biblioteca',
             )

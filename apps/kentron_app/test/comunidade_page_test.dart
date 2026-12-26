@@ -24,13 +24,18 @@ void main() {
   tearDown(() => pasta.deleteSync(recursive: true));
 
   /// Deixa o disco responder, que o relógio do teste não faz andar.
+  ///
+  /// Enquanto a lista carrega, a roda gira e nada assenta: com a máquina cheia o
+  /// disco passa dos 20 ms, então quem manda é a tela, não o relógio.
   Future<void> esperar(WidgetTester tester) async {
-    for (var i = 0; i < 4; i++) {
+    final carregando = find.byType(CircularProgressIndicator);
+    for (var i = 0; i < 4 || (i < 250 && carregando.evaluate().isNotEmpty); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
     }
+    await tester.pumpAndSettle();
   }
 
   Future<ComunidadeVista> lerDoDisco(WidgetTester tester) async =>
