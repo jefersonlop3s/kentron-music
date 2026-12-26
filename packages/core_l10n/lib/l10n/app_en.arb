@@ -76,6 +76,42 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "stageLetterSize": "Text size",
+  "@stageLetterSize": {
+    "description": "Button in the stage bar, title of its sheet and setting: how big the chord chart is."
+  },
+  "stageLetterSizeHelp": "Applies to the chart on stage, on this device.",
+  "@stageLetterSizeHelp": {
+    "description": "Help under the text size choice."
+  },
+  "stageLetterSmall": "Small",
+  "@stageLetterSmall": {
+    "description": "Text size 1 of 5."
+  },
+  "stageLetterNormal": "Normal",
+  "@stageLetterNormal": {
+    "description": "Text size 2 of 5, the default."
+  },
+  "stageLetterLarge": "Large",
+  "@stageLetterLarge": {
+    "description": "Text size 3 of 5."
+  },
+  "stageLetterLarger": "Very large",
+  "@stageLetterLarger": {
+    "description": "Text size 4 of 5."
+  },
+  "stageLetterHuge": "Huge",
+  "@stageLetterHuge": {
+    "description": "Text size 5 of 5."
+  },
+  "stagePreferenceFailed": "Could not save your choice. It only lasts until you close the app.",
+  "@stagePreferenceFailed": {
+    "description": "Shown when a stage preference could not be written to disk."
+  },
+  "settingsOnStage": "On stage",
+  "@settingsOnStage": {
+    "description": "Settings section about the stage screen."
+  },
   "stageUpNext": "Up next",
   "@stageUpNext": {
     "description": "Small label above the name of the next song, in the stage footer button."

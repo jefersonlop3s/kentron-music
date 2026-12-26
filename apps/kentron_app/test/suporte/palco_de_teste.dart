@@ -7,6 +7,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -55,6 +56,9 @@ SongReaderPage palcoDeTeste({
   SessaoDePalco? sessao,
   TransporteDeSessao? rede,
   Duration tempoSemSync = const Duration(hours: 1),
+  PreferenciasDoPalco preferencias = const PreferenciasDoPalco(),
+  Future<PreferenciasDoPalco> Function()? carregarPreferencias,
+  Future<void> Function(PreferenciasDoPalco)? salvarPreferencias,
 }) => SongReaderPage(
   input: '',
   ler: (id) async => cifra ?? cifraDeTeste(titulo: 'Música $id'),
@@ -73,6 +77,8 @@ SongReaderPage palcoDeTeste({
   intervaloRede: const Duration(hours: 1),
   tempoSemSync: tempoSemSync,
   fundoPreto: true,
+  carregarPreferencias: carregarPreferencias ?? () async => preferencias,
+  salvarPreferencias: salvarPreferencias ?? (_) async {},
 );
 
 /// Monta [tela] no [tamanho], com as bordas do sistema quando for celular.

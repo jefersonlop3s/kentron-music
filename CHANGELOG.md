@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F1.1: tamanho da letra (2026-12-25)
+
+- A letra da cifra no Palco tem cinco tamanhos. A escolha fica guardada no aparelho.
+- No Palco, “Tamanho da letra” está no menu do topo (na tela larga, é um botão), e a cifra muda na hora. Em Ajustes, há a seção “No palco”.
+
 ## [feat] E-016 F1.3: mais cifra na tela (2026-12-25)
 
 - No celular, a cifra ocupa 74% da altura da tela (eram 67%); no iPhone 8, 67% (eram 58%).

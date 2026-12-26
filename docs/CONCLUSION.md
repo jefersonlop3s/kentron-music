@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F1.1: tamanho da letra (2026-12-25)
+
+**Status:** 🟢 entregue
+
+- **O que mudou:** 16, 18 (o de sempre), 21, 25 e 30 px na letra, em IBM Plex Sans; o acorde e o nome da parte acompanham, em JetBrains Mono, a 90%. Antes havia um tamanho só.
+- **Onde fica guardado:** `ajustes.json`, na chave `palco_letra`, sem mexer nas outras. Vale para o aparelho, não para a banda. Arquivo estragado ou valor desconhecido dá o tamanho normal.
+- **Se não der para guardar,** o tamanho vale na tela e o app avisa.
+- **No celular a opção fica no menu, não como botão.** Com mais um botão no topo, o nome da música saía cortado em 360, 375 e 393 px; o teste do topo pegou.
+- **Testes:** `palco_letra_test.dart` mede a fonte e o tamanho que saem na tela, fecha e reabre o Palco, e percorre Ajustes.
+
 ## E-016 · F1.3: mais cifra na tela (2026-12-25)
 
 **Status:** 🟢 entregue

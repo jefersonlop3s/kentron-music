@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/comunidade_page.dart';
 import 'package:kentron_app/src/stage/glossario_page.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
+import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
@@ -83,6 +84,7 @@ class _AjustesPageState extends State<AjustesPage> {
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   bool _aceitaAtualizacao = false;
   bool _contagemDeCue = false;
+  PreferenciasDoPalco _palco = const PreferenciasDoPalco();
 
   /// O registro local das escolhas de compasso (opt-in, só neste aparelho).
   bool _registraCompasso = false;
@@ -171,6 +173,9 @@ class _AjustesPageState extends State<AjustesPage> {
     final carregarSistemaInjetado =
         widget.carregarSistemaDeNotacao ??
         () => carregarSistema(raiz: widget.raiz);
+    carregarPreferenciasDoPalco(raiz: widget.raiz).then((valor) {
+      if (mounted) setState(() => _palco = valor);
+    });
     carregarAceita().then((valor) {
       if (mounted) setState(() => _aceitaAtualizacao = valor);
     }, onError: (Object _) {});
@@ -301,6 +306,20 @@ class _AjustesPageState extends State<AjustesPage> {
     }
   }
 
+  Future<void> _ajustarPalco(PreferenciasDoPalco valor) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final anterior = _palco;
+    setState(() => _palco = valor);
+    try {
+      await salvarPreferenciasDoPalco(valor, raiz: widget.raiz);
+    } on Object catch (erro) {
+      // Aqui não há cifra aberta: sem gravar, a escolha não valeria para nada.
+      if (mounted) setState(() => _palco = anterior);
+      avisarErro(mensageiro, l10n.comumNaoDeuCerto, erro);
+    }
+  }
+
   Future<void> _escolher(Locale? idioma) async {
     final controle = IdiomaScope.maybeOf(context);
     if (controle == null || _salvando) return;
@@ -355,6 +374,33 @@ class _AjustesPageState extends State<AjustesPage> {
                 RadioListTile<Locale?>(
                   value: const Locale('es'),
                   title: Text(l10n.idiomaEspanhol),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+            child: KentronSectionTitle(l10n.settingsOnStage),
+          ),
+          Padding(
+            key: const Key('ajustes-letra-do-palco'),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: <Widget>[
+                Text(
+                  l10n.stageLetterSize,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                Text(
+                  l10n.stageLetterSizeHelp,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                EscolhaDaLetra(
+                  valor: _palco.letra,
+                  aoEscolher: (letra) =>
+                      _ajustarPalco(_palco.copyWith(letra: letra)),
                 ),
               ],
             ),

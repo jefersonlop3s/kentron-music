@@ -18,6 +18,7 @@ import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
+import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
 import 'package:kentron_app/src/stage/painel_do_maestro.dart';
@@ -40,10 +41,6 @@ const _mono = TextStyle(
   fontSize: 16,
   height: 1.5,
 );
-
-/// A letra da cifra no palco. Em IBM Plex Sans, 18 px ocupam a largura que a mono
-/// de 16 ocupava: cabe a mesma frase, em letra maior.
-const _tamanhoDaLetra = 18.0;
 
 /// Lê a cifra pelo núcleo. Existe como função de topo porque a ponte recebe
 /// `{required String input}` (nomeado) e o widget precisa de `Function(String)`:
@@ -140,6 +137,8 @@ class SongReaderPage extends StatefulWidget {
     this.abrirEditor = abrirEditorDaCifra,
     this.lerContagemDeCue = carregarContagemDeCue,
     this.fundoPreto = false,
+    this.carregarPreferencias = carregarPreferenciasDoPalco,
+    this.salvarPreferencias = salvarPreferenciasDoPalco,
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -253,6 +252,11 @@ class SongReaderPage extends StatefulWidget {
   /// Abre já com o fundo preto do palco. Quem lê em casa liga pelo botão.
   final bool fundoPreto;
 
+  /// O tamanho da letra e o que mais a pessoa ajustou no Palco; injetáveis para
+  /// o teste não ler nem gravar o `ajustes.json` de quem roda.
+  final Future<PreferenciasDoPalco> Function() carregarPreferencias;
+  final Future<void> Function(PreferenciasDoPalco) salvarPreferencias;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
@@ -264,6 +268,7 @@ class _SongReaderPageState extends State<SongReaderPage>
   Object? _erro;
   late bool _palco = widget.fundoPreto;
   bool _trocandoTom = false;
+  PreferenciasDoPalco _preferencias = const PreferenciasDoPalco();
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
 
   /// A rede da sessão: líder publica, seguidor acompanha (ADR-0035).
@@ -309,12 +314,60 @@ class _SongReaderPageState extends State<SongReaderPage>
     widget.lerContagemDeCue().then((bool valor) {
       if (mounted) setState(() => _contagemDeCue = valor);
     }, onError: (Object _) {});
+    widget.carregarPreferencias().then((valor) {
+      if (mounted) setState(() => _preferencias = valor);
+    }, onError: (Object _) {});
     widget.sessao?.addListener(_aoMudarSessao);
     widget.carregarSistemaDeNotacao().then((valor) {
       if (mounted) setState(() => _sistema = valor);
     });
     _carregarAtual();
   }
+
+  /// Vale na hora e fica guardado. Se não der para guardar, a tela diz.
+  Future<void> _ajustar(PreferenciasDoPalco novas) async {
+    final mensageiro = ScaffoldMessenger.of(context);
+    final frase = CoreL10n.of(context).stagePreferenceFailed;
+    setState(() => _preferencias = novas);
+    try {
+      await widget.salvarPreferencias(novas);
+    } on Object catch (erro) {
+      avisarErro(mensageiro, frase, erro);
+    }
+  }
+
+  /// A folha é baixa e o resto da tela não escurece: a escolha se vê na própria
+  /// cifra.
+  Future<void> _escolherLetra() => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    barrierColor: Colors.transparent,
+    builder: (folha) {
+      final l10n = CoreL10n.of(folha);
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: StatefulBuilder(
+            builder: (_, redesenhar) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: <Widget>[
+                Text(l10n.stageLetterSize, style: KentronType.titleMd),
+                EscolhaDaLetra(
+                  valor: _preferencias.letra,
+                  aoEscolher: (letra) {
+                    _ajustar(_preferencias.copyWith(letra: letra));
+                    redesenhar(() {});
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 
   /// Quantas obras a lista que abriu o leitor traz (biblioteca ou agenda).
   int get _total =>
@@ -1184,6 +1237,12 @@ class _SongReaderPageState extends State<SongReaderPage>
       context,
       chaveDoMenu: const Key('leitura-mais'),
       <AcaoDaBarra>[
+        AcaoDaBarra(
+          chave: const Key('leitura-letra'),
+          icone: Icons.format_size,
+          nome: l10n.stageLetterSize,
+          fazer: _escolherLetra,
+        ),
         if (pronta &&
             id != null &&
             widget.biblioteca != null &&
@@ -1399,6 +1458,7 @@ class _SongReaderPageState extends State<SongReaderPage>
                   _SecaoDaCifra(
                     secao: secao,
                     cor: cor,
+                    letra: _preferencias.letra.px,
                     sistema: _sistema,
                     tom: cifra.key,
                   ),
@@ -1624,12 +1684,14 @@ class _SecaoDaCifra extends StatelessWidget {
   const _SecaoDaCifra({
     required this.secao,
     required this.cor,
+    required this.letra,
     required this.sistema,
     required this.tom,
   });
 
   final SongSection secao;
   final Color cor;
+  final double letra;
   final SistemaDeNotacao sistema;
   final String? tom;
 
@@ -1648,6 +1710,7 @@ class _SecaoDaCifra extends StatelessWidget {
                 nome,
                 style: _mono.copyWith(
                   color: _vibrantGold,
+                  fontSize: letra * .9,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -1655,7 +1718,7 @@ class _SecaoDaCifra extends StatelessWidget {
           LinhasDaCifra(
             linhas: secao.lines,
             estilo: EstiloDaCifra(
-              tamanho: _tamanhoDaLetra,
+              tamanho: letra,
               corDaLetra: cor,
               corDoAcorde: _vibrantGold,
             ),
