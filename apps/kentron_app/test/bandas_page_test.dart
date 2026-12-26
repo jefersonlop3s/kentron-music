@@ -6,6 +6,9 @@ import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
+import 'package:kentron_app/src/stage/entrar_na_banda.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'suporte/banda_falsa.dart';
@@ -49,6 +52,8 @@ Future<BandasFalsa> _montar(WidgetTester tester) async {
         lerQr: (_) async => null,
         cameraDisponivel: false,
         nomeDoAparelhoPadrao: 'iPhone',
+        deQueBanda: (_) => 'Coral da Praça',
+        lembrarNome: (_) {},
       ),
     ),
   );
@@ -102,9 +107,10 @@ void main() {
     );
   });
 
-  testWidgets('entrar em outro grupo usa o diálogo do QR e acrescenta o vínculo', (
+  testWidgets('entrar em outra banda pede só o convite e o nome', (
     tester,
   ) async {
+    areaDeTransferencia();
     final bandas = await _montar(tester);
     await tester.tap(find.byKey(const Key('banda-mais')));
     await tester.pumpAndSettle();
@@ -115,15 +121,75 @@ void main() {
       'kentron://banda/1/abc',
     );
     await tester.pump();
-    await tester.tap(find.byKey(const Key('banda-tipo-grupo-entrar')));
+    await tester.tap(find.byKey(const Key('banda-colar-continuar')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choir').last);
-    await tester.pumpAndSettle();
+    expect(find.text('Coral da Praça'), findsOneWidget);
     await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
     await tester.pumpAndSettle();
     expect(
       bandas.chamadas,
-      <String>['entrarEmGrupo(kentron://banda/1/abc|iPhone|coral)'],
+      <String>['entrarEmGrupo(kentron://banda/1/abc|iPhone|banda)'],
     );
+  });
+
+  group('à espera de quem conduz', () {
+    Future<BandaQueEspera> pedir(WidgetTester tester) async {
+      areaDeTransferencia('kentron://banda/1/abc');
+      final banda = BandaQueEspera();
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: BandaPage(
+            banda: banda,
+            cameraDisponivel: false,
+            nomeDoAparelhoPadrao: 'Bruno',
+            deQueBanda: (_) => 'Banda Quintal',
+            lembrarNome: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('banda-colar-convite')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
+      await tester.pumpAndSettle();
+      expect(find.text('4821'), findsOneWidget, reason: 'na mesma tela');
+      expect(find.text('Diga este número a quem convidou você'), findsOne);
+      return banda;
+    }
+
+    const recusa = ErroDePareamento('x', falha: FalhaDaBanda.semRede);
+
+    testWidgets('aprovado, volta para a Banda', (tester) async {
+      final banda = await pedir(tester);
+      banda.decisao.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(EntrarNaBandaPage), findsNothing);
+      expect(find.byType(BandaPage), findsOneWidget);
+    });
+
+    testWidgets('se falha, diz por quê ali mesmo, com o nome no lugar', (
+      tester,
+    ) async {
+      final banda = await pedir(tester);
+      banda.decisao.completeError(recusa);
+      await tester.pumpAndSettle();
+      expect(find.byType(FraseDeErro), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Bruno'), findsOneWidget);
+    });
+
+    testWidgets('quem saiu da tela vê o número na Banda e a falha no rodapé', (
+      tester,
+    ) async {
+      final banda = await pedir(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(EntrarNaBandaPage), findsNothing);
+      expect(find.text('4821'), findsOneWidget);
+      banda.decisao.completeError(recusa);
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byKey(const Key('banda-comecar')), findsOneWidget);
+    });
   });
 }

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert' show utf8;
-import 'dart:io' show Platform;
 
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
@@ -14,11 +13,13 @@ import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/comunidade_page.dart';
 import 'package:kentron_app/src/stage/convite_da_banda.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
+import 'package:kentron_app/src/stage/entrar_na_banda.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/leitor_de_qr.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
+import 'package:kentron_app/src/stage/quem_sou.dart';
 import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +39,8 @@ class BandaPage extends StatelessWidget {
     this.nomeDoAparelhoPadrao,
     this.enviarMensagem = enviarPeloSistema,
     this.carregarBiblioteca = listarBiblioteca,
+    this.deQueBanda = bandaDoConvite,
+    this.lembrarNome = guardarQuemSou,
   });
 
   /// A banda desta tela. Sem ela, usa a do app ([BandaScope]).
@@ -49,7 +52,7 @@ class BandaPage extends StatelessWidget {
   /// `null`: a plataforma decide ([leitorDeQrDisponivel]).
   final bool? cameraDisponivel;
 
-  /// O nome sugerido ao aparelho (`null`: o nome da máquina).
+  /// O nome da pessoa, já preenchido (`null`: o último que ela disse ao app).
   final String? nomeDoAparelhoPadrao;
 
   /// Como o convite sai por mensagem.
@@ -58,20 +61,15 @@ class BandaPage extends StatelessWidget {
   /// Dá nome às músicas de um evento recebido.
   final CarregarNomes carregarBiblioteca;
 
+  /// De que banda é o convite lido.
+  final BandaDoConvite deQueBanda;
+
+  /// Guarda neste aparelho o nome com que a pessoa entrou.
+  final ValueChanged<String> lembrarNome;
+
   String get _nomeSugerido {
-    final dado = nomeDoAparelhoPadrao;
-    if (dado != null) {
-      return cortarEmBytes(semFormatoInvisivel(dado), nomeDoAparelhoMaxBytes);
-    }
-    try {
-      // O nome da máquina pode passar do limite ("MacBook Pro de Jeferson ...").
-      return cortarEmBytes(
-        semFormatoInvisivel(Platform.localHostname),
-        nomeDoAparelhoMaxBytes,
-      );
-    } on Object {
-      return '';
-    }
+    final nome = nomeDoAparelhoPadrao ?? ultimoNomeDito();
+    return cortarEmBytes(semFormatoInvisivel(nome), nomeDoAparelhoMaxBytes);
   }
 
   @override
@@ -91,13 +89,75 @@ class BandaPage extends StatelessWidget {
         appBar: _barra(context, b),
         body: _Corpo(
           banda: b,
-          lerQr: lerQr,
-          cameraDisponivel: cameraDisponivel ?? leitorDeQrDisponivel,
-          nomeSugerido: _nomeSugerido,
+          comecar: ComecarNaBanda(
+            cameraDisponivel: _camera,
+            aoLerQr: () => _entrar(context, b, lerQr),
+            aoColar: () => _entrar(context, b, colarConvite),
+            aoCriar: () => _criar(context, b),
+          ),
           enviarMensagem: enviarMensagem,
           carregarBiblioteca: carregarBiblioteca,
         ),
       ),
+    );
+  }
+
+  bool get _camera => cameraDisponivel ?? leitorDeQrDisponivel;
+
+  /// Lê o convite com [ler] (câmera ou texto colado) e abre a confirmação do nome.
+  Future<void> _entrar(
+    BuildContext context,
+    BandaDaTela banda,
+    LeitorDeQr ler,
+  ) async {
+    final lido = await ler(context);
+    if (lido == null || !context.mounted) return;
+    final convite = conviteNoTexto(lido);
+    final String nomeDaBanda;
+    try {
+      nomeDaBanda = deQueBanda(convite);
+    } on Object catch (erro) {
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        CoreL10n.of(context).bandaFalhaConvite,
+        erro,
+      );
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EntrarNaBandaPage(
+          banda: banda,
+          convite: convite,
+          nomeDaBanda: nomeDaBanda,
+          nomeSugerido: _nomeSugerido,
+          lembrarNome: lembrarNome,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _criar(BuildContext context, BandaDaTela banda) async {
+    final bandas = banda is BandasDaTela ? banda : null;
+    final dados = await showDialog<(String, String, TipoDeGrupo)>(
+      context: context,
+      builder: (_) => _DialogoDeCriar(
+        nomeSugerido: _nomeSugerido,
+        comTipo: bandas != null,
+        outra: bandas != null && bandas.grupos.isNotEmpty,
+      ),
+    );
+    if (dados == null || !context.mounted) return;
+    lembrarNome(dados.$2);
+    await _agir(
+      context,
+      () => bandas != null
+          ? bandas.criarGrupo(
+              nome: dados.$1,
+              nomeDoAparelho: dados.$2,
+              tipo: dados.$3,
+            )
+          : banda.criar(nomeDaBanda: dados.$1, nomeDoAparelho: dados.$2),
     );
   }
 
@@ -127,21 +187,15 @@ class BandaPage extends StatelessWidget {
             icone: Icons.add,
             nome: l10n.bandaCriarGrupoAcao,
             recolhida: true,
-            fazer: () => _criarGrupo(context, bandas, _nomeSugerido),
+            fazer: () => _criar(context, bandas),
           ),
           AcaoDaBarra(
             chave: const Key('banda-entrar-grupo'),
             icone: Icons.qr_code_scanner,
             nome: l10n.bandaEntrarOutroGrupoAcao,
             recolhida: true,
-            fazer: () => _entrar(
-              context,
-              bandas,
-              lerQr,
-              cameraDisponivel ?? leitorDeQrDisponivel,
-              _nomeSugerido,
-              bandas: bandas,
-            ),
+            fazer: () =>
+                _entrar(context, bandas, _camera ? lerQr : colarConvite),
           ),
         ],
         if (dentro && b.entrada == null)
@@ -325,17 +379,15 @@ class LimiteDeBytes extends TextInputFormatter {
 class _Corpo extends StatelessWidget {
   const _Corpo({
     required this.banda,
-    required this.lerQr,
-    required this.cameraDisponivel,
-    required this.nomeSugerido,
+    required this.comecar,
     required this.enviarMensagem,
     required this.carregarBiblioteca,
   });
 
   final BandaDaTela banda;
-  final LeitorDeQr lerQr;
-  final bool cameraDisponivel;
-  final String nomeSugerido;
+
+  /// O que se vê sem banda nenhuma.
+  final Widget comecar;
   final EnviarMensagem enviarMensagem;
   final CarregarNomes carregarBiblioteca;
 
@@ -350,26 +402,14 @@ class _Corpo extends StatelessWidget {
       if (banda.erro != null) _AvisoDeErro(banda: banda),
       // Com uma banda só, o nome dela já é o título.
       if (bandas != null && _comLista(bandas))
-        _ListaDeGrupos(
-          bandas: bandas,
-          lerQr: lerQr,
-          cameraDisponivel: cameraDisponivel,
-          nomeSugerido: nomeSugerido,
-        ),
+        _ListaDeGrupos(bandas: bandas),
       if (bandas != null && _comLista(bandas)) const SizedBox(height: 12),
       if (banda.entrada != null)
-        _CartaoDeEspera(entrada: banda.entrada!)
-      else if (bandas != null && banda.papel == PapelNaBanda.nenhum)
-        const SizedBox.shrink()
+        CartaoDeEspera(entrada: banda.entrada!)
       else
         ...switch (banda.papel) {
           PapelNaBanda.nenhum => <Widget>[
-            _CartaoSemBanda(
-              banda: banda,
-              lerQr: lerQr,
-              cameraDisponivel: cameraDisponivel,
-              nomeSugerido: nomeSugerido,
-            ),
+            if (bandas == null || bandas.grupos.isEmpty) comecar,
           ],
           PapelNaBanda.ancora => <Widget>[
             OutlinedButton.icon(
@@ -467,25 +507,18 @@ class _AtalhoDasPessoas extends StatelessWidget {
 
 // ------------------------------------------------------------ meus grupos
 
-/// A lista aparece sem banda nenhuma, com duas ou mais, com nenhuma ativa ou
-/// quando a única tem um erro a mostrar.
+/// A lista aparece com duas bandas ou mais, com nenhuma ativa ou quando a única
+/// tem um erro a mostrar.
 bool _comLista(BandasDaTela bandas) =>
-    bandas.grupos.length != 1 ||
-    bandas.papel == PapelNaBanda.nenhum ||
-    bandas.grupos.single.erro != null;
+    bandas.grupos.isNotEmpty &&
+    (bandas.grupos.length > 1 ||
+        bandas.papel == PapelNaBanda.nenhum ||
+        bandas.grupos.single.erro != null);
 
 class _ListaDeGrupos extends StatelessWidget {
-  const _ListaDeGrupos({
-    required this.bandas,
-    required this.lerQr,
-    required this.cameraDisponivel,
-    required this.nomeSugerido,
-  });
+  const _ListaDeGrupos({required this.bandas});
 
   final BandasDaTela bandas;
-  final LeitorDeQr lerQr;
-  final bool cameraDisponivel;
-  final String nomeSugerido;
 
   String _tipo(CoreL10n l10n, TipoDeGrupo tipo) => switch (tipo) {
     TipoDeGrupo.banda => l10n.bandaTipoBanda,
@@ -499,7 +532,6 @@ class _ListaDeGrupos extends StatelessWidget {
     final grupos = bandas.grupos;
     return KentronCard(
       key: const Key('banda-grupos'),
-      destaque: grupos.isEmpty,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -530,7 +562,8 @@ class _ListaDeGrupos extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 4,
                       children: <Widget>[
-                        KentronTag(_tipo(l10n, g.tipo)),
+                        // O convite não diz o tipo: só quem criou sabe.
+                        if (g.ehAncora) KentronTag(_tipo(l10n, g.tipo)),
                         KentronTag(
                           g.ehAncora ? l10n.bandaEhAncora : l10n.bandaEhMembro,
                         ),
@@ -565,32 +598,6 @@ class _ListaDeGrupos extends StatelessWidget {
                   ),
                 ),
           ],
-          if (grupos.isEmpty) const SizedBox(height: 12),
-          if (grupos.isEmpty) Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: <Widget>[
-              FilledButton.icon(
-                key: const Key('banda-criar-grupo'),
-                onPressed: () => _criarGrupo(context, bandas, nomeSugerido),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.bandaCriarGrupoAcao),
-              ),
-              OutlinedButton.icon(
-                key: const Key('banda-entrar-grupo'),
-                onPressed: () => _entrar(
-                  context,
-                  bandas,
-                  lerQr,
-                  cameraDisponivel,
-                  nomeSugerido,
-                  bandas: bandas,
-                ),
-                icon: const Icon(Icons.qr_code_scanner),
-                label: Text(l10n.bandaEntrarOutroGrupoAcao),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -667,105 +674,6 @@ class _AvisoDeErro extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ------------------------------------------------------------ sem banda e espera
-
-class _CartaoSemBanda extends StatelessWidget {
-  const _CartaoSemBanda({
-    required this.banda,
-    required this.lerQr,
-    required this.cameraDisponivel,
-    required this.nomeSugerido,
-  });
-
-  final BandaDaTela banda;
-  final LeitorDeQr lerQr;
-  final bool cameraDisponivel;
-  final String nomeSugerido;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    return KentronCard(
-      destaque: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(l10n.bandaSemBandaTitulo, style: KentronType.headlineSm),
-          const SizedBox(height: 8),
-          Text(l10n.bandaSemBandaCorpo, style: KentronType.bodyMd),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: <Widget>[
-              FilledButton.icon(
-                key: const Key('banda-criar'),
-                onPressed: () => _criar(context, banda, nomeSugerido),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.bandaCriarAcao),
-              ),
-              OutlinedButton.icon(
-                key: const Key('banda-entrar'),
-                onPressed: () => _entrar(
-                  context,
-                  banda,
-                  lerQr,
-                  cameraDisponivel,
-                  nomeSugerido,
-                ),
-                icon: const Icon(Icons.qr_code_scanner),
-                label: Text(l10n.bandaEntrarAcao),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CartaoDeEspera extends StatelessWidget {
-  const _CartaoDeEspera({required this.entrada});
-
-  final EntradaEmCurso entrada;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    final codigo = entrada.codigo;
-    return KentronCard(
-      destaque: true,
-      child: Column(
-        key: const Key('banda-espera'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(l10n.bandaAguardandoTitulo, style: KentronType.headlineSm),
-          const SizedBox(height: 8),
-          if (codigo == null) ...<Widget>[
-            Text(l10n.bandaAguardandoSemCodigo, style: KentronType.bodyMd),
-            const SizedBox(height: 12),
-            const LinearProgressIndicator(),
-          ] else ...<Widget>[
-            Text(l10n.bandaAguardandoCorpo, style: KentronType.bodyMd),
-            const SizedBox(height: 16),
-            Center(
-              child: Text(
-                codigo,
-                key: const Key('banda-codigo'),
-                style: KentronType.displayLg.copyWith(
-                  fontFamily: KentronType.mono,
-                  letterSpacing: 10,
-                  color: KentronColors.secondary,
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }
@@ -1291,79 +1199,18 @@ Future<void> _convidar(
   );
 }
 
-Future<void> _criar(
-  BuildContext context,
-  BandaDaTela banda,
-  String nomeSugerido,
-) async {
-  final dados = await showDialog<(String, String, TipoDeGrupo)>(
-    context: context,
-    builder: (_) => _DialogoDeCriar(nomeSugerido: nomeSugerido),
-  );
-  if (dados == null || !context.mounted) return;
-  await _agir(
-    context,
-    () => banda.criar(nomeDaBanda: dados.$1, nomeDoAparelho: dados.$2),
-  );
-}
-
-Future<void> _criarGrupo(
-  BuildContext context,
-  BandasDaTela bandas,
-  String nomeSugerido,
-) async {
-  final dados = await showDialog<(String, String, TipoDeGrupo)>(
-    context: context,
-    builder: (_) => _DialogoDeCriar(nomeSugerido: nomeSugerido, comTipo: true),
-  );
-  if (dados == null || !context.mounted) return;
-  await _agir(
-    context,
-    () => bandas.criarGrupo(
-      nome: dados.$1,
-      nomeDoAparelho: dados.$2,
-      tipo: dados.$3,
-    ),
-  );
-}
-
-Future<void> _entrar(
-  BuildContext context,
-  BandaDaTela banda,
-  LeitorDeQr lerQr,
-  bool cameraDisponivel,
-  String nomeSugerido, {
-  BandasDaTela? bandas,
-}) async {
-  final dados = await showDialog<(String, String, TipoDeGrupo)>(
-    context: context,
-    builder: (_) => _DialogoDeEntrar(
-      lerQr: lerQr,
-      cameraDisponivel: cameraDisponivel,
-      nomeSugerido: nomeSugerido,
-      comTipo: bandas != null,
-    ),
-  );
-  if (dados == null || !context.mounted) return;
-  // O pedido fica aberto até o líder decidir: o cartão de espera mostra o código
-  // enquanto isso e a falha (recusa, rede) volta como faixa.
-  await _agir(
-    context,
-    () => bandas != null
-        ? bandas.entrarEmGrupo(
-            convite: dados.$1,
-            nomeDoAparelho: dados.$2,
-            tipo: dados.$3,
-          )
-        : banda.entrar(convite: dados.$1, nomeDoAparelho: dados.$2),
-  );
-}
-
 class _DialogoDeCriar extends StatefulWidget {
-  const _DialogoDeCriar({required this.nomeSugerido, this.comTipo = false});
+  const _DialogoDeCriar({
+    required this.nomeSugerido,
+    required this.comTipo,
+    required this.outra,
+  });
 
   final String nomeSugerido;
   final bool comTipo;
+
+  /// Já há uma banda neste aparelho.
+  final bool outra;
 
   @override
   State<_DialogoDeCriar> createState() => _DialogoDeCriarState();
@@ -1391,7 +1238,7 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
     final l10n = CoreL10n.of(context);
     return AlertDialog(
       title: Text(
-        widget.comTipo ? l10n.bandaCriarGrupoTitulo : l10n.bandaCriarTitulo,
+        widget.outra ? l10n.bandaCriarGrupoTitulo : l10n.bandaCriarTitulo,
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1456,132 +1303,6 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
                 ).pop((_banda.text.trim(), _aparelho.text.trim(), _tipo))
               : null,
           child: Text(l10n.bandaCriarConfirmar),
-        ),
-      ],
-    );
-  }
-}
-
-class _DialogoDeEntrar extends StatefulWidget {
-  const _DialogoDeEntrar({
-    required this.lerQr,
-    required this.cameraDisponivel,
-    required this.nomeSugerido,
-    this.comTipo = false,
-  });
-
-  final LeitorDeQr lerQr;
-  final bool cameraDisponivel;
-  final String nomeSugerido;
-  final bool comTipo;
-
-  @override
-  State<_DialogoDeEntrar> createState() => _DialogoDeEntrarState();
-}
-
-class _DialogoDeEntrarState extends State<_DialogoDeEntrar> {
-  final _convite = TextEditingController();
-  late final TextEditingController _aparelho = TextEditingController(
-    text: widget.nomeSugerido,
-  );
-  TipoDeGrupo _tipo = TipoDeGrupo.banda;
-
-  @override
-  void dispose() {
-    _convite.dispose();
-    _aparelho.dispose();
-    super.dispose();
-  }
-
-  bool get _valido =>
-      _convite.text.trim().isNotEmpty && _aparelho.text.trim().isNotEmpty;
-
-  Future<void> _ler() async {
-    final texto = await widget.lerQr(context);
-    if (texto == null || !mounted) return;
-    setState(() => _convite.text = texto.trim());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    return AlertDialog(
-      title: Text(l10n.bandaEntrarTitulo),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            if (widget.comTipo) ...<Widget>[
-              DropdownButtonFormField<TipoDeGrupo>(
-                key: const Key('banda-tipo-grupo-entrar'),
-                initialValue: _tipo,
-                decoration: InputDecoration(labelText: l10n.bandaTipoGrupo),
-                items: <DropdownMenuItem<TipoDeGrupo>>[
-                  DropdownMenuItem(
-                    value: TipoDeGrupo.banda,
-                    child: Text(l10n.bandaTipoBanda),
-                  ),
-                  DropdownMenuItem(
-                    value: TipoDeGrupo.coral,
-                    child: Text(l10n.bandaTipoCoral),
-                  ),
-                  DropdownMenuItem(
-                    value: TipoDeGrupo.conjunto,
-                    child: Text(l10n.bandaTipoConjunto),
-                  ),
-                ],
-                onChanged: (v) => setState(() => _tipo = v ?? _tipo),
-              ),
-              const SizedBox(height: 12),
-            ],
-            TextField(
-              key: const Key('banda-campo-nome-do-aparelho'),
-              controller: _aparelho,
-              inputFormatters: const <TextInputFormatter>[
-                SemFormatoInvisivel(),
-                LimiteDeBytes(nomeDoAparelhoMaxBytes),
-              ],
-              decoration: InputDecoration(labelText: l10n.bandaNomeDoAparelho),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 12),
-            if (widget.cameraDisponivel)
-              OutlinedButton.icon(
-                key: const Key('banda-ler-qr'),
-                onPressed: _ler,
-                icon: const Icon(Icons.qr_code_scanner),
-                label: Text(l10n.bandaLerQr),
-              ),
-            if (widget.cameraDisponivel) const SizedBox(height: 12),
-            TextField(
-              key: const Key('banda-campo-convite'),
-              controller: _convite,
-              minLines: 2,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: l10n.bandaConviteDica,
-                helperText: l10n.bandaConviteColarAjuda,
-                helperMaxLines: 3,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.comumCancelar),
-        ),
-        FilledButton(
-          key: const Key('banda-entrar-confirmar'),
-          onPressed: _valido
-              ? () => Navigator.of(
-                  context,
-                ).pop((_convite.text.trim(), _aparelho.text.trim(), _tipo))
-              : null,
-          child: Text(l10n.bandaEntrarConfirmar),
         ),
       ],
     );

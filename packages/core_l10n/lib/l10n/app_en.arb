@@ -76,6 +76,34 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "bandaRecebiConvite": "I got an invitation",
+  "@bandaRecebiConvite": {
+    "description": "Primeiro caminho para quem não está em nenhuma banda."
+  },
+  "bandaRecebiConviteAjuda": "By QR code or message.",
+  "@bandaRecebiConviteAjuda": {
+    "description": "Como o convite chega."
+  },
+  "bandaColarConvite": "Paste invitation",
+  "@bandaColarConvite": {
+    "description": "Botão e título de quem entra com o texto do convite."
+  },
+  "bandaVouConduzir": "I am going to lead the band",
+  "@bandaVouConduzir": {
+    "description": "Segundo caminho: criar a banda."
+  },
+  "bandaVouConduzirAjuda": "Create the band and invite the musicians.",
+  "@bandaVouConduzirAjuda": {
+    "description": "O que faz quem cria a banda."
+  },
+  "bandaNomeAjuda": "This is how the band sees you.",
+  "@bandaNomeAjuda": {
+    "description": "Ajuda do campo de nome ao entrar na banda."
+  },
+  "bandaSemCamera": "No camera?",
+  "@bandaSemCamera": {
+    "description": "No rodapé da câmera, ao lado de Colar convite."
+  },
   "bandaMusicaQueFalta": "a song you do not have",
   "@bandaMusicaQueFalta": {
     "description": "Na lista de músicas de um evento recebido, a que falta neste aparelho."
@@ -2827,22 +2855,20 @@
   "linksDicaYoutube": "https://youtu.be/...",
   "linksDicaDeezer": "https://www.deezer.com/track/...",
   "linksDicaSpotify": "https://open.spotify.com/track/...",
-  "bandaSemBandaTitulo": "Your band",
-  "bandaSemBandaCorpo": "Create a band on this device or join one a leader already created. The band session is encrypted and stays on the local network.",
+  "bandaSemBandaTitulo": "The same page on every device",
+  "bandaSemBandaCorpo": "Whoever leads changes the song and everyone follows. Charts that someone sends reach the whole band. It runs on the local Wi-Fi, without internet.",
   "bandaCriarAcao": "Create a band",
-  "bandaEntrarAcao": "Join a band",
   "bandaCriarTitulo": "Create a band",
   "bandaNomeDaBanda": "Band name",
   "bandaNomeDoAparelho": "Your name in the band",
   "bandaCriarConfirmar": "Create",
   "bandaEntrarTitulo": "Join a band",
-  "bandaLerQr": "Scan the QR",
   "bandaConviteDica": "Invitation text",
-  "bandaConviteColarAjuda": "No camera? Paste the invitation text the leader shared.",
+  "bandaConviteColarAjuda": "You can paste the whole message.",
   "bandaEntrarConfirmar": "Ask to join",
-  "bandaAguardandoTitulo": "Waiting for the leader",
-  "bandaAguardandoCorpo": "Show this code to the leader. They should only approve if the code on their screen is the same.",
-  "bandaAguardandoSemCodigo": "Connecting to the leader…",
+  "bandaAguardandoTitulo": "Tell this number to whoever invited you",
+  "bandaAguardandoCorpo": "Waiting for approval. The number must be the same on the other device.",
+  "bandaAguardandoSemCodigo": "Sending the request…",
   "bandaLerQrTitulo": "Scan the invitation QR",
   "bandaLerQrSemCamera": "The camera could not be opened. Paste the invitation text instead.",
   "bandaLerQrPermissao": "The camera is blocked for this app. Allow it in the system settings or paste the invitation text.",

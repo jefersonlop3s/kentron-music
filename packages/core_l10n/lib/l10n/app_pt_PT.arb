@@ -28,7 +28,6 @@
   "linksNenhumNoArquivo": "O ficheiro não traz link do YouTube, Deezer ou Spotify.",
   "stemsPresencaNota": "Realça 1,2–5 kHz e não altera o ficheiro do stem.",
   "materialViolao": "Viola",
-  "bandaAguardandoCorpo": "Mostre este código ao líder. Ele só deve aprovar se o código no ecrã dele for igual.",
   "bandaCofreIndisponivel": "O cofre do sistema não respondeu. Sem ele a banda não funciona neste aparelho (as chaves nunca ficam em ficheiro).",
   "revisaoOrigemArquivo": "Importada de ficheiro",
   "dicionarioKeyboardNote": "As teclas mostram as notas que o motor entrega para o acorde escrito; a afinação vale para a viola.",

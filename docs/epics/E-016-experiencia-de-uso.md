@@ -136,7 +136,7 @@ Quem chega acha a porta. Quem troca de aparelho não perde nada. Começa quando 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
 | ⬜ **F3.1** Primeiro uso por propósito | PRI-1, PRI-2, PRI-3, PRI-4, PRI-5, PRI-6 | `onboarding_page.dart` | M | Quem tem convite chega à câmera em 1 toque. As quatro respostas cabem em 375×667. | Fim do alpha da banda |
-| ⬜ **F3.2** Entrar pela câmera | ENT-1, ENT-2 | `banda_page.dart` | M | Ler o QR e confirmar o nome: nada mais antes do pedido. | — |
+| ✅ **F3.2** Entrar pela câmera | ENT-1, ENT-2 | `banda_page.dart` | M | Ler o QR e confirmar o nome: nada mais antes do pedido. **Em 2026-12-26:** Sem banda, a tela diz para que ela serve e oferece dois caminhos: “Recebi um convite” e “Vou conduzir a banda”. “Ler o QR do convite” abre a câmera direto; depois, a pessoa só confirma o nome, e o número de quatro dígitos aparece na mesma tela. | — |
 | ✅ **F3.3** Convidar e receber | BAL-2, BAL-4, BAL-5 | `banda_page.dart`, `enviar_a_banda.dart` | P | O convite sai por mensagem ou por QR. A cifra que chega tem nome, não código. **Em 2026-12-26:** “Convidar músico” abre o convite numa tela só dele, com o QR e “Enviar por mensagem”; quem recebe cola a mensagem inteira. Os pedidos entram no alto dessa tela, sem tirar o QR da frente do próximo. O que chega da banda aparece com o nome da música e de quem mandou. | — |
 | ⬜ **F3.4** Banda de quem participa | BAM-1 | `banda_page.dart` | M | “Seguir” aparece sempre que alguém conduz. | F1.4, seguir com um toque |
 | ⬜ **F3.5** Nomes dos papéis | BAL-3 | textos dos três idiomas | P | Nenhuma tela diz âncora ou sucessor, “Líder” só aparece como função da pessoa, e cada papel tem uma linha que explica. | — |

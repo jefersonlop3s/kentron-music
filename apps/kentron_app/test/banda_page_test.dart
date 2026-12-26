@@ -25,6 +25,20 @@ const _minha = 'aa11';
 const _ancora = 'bb22';
 const _teclado = 'cc33';
 
+/// Os nomes que a tela mandou guardar; nada vai para os ajustes de verdade.
+final List<String> nomesLembrados = <String>[];
+
+/// Cola [convite] pelo campo e para na confirmação do nome.
+Future<void> _colar(WidgetTester tester, String convite) async {
+  areaDeTransferencia();
+  await tester.tap(find.byKey(const Key('banda-colar-convite')));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('banda-campo-convite')), convite);
+  await tester.pump();
+  await tester.tap(find.byKey(const Key('banda-colar-continuar')));
+  await tester.pumpAndSettle();
+}
+
 Future<BandaFalsa> _montar(
   WidgetTester tester, {
   void Function(BandaFalsa)? estado,
@@ -48,6 +62,8 @@ Future<BandaFalsa> _montar(
         lerQr: (_) async => lerQr?.call(),
         cameraDisponivel: camera,
         nomeDoAparelhoPadrao: nomeDoAparelho,
+        deQueBanda: (_) => 'Louvor',
+        lembrarNome: nomesLembrados.add,
       ),
     ),
   );
@@ -118,9 +134,14 @@ void main() {
     testWidgets('oferece criar e entrar, e nada de banda', (tester) async {
       await _montar(tester);
 
-      expect(find.text('Your band'), findsOneWidget);
+      expect(find.text('The same page on every device'), findsOneWidget);
       expect(find.byKey(const Key('banda-criar')), findsOneWidget);
-      expect(find.byKey(const Key('banda-entrar')), findsOneWidget);
+      expect(find.byKey(const Key('banda-colar-convite')), findsOneWidget);
+      expect(
+        find.byKey(const Key('banda-ler-qr')),
+        findsNothing,
+        reason: 'Windows e Linux não têm leitor: só o texto',
+      );
       expect(find.byKey(const Key('banda-gerar-convite')), findsNothing);
     });
 
@@ -211,15 +232,10 @@ void main() {
       tester,
     ) async {
       final banda = await _montar(tester);
-      await tester.tap(find.byKey(const Key('banda-entrar')));
-      await tester.pumpAndSettle();
+      await _colar(tester, 'kentron://banda/1/abc');
       await tester.enterText(
         find.byKey(const Key('banda-campo-nome-do-aparelho')),
         '${'x' * 31}ãb',
-      );
-      await tester.enterText(
-        find.byKey(const Key('banda-campo-convite')),
-        'kentron://banda/1/abc',
       );
       await tester.pump();
       await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
@@ -263,15 +279,10 @@ void main() {
       tester,
     ) async {
       final banda = await _montar(tester);
-      await tester.tap(find.byKey(const Key('banda-entrar')));
-      await tester.pumpAndSettle();
+      await _colar(tester, 'kentron://banda/1/abc');
       await tester.enterText(
         find.byKey(const Key('banda-campo-nome-do-aparelho')),
         '\u202EAna',
-      );
-      await tester.enterText(
-        find.byKey(const Key('banda-campo-convite')),
-        'kentron://banda/1/abc',
       );
       await tester.pump();
       await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
@@ -297,38 +308,42 @@ void main() {
       expect(banda.chamadas, isEmpty);
     });
 
-    testWidgets('sem câmera o músico cola o texto do convite', (tester) async {
+    testWidgets('a mensagem colada inteira leva só o convite', (tester) async {
       final banda = await _montar(tester);
-      await tester.tap(find.byKey(const Key('banda-entrar')));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const Key('banda-ler-qr')),
-        findsNothing,
-        reason: 'Windows e Linux não têm leitor: só o texto',
+      await _colar(
+        tester,
+        'Convite para Louvor.\nCole tudo.\n\nkentron://banda/1/abc ',
       );
-      final pedir = find.byKey(const Key('banda-entrar-confirmar'));
-      expect(tester.widget<FilledButton>(pedir).onPressed, isNull);
-
-      await tester.enterText(
-        find.byKey(const Key('banda-campo-convite')),
-        ' kentron://banda/1/abc ',
-      );
-      await tester.pump();
-      await tester.tap(pedir);
+      expect(find.text('Louvor'), findsOneWidget, reason: 'de quem é');
+      expect(find.widgetWithText(TextField, 'iPhone'), findsOneWidget);
+      nomesLembrados.clear();
+      await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
       await tester.pumpAndSettle();
-
       expect(banda.chamadas, <String>['entrar(kentron://banda/1/abc|iPhone)']);
+      expect(nomesLembrados, <String>['iPhone']);
     });
 
-    testWidgets('com câmera, o QR lido preenche o convite', (tester) async {
+    testWidgets('convite já copiado entra sem abrir o campo', (tester) async {
+      areaDeTransferencia('Oi! kentron://banda/1/copiado');
+      final banda = await _montar(tester);
+      await tester.tap(find.byKey(const Key('banda-colar-convite')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('banda-campo-convite')), findsNothing);
+      await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>[
+        'entrar(kentron://banda/1/copiado|iPhone)',
+      ]);
+    });
+
+    testWidgets('com câmera: ler o QR e confirmar o nome, nada mais', (
+      tester,
+    ) async {
       final banda = await _montar(
         tester,
         camera: true,
         lerQr: () async => 'kentron://banda/1/lido-pela-camera',
       );
-      await tester.tap(find.byKey(const Key('banda-entrar')));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-ler-qr')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
@@ -339,22 +354,51 @@ void main() {
       ]);
     });
 
-    testWidgets('voltar da câmera sem ler deixa o convite vazio', (
+    testWidgets('sem nome não há pedido', (tester) async {
+      final banda = await _montar(tester, nomeDoAparelho: '');
+      await _colar(tester, 'kentron://banda/1/abc');
+      final pedir = find.byKey(const Key('banda-entrar-confirmar'));
+      expect(tester.widget<FilledButton>(pedir).onPressed, isNull);
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-nome-do-aparelho')),
+        'Bruno',
+      );
+      await tester.pump();
+      await tester.tap(pedir);
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>['entrar(kentron://banda/1/abc|Bruno)']);
+    });
+
+    testWidgets('voltar da câmera sem ler não muda nada', (tester) async {
+      await _montar(tester, camera: true, lerQr: () async => null);
+      await tester.tap(find.byKey(const Key('banda-ler-qr')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('banda-comecar')), findsOneWidget);
+    });
+
+    testWidgets('o que não é convite para antes de pedir o nome', (
       tester,
     ) async {
-      await _montar(tester, camera: true, lerQr: () async => null);
-      await tester.tap(find.byKey(const Key('banda-entrar')));
+      final banda = BandaFalsa();
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('en'),
+          home: BandaPage(
+            banda: banda,
+            cameraDisponivel: true,
+            nomeDoAparelhoPadrao: 'iPhone',
+            lerQr: (_) async => 'https://exemplo.invalid',
+            deQueBanda: (_) => throw const FormatException('prefixo'),
+            lembrarNome: nomesLembrados.add,
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-ler-qr')));
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.byKey(const Key('banda-entrar-confirmar')),
-            )
-            .onPressed,
-        isNull,
-      );
+      expect(find.text('This is not a band invitation.'), findsOneWidget);
+      expect(find.byKey(const Key('banda-entrar-confirmar')), findsNothing);
+      expect(banda.chamadas, isEmpty);
     });
 
     testWidgets('a espera mostra o código para o líder conferir', (
@@ -365,7 +409,7 @@ void main() {
         estado: (b) => b.entrada = const EntradaEmCurso(),
         assentar: false,
       );
-      expect(find.text('Connecting to the leader…'), findsOneWidget);
+      expect(find.text('Sending the request…'), findsOneWidget);
       expect(find.byKey(const Key('banda-codigo')), findsNothing);
       expect(find.byKey(const Key('banda-criar')), findsNothing);
 
@@ -373,6 +417,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('banda-codigo')), findsOneWidget);
       expect(find.text('4821'), findsOneWidget);
+      expect(
+        find.text('Tell this number to whoever invited you'),
+        findsOneWidget,
+      );
     });
   });
 
@@ -380,13 +428,7 @@ void main() {
     Future<void> falhar(WidgetTester tester, Object erro, String texto) async {
       final banda = await _montar(tester);
       banda.falharCom = erro;
-      await tester.tap(find.byKey(const Key('banda-entrar')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('banda-campo-convite')),
-        'kentron://banda/1/x',
-      );
-      await tester.pump();
+      await _colar(tester, 'kentron://banda/1/x');
       await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
       await tester.pumpAndSettle();
       expect(find.text(texto), findsOneWidget);
@@ -437,13 +479,7 @@ void main() {
     testWidgets('qualquer outra mostra o detalhe', (tester) async {
       final banda = await _montar(tester);
       banda.falharCom = StateError('quebrou');
-      await tester.tap(find.byKey(const Key('banda-entrar')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('banda-campo-convite')),
-        'kentron://banda/1/x',
-      );
-      await tester.pump();
+      await _colar(tester, 'kentron://banda/1/x');
       await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
       await tester.pumpAndSettle();
       await esperarDetalheDoErro(tester, 'Bad state: quebrou');

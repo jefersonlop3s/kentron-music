@@ -6,7 +6,11 @@
 //! que ela mostra para cada estado e o que ela pede quando o usuário toca.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
@@ -220,4 +224,41 @@ class BandasFalsa extends BandaFalsa implements BandasDaTela {
     required String nomeDoAparelho,
     TipoDeGrupo tipo = TipoDeGrupo.banda,
   }) => _registrar('entrarEmGrupo($convite|$nomeDoAparelho|${tipo.name})');
+}
+
+/// Uma banda em que o pedido de entrada fica à espera, já com o número, até o
+/// teste completar a [decisao].
+class BandaQueEspera extends BandasFalsa {
+  final decisao = Completer<void>();
+
+  @override
+  Future<void> entrarEmGrupo({
+    required String convite,
+    required String nomeDoAparelho,
+    TipoDeGrupo tipo = TipoDeGrupo.banda,
+  }) async {
+    mudar(() => entrada = const EntradaEmCurso(codigo: '4821'));
+    try {
+      await decisao.future;
+    } finally {
+      mudar(() => entrada = null);
+    }
+  }
+}
+
+/// A área de transferência com [texto] (ou vazia) até o fim do teste.
+void areaDeTransferencia([String? texto]) {
+  final mensageiro =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        ..setMockMethodCallHandler(
+          SystemChannels.platform,
+          (chamada) async => chamada.method == 'Clipboard.getData'
+              ? texto == null
+                    ? null
+                    : <String, dynamic>{'text': texto}
+              : null,
+        );
+  addTearDown(
+    () => mensageiro.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
 }

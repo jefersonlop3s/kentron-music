@@ -313,9 +313,11 @@ Future<SongDetail> _cifra(WidgetTester tester) async {
 
 Widget _banda(BandaDaTela banda) => BandaPage(
   banda: banda,
-  lerQr: (_) async => null,
+  lerQr: (_) async => 'kentron://banda/1/exemplo',
   cameraDisponivel: true,
-  nomeDoAparelhoPadrao: 'Redmi 9T',
+  nomeDoAparelhoPadrao: 'Bruno',
+  deQueBanda: (_) => 'Banda Quintal',
+  lembrarNome: (_) {},
 );
 
 void main() {
@@ -466,9 +468,7 @@ void main() {
         await montar(tester, abrir(), tamanho: tamanho);
         await foto(tester, '$tela-$nome');
         if (tela != 'banda-sem') return;
-        final entrar = find.byKey(const Key('banda-entrar-grupo')).first;
-        await tester.ensureVisible(entrar);
-        await tocar(tester, entrar);
+        await tocar(tester, find.byKey(const Key('banda-ler-qr')));
         await foto(tester, 'banda-entrar-$nome');
       });
     }
@@ -509,9 +509,17 @@ void main() {
     await montar(tester, _banda(banda), tamanho: redmi);
     await foto(tester, 'banda-membro-cel');
   });
+  cena('banda-numero-cel', (tester) async {
+    final banda = BandaQueEspera();
+    await montar(tester, _banda(banda), tamanho: redmi);
+    await tocar(tester, find.byKey(const Key('banda-ler-qr')));
+    await tocar(tester, find.byKey(const Key('banda-entrar-confirmar')));
+    await foto(tester, 'banda-numero-cel');
+    banda.decisao.complete();
+  });
   cena('banda-criar-cel', (tester) async {
     await montar(tester, _banda(BandasFalsa()), tamanho: redmi);
-    await tocar(tester, find.byKey(const Key('banda-criar-grupo')).first);
+    await tocar(tester, find.byKey(const Key('banda-criar')));
     await foto(tester, 'banda-criar-cel');
   });
   cena('ouvir-cel', (tester) async {

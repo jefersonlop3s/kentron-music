@@ -14,6 +14,7 @@ import 'dart:io' show Platform;
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/stage/entrar_na_banda.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -64,28 +65,56 @@ class _TelaDaCameraState extends State<_TelaDaCamera> {
     }
   }
 
+  Future<void> _colar() async {
+    final texto = await colarConvite(context);
+    if (texto == null || _lido || !mounted) return;
+    _lido = true;
+    Navigator.of(context).pop(texto);
+  }
+
   @override
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     return Scaffold(
       appBar: AppBar(title: NomeDaTela(l10n.bandaLerQrTitulo)),
-      body: MobileScanner(
-        controller: _controle,
-        onDetect: _aoLer,
-        errorBuilder: (context, erro) {
-          final negada =
-              erro.errorCode == MobileScannerErrorCode.permissionDenied;
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                negada ? l10n.bandaLerQrPermissao : l10n.bandaLerQrSemCamera,
-                textAlign: TextAlign.center,
-                style: KentronType.bodyMd,
-              ),
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: MobileScanner(
+              controller: _controle,
+              onDetect: _aoLer,
+              errorBuilder: (context, erro) {
+                final negada =
+                    erro.errorCode == MobileScannerErrorCode.permissionDenied;
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      negada ? l10n.bandaLerQrPermissao : l10n.bandaLerQrSemCamera,
+                      textAlign: TextAlign.center,
+                      style: KentronType.bodyMd,
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ),
+          KentronRodape(
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(l10n.bandaSemCamera, style: KentronType.bodyMd),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('camera-colar-convite'),
+                  onPressed: _colar,
+                  icon: const Icon(Icons.content_paste),
+                  label: Text(l10n.bandaColarConvite),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

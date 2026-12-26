@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F3.2: Entrar pela câmera (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Sem banda:** uma frase de para que serve e dois caminhos, com o convite primeiro. Quem não tem câmera vê só “Colar convite”.
+- **Convite errado:** a recusa vem antes de pedir o nome.
+- **Nome:** já vem preenchido com o último que a pessoa disse. Antes vinha o nome da máquina.
+- **Tipo:** quem entra não escolhe mais “banda ou coral”; o convite não traz essa informação, e só quem criou a banda vê a etiqueta.
+- **Se falha:** o motivo aparece na mesma tela. Quem saiu dela vê o número na Banda e a recusa no rodapé.
+- **Medido (393×851):** a tela de entrar caiu de 6 para 3 alvos de toque, e o texto de contraste baixo sumiu.
+- **Testes:** `banda_page_test.dart`, `bandas_page_test.dart`.
+- **Não conferido:** a câmera lendo um QR num celular de verdade. O pedido enviado não tem como ser cancelado; o núcleo não oferece isso.
+
 ## E-016 · F3.3: Convidar e receber (2026-12-26)
 
 **Status:** 🟢 entregue

@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F3.2: Entrar pela câmera (2026-12-26)
+
+- Entrar numa banda ficou curto: ler o QR e confirmar o nome.
+- “Colar convite” aceita a mensagem inteira e funciona também a partir da câmera.
+- O app lembra o seu nome para a próxima banda.
+
 ## [feat] E-016 F3.3: Convidar e receber (2026-12-26)
 
 - O convite da banda também vai por mensagem, além do QR.

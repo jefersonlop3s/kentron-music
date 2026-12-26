@@ -37,6 +37,10 @@ String? quemSouEntre(Iterable<String> participantes, {String? raiz}) {
   return null;
 }
 
+/// O último nome com que a pessoa se apresentou, ou vazio.
+String ultimoNomeDito({String? raiz}) =>
+    kIsWeb ? '' : _nomes(_ajustes(raiz)).firstOrNull ?? '';
+
 /// Guarda [nome] neste aparelho, no lugar de [antes] quando a pessoa trocou. Não
 /// sai daqui: nem na cópia de segurança do evento, nem para a banda. As outras
 /// chaves do arquivo ficam como estavam.
