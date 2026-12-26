@@ -98,6 +98,10 @@ Use estas antes de desenhar outra; cada uma já cumpre a regra e tem teste.
 | Tela de área | `AreaPrincipal`: menu ou barra inferior, e o Voltar que passa pelo Início |
 | Sair com mudança | `perguntarAntesDeSair`, chamado de um `PopScope` |
 | Cifra | `LinhasDaCifra`: acorde preso à sílaba |
+| Cifra que se vira tocando | `CifraDoPalco`: tocar embaixo avança meia página, em cima volta; tecla e pedal também. Na tela larga ela se divide em colunas |
+| Botões embaixo da cifra | `RodapeDoPalco`: uma linha; no celular os comandos da banda vão a uma folha |
+| Folha durante a música | `abrirFolhaDoPalco`: até 40% da tela, sem escurecer a cifra |
+| Preferência de quem toca | `PreferenciasDoPalco`, com o controle em Ajustes, “No palco” |
 | Tela que se lê sem tocar no aparelho | `MantemTelaAcesa`, no `State`: a tela não apaga enquanto está aberta |
 | Falha que ocupa a tela | `AreaDeErro`: a frase à vista e o texto técnico recolhido |
 | Falha no meio da tela ou no rodapé | `FraseDeErro` e `avisarErro`: a frase, e o texto técnico em “Ver detalhe”. Com um diálogo aberto, a falha vai **dentro** dele: o rodapé fica atrás |

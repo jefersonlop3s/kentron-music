@@ -62,7 +62,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tocar no lado direito e a tecla do pedal viram a cifra', (
+  testWidgets('tocar na parte de baixo e a tecla do pedal viram a cifra', (
     tester,
   ) async {
     final sessao = SessaoDePalco(musicas: idsDoPalco);
@@ -83,7 +83,7 @@ void main() {
         .pixels;
     expect(posicao(), 0);
     final janela = janelaDaCifra(tester);
-    await tester.tapAt(Offset(janela.right - 24, janela.center.dy));
+    await tester.tapAt(Offset(janela.center.dx, janela.bottom - 24));
     await tester.pumpAndSettle();
     final depoisDoToque = posicao();
     expect(depoisDoToque, greaterThan(0));

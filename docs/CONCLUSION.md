@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · Fase 1 (Palco) fechada (2026-12-25)
+
+**Status:** 🟢 8 de 8 entregas; falta conferir com a banda, no ensaio
+
+- **Cifra na tela do Palco, desde a auditoria:** de 67% para 74% no celular, de 50% para 67% no iPhone 8 e de 75% para 80% no notebook. No notebook e nos tablets a música da foto cabe inteira.
+- **Tarefas:** abrir o próximo evento seguindo a banda foi de 6 para 2 toques. O backup foi de 54 para 55 ações, porque a tela de Ajustes cresceu. As outras não mudaram.
+- **Nos aparelhos:** `palco_fase1_plataforma_test.dart`, `sessao_plataforma_test.dart` e `smoke_plataforma_test.dart` passaram no emulador Android `kentron` e no simulador iPhone 18 Pro (iOS 27.2), 7 testes em cada um. A rede é um par em memória, e a tecla do pedal é simulada.
+- **Não provado:** pedal físico, vibração sentida na mão, aparelho saindo do Wi-Fi e a rede entre celulares de verdade.
+
 ## E-016 · F1.8: detalhes do palco (2026-12-25)
 
 **Status:** 🟢 entregue; a vibração precisa ser sentida em um aparelho físico

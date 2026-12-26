@@ -105,7 +105,7 @@ const JANELAS = [
 const ENSAIO = [
   ['Criar a banda, entrar por QR, aprovar', '“Aprovar” está fora da tela, e quem chega não acha onde ler o QR.', 'BAL1 ENT1 ENT2 PRI1', 'A Fase 0 põe o pedido no topo. Para entrar, mostre o caminho antes: Banda, Entrar em outro grupo, Ler o QR.'],
   ['Seguir quem conduz por três trocas de música', 'Sem toque, a tela apaga no tempo do aparelho, e ele pode sair da rede. “Sincronizado” aparece mesmo sem sessão.', 'PAL2 PAL4', 'A Fase 0 resolve.'],
-  ['Alguém não tem a música', 'Quem conduz vê quantos acompanham, não quem ficou para trás.', 'GRD2 LID3', 'Fica para a Fase 1. No dia, confira no aparelho de cada um.'],
+  ['Alguém não tem a música', 'Quem conduz vê quantos acompanham, não quem ficou para trás.', 'GRD2 LID3', 'A Fase 1 resolve: a lista diz o nome de quem está sem a música.'],
   ['Receber cifra e evento da banda', 'A agenda abre fora de ordem, e o aviso traz o código da música no lugar do nome.', 'AGE1 INI1 BAL4', 'A Fase 0 resolve a ordem. O nome da música vem na Fase 3.'],
   ['Tocar no tom do evento', 'Pelo Ensaio, capotraste e BPM chegam vazios. Na quebra de linha, o acorde cai na sílaba errada.', 'ENS1 PAL1', 'A Fase 0 resolve.'],
   ['Remover alguém e passar a liderança', '“Âncora” e “sucessor” pedem explicação na hora.', 'BAL3', 'Fica para a Fase 3. No dia, explique antes: sucessor é quem assume se o aparelho principal falhar.'],
