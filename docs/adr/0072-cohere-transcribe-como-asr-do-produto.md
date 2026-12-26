@@ -53,4 +53,5 @@ Os dois Cohere superam o Whisper nas três médias; o Nano faz isso com menos de
 ## Referências e evolução
 
 - [E-008 — Transcrição de letra cantada (ASR)](../epics/E-008-transcricao-de-letra-cantada-asr.md) · [ADR-0012](0012-letra-fonte-alinhamento-e-limites.md) · [ADR-0032](0032-alinhador-de-silaba-cantada.md) · [ADR-0071](0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md) · [insight das medições](../insights/2026-12-26-qwen3-asr-e-cohere-transcribe-2b-contra-whisper.md) · `models/MANIFEST.toml`.
-- Esta ADR só se torna **aceita** com o aceite do dono; implementação não equivale a aceite. Se o dono ajustar o escopo (por exemplo, só 2B no desktop ou adiar o mobile), a decisão é emendada aqui antes de executar.
+- **Execução (branch `opencode/adocao-cohere-asr`):** fatia (a) de 2026-12-26 — [ONNX int8 comunitário falha a paridade em 1 de 5 faixas](../insights/2026-12-26-cohere-nano-onnx-fatia-a.md) (loop em *Depois da Guerra*); Whisper segue como fallback e a próxima tentativa é ONNX de maior precisão (Masterx int8/fp16 ou export com encoder 8-bit) ou o fallback GGUF/llama.cpp/`cohere_transcribe_rs` declarado nesta ADR.
+- **Aceite:** registrado pelo dono em 2026-12-26 (*"ADR aceita. Tudo deve ser realizado em branch apartada."*); ajustes de escopo, se houver, são emendas nesta ADR antes de executar.
