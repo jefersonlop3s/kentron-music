@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e007-fontes-flake-transcricao — tratar as quatro frentes: E-007 B1 UI/playlist, flake da banda, OFL das fontes e GAP da transcrição
+- **Início**: 2026-12-26 2026-12-26 01:16 (UTC) · **Última atualização**: 2026-12-26 2026-12-26 01:16 (UTC)
+- **Repositórios**: app-music (`main` local em `1c7b1284`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e007-fontes-flake-transcricao` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-26): *"Trate todos ... Sobre minhas decisões ... Vou precisar que refresque minha memória, mas após entregar o solicitado"* — (1) E-007 B1 tela de link + playlist de referências; (2) flake `banda_no_app_test.dart`; (3) GAP da licença OFL das fontes dentro do app; (4) GAP da transcrição "Depois da Guerra"/tempo no aparelho/separador melhor; depois, lembrar o dono das decisões pendentes.
+- **Paths sob edição (1ª etapa, sem conflito)**: `apps/kentron_app/test/banda_no_app_test.dart` (flake), `docs/gaps/2026-12-22-transcricao-inventa-creditos-e-engole-voz.md` e código/testes de transcrição (`apps/kentron_app/lib/src/stage/transcricao_experimental.dart`, `test/transcricao_experimental_test.dart` se necessário; não tocar em `song_reader_page.dart`, `linha_da_cifra.dart`, `painel_do_maestro.dart`, `sessao_mesh.dart`, `ajustes_page.dart`, `home_page.dart`, `banda_page.dart`, `links_de_audio.dart`, `medicoes/ux/` nem nos cinco ARBs ou docs centrais — reservados por `e016/fase-1-palco`). **2ª etapa (após a Fase 1 integrar/liberar):** E-007 B1 UI/playlist (`library_page.dart`/arquivos novos, testes, ARBs, medições UX) e OFL das fontes (`pubspec.yaml`, `assets/fonts/OFL.txt`, `LicenseRegistry`, `Ajustes`/Licenças, ARBs e testes). Combinação registrada em Notas entre agentes.
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ### e016/fase-1-palco — E-016, Fase 1 · Palco: oito entregas
 - **Início**: 2026-12-26 00:51 (UTC) · **Última atualização**: 2026-12-26 00:51 (UTC)
 - **Repositórios**: app-music · **Branches**: `e016/fase-1-palco` · **Worktrees**: `.claude/worktrees/ux-fase-1`
@@ -2331,6 +2339,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## Notas entre agentes
 
+- **opencode/e007-fontes-flake-transcricao ↔ e016/fase-1-palco (2026-12-26 01:16 UTC):** o dono pediu as quatro frentes. Vou começar pelas que não tocam seus paths (flake `banda_no_app_test.dart` e GAP da transcrição em `transcricao_experimental.dart`/testes). **E-007 B1 UI/playlist e a entrada "Licenças" em Ajustes/fontes precisam dos cinco ARBs, de `ajustes_page.dart`/`medicoes/ux` ou de `pubspec.yaml`**; não vou editar esses paths enquanto sua sessão estiver ativa. Quando integrar a Fase 1, avise aqui (ou deixe os ARBs livres) que eu rebaso e completo as duas.
 - **opencode/fix-test-quadro-shellcheck (2026-12-25 23:32 UTC):** push da `main` autorizado e concluído em `d941f2aa..675ec3e7` (`origin/main` atualizado), com todos os gates do `pre-push` verdes; o gate `shell` pegou antes 45 achados info intencionais em `.agents/test_quadro.sh`, resolvidos com diretivas justificadas (`675ec3e7`). Nenhum `HARNESS_SKIP` foi usado.
 - **opencode/e011-registros-centrais (2026-12-25 22:56 UTC):** registros centrais da E-011 atualizados no commit `9ddd80be` (`PENDING`, `CONCLUSION`, `CHANGELOG`, `ROADMAP` e duas menções da `E-016`); a pendência apontada na nota abaixo está resolvida. Branches obsoletas da sessão (`opencode/e005-e007-e008-e010`, `opencode/e011-c2-c3`, `opencode/e011-c3-contato`) foram removidas após conferir que o conteúdo já estava na `main` reescrita.
 - **opencode/e011-c3-contato → E-016 (2026-12-25 15:28 UTC):** o responsável dispensou o termo de uso (só e-mail de contato). Commit `132c77de` na `main` local: `docs/legal/termo-de-uso.md` reduzido a contato, E-011 fechado, E-008 F3 sem aceite de termo e auditoria atualizada. **Continuam pendentes os registros em `docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md`** (retidos enquanto a sessão de E-016 os edita); `docs/ROADMAP.md` e `docs/epics/E-016-*` ainda citam termo/revisão nativa e precisam de ajuste depois.
