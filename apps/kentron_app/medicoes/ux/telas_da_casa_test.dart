@@ -265,7 +265,7 @@ void main() {
 
   // ── Biblioteca ───────────────────────────────────────────────────────────
   Future<void> ateOFim(WidgetTester t) async {
-    await t.drag(find.byType(Scrollable).first, const Offset(0, -6000));
+    await t.drag(find.byType(ListView).first, const Offset(0, -6000));
     await assentar(t);
   }
 
@@ -282,12 +282,12 @@ void main() {
     ('mais', (t) => tocar(t, find.byIcon(Icons.add).first)),
     ('menu-da-obra', menuDaObra),
     ('filtro', (t) => tocar(t, find.byKey(const Key('biblioteca-filtrar')))),
-    ('ordenar', (t) => tocar(t, find.byIcon(Icons.sort).first)),
+    ('ordenar', (t) => tocar(t, find.byKey(const Key('biblioteca-ordenar')))),
     (
       'colar',
       (t) async {
         await tocar(t, find.byIcon(Icons.add).first);
-        await tocar(t, find.text('Adicionar cifra').last);
+        await tocar(t, find.text('Uma cifra copiada').last);
       },
     ),
     (

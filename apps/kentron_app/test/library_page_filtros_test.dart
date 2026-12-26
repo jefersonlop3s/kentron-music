@@ -80,8 +80,7 @@ void main() {
     for (final n in <String>['Alfa', 'Beta', 'Gama', 'Sem dados']) {
       expect(find.text(n), findsWidgets);
     }
-    expect(find.byType(Badge), findsOneWidget);
-    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+    expect(find.widgetWithText(FilterChip, 'Filtrar'), findsOneWidget);
   });
 
   testWidgets('filtrar por tom esconde o resto e mostra "N de M"', (
@@ -97,7 +96,8 @@ void main() {
     expect(find.text('Beta'), findsNothing);
     expect(find.text('Sem dados'), findsNothing, reason: 'sem tom não passa');
     expect(find.text('2 de 4'), findsOneWidget);
-    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
+    // A etiqueta diz qual filtro está valendo, não só quantos.
+    expect(find.widgetWithText(FilterChip, 'G'), findsOneWidget);
   });
 
   testWidgets('tom, compasso e faixa de BPM se combinam', (tester) async {
@@ -169,7 +169,7 @@ void main() {
     await tester.tap(find.byKey(const Key('biblioteca-filtro-zerar')));
     await tester.pumpAndSettle();
     expect(find.text('Alfa'), findsWidgets);
-    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
+    expect(find.widgetWithText(FilterChip, 'Filtrar'), findsOneWidget);
   });
 
   testWidgets(
@@ -201,11 +201,13 @@ void main() {
     await escolher(tester, 'biblioteca-filtro-tom', 'G');
     await aplicar(tester);
 
+    expect(find.text('Por artista'), findsOneWidget);
     await tester.tap(find.byTooltip('Ordenar por'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Música').last);
     await tester.pumpAndSettle();
 
+    expect(find.text('Por música'), findsOneWidget);
     expect(find.text('2 de 4'), findsOneWidget);
     expect(
       find.text('Beta'),
@@ -221,7 +223,8 @@ void main() {
     await escolher(tester, 'biblioteca-filtro-tom', 'G');
     await aplicar(tester);
 
-    await tester.tap(find.byTooltip('Recarregar'));
+    // Puxar a lista para baixo relê; não há mais botão para isso.
+    await tester.fling(find.text('Alfa'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
 
     expect(find.text('2 de 4'), findsOneWidget);

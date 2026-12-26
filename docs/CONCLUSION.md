@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.2: linhas e filtros que se explicam (2026-12-25)
+
+- **Medido em 393×851:** textos cortados foram de 8 para 0.
+- **Saiu da barra:** o ícone da Agenda (está no menu) e o de recarregar. Puxar a lista para baixo ainda relê, e a tela relê sozinha depois de cada mudança.
+- **Decidido pelo dono em 2026-12-25:** importar áudio também no “+”. A entrada em Ajustes continua.
+- **Prova:** `library_page_test.dart`, `library_page_filtros_test.dart` e `lista_paginada_test.dart`. Este último também pegou um teste da Agenda que ainda procurava o lápis tirado na F2.5; foi acertado.
+
+## E-016 · F2.1: busca na Biblioteca (2026-12-25)
+
+- **Medido em 393×851:** achar a música 157 de 313 caiu de 42 ações (7 toques e 35 rolagens) para 3 (2 toques e uma palavra digitada).
+- **Decisão:** quem acha a música pela busca e abre a cifra continua podendo virar de música pela Biblioteca inteira (ou pela lista filtrada), não só pelo resultado da busca.
+- **Fica para depois:** procurar por trecho da letra pede índice no núcleo, como o épico já dizia.
+- **Prova:** `library_page_test.dart` e a tarefa “achar a música do meio da lista” em `medicoes/ux`.
+
 ## E-016 · F2.11: Ajustes pela ordem de uso (2026-12-25)
 
 - **Medido em 393×851:** Importar, Backup e Pessoas saíram de mais de 2.100 px abaixo do topo para a primeira tela.

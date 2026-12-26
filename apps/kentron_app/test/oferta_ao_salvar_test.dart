@@ -108,7 +108,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PopupMenuItem<String>, item));
+    await tester.tap(find.text(item).last);
     await tester.pumpAndSettle();
   }
 
@@ -124,7 +124,7 @@ void main() {
         biblioteca(arquivo: arquivo),
         banda: _numaBanda(cifras),
       );
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
 
       expect(salvos, <String>['santo']);
       expect(find.textContaining('Santo importada'), findsOneWidget);
@@ -149,7 +149,7 @@ void main() {
         ),
         banda: _numaBanda(cifras),
       );
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
       await tester.tap(find.byKey(_botao));
       await tester.pumpAndSettle();
 
@@ -167,7 +167,7 @@ void main() {
         biblioteca(arquivo: arquivo),
         banda: _numaBanda(cifras),
       );
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
       expect(find.byKey(_botao), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 12));
@@ -181,12 +181,12 @@ void main() {
       tester,
     ) async {
       await montar(tester, biblioteca(arquivo: arquivo));
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
       expect(find.textContaining('Santo importada'), findsOneWidget);
       expect(find.byKey(_botao), findsNothing);
 
       await montar(tester, biblioteca(arquivo: arquivo), banda: BandaFalsa());
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
       expect(find.byKey(_botao), findsNothing, reason: 'banda sem a função');
     });
 
@@ -202,7 +202,7 @@ void main() {
         ),
         banda: _numaBanda(cifras),
       );
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
       await tester.tap(find.byKey(_botao));
       await tester.pumpAndSettle();
 
@@ -216,7 +216,7 @@ void main() {
         biblioteca(arquivo: arquivo, falhaAoSalvar: true),
         banda: _numaBanda(cifras),
       );
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
 
       expect(find.byKey(_botao), findsNothing);
       await esperarDetalheDoErro(tester, 'disco cheio');
@@ -235,7 +235,7 @@ void main() {
         biblioteca(arquivo: arquivo),
         banda: _numaBanda(cifras),
       );
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
       await tester.tap(find.byKey(_botao));
       await tester.pumpAndSettle();
 
@@ -249,7 +249,7 @@ void main() {
         biblioteca(arquivo: arquivo),
         banda: _numaBanda(cifras),
       );
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
       await tester.tap(find.byKey(_botao));
       await tester.pumpAndSettle();
 
@@ -279,7 +279,7 @@ void main() {
       );
       await tester.tap(find.text('abrir biblioteca'));
       await tester.pumpAndSettle();
-      await abrirMais(tester, 'Importar cifra');
+      await abrirMais(tester, 'Um arquivo de cifra');
       expect(find.byKey(_botao), findsOneWidget);
 
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
@@ -297,8 +297,8 @@ void main() {
 
   group('colar a cifra', () {
     Future<void> colar(WidgetTester tester, String texto) async {
-      await abrirMais(tester, 'Adicionar cifra');
-      await tester.enterText(find.byType(TextField), texto);
+      await abrirMais(tester, 'Uma cifra copiada');
+      await tester.enterText(find.byType(TextField).last, texto);
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
     }
@@ -350,7 +350,7 @@ void main() {
     testWidgets('cancelar o diálogo não salva nem oferece', (tester) async {
       final cifras = CifrasFalsas();
       await montar(tester, biblioteca(), banda: _numaBanda(cifras));
-      await abrirMais(tester, 'Adicionar cifra');
+      await abrirMais(tester, 'Uma cifra copiada');
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
 

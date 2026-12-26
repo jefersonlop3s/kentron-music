@@ -105,7 +105,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Importar cifra'));
+    await tester.tap(find.text('Um arquivo de cifra').last);
     await tester.pumpAndSettle();
 
     expect(idSalvo, 'santo-2', reason: 'a obra existente não é sobrescrita');
@@ -154,7 +154,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Importar cifra'));
+    await tester.tap(find.text('Um arquivo de cifra').last);
     await tester.pumpAndSettle();
 
     expect(idSalvo, 'santo');
@@ -183,7 +183,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Importar cifra'));
+    await tester.tap(find.text('Um arquivo de cifra').last);
     await tester.pumpAndSettle();
     expect(find.textContaining('Não foi possível importar'), findsOneWidget);
   });

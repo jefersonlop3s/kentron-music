@@ -13,6 +13,7 @@ class FiltroDaBiblioteca {
     this.compasso,
     this.bpmMinimo,
     this.bpmMaximo,
+    this.soComAudio = false,
   });
 
   /// Sem nenhuma restrição.
@@ -23,28 +24,46 @@ class FiltroDaBiblioteca {
   final double? bpmMinimo;
   final double? bpmMaximo;
 
+  /// Só as que têm gravação.
+  final bool soComAudio;
+
   /// Quantas restrições estão valendo (para o indicador do botão).
   int get ativos =>
       (tom == null ? 0 : 1) +
       (compasso == null ? 0 : 1) +
-      (bpmMinimo == null && bpmMaximo == null ? 0 : 1);
+      (bpmMinimo == null && bpmMaximo == null ? 0 : 1) +
+      (soComAudio ? 1 : 0);
 
   bool get ativo => ativos > 0;
+
+  /// O que o diálogo escolheu, dito em poucas letras: “G · 4/4 · 90–120 BPM”.
+  String get resumo {
+    String numero(double? v) => v == null ? '' : v.round().toString();
+    return <String>[
+      ?tom,
+      ?compasso,
+      if (bpmMinimo != null || bpmMaximo != null)
+        '${numero(bpmMinimo)}–${numero(bpmMaximo)} BPM',
+    ].join(' · ');
+  }
 
   FiltroDaBiblioteca copiarCom({
     String? Function()? tom,
     String? Function()? compasso,
     double? Function()? bpmMinimo,
     double? Function()? bpmMaximo,
+    bool? soComAudio,
   }) => FiltroDaBiblioteca(
     tom: tom == null ? this.tom : tom(),
     compasso: compasso == null ? this.compasso : compasso(),
     bpmMinimo: bpmMinimo == null ? this.bpmMinimo : bpmMinimo(),
     bpmMaximo: bpmMaximo == null ? this.bpmMaximo : bpmMaximo(),
+    soComAudio: soComAudio ?? this.soComAudio,
   );
 
   /// `true` se a obra passa por **todas** as restrições valendo.
   bool aceita(SongSummary obra) {
+    if (soComAudio && !obra.temGravacao) return false;
     if (tom != null && !_igual(obra.key, tom)) return false;
     if (compasso != null && !_igual(obra.time, compasso)) return false;
     if (bpmMinimo != null || bpmMaximo != null) {

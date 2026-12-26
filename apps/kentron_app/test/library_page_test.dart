@@ -7,6 +7,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/origens_da_musica.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,8 +85,16 @@ void main() {
   testWidgets('a biblioteca vazia não quebra', (tester) async {
     await montar(tester, const <SongSummary>[]);
 
-    expect(find.byType(LibraryPage), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // As mesmas origens do “Adicionar”, com o áudio na frente.
+    for (final origem in OrigemDaMusica.values) {
+      expect(
+        find.byKey(Key('origem-${origem.name}'), skipOffstage: false),
+        findsOneWidget,
+        reason: origem.name,
+      );
+    }
+    expect(find.textContaining('ChordPro'), findsOneWidget);
   });
 
   testWidgets('tocar a obra abre o leitor de cifra', (tester) async {
@@ -97,14 +106,19 @@ void main() {
     expect(find.byType(SongReaderPage), findsOneWidget);
   });
 
-  testWidgets('a obra com gravação mostra o ícone de áudio', (tester) async {
+  testWidgets('▶ aceso quer dizer que a música tem gravação', (tester) async {
     await montar(tester, [
       _obra('com-audio', 'Com Áudio', audio: true),
       _obra('sem-audio', 'Sem Áudio'),
     ]);
 
-    expect(find.byIcon(Icons.album), findsOneWidget);
-    expect(find.byIcon(Icons.music_note), findsOneWidget);
+    bool aceso(String id) =>
+        tester
+            .widget<IconButton>(find.byKey(Key('biblioteca-ouvir-$id')))
+            .onPressed !=
+        null;
+    expect(aceso('com-audio'), isTrue);
+    expect(aceso('sem-audio'), isFalse);
   });
 
   testWidgets('no celular a biblioteca vira cartões, não tabela', (tester) async {
@@ -123,9 +137,10 @@ void main() {
     expect(find.byType(ListTile), findsNWidgets(2));
     expect(find.text('Alfa'), findsOneWidget);
     expect(find.textContaining('Banda'), findsOneWidget);
-    // Cabeçalho de seção do kit com a contagem de obras.
     expect(find.text('Biblioteca'), findsOneWidget);
-    expect(find.text('2 músicas'), findsOneWidget);
+    expect(find.text('Buscar nas 2 músicas'), findsOneWidget);
+    // Sem cifra está escrito na linha.
+    expect(find.textContaining('sem cifra'), findsNWidgets(2));
 
     await tester.tap(find.text('Alfa'));
     await tester.pumpAndSettle();
@@ -143,7 +158,7 @@ void main() {
       _obra('beta', 'Beta'),
       _obra('gama', 'Gama'),
     ]);
-    expect(find.text('3 músicas'), findsOneWidget);
+    expect(find.text('Buscar nas 3 músicas'), findsOneWidget);
   });
 
   testWidgets('em tela larga a navegação vira barra inferior', (tester) async {
@@ -190,10 +205,66 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Importar planilha (.xlsx)'), findsOneWidget);
-    await tester.tap(find.text('Importar planilha (.xlsx)'));
+    await tester.tap(find.text('Uma planilha').last);
     await tester.pumpAndSettle();
     expect(find.text('importar export fake'), findsOneWidget);
+  });
+
+  testWidgets('a busca acha a música sem acento e pelo artista', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 851);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await montar(tester, <SongSummary>[
+      for (var i = 0; i < 60; i++)
+        _obra('o$i', 'Obra $i', artista: i == 47 ? 'Érica Luz' : 'Banda'),
+      _obra('coracao', 'Coração Aberto', artista: 'Zeca'),
+    ]);
+    final campo = find.byKey(const Key('biblioteca-busca'));
+
+    await tester.enterText(campo, 'coracao');
+    await tester.pumpAndSettle();
+    expect(find.text('Coração Aberto'), findsOneWidget);
+    expect(find.text('1 de 61'), findsOneWidget);
+    expect(find.text('Obra 0'), findsNothing);
+
+    await tester.enterText(campo, 'erica');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Obra 47'));
+    await tester.pumpAndSettle();
+    final leitor = tester.widget<SongReaderPage>(find.byType(SongReaderPage));
+    expect(leitor.biblioteca![leitor.indiceNaBiblioteca].id, 'o47');
+    expect(
+      leitor.biblioteca,
+      hasLength(61),
+      reason: 'a busca acha; virar de música segue pela biblioteca',
+    );
+  });
+
+  testWidgets('busca sem resultado diz o que procurou e o campo fica', (
+    tester,
+  ) async {
+    await montar(tester, [_obra('alfa', 'Alfa')]);
+    await tester.enterText(find.byKey(const Key('biblioteca-busca')), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('“zzz”'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('busca-limpar')));
+    await tester.pumpAndSettle();
+    expect(find.text('Alfa'), findsWidgets);
+  });
+
+  testWidgets('“Com áudio” mostra só as que têm gravação, e diz quantas são', (
+    tester,
+  ) async {
+    await montar(tester, [
+      _obra('a', 'Alfa', audio: true),
+      _obra('b', 'Beta'),
+    ]);
+    await tester.tap(find.text('Com áudio · 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alfa'), findsWidgets);
+    expect(find.text('Beta'), findsNothing);
   });
 
   testWidgets('nova versão copia a harmonia e registra idioma, adaptador e obra original', (

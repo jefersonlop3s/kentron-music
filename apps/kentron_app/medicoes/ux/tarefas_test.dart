@@ -87,15 +87,14 @@ void main() {
         OrdemDaBiblioteca.artista,
       )[156];
     });
-    final musica = find.text(obra.titulo);
-    final proxima = find.byWidgetPredicate(
-      (w) => w is IconButton && '${w.key}'.contains('-proxima'),
+    await mao.toca(find.byKey(const Key('biblioteca-busca')));
+    await mao.t.enterText(
+      find.byKey(const Key('biblioteca-busca')),
+      obra.titulo,
     );
-    for (var pagina = 1; !await mao.rolaAte(musica); pagina++) {
-      expect(pagina, lessThan(20), reason: 'a música não está na lista');
-      await mao.toca(proxima);
-      if (await mao.rolaAte(musica, paraCima: true)) break;
-    }
+    await assentar(mao.t);
+    mao.digitacoes++;
+    expect(find.text(obra.titulo).hitTestable(), findsWidgets);
     mao.toques++; // a música
   });
 

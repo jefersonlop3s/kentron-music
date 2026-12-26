@@ -4,6 +4,8 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/filtro_da_biblioteca.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
+import 'package:kentron_app/src/stage/origens_da_musica.dart';
+import 'package:kentron_app/src/stage/busca_de_musicas.dart';
 import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
@@ -199,12 +201,28 @@ class _LibraryPageState extends State<LibraryPage> {
     OrdemDaBiblioteca.compasso => l10n.ordemCompasso,
     OrdemDaBiblioteca.ensaio => l10n.ordemEnsaio,
   };
+
+  /// A ordem em uso, curta o bastante para caber na etiqueta.
+  String _ordemEmUso(CoreL10n l10n) =>
+      l10n.bibliotecaOrdemEmUso(switch (_ordem) {
+        OrdemDaBiblioteca.andamento => l10n.ordemAndamentoCurta,
+        OrdemDaBiblioteca.ensaio => l10n.ordemEnsaioCurta.toLowerCase(),
+        final outra => _rotuloDaOrdem(l10n, outra).toLowerCase(),
+      });
+
   /// A biblioteca **inteira**, na ordem escolhida. `_musicas` é a visão dela
-  /// depois do filtro: todo índice da tela (Palco, ações da obra) aponta para
-  /// `_musicas`, então o filtro nunca desalinha o que o músico tocou.
+  /// depois do filtro e da busca: todo índice da tela aponta para `_musicas`,
+  /// então filtrar ou buscar nunca desalinha o que o músico tocou.
   List<SongSummary> _todas = <SongSummary>[];
   List<SongSummary> _musicas = <SongSummary>[];
   FiltroDaBiblioteca _filtro = FiltroDaBiblioteca.nenhum;
+  final TextEditingController _busca = TextEditingController();
+
+  /// Refaz a lista visível. Filtro, ordem ou busca novos voltam à página 1.
+  void _refazerLista({bool voltarAoInicio = true}) {
+    _musicas = buscarMusicas(filtrarObras(_todas, _filtro), _busca.text);
+    if (voltarAoInicio) _pagina = 0;
+  }
 
   /// Página da lista (a partir de zero); volta a zero quando filtro ou ordem mudam.
   int _pagina = 0;
@@ -215,6 +233,12 @@ class _LibraryPageState extends State<LibraryPage> {
   void initState() {
     super.initState();
     _recarregar();
+  }
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    super.dispose();
   }
 
   /// O toque de um aviso pode chegar depois de a tela ter fechado.
@@ -232,7 +256,7 @@ class _LibraryPageState extends State<LibraryPage> {
       if (!mounted) return;
       setState(() {
         _todas = ordenarObras(musicas, _ordem);
-        _musicas = filtrarObras(_todas, _filtro);
+        _refazerLista(voltarAoInicio: false);
         _carregando = false;
       });
     } on Object catch (e) {
@@ -300,6 +324,28 @@ class _LibraryPageState extends State<LibraryPage> {
       final l10n = CoreL10n.of(context);
       avisarErro(ScaffoldMessenger.of(context), l10n.comumNaoDeuCerto, e);
     }
+  }
+
+  Future<void> _perguntarOrigem() async {
+    final origem = await perguntarOrigemDaMusica(context);
+    if (origem != null && mounted) await _adicionarDe(origem);
+  }
+
+  Future<void> _adicionarDe(OrigemDaMusica origem) => switch (origem) {
+    OrigemDaMusica.audio => _importarAudio(),
+    OrigemDaMusica.copiada => _adicionarCifra(),
+    OrigemDaMusica.arquivo => _importarCifra(),
+    OrigemDaMusica.pasta => _abrirImportarPasta(),
+    OrigemDaMusica.planilha => _abrirImportarExport(),
+    OrigemDaMusica.casar => _abrirCasarLote(),
+    OrigemDaMusica.link => _abrirReferencias(),
+  };
+
+  Future<void> _importarAudio() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AudioImportPage()));
+    if (mounted) await _recarregar();
   }
 
   Future<void> _abrirImportarPasta() async {
@@ -851,12 +897,15 @@ class _LibraryPageState extends State<LibraryPage> {
 
   void _abrirModoPalco(int indice) {
     if (indice >= _musicas.length) return;
+    // A busca serve para achar; virar de música segue pela lista do filtro.
+    final lista = filtrarObras(_todas, _filtro);
+    final id = _musicas[indice].id;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SongReaderPage(
           input: '',
-          biblioteca: _musicas,
-          indiceNaBiblioteca: indice,
+          biblioteca: lista,
+          indiceNaBiblioteca: lista.indexWhere((obra) => obra.id == id),
           diretorioBase: bibliotecaDir(),
         ),
       ),
@@ -871,89 +920,11 @@ class _LibraryPageState extends State<LibraryPage> {
       appBar: KentronAppBar(
         titulo: l10n.navLibrary,
         actions: <Widget>[
-          IconButton(
-            tooltip: l10n.navAgenda,
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const AgendaPage())),
-            icon: const Icon(Icons.event_note, size: 20),
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: EdgeInsets.zero,
-          ),
-          // Um só "+" com as duas entradas: colar (o caminho antigo) e importar
-          // do arquivo. Dois ícones estouravam a barra no celular (medido no
-          // teste de 2026-12-12).
-          PopupMenuButton<String>(
-            tooltip: l10n.bibliotecaAdicionar,
-            padding: EdgeInsets.zero,
-            icon: const Icon(Icons.add, size: 20),
-            onSelected: (valor) {
-              if (valor == 'importar') {
-                _importarCifra();
-              } else if (valor == 'pasta') {
-                _abrirImportarPasta();
-              } else if (valor == 'export') {
-                _abrirImportarExport();
-              } else if (valor == 'casar') {
-                _abrirCasarLote();
-              } else if (valor == 'referencias') {
-                _abrirReferencias();
-              } else {
-                _adicionarCifra();
-              }
-            },
-            itemBuilder: (context) => <PopupMenuEntry<String>>[
-              PopupMenuItem<String>(
-                value: 'colar',
-                child: Text(l10n.bibliotecaAdicionar),
-              ),
-              PopupMenuItem<String>(
-                value: 'importar',
-                child: Text(l10n.bibliotecaImportarCifra),
-              ),
-              PopupMenuItem<String>(
-                value: 'referencias',
-                child: Text(l10n.referenciasTitulo),
-              ),
-              PopupMenuItem<String>(
-                value: 'pasta',
-                child: Text(l10n.pastaImportarTitulo),
-              ),
-              PopupMenuItem<String>(
-                value: 'export',
-                child: Text(l10n.exportImportarTitulo),
-              ),
-              PopupMenuItem<String>(
-                value: 'casar',
-                child: Text(l10n.casarLoteMenu),
-              ),
-            ],
-          ),
-          PopupMenuButton<OrdemDaBiblioteca>(
-            tooltip: l10n.bibliotecaOrdenar,
-            icon: const Icon(Icons.sort, size: 20),
-            onSelected: (valor) => setState(() {
-              _ordem = valor;
-              _todas = ordenarObras(_todas, valor);
-              _musicas = filtrarObras(_todas, _filtro);
-              _pagina = 0;
-            }),
-            itemBuilder: (context) => <PopupMenuEntry<OrdemDaBiblioteca>>[
-              for (final o in OrdemDaBiblioteca.values)
-                PopupMenuItem<OrdemDaBiblioteca>(
-                  value: o,
-                  child: Text(_rotuloDaOrdem(l10n, o)),
-                ),
-            ],
-          ),
-          IconButton(
-            tooltip: l10n.bibliotecaRecarregar,
-            onPressed: _recarregar,
-            icon: const Icon(Icons.refresh, size: 20),
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: EdgeInsets.zero,
+          TextButton.icon(
+            key: const Key('biblioteca-adicionar'),
+            onPressed: _perguntarOrigem,
+            icon: const Icon(Icons.add),
+            label: Text(l10n.bibliotecaAcrescentar),
           ),
         ],
       ),
@@ -1001,92 +972,142 @@ class _LibraryPageState extends State<LibraryPage> {
       );
     }
 
-    // Biblioteca vazia de verdade (não só filtrada): o convite a adicionar.
-    // Filtrada a zero: a obra existe, o filtro é que a esconde.
-    if (_musicas.isEmpty && _todas.isNotEmpty) {
+    // Vazia de verdade (não só filtrada): as mesmas origens do “Adicionar”.
+    if (_todas.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Text(l10n.bibliotecaVazia, style: KentronType.headlineSm),
+          ),
+          ListaDeOrigens(aoEscolher: _adicionarDe),
+        ],
+      );
+    }
+    return Column(
+      children: <Widget>[
+        _cabecalho(l10n),
+        Expanded(child: _lista(l10n)),
+      ],
+    );
+  }
+
+  /// O que fica sempre à vista: a busca, os filtros com o que está valendo e a
+  /// ordem em uso.
+  Widget _cabecalho(CoreL10n l10n) {
+    final comAudio = _todas.where((obra) => obra.temGravacao).length;
+    final resumo = _filtro.resumo;
+    final reduzida = _musicas.length != _todas.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          CampoDeBusca(
+            key: const Key('biblioteca-busca'),
+            controle: _busca,
+            total: _todas.length,
+            aoMudar: (_) => setState(_refazerLista),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              if (comAudio > 0 || _filtro.soComAudio)
+                FilterChip(
+                  key: const Key('biblioteca-com-audio'),
+                  label: Text(l10n.bibliotecaComAudio(comAudio)),
+                  selected: _filtro.soComAudio,
+                  onSelected: (ligado) => setState(() {
+                    _filtro = _filtro.copiarCom(soComAudio: ligado);
+                    _refazerLista();
+                  }),
+                ),
+              FilterChip(
+                key: const Key('biblioteca-filtrar'),
+                label: Text(
+                  resumo.isEmpty ? l10n.bibliotecaFiltrar : resumo,
+                ),
+                selected: resumo.isNotEmpty,
+                onSelected: (_) => _abrirFiltros(),
+              ),
+              PopupMenuButton<OrdemDaBiblioteca>(
+                key: const Key('biblioteca-ordenar'),
+                tooltip: l10n.bibliotecaOrdenar,
+                initialValue: _ordem,
+                onSelected: (valor) => setState(() {
+                  _ordem = valor;
+                  _todas = ordenarObras(_todas, valor);
+                  _refazerLista();
+                }),
+                itemBuilder: (context) => <PopupMenuEntry<OrdemDaBiblioteca>>[
+                  for (final o in OrdemDaBiblioteca.values)
+                    PopupMenuItem<OrdemDaBiblioteca>(
+                      value: o,
+                      child: Text(_rotuloDaOrdem(l10n, o)),
+                    ),
+                ],
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: <Widget>[
+                      const Icon(Icons.swap_vert, size: 20),
+                      Text(_ordemEmUso(l10n), style: KentronType.bodyMd),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (reduzida)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l10n.bibliotecaFiltroContagem(_musicas.length, _todas.length),
+                style: KentronType.bodyMd,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lista(CoreL10n l10n) {
+    if (_musicas.isEmpty) {
+      final buscando = _busca.text.trim().isNotEmpty;
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            spacing: 16,
             children: <Widget>[
-              const Icon(Icons.filter_list_off, size: 48),
-              const SizedBox(height: 12),
               Text(
-                l10n.bibliotecaFiltroVazio,
+                buscando
+                    ? l10n.buscaSemResultado(_busca.text.trim())
+                    : l10n.bibliotecaFiltroVazio,
                 key: const Key('biblioteca-filtro-vazio'),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('biblioteca-filtro-limpar'),
-                onPressed: () => setState(() {
-                  _filtro = FiltroDaBiblioteca.nenhum;
-                  _musicas = filtrarObras(_todas, _filtro);
-                  _pagina = 0;
-                }),
-                child: Text(l10n.bibliotecaFiltroLimpar),
-              ),
+              if (_filtro.ativo)
+                FilledButton(
+                  key: const Key('biblioteca-filtro-limpar'),
+                  onPressed: () => setState(() {
+                    _filtro = FiltroDaBiblioteca.nenhum;
+                    _refazerLista();
+                  }),
+                  child: Text(l10n.bibliotecaFiltroLimpar),
+                ),
             ],
           ),
         ),
       );
     }
 
-    if (_musicas.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const Icon(Icons.library_music, size: 64),
-              const SizedBox(height: 16),
-              Text(
-                'Nenhuma cifra na biblioteca.',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Adicione cifras colando texto ChordPro.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _adicionarCifra,
-                icon: const Icon(Icons.add),
-                label: Text(l10n.bibliotecaAdicionar),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    // Celular: cartões. A tabela de 10 colunas fica ilegível abaixo de ~720 dp
-    // (medido no aparelho em 2026-12-06).
-    final cabecalho = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      // O nome da tela está na barra; aqui, só quantas músicas há.
-      child: KentronSectionTitle(
-        _filtro.ativo
-            ? l10n.bibliotecaFiltroContagem(_musicas.length, _todas.length)
-            : l10n.setlistSongCount(_musicas.length),
-        trailing: IconButton(
-          key: const Key('biblioteca-filtrar'),
-          tooltip: l10n.bibliotecaFiltrar,
-          onPressed: _todas.isEmpty ? null : _abrirFiltros,
-          icon: Badge(
-            isLabelVisible: _filtro.ativo,
-            label: Text('${_filtro.ativos}'),
-            child: const Icon(Icons.filter_list, size: 20),
-          ),
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          padding: EdgeInsets.zero,
-        ),
-      ),
-    );
     final pagina = paginaValida(_pagina, _musicas.length);
     final faixa = faixaDaPagina(pagina, _musicas.length);
     final rodape = RodapeDePaginas(
@@ -1097,26 +1118,17 @@ class _LibraryPageState extends State<LibraryPage> {
       aoMudar: (nova) => setState(() => _pagina = nova),
     );
     if (MediaQuery.sizeOf(context).width < 720) {
-      return Column(
-        children: <Widget>[
-          cabecalho,
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _recarregar,
-              child: ListView.builder(
-                // Outra página é outra lista: abre no topo.
-                key: ValueKey<int>(pagina),
-                itemCount: faixa.fim - faixa.inicio + 1,
-                itemBuilder: (context, posicao) {
-                  if (posicao == faixa.fim - faixa.inicio) {
-                    return rodape;
-                  }
-                  return _obraCompacta(context, faixa.inicio + posicao, l10n);
-                },
-              ),
-            ),
-          ),
-        ],
+      return RefreshIndicator(
+        onRefresh: _recarregar,
+        child: ListView.builder(
+          // Outra página, ou outra busca, é outra lista: abre no topo.
+          key: ValueKey<(int, String)>((pagina, _busca.text)),
+          itemCount: faixa.fim - faixa.inicio + 1,
+          itemBuilder: (context, posicao) {
+            if (posicao == faixa.fim - faixa.inicio) return rodape;
+            return _obraCompacta(context, faixa.inicio + posicao, l10n);
+          },
+        ),
       );
     }
     // **Tabela sem bordas** (decisão do dono, 2026-12-02): uma linha por obra,
@@ -1138,7 +1150,6 @@ class _LibraryPageState extends State<LibraryPage> {
         7: FlexColumnWidth(0.62),
         8: FlexColumnWidth(0.78),
         9: FlexColumnWidth(0.5),
-        10: FlexColumnWidth(0.5),
       },
       children: <TableRow>[
         TableRow(
@@ -1168,11 +1179,6 @@ class _LibraryPageState extends State<LibraryPage> {
               alinhamento: TextAlign.center,
             ),
             _CelulaDeCabecalho(
-              l10n.libraryColAttach,
-              alinhamento: TextAlign.center,
-              icone: Icons.attach_file,
-            ),
-            _CelulaDeCabecalho(
               l10n.libraryColActions,
               alinhamento: TextAlign.center,
             ),
@@ -1193,8 +1199,8 @@ class _LibraryPageState extends State<LibraryPage> {
     return RefreshIndicator(
       onRefresh: _recarregar,
       child: ListView(
-        key: ValueKey<int>(pagina),
-        children: <Widget>[cabecalho, conteudo, rodape],
+        key: ValueKey<(int, String)>((pagina, _busca.text)),
+        children: <Widget>[conteudo, rodape],
       ),
     );
   }
@@ -1212,8 +1218,7 @@ class _LibraryPageState extends State<LibraryPage> {
     if (aplicado == null || !mounted) return;
     setState(() {
       _filtro = aplicado;
-      _musicas = filtrarObras(_todas, _filtro);
-      _pagina = 0;
+      _refazerLista();
     });
   }
 
@@ -1230,6 +1235,8 @@ class _LibraryPageState extends State<LibraryPage> {
   void _acaoDaObra(int indice, String acao) {
     final musica = _musicas[indice];
     switch (acao) {
+      case 'anexar':
+        _anexarAudio(indice);
       case 'estudo':
         _abrirEstudo(musica);
       case 'palco':
@@ -1315,6 +1322,13 @@ class _LibraryPageState extends State<LibraryPage> {
             ),
           ),
         PopupMenuItem<String>(
+          value: 'anexar',
+          child: ListTile(
+            leading: const Icon(Icons.audio_file_outlined),
+            title: Text(l10n.musicaAnexarGravacao),
+          ),
+        ),
+        PopupMenuItem<String>(
           value: 'renomear',
           child: ListTile(
             leading: const Icon(Icons.edit_outlined),
@@ -1333,68 +1347,53 @@ class _LibraryPageState extends State<LibraryPage> {
     );
   }
 
-  /// No celular (largura < 720), a tabela de 10 colunas não cabe: cada obra
-  /// vira um cartão com título, artista/BPM/tom e as mesmas ações. O E2E no
-  /// aparelho (2026-12-06) mostrou os títulos e cabeçalhos truncados.
+  /// O que falta nesta música, dito na própria linha.
+  String _avisosDa(SongSummary musica, CoreL10n l10n) => <String>[
+    if (musica.sections == 0) l10n.musicaSemCifra,
+    if (musica.cifraEstado == cifraEmRevisaoValor) l10n.cifraEmRevisao,
+  ].join(' · ');
+
+  /// ▶ aceso toca a gravação no Estudo; apagado diz que não há gravação.
+  Widget _botaoDeOuvir(SongSummary musica, CoreL10n l10n) => IconButton(
+    key: Key('biblioteca-ouvir-${musica.id}'),
+    tooltip: musica.temGravacao ? l10n.musicaOuvir : l10n.musicaSemGravacao,
+    onPressed: musica.temGravacao ? () => _abrirEstudo(musica) : null,
+    icon: const Icon(Icons.play_circle_outline, size: 28),
+    color: KentronColors.primary,
+    disabledColor: KentronColors.borderSubtle,
+  );
+
+  /// No celular (largura < 720), a tabela não cabe: cada obra vira duas linhas,
+  /// o nome e o que se procura nela. Nada é cortado (E-016 F2.2).
   Widget _obraCompacta(BuildContext context, int indice, CoreL10n l10n) {
     final musica = _musicas[indice];
-    final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
+    final avisos = _avisosDa(musica, l10n);
     final detalhes = <String>[
-      if ((musica.artist ?? musica.interprete ?? '').trim().isNotEmpty)
-        musica.artist ?? musica.interprete!,
+      ?musica.artist ?? musica.interprete,
+      ?musica.key,
       if (musica.bpm != null) '${musica.bpm!.round()} BPM',
-      if ((musica.key ?? '').trim().isNotEmpty) musica.key!,
-    ].join(' · ');
-    // O `IconButton` da esquerda abria a obra — a mesma ação do toque na linha,
-    // com um ícone críptico (álbum × nota) para dizer "tem gravação". Vira
-    // **monograma** (identidade) e a gravação vira **etiqueta** legível.
-    final inicial = titulo.trim().isEmpty
-        ? '?'
-        : titulo.trim().characters.first;
+      ?musica.time,
+    ].where((parte) => parte.trim().isNotEmpty).join(' · ');
     return ListTile(
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: KentronColors.surfaceContainer,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: musica.temGravacao
-                ? KentronColors.secondaryContainer
-                : KentronColors.borderSubtle,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          inicial.toUpperCase(),
-          style: KentronType.titleMd.copyWith(fontSize: 15),
-        ),
-      ),
-      title: Text(
-        titulo.isEmpty ? '(sem título)' : titulo,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(
-        [
-          if (detalhes.isNotEmpty) detalhes,
-          if (musica.cifraEstado == cifraEmRevisaoValor) l10n.cifraEmRevisao,
-          if (musica.temGravacao) l10n.libraryHasAudio,
-        ].join(detalhes.isEmpty && musica.cifraEstado != cifraEmRevisaoValor ? '' : ' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          IconButton(
-            tooltip: l10n.libraryColAttach,
-            onPressed: () => _anexarAudio(indice),
-            icon: const Icon(Icons.audio_file_outlined, size: 20),
-          ),
-          _menuDaObra(indice, l10n),
-        ],
-      ),
+      contentPadding: const EdgeInsets.only(left: 4, right: 4),
+      horizontalTitleGap: 4,
+      leading: _botaoDeOuvir(musica, l10n),
+      title: Text(nomeDaMusica(musica)),
+      subtitle: avisos.isEmpty && detalhes.isEmpty
+          ? null
+          : Text.rich(
+              TextSpan(
+                children: <InlineSpan>[
+                  if (avisos.isNotEmpty)
+                    TextSpan(
+                      text: detalhes.isEmpty ? avisos : '$avisos · ',
+                      style: const TextStyle(color: KentronColors.secondary),
+                    ),
+                  TextSpan(text: detalhes),
+                ],
+              ),
+            ),
+      trailing: _menuDaObra(indice, l10n),
       onTap: () => _abrirObra(indice),
     );
   }
@@ -1407,7 +1406,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final musica = _musicas[indice];
     final cores = Theme.of(context).colorScheme;
     final estilo = Theme.of(context).textTheme;
-    final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
+    final avisos = _avisosDa(musica, l10n);
 
     Widget celula(String? valor, {TextAlign alinhamento = TextAlign.start}) =>
         Padding(
@@ -1427,22 +1426,24 @@ class _LibraryPageState extends State<LibraryPage> {
         borderRadius: BorderRadius.circular(6),
       ),
       children: <Widget>[
-        IconButton(
-          tooltip: musica.temGravacao ? l10n.libraryHasAudio : l10n.navLibrary,
-          onPressed: () => _abrirObra(indice),
-          icon: Icon(
-            musica.temGravacao ? Icons.album : Icons.music_note,
-            size: 20,
-            color: musica.temGravacao ? cores.primary : cores.onSurfaceVariant,
-          ),
-        ),
+        _botaoDeOuvir(musica, l10n),
         InkWell(
           onTap: () => _abrirObra(indice),
-          child: celula(
-            (titulo.isEmpty ? '(sem título)' : titulo) +
-                (musica.cifraEstado == cifraEmRevisaoValor
-                    ? ' · ${l10n.cifraEmRevisao}'
-                    : ''),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              celula(nomeDaMusica(musica)),
+              if (avisos.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                  child: Text(
+                    avisos,
+                    style: estilo.bodySmall?.copyWith(
+                      color: KentronColors.secondary,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
         celula(musica.artist ?? musica.interprete),
@@ -1452,13 +1453,6 @@ class _LibraryPageState extends State<LibraryPage> {
         celula(musica.bpm?.round().toString(), alinhamento: TextAlign.center),
         celula(musica.key, alinhamento: TextAlign.center),
         celula(musica.tomPreferido, alinhamento: TextAlign.center),
-        Center(
-          child: IconButton(
-            tooltip: l10n.libraryColAttach,
-            onPressed: () => _anexarAudio(indice),
-            icon: const Icon(Icons.audio_file_outlined, size: 20),
-          ),
-        ),
         Center(child: _menuDaObra(indice, l10n)),
       ],
     );
@@ -1473,42 +1467,25 @@ Future<String> carregarCifraDaBiblioteca({
 
 /// O cabeçalho de uma coluna: texto menor, sem borda.
 class _CelulaDeCabecalho extends StatelessWidget {
-  const _CelulaDeCabecalho(
-    this.texto, {
-    this.alinhamento = TextAlign.start,
-    this.icone,
-  });
+  const _CelulaDeCabecalho(this.texto, {this.alinhamento = TextAlign.start});
 
   final String texto;
   final TextAlign alinhamento;
 
-  /// Coluna estreita (ex.: anexar áudio) mostra um ícone com o texto no
-  /// tooltip: o rótulo por extenso não cabe e saía como "Ane..." (E2E de
-  /// 2026-12-06).
-  final IconData? icone;
-
   @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-      child: icone == null
-          ? Text(
-              texto,
-              textAlign: alinhamento,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: cores.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            )
-          : Tooltip(
-              message: texto,
-              child: Icon(icone, size: 14, color: cores.onSurfaceVariant),
-            ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+    child: Text(
+      texto,
+      textAlign: alinhamento,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 }
 
 /// O diálogo dos filtros: tom e compasso saem **da própria biblioteca**; o BPM é
@@ -1645,6 +1622,7 @@ class _DialogoDeFiltrosState extends State<_DialogoDeFiltros> {
               compasso: _compasso,
               bpmMinimo: _ler(_minimo),
               bpmMaximo: _ler(_maximo),
+              soComAudio: widget.filtro.soComAudio,
             ),
           ),
           child: Text(l10n.bibliotecaFiltroAplicar),

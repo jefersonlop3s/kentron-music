@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/evento_na_lista.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:material_ui/material_ui.dart';
@@ -161,14 +162,21 @@ void main() {
     ]) {
       testWidgets('$tela: a página nova abre no topo', (tester) async {
         await montar(tester, 60, tamanho: tamanho);
+        // O campo de busca também rola por dentro: aqui é a lista.
+        final lista = find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first;
         final proxima = find.byKey(const Key('biblioteca-pagina-proxima'));
         final anterior = find.byKey(const Key('biblioteca-pagina-anterior'));
-        await tester.scrollUntilVisible(proxima, 400);
+        await tester.scrollUntilVisible(proxima, 400, scrollable: lista);
         await tester.tap(proxima);
         await tester.pumpAndSettle();
         expect(find.text('Obra 025').hitTestable(), findsOneWidget);
 
-        await tester.scrollUntilVisible(anterior, 400);
+        await tester.scrollUntilVisible(anterior, 400, scrollable: lista);
         await tester.tap(anterior);
         await tester.pumpAndSettle();
         expect(find.text('Obra 000').hitTestable(), findsOneWidget);
@@ -223,7 +231,7 @@ void main() {
       expect(find.text('Evento 000'), findsNothing);
     });
 
-    // “Novo evento” flutua sobre a lista: no fim da rolagem, o último lápis e as
+    // “Novo evento” flutua sobre a lista: no fim da rolagem, o último evento e as
     // setas das páginas têm de ficar acima dele.
     for (final quantos in const <int>[6, 7, 25, 60]) {
       testWidgets('com $quantos eventos, “Novo evento” não cobre o último', (
@@ -234,7 +242,7 @@ void main() {
         await tester.pumpAndSettle();
         final novo = tester.getRect(find.byType(FloatingActionButton));
         expect(
-          tester.getRect(find.byTooltip('Editar evento').last).bottom,
+          tester.getRect(find.byType(EventoNaLista).last).bottom,
           lessThanOrEqualTo(novo.top),
         );
         if (quantos <= kItensPorPagina) return;

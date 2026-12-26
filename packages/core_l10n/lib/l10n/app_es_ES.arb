@@ -1,5 +1,7 @@
 {
   "@@locale": "es_ES",
+  "origemPlanilha": "Una hoja de cálculo",
+  "bibliotecaAcrescentar": "Añadir",
   "musicasAdicionarN": "{n, plural, =0{Marca las canciones} =1{Añadir 1 canción} other{Añadir {n} canciones}}",
   "agendaMontarEvento": "Montar el evento",
   "agendaDataSemEscolha": "Pulsa de nuevo la fecha elegida para dejar el evento sin fecha.",

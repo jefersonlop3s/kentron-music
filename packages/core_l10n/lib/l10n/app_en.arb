@@ -76,6 +76,112 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "origemPergunta": "What do you have at hand?",
+  "@origemPergunta": {
+    "description": "Title of the list of ways to add a song."
+  },
+  "origemAudio": "An audio file",
+  "@origemAudio": {
+    "description": "Way to add a song."
+  },
+  "origemAudioAjuda": "The app reads key, tempo and chords.",
+  "@origemAudioAjuda": {
+    "description": "Help under the audio option."
+  },
+  "origemCopiada": "A copied chart",
+  "@origemCopiada": {
+    "description": "Way to add a song: paste text."
+  },
+  "origemCopiadaAjuda": "From a website or WhatsApp, just as it is.",
+  "@origemCopiadaAjuda": {
+    "description": "Help under the paste option."
+  },
+  "origemArquivo": "A chart file",
+  "@origemArquivo": {
+    "description": "Way to add a song."
+  },
+  "origemArquivoAjuda": "ChordPro, text or MusicXML.",
+  "@origemArquivoAjuda": {
+    "description": "Help under the file option."
+  },
+  "origemPasta": "A folder of audio files",
+  "@origemPasta": {
+    "description": "Way to add songs."
+  },
+  "origemPastaAjuda": "Many songs at once, no duplicates.",
+  "@origemPastaAjuda": {
+    "description": "Help under the folder option."
+  },
+  "origemPlanilha": "A spreadsheet",
+  "@origemPlanilha": {
+    "description": "Way to add songs."
+  },
+  "origemPlanilhaAjuda": "The repertoire you exported from another app (.xlsx).",
+  "@origemPlanilhaAjuda": {
+    "description": "Help under the spreadsheet option."
+  },
+  "origemCasar": "Audio for songs already here",
+  "@origemCasar": {
+    "description": "Way to add recordings to songs."
+  },
+  "origemCasarAjuda": "Matched by name and length. You confirm first.",
+  "@origemCasarAjuda": {
+    "description": "Help under the match option."
+  },
+  "origemLink": "A YouTube link",
+  "@origemLink": {
+    "description": "Way to add a reference."
+  },
+  "origemLinkAjuda": "Keeps the reference. No audio is downloaded.",
+  "@origemLinkAjuda": {
+    "description": "Help under the link option."
+  },
+  "bibliotecaVazia": "Your library is empty",
+  "@bibliotecaVazia": {
+    "description": "Title of the empty library."
+  },
+  "bibliotecaAcrescentar": "Add",
+  "@bibliotecaAcrescentar": {
+    "description": "Button that opens the ways to add a song."
+  },
+  "bibliotecaComAudio": "With audio · {n}",
+  "@bibliotecaComAudio": {
+    "description": "Filter chip: only songs with a recording, and how many there are.",
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "bibliotecaOrdemEmUso": "By {ordem}",
+  "@bibliotecaOrdemEmUso": {
+    "description": "Sort chip: the order in use, in lower case.",
+    "placeholders": {
+      "ordem": {"type": "String"}
+    }
+  },
+  "ordemEnsaioCurta": "Rehearsal",
+  "@ordemEnsaioCurta": {
+    "description": "Short name of the rehearsal order."
+  },
+  "ordemAndamentoCurta": "BPM",
+  "@ordemAndamentoCurta": {
+    "description": "Short name of the tempo order."
+  },
+  "musicaSemCifra": "no chart",
+  "@musicaSemCifra": {
+    "description": "On a song row: it has no chart yet."
+  },
+  "musicaOuvir": "Listen in Study",
+  "@musicaOuvir": {
+    "description": "Play button of a song that has a recording."
+  },
+  "musicaSemGravacao": "No recording",
+  "@musicaSemGravacao": {
+    "description": "Disabled play button of a song without recording."
+  },
+  "musicaAnexarGravacao": "Attach a recording",
+  "@musicaAnexarGravacao": {
+    "description": "Menu item that attaches audio to the song."
+  },
   "ajustesExibicao": "Display",
   "@ajustesExibicao": {
     "description": "Settings section: note names, accidentals, language."
@@ -1652,7 +1758,6 @@
   "libraryColBpm": "BPM",
   "libraryColKey": "Key",
   "libraryColPreferredKey": "Pref. key",
-  "libraryColAttach": "Attach",
   "libraryColActions": "Actions",
   "obraSugerirDoArquivo": "Suggest from file",
   "cifraSalvaNaObra": "Chart saved to the work",
@@ -1741,7 +1846,6 @@
     }
   },
   "bibliotecaFiltroVazio": "No songs match these filters. Songs without a key, time signature or tempo do not pass a filter that uses it.",
-  "bibliotecaRecarregar": "Reload",
   "audioImportCompassoDiscorda": "The time signature and the rhythmic grid disagree: one reads duple and the other triple. The readings above are unchanged; check by ear.",
   "bibliotecaRemoverComAnotacaoTitulo": "Remove this song?",
   "bibliotecaRemoverComAnotacaoCorpo": "This song has a note of yours, and it goes too. If you change your mind, tap Undo in the notice that follows.",

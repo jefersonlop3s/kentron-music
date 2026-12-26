@@ -1,5 +1,16 @@
 # Changelog
 
+## [feat] E-016 F2.2: linhas e filtros que se explicam (2026-12-25)
+
+- Na Biblioteca, ▶ aceso quer dizer que a música tem gravação, e abre o Estudo. “Sem cifra” aparece escrito.
+- Os filtros mostram o que está valendo (“Com áudio · 79”, “G · 4/4”) e a ordem em uso (“Por artista”).
+- “Adicionar” pergunta o que você tem em mãos, e o primeiro item é importar um áudio.
+
+## [feat] E-016 F2.1: busca na Biblioteca (2026-12-25)
+
+- A Biblioteca tem busca por nome ou artista, sempre à vista.
+- Vazia, a Biblioteca pergunta o que você tem em mãos e mostra todas as formas de adicionar músicas.
+
 ## [feat] E-016 F2.11: Ajustes pela ordem de uso (2026-12-25)
 
 - Ajustes começa pelo que mais se usa: Importar, Backup, Pessoas e Stems na primeira tela.

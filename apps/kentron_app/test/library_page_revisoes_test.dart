@@ -107,11 +107,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.widgetWithText(PopupMenuItem<String>, 'Adicionar cifra'),
+      find.text('Uma cifra copiada').last,
     );
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byType(TextField),
+      find.byType(TextField).last,
       '{title: Santo}\n[C]Santo\n',
     );
     await tester.tap(find.text('Salvar'));

@@ -91,10 +91,12 @@ void main() {
 
     // Leitor de cifra e projeção (Palco).
     if (abriuNaBiblioteca) {
-      final album = find.byIcon(Icons.album);
-      final nota = find.byIcon(Icons.music_note);
-      await tester.tap(
-        album.evaluate().isNotEmpty ? album.first : nota.first,
+      // O nome fica ao lado do ▶, na lista do celular e na tabela do notebook.
+      final ouvir = find.byWidgetPredicate(
+        (w) => '${w.key}'.contains('biblioteca-ouvir-'),
+      );
+      await tester.tapAt(
+        tester.getRect(ouvir.first).centerRight + const Offset(40, 0),
       );
       await tester.pumpAndSettle();
       // Se a navegação errou, falha aqui — não captura a tela errada.
@@ -127,7 +129,7 @@ void main() {
     }
 
     // Importação (a tela que recebe o áudio e o modelo de transcrição).
-    // Desde 2026-12-11 ela mora em **Ajustes → Acesso rápido**, não no menu.
+    // Desde 2026-12-11 ela mora em **Ajustes → Músicas e dados**, não no menu.
     await _irPara(tester, 'Ajustes');
     await tester.scrollUntilVisible(find.text('Importar áudio'), 300);
     await tester.ensureVisible(find.text('Importar áudio').last);
