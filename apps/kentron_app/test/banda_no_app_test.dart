@@ -554,7 +554,14 @@ void main() {
         final lider = await bandaCriada();
         final m = await entrarNaBandaDe(lider, 'Teclado');
         await m.reabrir();
-        expect(m.banda.papel, PapelNaBanda.membro);
+        expect(
+          await esperar(
+            () => m.banda.papel == PapelNaBanda.membro,
+            limite: limiteDaRedeDeTeste,
+          ),
+          isTrue,
+          reason: 'o papel volta do cofre quando a banda termina de reabrir',
+        );
         expect(m.banda.nomeDaBanda, 'Louvor');
 
         final recebidas = <String>[];
