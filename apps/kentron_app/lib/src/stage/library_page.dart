@@ -276,6 +276,8 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> _adicionarCifra() async {
+    // O aviso da cifra anterior cobriria o Salvar da tela de colar.
+    ScaffoldMessenger.of(context).clearSnackBars();
     final conferida = await Navigator.of(context).push<CifraConferida>(
       MaterialPageRoute<CifraConferida>(
         builder: (_) => ColarCifraPage(musicas: _todas, leitor: widget.leitor),

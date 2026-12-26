@@ -354,6 +354,16 @@ void main() {
       expect(find.byKey(_botao), findsNothing);
     });
 
+    testWidgets('colar outra em seguida: o aviso da primeira não cobre o '
+        'Salvar', (tester) async {
+      await montar(tester, biblioteca());
+      await colar(tester, '{title: Santo}\n[C]Santo\n');
+      expect(find.byType(SnackBar), findsOneWidget);
+
+      await colar(tester, '{title: Outra}\n[C]Outra\n');
+      expect(salvos, <String>['santo', 'outra']);
+    });
+
     testWidgets('voltar sem colar não salva nem oferece', (tester) async {
       final cifras = CifrasFalsas();
       await montar(tester, biblioteca(), banda: _numaBanda(cifras));

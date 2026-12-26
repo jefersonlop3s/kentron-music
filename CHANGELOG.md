@@ -1,5 +1,9 @@
 # Changelog
 
+## [fix] Colar duas cifras seguidas (2026-12-25)
+
+- Ao colar uma segunda cifra logo depois da primeira, o aviso de que a música entrou cobria o botão Salvar. O aviso agora sai quando a tela de colar abre.
+
 ## [feat] E-016 F2.13: Uma palavra para cada coisa (2026-12-25)
 
 - O app usa uma palavra para cada coisa: “música”, “cifra”, “palco” e “banda”, nos três idiomas.
