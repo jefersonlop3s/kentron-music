@@ -43,15 +43,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: em andamento — aceite da ADR-0072 (`e1c67a7`). **Fatia (a) fechada** (`bac637f`, `54bb9ac`): a 1ª conversão (`whisperian` 4-bit) reprovou em *Depois da Guerra*; a 2ª via passou com **Masterx int8** + encoder com timestamps e **cabeça de alinhamento exportados do oficial** (~695 MB), texto **0,910 · 0,859 · WER 0,206** contra PyTorch Nano 0,913 · 0,859 · 0,203, sem loop, timestamps com p90 0,000 s contra o PyTorch (gabarito anotado ainda não medido). **Fatia (b) 1º corte entregue** (`99a96cf`): `crates/mir_engine/src/cohere.rs` roda o encoder/decoder ONNX int8 no `ort` em Rust com frontend log-mel próprio (Hann 400 + mel Slaney 128 + pré-ênfase + normalização; sem dither ainda), chunks de 35 s por energia, decoder guloso com cache KV e decode BPE/byte do tokenizer; API `transcrever_texto` (pt/en/es); **5 faixas: 0,914 · 0,859 · WER 0,203** (3,46–5,05 s/faixa em release; 3/5 idênticas ao Python Masterx), 3 testes unitários + clippy verdes. **Falta:** timestamps por palavra no Rust (encoder com camadas 8/18 + cabeça de alinhamento + `WordAligner`/BPE de alinhamento), medir carga/RSS, FFI/`PalavraTempo`, download/MANIFEST/UI, mobile e gabarito anotado. **Whisper segue padrão/fallback**; nada integrado à `main`; nenhum `MANIFEST` ou app alterado.
 - **PRs**: nenhum
 
-### e016/fase-4-estudar — E-016, Fase 4 · Estudar e importar: seis entregas
-- **Início**: 2026-12-26 13:58 (UTC) · **Última atualização**: 2026-12-26 13:58 (UTC)
-- **Repositórios**: app-music
-- **Branches**: `e016/fase-4-estudar` · **Worktrees**: `.claude/worktrees/ux-fase-4`
-- **Demanda**: "Prossiga com a Fase 4" (dono, 2026-12-26)
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (Estudo, importar áudio, editor e versões da cifra, pasta, planilha, casar áudios, projeção e monitor); testes e `apps/kentron_app/medicoes/ux/`; os cinco ARBs de `packages/core_l10n`; `docs/epics/E-016-experiencia-de-uso.md` e registros centrais
-- **Status**: em andamento
-- **PRs**: nenhum
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -68,6 +59,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e016/fase-4-estudar — E-016, Fase 4 · Estudar e importar: seis entregas
+- **Início**: 2026-12-26 13:58 (UTC) · **Concluído**: 2026-12-26 15:26 (UTC)
+- **Repositórios**: app-music (`main` local, sem push)
+- **Demanda**: "Prossiga com a Fase 4" (dono, 2026-12-26)
+- **Resultado**: 6 de 6 entregas. Cifra do Estudo em 70% da tela no celular; do áudio até a cifra salva, 8 ações (eram 16). Os bindings da ponte mudaram (`acervo.rs`): regenerar ou recompilar depois de atualizar. Suíte do app: 1.831 testes; 179 medições; 11 arquivos de prova no iPhone e no Android simulados.
+- **Aberto**: ensaio com a banda.
+- **Máquinas de pé**: nenhuma. Emulador e simulador desligados.
+- **PRs**: nenhum
 
 ### opencode/adr0072-cohere-asr — ADR de adoção do Cohere Transcribe e correção de esforço
 - **Início**: 2026-12-26 14:03 (UTC) · **Conclusão**: 2026-12-26 14:05 (UTC)
