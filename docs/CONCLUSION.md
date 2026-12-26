@@ -1,5 +1,11 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.8: ensaio avulso (2026-12-25)
+
+- **Medido em 393×851, com 313 músicas:** ensaio avulso de cinco músicas em 9 ações. Eram 47, das quais 38 rolagens.
+- **Feito:** `busca_de_musicas.dart` tem a busca, o campo e a lista de marcar, que servem também à Biblioteca e ao evento. `KentronRodape` prende a ação da tela embaixo, acima do teclado.
+- **Prova:** `busca_de_musicas_test.dart` e `ensaio_page_test.dart`, com 313 músicas numa tela de 375×667 e o teclado aberto.
+
 ## E-016 · F2.5: agenda que responde (2026-12-25)
 
 - **Medido em 393×851:** 36 textos com menos de 12 px viraram nenhum; os ícones sem nome no topo foram de cinco para um menu.

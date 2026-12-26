@@ -76,6 +76,46 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "buscaDeMusicas": "{n, plural, =1{Search your song} other{Search {n} songs}}",
+  "@buscaDeMusicas": {
+    "description": "Hint of the search field over the song list. The search looks at title and artist.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "buscaLimpar": "Clear the search",
+  "@buscaLimpar": {
+    "description": "Tooltip of the button that empties the search field."
+  },
+  "buscaSemResultado": "No song matches “{texto}”. The search looks at title and artist.",
+  "@buscaSemResultado": {
+    "description": "Shown when the song search finds nothing.",
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      }
+    }
+  },
+  "ensaioVerTodos": "See all {n} events",
+  "@ensaioVerTodos": {
+    "description": "Button on the rehearsal screen that expands the list of events.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ensaioNaOrdem": "{n, plural, =0{Tick the songs to rehearse} =1{1 song} other{{n} songs, in the order you ticked them}}",
+  "@ensaioNaOrdem": {
+    "description": "Line next to the start button of a free rehearsal.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "agendaFaltamCifras": "{n, plural, =1{1 chart missing} other{{n} charts missing}}",
   "@agendaFaltamCifras": {
     "description": "Tag on the next event's card: how many of its songs have no chord chart yet.",
@@ -2007,20 +2047,11 @@
   "acaoFechar": "Close",
   "settingsAccess": "Quick access",
   "navEnsaio": "Rehearsal",
-  "ensaioExplicacao": "A rehearsal can start from a schedule event — booked hours before, with the same songs — or be standalone.",
   "ensaioPartirDoEvento": "Start from an event",
   "ensaioAvulso": "Standalone rehearsal",
   "ensaioSemEventos": "No events in the schedule — the rehearsal can be standalone.",
   "ensaioSemMusicas": "The library is empty — import a work first.",
   "ensaioIniciar": "Start rehearsal",
-  "ensaioIniciarCom": "Start rehearsal ({n})",
-  "@ensaioIniciarCom": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "ensaioFalhou": "Could not open the rehearsal.",
   "agendaAddParticipant": "Add participant",
   "agendaParticipantName": "Name",

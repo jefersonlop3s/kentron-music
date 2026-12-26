@@ -8,6 +8,7 @@ import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/evento_na_lista.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
@@ -153,6 +154,14 @@ class _HomePageState extends State<HomePage> {
               widget.abrirSetlist,
               evento,
               widget.diretorioBase ?? bibliotecaDir(),
+            ),
+          ),
+          aoEnsaiar: (evento) => _abrir(
+            () => EnsaioPage(
+              diretorioBase: widget.diretorioBase,
+              evento: evento,
+              abrirSetlist: widget.abrirSetlist,
+              relogio: widget.relogio,
             ),
           ),
         ),
@@ -425,6 +434,7 @@ class _SecaoDaAgenda extends StatelessWidget {
     required this.l10n,
     required this.aoAbrir,
     required this.aoAbrirNoPalco,
+    required this.aoEnsaiar,
   });
 
   final DateTime agora;
@@ -432,6 +442,7 @@ class _SecaoDaAgenda extends StatelessWidget {
   final CoreL10n l10n;
   final VoidCallback aoAbrir;
   final ValueChanged<EventoAgenda> aoAbrirNoPalco;
+  final ValueChanged<EventoAgenda> aoEnsaiar;
 
   @override
   Widget build(BuildContext context) {
@@ -478,14 +489,22 @@ class _SecaoDaAgenda extends StatelessWidget {
                 if (i == 0 && mostrados[i].execucoes.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        key: const Key('home-abrir-no-palco'),
-                        onPressed: () => aoAbrirNoPalco(mostrados[i]),
-                        icon: const Icon(Icons.play_arrow, size: 18),
-                        label: Text(l10n.agendaOpenInStage),
-                      ),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        FilledButton.icon(
+                          key: const Key('home-abrir-no-palco'),
+                          onPressed: () => aoAbrirNoPalco(mostrados[i]),
+                          icon: const Icon(Icons.play_arrow, size: 18),
+                          label: Text(l10n.agendaOpenInStage),
+                        ),
+                        OutlinedButton(
+                          key: const Key('home-ensaiar'),
+                          onPressed: () => aoEnsaiar(mostrados[i]),
+                          child: Text(l10n.agendaEnsaiar),
+                        ),
+                      ],
                     ),
                   ),
               ],

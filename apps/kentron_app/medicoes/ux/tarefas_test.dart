@@ -146,8 +146,7 @@ void main() {
 
   _tarefa('ensaio avulso com 5 músicas', (mao) async {
     await abrirPeloMenu(mao, 'Agenda');
-    await mao.toca(find.byIcon(Icons.groups_outlined));
-    await mao.rolaAte(find.text('Rua da Estação'));
+    await mao.toca(find.byKey(const Key('agenda-proximo-ensaiar')));
     for (var i = 0; i < 5; i++) {
       await mao.t.tap(find.byType(CheckboxListTile).hitTestable().at(i));
       await mao.t.pump(const Duration(milliseconds: 100));

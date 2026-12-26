@@ -5,11 +5,13 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/busca_de_musicas.dart';
 import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
-import 'package:kentron_app/src/stage/horario_da_agenda.dart';
+import 'package:kentron_app/src/stage/evento_na_lista.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
+import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
 import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,7 +53,11 @@ class _EnsaioPageState extends State<EnsaioPage>
     with MantemTelaAcesa<EnsaioPage> {
   List<EventoAgenda> _eventos = const <EventoAgenda>[];
   List<SongSummary> _musicas = const <SongSummary>[];
-  final Set<String> _selecionadas = <String>{};
+  /// Na ordem em que foram marcadas: é a ordem do ensaio.
+  final List<String> _selecionadas = <String>[];
+  final TextEditingController _busca = TextEditingController();
+  final FocusNode _foco = FocusNode();
+  bool _todosOsEventos = false;
   bool _carregando = true;
   String? _erro;
 
@@ -61,6 +67,13 @@ class _EnsaioPageState extends State<EnsaioPage>
   void initState() {
     super.initState();
     _carregar();
+  }
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    _foco.dispose();
+    super.dispose();
   }
 
   Future<void> _carregar() async {
@@ -78,7 +91,7 @@ class _EnsaioPageState extends State<EnsaioPage>
           ...emOrdem.where((evento) => evento.id == widget.evento?.id),
           ...emOrdem.where((evento) => evento.id != widget.evento?.id),
         ];
-        _musicas = musicas;
+        _musicas = ordenarObras(musicas, OrdemDaBiblioteca.musica);
         _carregando = false;
       });
     } on Object catch (erro) {
@@ -96,17 +109,21 @@ class _EnsaioPageState extends State<EnsaioPage>
 
   /// O ensaio avulso não tem o que impor: cada música abre como está salva.
   void _iniciarAvulso() {
-    final ids = _selecionadas.toList(growable: false);
+    final ids = List<String>.of(_selecionadas);
     _abrir(() => widget.abrirSetlist(ids, _diretorio, const <String?>[]));
   }
 
-  String _resumoDoEvento(EventoAgenda evento, CoreL10n l10n) {
-    final horario = horarioEfetivoDoEvento(evento, _eventos);
-    return <String>[
-      ?dataDoEventoPorExtenso(context, evento.data, hoje: widget.relogio()),
-      if (horario != null) horario.intervalo,
-      l10n.setlistSongCount(evento.execucoes.length),
-    ].join(' · ');
+  void _marcar(String id) {
+    setState(() {
+      if (!_selecionadas.remove(id)) _selecionadas.add(id);
+    });
+    // O próximo nome digitado entra no lugar deste.
+    if (_foco.hasFocus && _busca.text.isNotEmpty) {
+      _busca.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _busca.text.length,
+      );
+    }
   }
 
   @override
@@ -127,134 +144,139 @@ class _EnsaioPageState extends State<EnsaioPage>
                 ),
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          : Column(
               children: <Widget>[
-                Text(
-                  l10n.ensaioExplicacao,
-                  style: KentronType.bodyMd.copyWith(
-                    color: KentronColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                KentronSectionTitle(l10n.ensaioPartirDoEvento),
-                const SizedBox(height: 6),
-                if (_eventos.isEmpty)
-                  KentronCard(
-                    child: Text(l10n.ensaioSemEventos, style: KentronType.bodyMd),
-                  )
-                else
-                  for (final evento in _eventos)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: KentronCard(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                        child: Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(evento.nome, style: KentronType.titleMd),
-                                  Text(
-                                    _resumoDoEvento(evento, l10n),
-                                    style: KentronType.labelSm,
-                                  ),
-                                  if (evento.participantes.isNotEmpty)
-                                    Text(
-                                      evento.participantes
-                                          .map(
-                                            (ParticipanteAgenda pessoa) =>
-                                                pessoa.nome,
-                                          )
-                                          .join(' · '),
-                                      style: KentronType.labelSm.copyWith(
-                                        fontSize: 10,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: l10n.ensaioIniciar,
-                              onPressed: evento.execucoes.isEmpty
-                                  ? null
-                                  : () => _abrir(
-                                      () => abrirEventoNoPalco(
-                                        widget.abrirSetlist,
-                                        evento,
-                                        _diretorio,
-                                      ),
-                                    ),
-                              icon: const Icon(
-                                Icons.play_circle_outline,
-                                color: KentronColors.primary,
-                              ),
-                            ),
-                          ],
+                Expanded(child: _escolha(l10n)),
+                KentronRodape(
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          l10n.ensaioNaOrdem(_selecionadas.length),
+                          style: KentronType.bodyMd.copyWith(
+                            color: KentronColors.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                const SizedBox(height: 16),
-                KentronSectionTitle(l10n.ensaioAvulso),
-                const SizedBox(height: 6),
-                if (_musicas.isEmpty)
-                  KentronCard(
-                    child: Text(l10n.ensaioSemMusicas, style: KentronType.bodyMd),
-                  )
-                else
-                  KentronCard(
-                    padding: EdgeInsets.zero,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: Column(
-                        children: <Widget>[
-                          for (final musica in _musicas)
-                            CheckboxListTile(
-                              dense: true,
-                              controlAffinity: ListTileControlAffinity.leading,
-                              value: _selecionadas.contains(musica.id),
-                              onChanged: (marcada) {
-                                setState(() {
-                                  if (marcada ?? false) {
-                                    _selecionadas.add(musica.id);
-                                  } else {
-                                    _selecionadas.remove(musica.id);
-                                  }
-                                });
-                              },
-                              title: Text(
-                                musica.title,
-                                style: KentronType.bodyMd,
-                              ),
-                              subtitle: musica.artist == null
-                                  ? null
-                                  : Text(
-                                      musica.artist!,
-                                      style: KentronType.labelSm,
-                                    ),
-                            ),
-                        ],
+                      const SizedBox(width: 12),
+                      FilledButton.icon(
+                        key: const Key('ensaio-iniciar'),
+                        onPressed: _selecionadas.isEmpty
+                            ? null
+                            : _iniciarAvulso,
+                        icon: const Icon(Icons.play_arrow, size: 18),
+                        label: Text(l10n.ensaioIniciar),
                       ),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    onPressed: _selecionadas.isEmpty ? null : _iniciarAvulso,
-                    icon: const Icon(Icons.play_arrow, size: 18),
-                    label: Text(
-                      _selecionadas.isEmpty
-                          ? l10n.ensaioIniciar
-                          : l10n.ensaioIniciarCom(_selecionadas.length),
-                    ),
+                    ],
                   ),
                 ),
               ],
             ),
     );
   }
+
+  Widget _escolha(CoreL10n l10n) {
+    final busca = _busca.text;
+    final eventos = _todosOsEventos ? _eventos : _eventos.take(1);
+    return CustomScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: <Widget>[
+        // Quem busca quer a lista: com o teclado aberto não sobra tela.
+        if (busca.trim().isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            sliver: SliverList.list(
+              children: <Widget>[
+                KentronSectionTitle(l10n.ensaioPartirDoEvento),
+                const SizedBox(height: 6),
+                if (_eventos.isEmpty)
+                  Text(l10n.ensaioSemEventos, style: KentronType.bodyMd),
+                for (final evento in eventos) _cartaoDoEvento(evento, l10n),
+                if (_eventos.length > eventos.length)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      key: const Key('ensaio-ver-todos'),
+                      onPressed: () => setState(() => _todosOsEventos = true),
+                      child: Text(l10n.ensaioVerTodos(_eventos.length)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        SliverPadding(
+          key: const Key('ensaio-avulso'),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          sliver: SliverList.list(
+            children: <Widget>[
+              KentronSectionTitle(l10n.ensaioAvulso),
+              const SizedBox(height: 6),
+              if (_musicas.isEmpty)
+                Text(l10n.ensaioSemMusicas, style: KentronType.bodyMd)
+              else
+                CampoDeBusca(
+                  key: const Key('ensaio-busca'),
+                  controle: _busca,
+                  foco: _foco,
+                  total: _musicas.length,
+                  aoMudar: (_) => setState(() {}),
+                ),
+            ],
+          ),
+        ),
+        if (_musicas.isNotEmpty)
+          ListaParaMarcar(
+            musicas: buscarMusicas(_musicas, busca),
+            marcadas: _selecionadas,
+            aoMarcar: _marcar,
+            busca: busca,
+          ),
+      ],
+    );
+  }
+
+  Widget _cartaoDoEvento(EventoAgenda evento, CoreL10n l10n) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: KentronCard(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(evento.nome, style: KentronType.titleMd),
+                Text(
+                  <String>[
+                    ?dataDoEventoPorExtenso(
+                      context,
+                      evento.data,
+                      hoje: widget.relogio(),
+                      curta: true,
+                    ),
+                    resumoDoEvento(l10n, evento, _eventos),
+                  ].join(' · '),
+                  style: estiloDaAgenda,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            key: Key('ensaio-evento-${evento.id}'),
+            onPressed: evento.execucoes.isEmpty
+                ? null
+                : () => _abrir(
+                    () => abrirEventoNoPalco(
+                      widget.abrirSetlist,
+                      evento,
+                      _diretorio,
+                    ),
+                  ),
+            child: Text(l10n.agendaEnsaiar),
+          ),
+        ],
+      ),
+    ),
+  );
 }

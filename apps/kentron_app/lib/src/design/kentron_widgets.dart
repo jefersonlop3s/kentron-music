@@ -296,6 +296,30 @@ List<Widget> acoesDaBarra(
   ];
 }
 
+/// A ação da tela, sempre à vista: fica embaixo do que rola e acima do teclado.
+/// Vai no fim de uma `Column`, depois de um `Expanded` — em
+/// `bottomNavigationBar` o teclado a cobriria.
+class KentronRodape extends StatelessWidget {
+  const KentronRodape({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: KentronColors.surfaceContainerLow,
+      border: Border(top: BorderSide(color: KentronColors.borderSubtle)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: child,
+      ),
+    ),
+  );
+}
+
 /// Rótulo de seção: mono, caixa alta, espaçado — o "kicker" do design.
 class KentronSectionTitle extends StatelessWidget {
   const KentronSectionTitle(this.titulo, {super.key, this.trailing});

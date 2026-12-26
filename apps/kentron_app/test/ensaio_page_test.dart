@@ -100,6 +100,10 @@ void main() {
         _evento('c', 'Culto de amanhã', <String>['santo']),
       ],
     );
+    // Só o próximo à vista; os outros a um toque.
+    expect(find.text('Casamento'), findsNothing);
+    await tester.tap(find.text('Ver todos os 3 eventos'));
+    await tester.pumpAndSettle();
     double topo(String nome) => tester.getTopLeft(find.text(nome)).dy;
     expect(topo('Culto de amanhã'), lessThan(topo('Casamento')));
     expect(topo('Casamento'), lessThan(topo('Culto passado')));
@@ -115,7 +119,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.byTooltip('Iniciar ensaio'));
+    await tester.tap(find.text('Ensaiar'));
     await tester.pumpAndSettle();
 
     expect(abertos, <String>['santo,hino-3']);
@@ -145,7 +149,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Iniciar ensaio'));
+    await tester.tap(find.text('Ensaiar'));
     await tester.pumpAndSettle();
     expect(tonsPedidos.single, <String?>[null, 'D']);
     final (capos, bpms, compassos) = pedidos.single;
@@ -158,7 +162,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Outra'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Iniciar ensaio (1)'));
+    await tester.tap(find.text('Iniciar ensaio'));
     await tester.pumpAndSettle();
     expect(tonsPedidos.last, isEmpty);
     expect(pedidos.last, (null, null, null));
@@ -174,15 +178,58 @@ void main() {
       ],
     );
 
-    expect(find.text('Iniciar ensaio'), findsOneWidget, reason: 'nada marcado');
+    expect(find.text('Marque as músicas do ensaio'), findsOneWidget);
     await tester.tap(find.text('Santo'));
     await tester.tap(find.text('Outra'));
     await tester.pumpAndSettle();
-    expect(find.text('Iniciar ensaio (2)'), findsOneWidget);
+    expect(find.textContaining('2 músicas'), findsOneWidget);
 
-    await tester.tap(find.text('Iniciar ensaio (2)'));
+    await tester.tap(find.text('Iniciar ensaio'));
     await tester.pumpAndSettle();
-    expect(abertos.single.split(',').toSet(), <String>{'santo', 'outra'});
+    expect(abertos.single, 'santo,outra', reason: 'na ordem em que marcou');
+  });
+
+  testWidgets('em 313 músicas, Iniciar fica à vista e a busca acha sem acento', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 667);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final abertos = await montar(
+      tester,
+      eventos: <EventoAgenda>[
+        _evento('c', 'Culto', <String>['santo']),
+      ],
+      musicas: <SongSummary>[
+        for (var i = 0; i < 312; i++) _musica('m$i', 'Canção $i'),
+        _musica('ultima', 'Última Estação'),
+      ],
+    );
+    final iniciar = find.byKey(const Key('ensaio-iniciar'));
+    expect(iniciar.hitTestable(), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'ESTACAO');
+    // Com o teclado aberto o botão e o resultado continuam à vista.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+    await tester.tap(find.text('Última Estação'));
+    await tester.pumpAndSettle();
+    expect(iniciar.hitTestable(), findsOneWidget);
+    // O nome seguinte entra no lugar do anterior.
+    final campo = tester.widget<TextField>(find.byType(TextField));
+    expect(campo.controller!.selection.textInside('ESTACAO'), 'ESTACAO');
+
+    await tester.enterText(find.byType(TextField), 'nada disso');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nenhuma música com'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('busca-limpar')));
+    await tester.pumpAndSettle();
+    expect(find.text('Canção 0'), findsOneWidget);
+
+    await tester.tap(iniciar);
+    await tester.pumpAndSettle();
+    expect(abertos, <String>['ultima']);
   });
 
   testWidgets('sem evento e sem música, a tela diz o que fazer', (
