@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e016/fase-5-acabamento — E-016, Fase 5 · Acabamento, e a F3.1 antecipada
+- **Início**: 2026-12-26 15:41 (UTC) · **Última atualização**: 2026-12-26 15:41 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `e016/fase-5-acabamento` · **Worktrees**: `.claude/worktrees/ux-fase-5`
+- **Demanda**: "Sim, prossiga com a Fase 5. Mas podemos trabalhar a F3.1. prossiga com ela também" (dono, 2026-12-26)
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (primeiro uso, partitura, linha do baixo, dicionário, glossário, stems, uso, Biblioteca larga) e `lib/src/design/`; testes e `apps/kentron_app/medicoes/ux/`; `crates/mir_engine/src/shapes.rs`; `crates/kentron_ffi/src/` só se stems ou uso pedirem dado novo; os ARBs de `packages/core_l10n`; `docs/adr/0070-*` (emenda 2), `docs/epics/E-016-experiencia-de-uso.md` e registros centrais
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ### claude/friendly-planck-7reo1r — teste de música para partitura por stems
 - **Início**: 2026-12-26 15:23 (UTC) · **Última atualização**: 2026-12-26 15:40 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
