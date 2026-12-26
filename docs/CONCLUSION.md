@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · Fase 4 (Estudar e importar): 6 de 6 (2026-12-26)
+
+**Status:** 🟢 entregue; falta conferir com a banda
+
+- **Tarefa, contada no app em 393×851:** do áudio até a cifra salva, de 16 para 8 ações. Com ela, as sete tarefas da auditoria estão no número do desenho.
+- **Cifra no Estudo:** de 40% para 70% da tela em 393×851, e de 24% para 62% em 375×667.
+- **Nas 156 cenas comparáveis com 2026-12-24:** textos abaixo de 12 px, de 603 para 49, que ficam para a Fase 5; textos cortados, de 41 para 0; estouros, de 3 para 0; botões sem nome, de 19 para 4, os quatro no texto avançado do editor.
+- **Defeitos achados no caminho e corrigidos:** trocar o acorde de uma palavra com dois apagava o outro; a comparação de versões fechava com erro quando duas linhas da mesma parte mudavam; o par de áudio só com o nome igual já vinha marcado; o dicionário de acordes dizia “não deu para medir”, frase que a F4.2 mudou para a afinação.
+- **Fora desta fase:** “Ouvir daqui”, no editor, e “Corrigir” no tom e no andamento, na importação. Os dois estão nos mocks e não são achados da auditoria.
+- **Testes:** 1.831 do app, 329 da ponte em Rust e 179 medições de tela.
+- **Nos aparelhos:** 11 arquivos de prova passaram no simulador de iPhone e no emulador Android. O novo, `estudar_fase4_plataforma_test.dart`, traz uma pasta, corrige uma palavra, abre o modelo de planilha e projeta a estrofe inteira. `seis_obras_com_stems_plataforma_test.dart` foi adaptado e não rodou: pede a biblioteca do dono no aparelho.
+- **Não provado:** projetor de verdade, a pasta de áudios da banda e a gravação tocando com o instrumento na mão. Fica para o ensaio.
+
 ## E-016 · F4.6: Projeção e monitor (2026-12-26)
 
 **Status:** 🟢 entregue

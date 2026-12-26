@@ -2,7 +2,7 @@
 
 **Aberto em 2026-12-25** a pedido do dono (*"Sim, registre o plano como épico E-016, sem push."*). Repositório: `kentron-music`. A sessão de engenharia executa as entregas; o dono decide o que mudar no plano.
 
-**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 também** (8 de 8), feita antes do ensaio por decisão do dono (*"Sim, e prossiga com a próxima fase"*), e a **Fase 2** (13 de 13), pedida em seguida (*"Autorizo o push, e prossiga com a Fase 2"*). Da **Fase 3**, pedida em 2026-12-25 (*"Pode sim... Envie e comece a fase 3"*), estão entregues 8 de 9: a F3.1 espera o fim do alpha, pela resposta 10. A próxima é a 4.
+**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 também** (8 de 8), feita antes do ensaio por decisão do dono (*"Sim, e prossiga com a próxima fase"*), e a **Fase 2** (13 de 13), pedida em seguida (*"Autorizo o push, e prossiga com a Fase 2"*). Da **Fase 3**, pedida em 2026-12-25 (*"Pode sim... Envie e comece a fase 3"*), estão entregues 8 de 9: a F3.1 espera o fim do alpha, pela resposta 10. A **Fase 4** (6 de 6), pedida em 2026-12-26 (*"Prossiga com a Fase 4"*), foi entregue no mesmo dia. A próxima é a 5.
 
 ## Resultado e escopo
 
@@ -173,17 +173,17 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 
 ## Ganho esperado
 
-“Hoje” foi contado no app em execução, num celular de 393×851 com 313 músicas inventadas. “Proposta” foi contada nos mocks, então é projeção até a fase ser medida no app. As colunas das fases foram medidas com o mesmo instrumento: da 0 à 2 em 2026-12-25, a 3 em 2026-12-26. Uma ação é um toque, uma rolagem ou uma palavra digitada.
+“Hoje” foi contado no app em execução, num celular de 393×851 com 313 músicas inventadas. “Proposta” foi contada nos mocks, então é projeção até a fase ser medida no app. As colunas das fases foram medidas com o mesmo instrumento: da 0 à 2 em 2026-12-25, a 3 e a 4 em 2026-12-26. Uma ação é um toque, uma rolagem ou uma palavra digitada.
 
-| Tarefa | Ações hoje | Fase 0 | Fase 1 | Fase 2 | Fase 3 | Proposta |
-|---|---|---|---|---|---|---|
-| Achar uma música no meio da lista | 42 | 25 | 25 | **3** | 3 | 3 |
-| Fazer um backup | 54 | 54 | 55 | 51 | **4** | 4 |
-| Ensaio avulso com 5 músicas | 47 | 47 | 47 | **9** | 9 | 9 |
-| Montar evento com 6 músicas | 36 | 36 | 36 | **18** | 18 | 18 |
-| Áudio até a cifra salva | 16 | não recontada | não recontada | não recontada | não recontada | 8 |
-| Abrir o próximo evento seguindo a banda | 6 | 6 | **2** | 2 | 2 | 2 |
-| Aprovar um músico | 4 | 3 | 3 | 3 | **2** | 2 |
+| Tarefa | Ações hoje | Fase 0 | Fase 1 | Fase 2 | Fase 3 | Fase 4 | Proposta |
+|---|---|---|---|---|---|---|---|
+| Achar uma música no meio da lista | 42 | 25 | 25 | **3** | 3 | 3 | 3 |
+| Fazer um backup | 54 | 54 | 55 | 51 | **4** | 4 | 4 |
+| Ensaio avulso com 5 músicas | 47 | 47 | 47 | **9** | 9 | 9 | 9 |
+| Montar evento com 6 músicas | 36 | 36 | 36 | **18** | 18 | 18 | 18 |
+| Áudio até a cifra salva | 16 | não recontada | não recontada | não recontada | não recontada | **8** | 8 |
+| Abrir o próximo evento seguindo a banda | 6 | 6 | **2** | 2 | 2 | 2 | 2 |
+| Aprovar um músico | 4 | 3 | 3 | 3 | **2** | 2 | 2 |
 
 A Fase 0 trata de confiança, não de atalho: as tarefas longas caem nas Fases 2 e 3. “Áudio até a cifra” é contada à mão no fluxo e fica para a fase que mexe nela (F4).
 
@@ -193,13 +193,15 @@ A Fase 2 leva três tarefas ao número do desenho: achar uma música, ensaio avu
 
 A Fase 3 leva as duas que faltavam: o backup e a aprovação de um músico. Com isso, seis das sete tarefas estão no número do desenho; a sétima é da Fase 4. Entrar numa banda, que a auditoria não contou, é ler o QR e confirmar o nome. Nas 167 cenas comparáveis, nenhum texto sai cortado e nada estoura. Os textos abaixo de 12 px continuam em 391.
 
-| Quanto da tela mostra a cifra | Hoje | Fase 0 | Fase 1 | Proposta |
-|---|---|---|---|---|
-| Palco no celular (393×851) | 67% | 67% | **74%** | 71% |
-| Palco no iPhone 8 (375×667) | 50% | 58% | **67%** | 69% |
-| Palco no notebook (1440×900) | 75% | 75% | **80%** | 83% |
-| Estudo no celular (393×851) | 28% | 40% | 40% | 66% |
-| Estudo no iPhone 8 (375×667) | 8% | 24% | 24% | 57% |
+A Fase 4 leva a última: do áudio até a cifra salva são 8 toques, contados agora pelo instrumento, da Biblioteca e com a letra para depois. As sete tarefas estão no número do desenho. O Estudo passou a mostrar mais cifra do que o desenho previa. Nas 156 cenas comparáveis com 2026-12-24, os textos abaixo de 12 px foram de 603 para 49 (partitura, dicionário, glossário, Biblioteca larga e a lista de acordes do Estudo largo, todos na Fase 5), nenhum texto sai cortado e nada estoura.
+
+| Quanto da tela mostra a cifra | Hoje | Fase 0 | Fase 1 | Fase 4 | Proposta |
+|---|---|---|---|---|---|
+| Palco no celular (393×851) | 67% | 67% | **74%** | 74% | 71% |
+| Palco no iPhone 8 (375×667) | 50% | 58% | **67%** | 67% | 69% |
+| Palco no notebook (1440×900) | 75% | 75% | **80%** | 80% | 83% |
+| Estudo no celular (393×851) | 28% | 40% | 40% | **70%** | 66% |
+| Estudo no iPhone 8 (375×667) | 8% | 24% | 24% | **62%** | 57% |
 
 No notebook e nos tablets a música da foto agora cabe inteira, em colunas: antes faltava rolar 440 px a 1440×900 e 540 px a 1280×800. No iPhone 8 o Palco ficou em 67%, abaixo dos 69% do desenho e acima dos 65% do aceite.
 

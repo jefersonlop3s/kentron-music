@@ -122,6 +122,14 @@ Use estas antes de desenhar outra; cada uma já cumpre a regra e tem teste.
 | Escolher ou cadastrar gente | `ComunidadePage` e `PessoaPage`: só o nome é obrigatório |
 | Convite da banda | `ConvitePage` (QR e mensagem) e `conviteNoTexto`, que acha o convite no meio do texto colado |
 | Quem está no palco, com “Seguir” | `BandaNoPalco` na tela; `FaixaDeSeguir` sobre a cifra |
+| Fluxo em etapas | `PassosDeFluxo` com `BotoesDoFluxo`: um botão cheio por etapa, embaixo |
+| Player do Estudo | `PlayerDoEstudo` embaixo; o que se ajusta de vez em quando, em `PainelDoEstudo` |
+| O que mudou entre duas cifras | `mudancasDaCifra` com `frasesDasMudancas`: frase, nunca ChordPro |
+| Há quanto tempo | `diaQuePassou`: “Hoje”, “Ontem”, o dia da semana ou a data |
+| Resultado de importação | `CartaoDaOrigem` e `LinhaDoResultado`: uma linha por resultado, “Ver” no que falhou; andamento sempre com “Parar” |
+| Entregar um arquivo | `entregarArquivo`: a folha do aparelho no celular, “Salvar em…” no computador |
+| Escolher uma música só | `EscolherMusicasPage(uma: true)` |
+| Texto que se lê de longe | `ajustarEstrofe`: a maior letra em que a estrofe inteira cabe. Quem mede com `TextPainter` usa o mesmo `TextStyle`, com `inherit: false` |
 | Papel de alguém na banda | “Aparelho principal”, “Conduz” ou “Reserva”, com a linha que explica; nunca âncora, sucessor ou condutor |
 
 ## Como conferir
