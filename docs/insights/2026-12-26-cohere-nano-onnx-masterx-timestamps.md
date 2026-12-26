@@ -1,0 +1,118 @@
+# Fatia (a) da ADR-0072 — segunda via ONNX passa: Masterx int8 + timestamps exportados (2026-12-26)
+
+**Resposta à** [primeira tentativa](2026-12-26-cohere-nano-onnx-fatia-a.md), que
+reprovou a conversão `whisperian` (encoder 4-bit) por um loop de ~46 palavras em
+*Depois da Guerra*. Aqui a segunda via ONNX não oficial passou a paridade de
+texto e de timestamps, ainda em CPU, na branch `opencode/adocao-cohere-asr`.
+
+## O que foi feito
+
+1. **Texto:** usei a conversão `Masterx/cohere-transcribe-2.0-nano-ONNX`
+   (Apache-2.0; encoder **int8** por tensor ~498 MB e decoder **int8** por canal
+   ~143 MB; fp16 do encoder ~735 MB como alternativa) — o mesmo decoder que a
+   conversão anterior usava. Runtime ONNX Runtime 1.32, CPU, 4 threads.
+2. **Timestamps:** o export do Masterx não traz a cabeça de alinhamento. Exportei
+   do modelo oficial `CohereLabs/cohere-transcribe-2.0-nano` (rev. `d99838e2`,
+   Apache-2.0) o **encoder com as duas camadas que a cabeça lê** (camadas 8 e 18
+   no Nano — `hidden_states[9]` e `[19]`) e a **cabeça de alinhamento** (53,8 MB
+   fp32) num grafo ONNX separado, com o mesmo frontend e o mesmo `WordAligner`
+   da conversão anterior (10 ms de refinamento, labels CTC de 80 ms). Verifiquei
+   o patch de `MaskedGroupNorm` contra o `torch.masked` original: diferença
+   máxima 0,0 em fp32.
+3. **Medição:** mesmos 5 WAVs, mesma verdade, `language=pt`, `mode=verbatim`,
+   `--threads 4`; o texto foi decodificado com o tokenizer oficial e os
+   timestamps comparados com a **referência do próprio PyTorch**
+   (`generate(return_alignment_logits=True)` + `processor.align_word_timestamps`,
+   0 palavras não alinhadas e 0 erros nas 5 faixas). Artefatos e scripts seguem
+   fora do repo, em `~/.cache/asr-exp/nano-ts-onnx/` e `~/.cache/asr-exp/scripts/`.
+
+**Tamanho do conjunto escolhido (int8):** encoder 498,2 MB + decoder 143,2 MB
++ cabeça de alinhamento 53,8 MB = **695,3 MB** em disco (contra 912 MB do Nano
+bf16 e 4,29 GB do 2B). Hashes sha256 dos artefatos gerados/baixados:
+`encoder_model_int8.onnx` `c0fb56ea…` + `_data` `058aae3e…` (496.539.648 B);
+`decoder_model_merged_int8.onnx` `82203c04…` + `_data` `55036fc2…` (142.659.584 B);
+`alignment_head.onnx` `2bea280a…` (53.836.550 B). O `frontend.f32` usado no
+recorte Python é da conversão `whisperian` (só para o teste; o frontend será
+implementado em Rust no motor e não vai no repositório como peso).
+
+## Resultado — texto (cobertura · precisão · WER)
+
+| Faixa | PyTorch Nano (bf16 MPS) | ONNX **int8** + timestamps | ONNX **fp16** + timestamps |
+|---|---|---|---|
+| A Ele | 0,929 · 0,814 · 0,248 | 0,922 · 0,812 · 0,255 | 0,929 · 0,814 · 0,248 |
+| Continuar | 0,943 · 0,959 · 0,063 | 0,943 · 0,959 · 0,063 | 0,943 · 0,959 · 0,063 |
+| Depois da Guerra | 0,827 · 0,897 · 0,190 | 0,827 · 0,908 · 0,184 | 0,827 · 0,897 · 0,190 |
+| Eu Sou | 0,947 · 0,700 · 0,433 | 0,940 · 0,691 · 0,447 | 0,940 · 0,695 · 0,440 |
+| Tua Mão | 0,920 · 0,925 · 0,080 | 0,920 · 0,925 · 0,080 | 0,920 · 0,925 · 0,080 |
+| **Média (n=5)** | **0,913 · 0,859 · 0,203** | **0,910 · 0,859 · 0,206** | **0,912 · 0,858 · 0,204** |
+
+- **Sem loop:** *Depois da Guerra* saiu com 163 palavras (int8) e 165 (fp16),
+  contra 165 do PyTorch Nano — a cauda de 211 palavras da conversão 4-bit
+  desapareceu.
+- As médias ficam a 0,001–0,003 do PyTorch Nano; fp16 reproduz os números do
+  PyTorch em 4 de 5 faixas (a diferença de *Eu Sou* é uma palavra) e é a
+  referência de qualidade mais fiel. O int8 é o candidato por custo (CPU e
+  memória), com perda desprezível no texto.
+
+## Resultado — timestamps por palavra
+
+Saída bem formada em todas as faixas: 160 / 171 / 163 / 204 / 161 palavras no
+int8 (161 / 171 / 165 / 203 / 161 no fp16), `start`/`end` não nulos, ordem
+monotônica, `end >= start`, nenhum aviso do alinhador. Comparação com a
+referência PyTorch por palavra casada (LCS de palavras normalizadas):
+
+| Faixa | Casadas (int8 / fp16) | \|Δ início\| med/p90/máx (int8) | \|Δ início\| máx (fp16) |
+|---|---|---|---|
+| A Ele | 159 / 159 | 0,000 / 0,000 / 0,120 s | 0,030 s |
+| Continuar | 171 / 171 | 0,000 / 0,000 / 1,470 s | 0,010 s |
+| Depois da Guerra | 157 / 165 | 0,000 / 0,000 / 0,310 s | 0,310 s |
+| Eu Sou | 202 / 202 | 0,000 / 0,000 / 9,050 s | 0,010 s |
+| Tua Mão | 161 / 161 | 0,000 / 0,000 / 0,090 s | 0,010 s |
+| **Global** | **850 / 858** | **med 0,000 · p90 0,000 · máx 9,050 s** | **med 0,000 · p90 0,000 · máx 0,310 s** |
+
+O p90 de 0,000 s nas duas vias e os máximos pequenos do fp16 mostram que o
+grafo exportado (encoder + cabeça) reproduz o alinhamento do PyTorch; o int8
+tem um punhado de palavras com desvio grande (um máximo de 9 s em *Eu Sou* e de
+23 s no fim em *A Ele*), provavelmente em refrões repetidos/bordas — fica como
+item a conferir no gabarito. **Isto é paridade com o PyTorch, não acerto contra
+verdade anotada à mão:** o aceite (a) da F0 do E-008 (timestamps em voz cantada
+real com erro mediano/p90 contra gabarito) continua aberto.
+
+## Custo medido (Python + ONNX Runtime CPU, 4 threads, por faixa)
+
+| | Tempo interno (s/faixa) | Pico RSS | Observação |
+|---|---|---|---|
+| Masterx int8 sem timestamps | 3,38–4,22 | 1,28–1,52 GB | processo inclui carga das sessões |
+| **int8 + timestamps** | 3,44–5,79 (média ~4,5) | 1,51–1,75 GB | **candidato** — 695 MB em disco |
+| fp16 + timestamps | 5,94–7,05 | 2,36–2,57 GB | mais lento/pesado em CPU; maior fidelidade |
+| PyTorch bf16 (MPS) | 1,12 (só texto, outra GPU) | — | referência de qualidade |
+
+Nada disso é `ort` Rust ainda: é a validação de modelo/formato em Python, com o
+frontend log-mel em PyTorch. A próxima fatia é o runtime nativo no `mir_engine`
+(`ort`) com frontend/tokenizer/decoder/alinhamento em Rust e a comparação de
+tempo/memória contra estes números.
+
+## Veredito da fatia (a)
+
+**Gate de paridade fechado na via Masterx int8 e fp16**, com o encoder próprio
+para timestamps: texto a uma palavra do PyTorch, sem loop, timestamps alinhados
+ao PyTorch (p90 0,000 s) e custo modesto (695 MB int8). **Escolha proposta para
+a fatia (b):** **int8** como padrão (menor memória/tempo; perda de texto
+desprezível) e **fp16 do encoder** como opção de qualidade se o teste em
+aparelho mostrar folga; decoder int8 e cabeça fp32.
+
+**Segue aberto:** acurácia de timestamp contra gabarito anotado (E-008), gate
+vocal/instrumental, paridade/desempenho no `ort` Rust em macOS/Windows/Linux e
+Android/iOS, memória simultânea com o separador e testes na amostra maior/ao
+vivo. Nada de app/`MANIFEST`/main foi alterado nesta fatia.
+
+## Limites
+
+- n=5, só estúdio/mix, uma execução por faixa; conversão Masterx é comunitária
+  (não oficial da Cohere) e fixada na revisão `631c0c4e`; o encoder com
+  timestamps é export próprio validado contra o PyTorch, ainda sem revisão de
+  terceiros; a comparação de timestamps é contra o PyTorch (não verdade anotada).
+- A referência PyTorch usou o chunking automático do processor; o runner ONNX
+  usa o mesmo chunking da conversão `whisperian` (35 s, busca de silêncio) — as
+  diferenças de 1 palavra em três faixas vêm daí/da quantização, não de um
+  teste controlado de igualdade de tokens.

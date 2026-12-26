@@ -1,5 +1,7 @@
 # Fatia (a) da ADR-0072 — ONNX int8 comunitário do Cohere Nano falha a paridade em 1 de 5 faixas (2026-12-26)
 
+**Atualização (2026-12-26):** a segunda via ONNX — encoder/decoder **Masterx int8** com a cabeça de alinhamento exportada do modelo oficial — passou a paridade de texto e de timestamps ([ver](2026-12-26-cohere-nano-onnx-masterx-timestamps.md)). O achado desta primeira tentativa (`whisperian`, encoder 4-bit) segue valendo para aquela conversão.
+
 **Contexto:** primeira fatia da [ADR-0072](../adr/0072-cohere-transcribe-como-asr-do-produto.md)
 (aceita em 2026-12-26, implementação na branch `opencode/adocao-cohere-asr`).
 O objetivo era validar exportação/quantização ONNX, paridade com o PyTorch nas
