@@ -76,6 +76,69 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "bandaMusicaQueFalta": "a song you do not have",
+  "@bandaMusicaQueFalta": {
+    "description": "Na lista de músicas de um evento recebido, a que falta neste aparelho."
+  },
+  "bandaConvidarMusico": "Invite a musician",
+  "@bandaConvidarMusico": {
+    "description": "Botão que abre o convite da banda."
+  },
+  "bandaConvitePara": "Invitation to {banda}",
+  "@bandaConvitePara": {
+    "description": "Título da folha do convite, com o nome da banda.",
+    "placeholders": {
+      "banda": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaEnviarPorMensagem": "Send as a message",
+  "@bandaEnviarPorMensagem": {
+    "description": "Botão que manda o convite pelo compartilhar do sistema."
+  },
+  "bandaConviteMensagem": "Invitation to {banda}, on Kentron Music Hub.\nOpen the app, tap Band, then “Paste invitation”, and paste this whole message. Both devices must be on the same Wi-Fi.\n\n{convite}",
+  "@bandaConviteMensagem": {
+    "description": "Mensagem enviada com o convite; o convite vai na última linha.",
+    "placeholders": {
+      "banda": {
+        "type": "String"
+      },
+      "convite": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaVoceConduz": "you lead",
+  "@bandaVoceConduz": {
+    "description": "Ao lado da contagem de músicos, no título da banda."
+  },
+  "bandaChegouCifra": "Chart, from {quem}",
+  "@bandaChegouCifra": {
+    "description": "Embaixo do nome da música que chegou da banda.",
+    "placeholders": {
+      "quem": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaChegouEvento": "Event, from {quem}",
+  "@bandaChegouEvento": {
+    "description": "Embaixo do nome do evento que chegou da banda.",
+    "placeholders": {
+      "quem": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaQuemSaiu": "someone who left the band",
+  "@bandaQuemSaiu": {
+    "description": "Quem mandou a cifra, quando não está mais na lista de músicos."
+  },
+  "bandaCifraSemTitulo": "Untitled chart",
+  "@bandaCifraSemTitulo": {
+    "description": "Cifra recebida que não traz título."
+  },
   "comunidadeJaEsta": "{nome} is already on the list.",
   "@comunidadeJaEsta": {
     "description": "Contato escolhido que já é uma pessoa.",
@@ -2783,8 +2846,6 @@
   "bandaLerQrTitulo": "Scan the invitation QR",
   "bandaLerQrSemCamera": "The camera could not be opened. Paste the invitation text instead.",
   "bandaLerQrPermissao": "The camera is blocked for this app. Allow it in the system settings or paste the invitation text.",
-  "bandaPapelAncora": "Anchor · this device holds the band key",
-  "bandaPapelMembro": "Musician · connected to the anchor",
   "bandaMembrosContagem": "{n} in the band",
   "@bandaMembrosContagem": {
     "placeholders": {
@@ -2793,10 +2854,7 @@
       }
     }
   },
-  "bandaConvidarTitulo": "Invite a musician",
-  "bandaConvidarCorpo": "The musician scans this QR on their device and you approve the entry. The QR is valid for a short time.",
-  "bandaGerarConvite": "Generate invitation QR",
-  "bandaConviteExpira": "Valid until {hora}",
+  "bandaConviteExpira": "Valid until {hora}. Only people you approve get in.",
   "@bandaConviteExpira": {
     "placeholders": {
       "hora": {
@@ -2804,10 +2862,9 @@
       }
     }
   },
-  "bandaCopiarConvite": "Copy the invitation text",
-  "bandaConviteCopiado": "Invitation text copied.",
+  "bandaCopiarConvite": "Copy",
+  "bandaConviteCopiado": "Copied",
   "bandaEncerrarConvite": "Close invitation",
-  "bandaPedidosTitulo": "Join requests",
   "bandaPedidoCodigo": "Code on the requester's device: {codigo}",
   "@bandaPedidoCodigo": {
     "placeholders": {
@@ -2831,10 +2888,6 @@
   },
   "bandaAprovar": "Approve",
   "bandaRecusar": "Refuse",
-  "bandaSemPedidos": "No requests right now. A new one shows at the top of this screen.",
-  "@bandaSemPedidos": {
-    "description": "Body of the join requests card while nobody is asking to join. Requests are pinned to the top of the band screen."
-  },
   "bandaMembrosTitulo": "Musicians",
   "bandaVoce": "You",
   "bandaEhAncora": "Anchor",
@@ -2922,7 +2975,7 @@
   "bandaFalhaJaNoGrupo": "You are already in this band.",
   "bandaFalhaLimiteDeGrupos": "You are already in 32 bands (the limit).",
   "bandaGruposTitulo": "My bands and choirs",
-  "bandaGruposCorpo": "Choose the active band. Each band has its own members, charts and stage.",
+  "bandaGruposCorpo": "Tap the band you want to use now.",
   "bandaCriarGrupoAcao": "Create another band",
   "bandaCriarGrupoTitulo": "Create another band",
   "bandaEntrarOutroGrupoAcao": "Join another band",
@@ -2955,7 +3008,7 @@
   "sessaoIrParaBanda": "Open Band",
   "sessaoSeguirBanda": "Follow the band",
   "sessaoSoCondutorPublica": "Only the anchor or the musician leading can publish the session.",
-  "bandaCifrasTitulo": "Band chord charts",
+  "bandaCifrasTitulo": "From the band",
   "bandaCifrasBuscar": "Check now",
   "bandaCifrasNada": "Nothing received yet.",
   "bandaCifrasRecebidas": "{n, plural, =1{1 chart or event received} other{{n} charts or events received}}",
@@ -2982,17 +3035,6 @@
       }
     }
   },
-  "bandaCifrasDe": "{id} · from {quem}",
-  "@bandaCifrasDe": {
-    "placeholders": {
-      "id": {
-        "type": "String"
-      },
-      "quem": {
-        "type": "String"
-      }
-    }
-  },
   "bandaCifrasSemContato": "No contact with the band's anchor right now.",
   "bandaEnviarCifra": "Send to the band",
   "bandaEnviarEvento": "Send the event and its charts to the band",
@@ -3010,10 +3052,10 @@
   "bandaEnvioRecusado": "The band did not accept it.",
   "bandaDecidirBotao": "Decide",
   "bandaDecidirTitulo": "The band sent another version",
-  "bandaDecidirExplica": "{id}, from {quem}. Yours stays as it is until you choose.",
+  "bandaDecidirExplica": "{nome}, from {quem}. Yours stays as it is until you choose.",
   "@bandaDecidirExplica": {
     "placeholders": {
-      "id": {
+      "nome": {
         "type": "String"
       },
       "quem": {

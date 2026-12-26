@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F3.3: Convidar e receber (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Mensagem:** leva o convite e o que fazer com ele. O app acha o convite no meio do texto colado (`conviteNoTexto`). Continua valendo por pouco tempo, e só entra quem é aprovado.
+- **QR:** só aparece ao tocar em “Convidar músico”. Antes ocupava 332 px, sempre aberto.
+- **Nomes:** na lista, na decisão entre duas versões e nas músicas de um evento, o código interno deu lugar ao título. Música que falta no aparelho aparece como “uma música que você não tem”.
+- **Medido (393×851):** o que rola na tela de quem lidera caiu de 1.927 para 579 px; textos menores que 12 pt, de 8 para 0.
+- **Lista de bandas:** com uma só, some; com duas ou mais, continua em cima.
+- **Testes:** `banda_page_test.dart`, `bandas_page_test.dart`, `pedido_no_topo_test.dart`, `enviar_a_banda_test.dart`, `decidir_na_tela_test.dart`.
+- **Não conferido:** o envio por um aplicativo de mensagem num celular de verdade.
+
 ## E-016 · F3.6: Pessoas em um toque (2026-12-26)
 
 **Status:** 🟢 entregue

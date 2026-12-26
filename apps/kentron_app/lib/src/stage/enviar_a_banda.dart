@@ -4,11 +4,14 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/banda.dart';
-import 'package:kentron_app/src/rust/bridge.dart' show EntradaAgenda;
+import 'package:kentron_app/src/rust/bridge.dart'
+    show EntradaAgenda, SongSummary, listarBiblioteca;
 import 'package:kentron_app/src/rust/revisoes.dart' show ClasseDaRecebida;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/busca_de_musicas.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
@@ -292,15 +295,42 @@ Future<void> enviarEventoAaBanda(
 /// O cartão "Cifras da banda" da tela Banda: o que chegou, o que ficou como
 /// está porque é diferente do que o aparelho tem, e o botão de buscar agora.
 class CartaoDeCifras extends StatelessWidget {
-  const CartaoDeCifras({super.key, required this.banda});
+  const CartaoDeCifras({
+    super.key,
+    required this.banda,
+    this.carregarBiblioteca = listarBiblioteca,
+  });
 
   final BandaDaTela banda;
 
-  String _quem(String chave) {
+  /// Dá nome às músicas de um evento recebido.
+  final CarregarNomes carregarBiblioteca;
+
+  String _quem(CoreL10n l10n, String chave) {
     for (final MembroVisto m in banda.membros) {
       if (m.chave == chave) return m.nome;
     }
-    return chave.length > 8 ? chave.substring(0, 8) : chave;
+    return l10n.bandaQuemSaiu;
+  }
+
+  /// O nome do que chegou e, embaixo, o que é e de quem.
+  Widget _linha(CoreL10n l10n, Recebido r) {
+    final quem = _quem(l10n, r.envio.autor);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(nomeDoEnvio(l10n, r.envio), style: KentronType.bodyMd),
+        Text(
+          <String>[
+            r.envio.tipo == TipoDeEnvio.obra
+                ? l10n.bandaChegouCifra(quem)
+                : l10n.bandaChegouEvento(quem),
+            if (textoDaCifraEmRevisao(r.envio.conteudo)) l10n.cifraEmRevisao,
+          ].join(' · '),
+          style: KentronType.labelSm,
+        ),
+      ],
+    );
   }
 
   @override
@@ -318,7 +348,7 @@ class CartaoDeCifras extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              KentronSectionTitle(l10n.bandaCifrasTitulo.toUpperCase()),
+              Text(l10n.bandaCifrasTitulo, style: KentronType.titleMd),
               const SizedBox(height: 8),
               if (novas.isEmpty && retidas.isEmpty && cifras.aguardando == 0)
                 Text(l10n.bandaCifrasNada, key: const Key('banda-cifras-nada'))
@@ -330,14 +360,8 @@ class CartaoDeCifras extends StatelessWidget {
                   ),
                 for (final Recebido r in novas.take(5))
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.autor)) +
-                          (textoDaCifraEmRevisao(r.envio.conteudo)
-                              ? ' · ${l10n.cifraEmRevisao}'
-                              : ''),
-                      style: KentronType.labelSm,
-                    ),
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _linha(l10n, r),
                   ),
                 if (retidas.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 8),
@@ -350,18 +374,7 @@ class CartaoDeCifras extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 2),
                       child: Row(
                         children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              l10n.bandaCifrasDe(
-                                    r.envio.id,
-                                    _quem(r.envio.autor),
-                                  ) +
-                                  (textoDaCifraEmRevisao(r.envio.conteudo)
-                                      ? ' · ${l10n.cifraEmRevisao}'
-                                      : ''),
-                              style: KentronType.labelSm,
-                            ),
-                          ),
+                          Expanded(child: _linha(l10n, r)),
                           TextButton(
                             key: Key(
                               'banda-decidir-${r.envio.tipo.codigo}'
@@ -372,7 +385,8 @@ class CartaoDeCifras extends StatelessWidget {
                                 context,
                                 cifras,
                                 r,
-                                _quem(r.envio.autor),
+                                _quem(l10n, r.envio.autor),
+                                carregarBiblioteca,
                               ),
                             ),
                             child: Text(l10n.bandaDecidirBotao),
@@ -412,6 +426,33 @@ class CartaoDeCifras extends StatelessWidget {
   }
 }
 
+/// O nome da música ou do evento que vem no próprio envio; nunca o código dele.
+String nomeDoEnvio(CoreL10n l10n, EnvioDeCifra envio) {
+  final nome = envio.tipo == TipoDeEnvio.obra
+      ? RegExp(
+          r'\{\s*(?:title|t)\s*:\s*([^}]*)\}',
+          caseSensitive: false,
+        ).firstMatch(envio.conteudo)?.group(1)
+      : EventoRecebido.ler(envio.conteudo)?.nome;
+  final limpo = nome?.trim() ?? '';
+  return limpo.isEmpty ? l10n.bandaCifraSemTitulo : limpo;
+}
+
+/// Lê a biblioteca deste aparelho.
+typedef CarregarNomes =
+    Future<List<SongSummary>> Function({required String baseDir});
+
+/// Os nomes das músicas deste aparelho, para listar as de um evento. Se a
+/// biblioteca não responde, a lista sai sem elas.
+Future<Map<String, String>> _nomesDaBiblioteca(CarregarNomes carregar) async {
+  try {
+    final musicas = await carregar(baseDir: bibliotecaDir());
+    return <String, String>{for (final m in musicas) m.id: nomeDaMusica(m)};
+  } on Object {
+    return const <String, String>{};
+  }
+}
+
 /// O que o músico escolheu diante de uma versão da banda que difere da dele.
 enum _Escolha { usarDaBanda, manterMinha }
 
@@ -423,6 +464,7 @@ Future<void> _decidir(
   CifrasDaBanda cifras,
   Recebido r,
   String quem,
+  CarregarNomes carregar,
 ) async {
   final l10n = CoreL10n.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
@@ -432,11 +474,19 @@ Future<void> _decidir(
   } on Object {
     minha = null;
   }
+  final nomes = r.envio.tipo == TipoDeEnvio.obra
+      ? const <String, String>{}
+      : await _nomesDaBiblioteca(carregar);
   if (!context.mounted) return;
   final escolha = await showDialog<_Escolha>(
     context: context,
-    builder: (BuildContext _) =>
-        _DialogoDaDecisao(l10n: l10n, recebido: r, quem: quem, minha: minha),
+    builder: (BuildContext _) => _DialogoDaDecisao(
+      l10n: l10n,
+      recebido: r,
+      quem: quem,
+      minha: minha,
+      nomes: nomes,
+    ),
   );
   if (escolha == null) return;
   String frase;
@@ -482,7 +532,12 @@ Future<void> _decidir(
 
 /// O texto de uma versão como o músico lê: a cifra como está, ou o evento em
 /// duas linhas (nome e data, e as cifras dele).
-String _legivel(BuildContext context, TipoDeEnvio tipo, String texto) {
+String _legivel(
+  BuildContext context,
+  TipoDeEnvio tipo,
+  String texto,
+  Map<String, String> nomes,
+) {
   if (tipo == TipoDeEnvio.obra) return texto.trim();
   final evento = EventoRecebido.ler(texto);
   if (evento == null) return texto;
@@ -492,7 +547,8 @@ String _legivel(BuildContext context, TipoDeEnvio tipo, String texto) {
     ?dataDoEventoPorExtenso(context, evento.data),
   ].join(' · ');
   final obras = <String>[
-    for (final EntradaAgenda e in evento.execucoes) e.songId,
+    for (final EntradaAgenda e in evento.execucoes)
+      nomes[e.songId] ?? l10n.bandaMusicaQueFalta,
   ].join(', ');
   return '$cabeca\n${l10n.bandaDecidirObrasDoEvento(obras)}';
 }
@@ -503,6 +559,7 @@ class _DialogoDaDecisao extends StatelessWidget {
     required this.recebido,
     required this.quem,
     required this.minha,
+    required this.nomes,
   });
 
   final CoreL10n l10n;
@@ -511,6 +568,9 @@ class _DialogoDaDecisao extends StatelessWidget {
 
   /// A versão que o aparelho tem hoje, ou `null` se já não tem.
   final String? minha;
+
+  /// Os nomes das músicas, pelo código com que o evento as guarda.
+  final Map<String, String> nomes;
 
   @override
   Widget build(BuildContext context) {
@@ -537,7 +597,7 @@ class _DialogoDaDecisao extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(l10n.bandaDecidirExplica(envio.id, quem)),
+            Text(l10n.bandaDecidirExplica(nomeDoEnvio(l10n, envio), quem)),
             if (parentesco != null) ...<Widget>[
               const SizedBox(height: 4),
               Text(
@@ -552,13 +612,13 @@ class _DialogoDaDecisao extends StatelessWidget {
               rotulo: l10n.bandaDecidirMinha,
               texto: dela == null
                   ? l10n.bandaDecidirSemMinha
-                  : _legivel(context, envio.tipo, dela),
+                  : _legivel(context, envio.tipo, dela, nomes),
             ),
             const SizedBox(height: 12),
             _VersaoParaComparar(
               chave: const Key('banda-decidir-da-banda'),
               rotulo: l10n.bandaDecidirDaBanda,
-              texto: _legivel(context, envio.tipo, envio.conteudo),
+              texto: _legivel(context, envio.tipo, envio.conteudo, nomes),
             ),
             if (dela != null) ...<Widget>[
               const SizedBox(height: 12),

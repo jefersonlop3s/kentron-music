@@ -61,7 +61,7 @@ void main() {
     tester,
   ) async {
     final bandas = await _montar(tester);
-    expect(find.text('MY BANDS AND CHOIRS'), findsOneWidget);
+    expect(find.text('My bands and choirs'), findsOneWidget);
     expect(find.byKey(const Key('banda-grupo-$_a')), findsOneWidget);
     expect(find.byKey(const Key('banda-grupo-$_b')), findsOneWidget);
     expect(find.text('Louvor'), findsWidgets);
@@ -75,6 +75,8 @@ void main() {
 
   testWidgets('criar grupo pede o tipo e manda tipo coral', (tester) async {
     final bandas = await _montar(tester);
+    await tester.tap(find.byKey(const Key('banda-mais')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('banda-criar-grupo')));
     await tester.pumpAndSettle();
     expect(
@@ -104,6 +106,8 @@ void main() {
     tester,
   ) async {
     final bandas = await _montar(tester);
+    await tester.tap(find.byKey(const Key('banda-mais')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('banda-entrar-grupo')));
     await tester.pumpAndSettle();
     await tester.enterText(

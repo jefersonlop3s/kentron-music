@@ -4,6 +4,7 @@ import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
+import 'package:kentron_app/src/stage/convite_da_banda.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
@@ -120,7 +121,7 @@ void main() {
       expect(find.text('Your band'), findsOneWidget);
       expect(find.byKey(const Key('banda-criar')), findsOneWidget);
       expect(find.byKey(const Key('banda-entrar')), findsOneWidget);
-      expect(find.byKey(const Key('banda-nome')), findsNothing);
+      expect(find.byKey(const Key('banda-gerar-convite')), findsNothing);
     });
 
     testWidgets('espera a banda ser restaurada do cofre antes de decidir', (
@@ -462,7 +463,7 @@ void main() {
       );
 
       expect(find.text('Louvor'), findsOneWidget);
-      expect(find.text('2 in the band'), findsOneWidget);
+      expect(find.text('2 in the band · you lead'), findsOneWidget);
       final ancora = find.byKey(const Key('banda-membro-$_ancora'));
       expect(
         find.descendant(of: ancora, matching: find.text('Anchor')),
@@ -521,6 +522,7 @@ void main() {
       await tester.tap(find.byKey(const Key('banda-gerar-convite')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, <String>['convidar']);
+      expect(find.byType(QrImageView), findsNothing, reason: 'sem convite');
 
       banda.mudar(
         () => banda.convite = const ConviteGerado(
@@ -529,6 +531,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(
+        find.byType(QrImageView),
+        findsNothing,
+        reason: 'o QR só abre quando se toca em convidar',
+      );
+      await tester.tap(find.byKey(const Key('banda-gerar-convite')));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>['convidar'], reason: 'o mesmo convite');
       expect(
         await _pixelsDoQrNaTela(tester),
         await _pixelsDoQr(tester, 'kentron://banda/1/convite'),
@@ -548,6 +558,45 @@ void main() {
       await tester.tap(find.byKey(const Key('banda-encerrar-convite')));
       await tester.pumpAndSettle();
       expect(banda.chamadas.last, 'encerrarConvite');
+
+      banda.mudar(() => banda.convite = null);
+      await tester.pumpAndSettle();
+      expect(find.byType(BandaPage), findsOneWidget, reason: 'o convite acabou');
+    });
+
+    testWidgets('o convite sai por mensagem, e a mensagem inteira serve para '
+        'entrar', (tester) async {
+      final mensagens = <String>[];
+      final banda = BandaFalsa();
+      _comoAncora(banda);
+      banda.convite = const ConviteGerado(
+        texto: 'kentron://banda/1/convite',
+        expiraEm: 1893456000,
+      );
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('en'),
+          home: BandaPage(
+            banda: banda,
+            cameraDisponivel: false,
+            enviarMensagem: (texto, origem) async {
+              expect(origem!.isEmpty, isFalse, reason: 'o iPad pede o botão');
+              mensagens.add(texto);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('banda-gerar-convite')));
+      await tester.pumpAndSettle();
+      final enviar = find.byKey(const Key('banda-enviar-convite'));
+      await tester.ensureVisible(enviar);
+      await tester.pumpAndSettle();
+      await tester.tap(enviar);
+      await tester.pumpAndSettle();
+      expect(mensagens.single, contains('Louvor'));
+      expect(conviteNoTexto(mensagens.single), 'kentron://banda/1/convite');
+      expect(conviteNoTexto(' outra coisa '), 'outra coisa');
     });
 
     testWidgets('copia o texto do convite para a área de transferência', (
@@ -581,10 +630,12 @@ void main() {
         },
       );
 
+      await tester.tap(find.byKey(const Key('banda-gerar-convite')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-copiar-convite')));
       await tester.pumpAndSettle();
       expect(copiado, 'kentron://banda/1/convite');
-      expect(find.text('Invitation text copied.'), findsOneWidget);
+      expect(find.text('Copied'), findsOneWidget);
     });
 
     testWidgets('aprova e recusa pelo pedido, mostrando o código dele', (
@@ -600,7 +651,6 @@ void main() {
           ];
         },
       );
-      expect(find.byKey(const Key('banda-sem-pedidos')), findsNothing);
       expect(
         find.text('4821'),
         findsOneWidget,
@@ -625,11 +675,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(banda.chamadas, <String>['aprovar(p1)', 'recusar(p2)']);
       expect(vibracoes, hasLength(1), reason: 'só aprovar vibra');
-    });
-
-    testWidgets('sem pedidos diz que não há nenhum', (tester) async {
-      await _montar(tester, estado: _comoAncora);
-      expect(find.byKey(const Key('banda-sem-pedidos')), findsOneWidget);
     });
 
     testWidgets('passar e devolver a condução', (tester) async {
@@ -704,12 +749,16 @@ void main() {
 
     testWidgets('encerrar a banda pede confirmação', (tester) async {
       final banda = await _montar(tester, estado: _comoAncora);
+      await tester.tap(find.byKey(const Key('banda-mais')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-encerrar')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, isEmpty);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(banda.chamadas, isEmpty, reason: 'cancelar não encerra nada');
+      await tester.tap(find.byKey(const Key('banda-mais')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-encerrar')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-confirmar-encerrar')));
@@ -723,7 +772,6 @@ void main() {
       await _montar(tester, estado: _comoMembro);
       expect(find.text('Louvor'), findsOneWidget);
       expect(find.byKey(const Key('banda-gerar-convite')), findsNothing);
-      expect(find.byKey(const Key('banda-sem-pedidos')), findsNothing);
       expect(find.byKey(const Key('banda-encerrar')), findsNothing);
       expect(find.byKey(const Key('banda-menu-$_ancora')), findsNothing);
       expect(find.byKey(const Key('banda-assumir')), findsNothing);
@@ -741,12 +789,16 @@ void main() {
 
     testWidgets('sair pede confirmação', (tester) async {
       final banda = await _montar(tester, estado: _comoMembro);
+      await tester.tap(find.byKey(const Key('banda-mais')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-sair')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, isEmpty);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(banda.chamadas, isEmpty, reason: 'cancelar não sai da banda');
+      await tester.tap(find.byKey(const Key('banda-mais')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-sair')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-confirmar-sair')));

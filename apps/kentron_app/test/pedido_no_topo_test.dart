@@ -140,42 +140,32 @@ void main() {
   }
 
   for (final tela in const <Size>[Size(375, 667), Size(393, 851)]) {
-    testWidgets(
-      'o pedido que chega com a página rolada aparece, e o QR continua '
-      'na tela em ${tela.width.toInt()} px',
-      (tester) async {
-        final banda = _lider();
-        await _montar(tester, banda, tela);
-        final qr = find.byKey(const Key('banda-qr'));
-        await tester.scrollUntilVisible(
-          qr,
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('banda-aprovar-p1')), findsNothing);
+    testWidgets('com o convite aberto, o pedido entra no alto e o QR continua '
+        'na tela em ${tela.width.toInt()} px', (tester) async {
+      final banda = _lider();
+      await _montar(tester, banda, tela);
+      await tester.tap(find.byKey(const Key('banda-gerar-convite')));
+      await tester.pumpAndSettle();
+      final qr = find.byKey(const Key('banda-qr'));
+      _aVista(tester, const Key('banda-enviar-convite'), tela, 'sem rolar');
+      expect(tester.getRect(qr).bottom, lessThanOrEqualTo(tela.height));
 
-        banda.mudar(() => banda.pedidos = _pedidos(1));
-        await tester.pumpAndSettle();
-        _aVista(tester, const Key('banda-aprovar-p1'), tela, 'pedido novo');
+      banda.mudar(() => banda.pedidos = _pedidos(1));
+      await tester.pumpAndSettle();
+      _aVista(tester, const Key('banda-aprovar-p1'), tela, 'pedido novo');
 
-        // Outro músico pode estar com a câmera no QR.
-        await tester.ensureVisible(qr);
-        await tester.pumpAndSettle();
-        expect(qr.hitTestable(), findsOneWidget);
-        expect(tester.getRect(qr).bottom, lessThanOrEqualTo(tela.height));
-        _aVista(
-          tester,
-          const Key('banda-aprovar-p1'),
-          tela,
-          'com o QR à vista',
-        );
+      // Outro músico pode estar com a câmera no QR.
+      expect(qr.hitTestable(), findsOneWidget);
+      expect(tester.getRect(qr).bottom, lessThanOrEqualTo(tela.height));
+      await tester.tap(find.byKey(const Key('banda-aprovar-p1')));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>['aprovar(p1)']);
 
-        banda.mudar(() => banda.pedidos = const <PedidoVisto>[]);
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('banda-aprovar-p1')), findsNothing);
-      },
-    );
+      banda.mudar(() => banda.pedidos = const <PedidoVisto>[]);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('banda-aprovar-p1')), findsNothing);
+      expect(qr, findsOneWidget);
+    });
   }
 
   testWidgets('o código é o maior texto do pedido e se lê algarismo por '

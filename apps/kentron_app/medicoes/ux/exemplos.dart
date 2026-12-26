@@ -8,9 +8,11 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
+import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 
 import '../../test/suporte/banda_falsa.dart';
+import '../../test/suporte/cifras_falsas.dart';
 
 /// “Rua da Estação”, a única música com letra inteira.
 const String rua = 'obra-025';
@@ -234,6 +236,17 @@ BandasFalsa bandaDeExemplo() => BandasFalsa()
     membroDe('cc33', 'iPhone da Carla'),
     membroDe('dd44', 'Moto do Davi'),
   ]
+  ..cifras = (CifrasFalsas()
+    ..mostrar(
+      novas: <Recebido>[
+        recebidoDe(
+          'obra-012',
+          DestinoDoRecebido.nova,
+          autor: 'bb22',
+          conteudo: '{title: Rio de Quinta}\n',
+        ),
+      ],
+    ))
   ..convite = ConviteGerado(
     texto: 'kentron://banda/entrar?c=${'exemplo-' * 20}',
     expiraEm: DateTime.now().millisecondsSinceEpoch ~/ 1000 + 540,

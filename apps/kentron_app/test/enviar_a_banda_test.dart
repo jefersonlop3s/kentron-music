@@ -389,7 +389,7 @@ void main() {
     ) async {
       final cifras = CifrasFalsas();
       await montar(tester, _numaBanda(cifras));
-      expect(find.text('BAND CHORD CHARTS'), findsOneWidget);
+      expect(find.text('From the band'), findsOneWidget);
       expect(find.text('Nothing received yet.'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('banda-cifras-buscar')));
@@ -411,13 +411,14 @@ void main() {
       await montar(tester, _numaBanda(cifras));
 
       expect(find.text('1 chart or event received'), findsOneWidget);
-      expect(find.text('santo · from Teclado'), findsOneWidget);
+      expect(find.text('santo'), findsOneWidget);
+      expect(find.text('Chart, from Teclado'), findsOneWidget);
       expect(
         find.text('1 received item differs from yours and was not applied'),
         findsOneWidget,
       );
       expect(
-        find.text('quao-grande · from iPhone do líder'),
+        find.text('Chart, from iPhone do líder'),
         findsOneWidget,
         reason: 'a retida diz de quem veio, pelo nome do músico',
       );
@@ -441,7 +442,7 @@ void main() {
         );
       await montar(tester, _numaBanda(cifras));
       expect(
-        find.text('santo · from Teclado · Chart under review'),
+        find.text('Chart, from Teclado · Chart under review'),
         findsOneWidget,
       );
     });

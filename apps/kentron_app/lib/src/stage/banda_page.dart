@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/rust/bridge.dart' show listarBiblioteca;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/comunidade_page.dart';
+import 'package:kentron_app/src/stage/convite_da_banda.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
@@ -19,7 +21,6 @@ import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 /// A tela **Banda** (ADR-0037, fatia E): criar a banda, convidar por QR, decidir
 /// os pedidos de entrada, ver quem está na banda, passar a condução, designar o
@@ -35,6 +36,8 @@ class BandaPage extends StatelessWidget {
     this.lerQr = lerQrComACamera,
     this.cameraDisponivel,
     this.nomeDoAparelhoPadrao,
+    this.enviarMensagem = enviarPeloSistema,
+    this.carregarBiblioteca = listarBiblioteca,
   });
 
   /// A banda desta tela. Sem ela, usa a do app ([BandaScope]).
@@ -48,6 +51,12 @@ class BandaPage extends StatelessWidget {
 
   /// O nome sugerido ao aparelho (`null`: o nome da máquina).
   final String? nomeDoAparelhoPadrao;
+
+  /// Como o convite sai por mensagem.
+  final EnviarMensagem enviarMensagem;
+
+  /// Dá nome às músicas de um evento recebido.
+  final CarregarNomes carregarBiblioteca;
 
   String get _nomeSugerido {
     final dado = nomeDoAparelhoPadrao;
@@ -67,22 +76,93 @@ class BandaPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
     final b = banda ?? BandaScope.maybeOf(context);
-    return AreaPrincipal(
-      tela: TelaPrincipal.banda,
-      appBar: KentronAppBar(titulo: l10n.navBand),
-      body: b == null
-          ? const SizedBox.shrink()
-          : ListenableBuilder(
-              listenable: b,
-              builder: (context, _) => _Corpo(
-                banda: b,
-                lerQr: lerQr,
-                cameraDisponivel: cameraDisponivel ?? leitorDeQrDisponivel,
-                nomeSugerido: _nomeSugerido,
-              ),
+    if (b == null) {
+      return AreaPrincipal(
+        tela: TelaPrincipal.banda,
+        appBar: KentronAppBar(titulo: CoreL10n.of(context).navBand),
+        body: const SizedBox.shrink(),
+      );
+    }
+    return ListenableBuilder(
+      listenable: b,
+      builder: (context, _) => AreaPrincipal(
+        tela: TelaPrincipal.banda,
+        appBar: _barra(context, b),
+        body: _Corpo(
+          banda: b,
+          lerQr: lerQr,
+          cameraDisponivel: cameraDisponivel ?? leitorDeQrDisponivel,
+          nomeSugerido: _nomeSugerido,
+          enviarMensagem: enviarMensagem,
+          carregarBiblioteca: carregarBiblioteca,
+        ),
+      ),
+    );
+  }
+
+  /// Dentro de uma banda, o nome dela é o título, e o que quase não se faz fica
+  /// em “Mais opções”.
+  KentronAppBar _barra(BuildContext context, BandaDaTela b) {
+    final l10n = CoreL10n.of(context);
+    final dentro = b.restaurada && b.papel != PapelNaBanda.nenhum;
+    final bandas = b is BandasDaTela ? b : null;
+    final conduzo =
+        b.minhaChave != null &&
+        (b.condutor == null
+            ? b.papel == PapelNaBanda.ancora
+            : b.condutor == b.minhaChave);
+    return KentronAppBar(
+      titulo: dentro ? b.nomeDaBanda : l10n.navBand,
+      detalhe: dentro
+          ? <String>[
+              l10n.bandaMembrosContagem(b.membros.length),
+              if (conduzo) l10n.bandaVoceConduz,
+            ].join(' · ')
+          : null,
+      actions: acoesDaBarra(context, <AcaoDaBarra>[
+        if (bandas != null && bandas.grupos.isNotEmpty) ...<AcaoDaBarra>[
+          AcaoDaBarra(
+            chave: const Key('banda-criar-grupo'),
+            icone: Icons.add,
+            nome: l10n.bandaCriarGrupoAcao,
+            recolhida: true,
+            fazer: () => _criarGrupo(context, bandas, _nomeSugerido),
+          ),
+          AcaoDaBarra(
+            chave: const Key('banda-entrar-grupo'),
+            icone: Icons.qr_code_scanner,
+            nome: l10n.bandaEntrarOutroGrupoAcao,
+            recolhida: true,
+            fazer: () => _entrar(
+              context,
+              bandas,
+              lerQr,
+              cameraDisponivel ?? leitorDeQrDisponivel,
+              _nomeSugerido,
+              bandas: bandas,
             ),
+          ),
+        ],
+        if (dentro && b.entrada == null)
+          b.papel == PapelNaBanda.ancora
+              ? AcaoDaBarra(
+                  chave: const Key('banda-encerrar'),
+                  icone: Icons.logout,
+                  nome: l10n.bandaEncerrar,
+                  recolhida: true,
+                  separada: true,
+                  fazer: () => _encerrar(context, b),
+                )
+              : AcaoDaBarra(
+                  chave: const Key('banda-sair'),
+                  icone: Icons.logout,
+                  nome: l10n.bandaSair,
+                  recolhida: true,
+                  separada: true,
+                  fazer: () => _sair(context, b),
+                ),
+      ], chaveDoMenu: const Key('banda-mais')),
     );
   }
 }
@@ -248,12 +328,16 @@ class _Corpo extends StatelessWidget {
     required this.lerQr,
     required this.cameraDisponivel,
     required this.nomeSugerido,
+    required this.enviarMensagem,
+    required this.carregarBiblioteca,
   });
 
   final BandaDaTela banda;
   final LeitorDeQr lerQr;
   final bool cameraDisponivel;
   final String nomeSugerido;
+  final EnviarMensagem enviarMensagem;
+  final CarregarNomes carregarBiblioteca;
 
   @override
   Widget build(BuildContext context) {
@@ -264,14 +348,15 @@ class _Corpo extends StatelessWidget {
     final filhos = <Widget>[
       if (banda.saida != null) _AvisoDeSaida(banda: banda),
       if (banda.erro != null) _AvisoDeErro(banda: banda),
-      if (bandas != null)
+      // Com uma banda só, o nome dela já é o título.
+      if (bandas != null && _comLista(bandas))
         _ListaDeGrupos(
           bandas: bandas,
           lerQr: lerQr,
           cameraDisponivel: cameraDisponivel,
           nomeSugerido: nomeSugerido,
         ),
-      if (bandas != null) const SizedBox(height: 12),
+      if (bandas != null && _comLista(bandas)) const SizedBox(height: 12),
       if (banda.entrada != null)
         _CartaoDeEspera(entrada: banda.entrada!)
       else if (bandas != null && banda.papel == PapelNaBanda.nenhum)
@@ -287,47 +372,32 @@ class _Corpo extends StatelessWidget {
             ),
           ],
           PapelNaBanda.ancora => <Widget>[
-            _CabecalhoDaBanda(banda: banda),
+            OutlinedButton.icon(
+              key: const Key('banda-gerar-convite'),
+              onPressed: () => _convidar(context, banda, enviarMensagem),
+              icon: const Icon(Icons.person_add_alt),
+              label: Text(CoreL10n.of(context).bandaConvidarMusico),
+            ),
             const SizedBox(height: 12),
-            _CartaoDeConvite(banda: banda),
-            const SizedBox(height: 12),
-            if (banda.pedidos.isEmpty) ...<Widget>[
-              const _CartaoSemPedidos(),
-              const SizedBox(height: 12),
-            ],
             _CartaoDeMembros(banda: banda),
             const SizedBox(height: 12),
-            CartaoDeCifras(banda: banda),
-            const SizedBox(height: 16),
-            _AcaoDeSaida(
-              chave: const Key('banda-encerrar'),
-              rotulo: CoreL10n.of(context).bandaEncerrar,
-              aoTocar: () => _encerrar(context, banda),
-            ),
+            CartaoDeCifras(banda: banda, carregarBiblioteca: carregarBiblioteca),
           ],
           PapelNaBanda.membro => <Widget>[
-            _CabecalhoDaBanda(banda: banda),
             if (banda.souSucessor) ...<Widget>[
-              const SizedBox(height: 12),
               _CartaoDoSucessor(banda: banda),
+              const SizedBox(height: 12),
             ],
             if (banda.votacao != null && banda.votacao!.aberta) ...<Widget>[
-              const SizedBox(height: 12),
               _CartaoDeVotacao(banda: banda, vista: banda.votacao!),
-            ] else if (banda.souSucessor) ...<Widget>[
               const SizedBox(height: 12),
+            ] else if (banda.souSucessor) ...<Widget>[
               _CartaoAbrirVotacao(banda: banda),
+              const SizedBox(height: 12),
             ],
-            const SizedBox(height: 12),
             _CartaoDeMembros(banda: banda),
             const SizedBox(height: 12),
-            CartaoDeCifras(banda: banda),
-            const SizedBox(height: 16),
-            _AcaoDeSaida(
-              chave: const Key('banda-sair'),
-              rotulo: CoreL10n.of(context).bandaSair,
-              aoTocar: () => _sair(context, banda),
-            ),
+            CartaoDeCifras(banda: banda, carregarBiblioteca: carregarBiblioteca),
           ],
         },
     ];
@@ -397,6 +467,13 @@ class _AtalhoDasPessoas extends StatelessWidget {
 
 // ------------------------------------------------------------ meus grupos
 
+/// A lista aparece sem banda nenhuma, com duas ou mais, com nenhuma ativa ou
+/// quando a única tem um erro a mostrar.
+bool _comLista(BandasDaTela bandas) =>
+    bandas.grupos.length != 1 ||
+    bandas.papel == PapelNaBanda.nenhum ||
+    bandas.grupos.single.erro != null;
+
 class _ListaDeGrupos extends StatelessWidget {
   const _ListaDeGrupos({
     required this.bandas,
@@ -426,7 +503,7 @@ class _ListaDeGrupos extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          KentronSectionTitle(l10n.bandaGruposTitulo.toUpperCase()),
+          Text(l10n.bandaGruposTitulo, style: KentronType.titleMd),
           const SizedBox(height: 8),
           Text(l10n.bandaGruposCorpo, style: KentronType.bodyMd),
           if (grupos.isNotEmpty) ...<Widget>[
@@ -488,8 +565,8 @@ class _ListaDeGrupos extends StatelessWidget {
                   ),
                 ),
           ],
-          const SizedBox(height: 12),
-          Wrap(
+          if (grupos.isEmpty) const SizedBox(height: 12),
+          if (grupos.isEmpty) Wrap(
             spacing: 12,
             runSpacing: 8,
             children: <Widget>[
@@ -696,154 +773,8 @@ class _CartaoDeEspera extends StatelessWidget {
 
 // ------------------------------------------------------------ banda
 
-class _CabecalhoDaBanda extends StatelessWidget {
-  const _CabecalhoDaBanda({required this.banda});
-
-  final BandaDaTela banda;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    return KentronCard(
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  banda.nomeDaBanda,
-                  key: const Key('banda-nome'),
-                  style: KentronType.headlineMd,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  banda.papel == PapelNaBanda.ancora
-                      ? l10n.bandaPapelAncora
-                      : l10n.bandaPapelMembro,
-                  style: KentronType.labelMd.copyWith(
-                    color: KentronColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          KentronTag(
-            l10n.bandaMembrosContagem(banda.membros.length),
-            destaque: true,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CartaoDeConvite extends StatelessWidget {
-  const _CartaoDeConvite({required this.banda});
-
-  final BandaDaTela banda;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    final convite = banda.convite;
-    return KentronCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          KentronSectionTitle(l10n.bandaConvidarTitulo.toUpperCase()),
-          Text(l10n.bandaConvidarCorpo, style: KentronType.bodyMd),
-          const SizedBox(height: 12),
-          if (convite == null)
-            FilledButton.icon(
-              key: const Key('banda-gerar-convite'),
-              onPressed: () =>
-                  _agir(context, () => banda.convidar().then((_) {})),
-              icon: const Icon(Icons.qr_code_2),
-              label: Text(l10n.bandaGerarConvite),
-            )
-          else ...<Widget>[
-            Center(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                color: const Color(0xFFFFFFFF),
-                child: QrImageView(
-                  key: const Key('banda-qr'),
-                  data: convite.texto,
-                  size: 232,
-                  backgroundColor: const Color(0xFFFFFFFF),
-                  errorCorrectionLevel: QrErrorCorrectLevel.M,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Center(
-              child: Text(
-                l10n.bandaConviteExpira(_hora(context, convite)),
-                key: const Key('banda-convite-expira'),
-                style: KentronType.labelMd,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              alignment: WrapAlignment.center,
-              children: <Widget>[
-                OutlinedButton.icon(
-                  key: const Key('banda-copiar-convite'),
-                  onPressed: () => _copiar(context, convite.texto),
-                  icon: const Icon(Icons.copy),
-                  label: Text(l10n.bandaCopiarConvite),
-                ),
-                TextButton(
-                  key: const Key('banda-encerrar-convite'),
-                  onPressed: () => _agir(context, banda.encerrarConvite),
-                  child: Text(l10n.bandaEncerrarConvite),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  String _hora(BuildContext context, ConviteGerado convite) {
-    final quando = DateTime.fromMillisecondsSinceEpoch(
-      convite.expiraEm.toInt() * 1000,
-    );
-    return MaterialLocalizations.of(
-      context,
-    ).formatTimeOfDay(TimeOfDay.fromDateTime(quando));
-  }
-}
-
 bool _letraGrande(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) > 1.3;
-
-class _CartaoSemPedidos extends StatelessWidget {
-  const _CartaoSemPedidos();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    return KentronCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          KentronSectionTitle(l10n.bandaPedidosTitulo.toUpperCase()),
-          Text(
-            l10n.bandaSemPedidos,
-            key: const Key('banda-sem-pedidos'),
-            style: KentronType.bodyMd.copyWith(
-              color: KentronColors.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Quem está na porta, preso no topo da tela Banda (E-016 F0.8). Na lista, o QR
 /// aberto empurrava o "Aprovar" para 1.268 px, numa tela de 851.
@@ -968,7 +899,7 @@ class _CartaoDeMembros extends StatelessWidget {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: KentronSectionTitle(l10n.bandaMembrosTitulo.toUpperCase()),
+            child: Text(l10n.bandaMembrosTitulo, style: KentronType.titleMd),
           ),
           for (final m in banda.membros)
             _LinhaDoMembro(banda: banda, membro: m, ehAncora: ehAncora),
@@ -1282,31 +1213,6 @@ class _CartaoDoSucessor extends StatelessWidget {
   }
 }
 
-class _AcaoDeSaida extends StatelessWidget {
-  const _AcaoDeSaida({
-    required this.chave,
-    required this.rotulo,
-    required this.aoTocar,
-  });
-
-  final Key chave;
-  final String rotulo;
-  final VoidCallback aoTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton(
-        key: chave,
-        onPressed: aoTocar,
-        style: TextButton.styleFrom(foregroundColor: KentronColors.error),
-        child: Text(rotulo),
-      ),
-    );
-  }
-}
-
 // ------------------------------------------------------------ diálogos
 
 Future<bool> _confirmar(
@@ -1362,11 +1268,27 @@ Future<void> _sair(BuildContext context, BandaDaTela banda) async {
   if (ok && context.mounted) await _agir(context, banda.sair);
 }
 
-Future<void> _copiar(BuildContext context, String texto) async {
-  final l10n = CoreL10n.of(context);
-  final mensageiro = ScaffoldMessenger.of(context);
-  await Clipboard.setData(ClipboardData(text: texto));
-  mensageiro.showSnackBar(SnackBar(content: Text(l10n.bandaConviteCopiado)));
+/// Mostra o convite que já vale ou cria um.
+Future<void> _convidar(
+  BuildContext context,
+  BandaDaTela banda,
+  EnviarMensagem enviar,
+) async {
+  if (banda.convite == null) {
+    await _agir(context, () => banda.convidar().then((_) {}));
+  }
+  if (!context.mounted || banda.convite == null) return;
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => ConvitePage(
+        banda: banda,
+        enviar: enviar,
+        pedidos: (_) => banda.pedidos.isEmpty
+            ? const SizedBox.shrink()
+            : _PedidosNoTopo(banda: banda, pedidos: banda.pedidos),
+      ),
+    ),
+  );
 }
 
 Future<void> _criar(

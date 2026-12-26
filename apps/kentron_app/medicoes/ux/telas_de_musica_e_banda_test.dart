@@ -477,6 +477,20 @@ void main() {
     await montar(tester, _banda(bandaDeExemplo()), tamanho: iphone8);
     await foto(tester, 'banda-lider-i8');
   });
+  for (final (nome, tamanho) in <(String, Size)>[
+    ('cel', redmi),
+    ('i8', iphone8),
+  ]) {
+    cena('banda-convite-$nome', (tester) async {
+      await montar(
+        tester,
+        _banda(bandaDeExemplo()..pedidos = const <PedidoVisto>[]),
+        tamanho: tamanho,
+      );
+      await tocar(tester, find.byKey(const Key('banda-gerar-convite')));
+      await foto(tester, 'banda-convite-$nome');
+    });
+  }
   cena('banda-lider-longa-cel', (tester) async {
     await montar(
       tester,

@@ -32,6 +32,17 @@ BandaFalsa _numaBanda(CifrasFalsas cifras) => BandaFalsa()
 Recebido _retida(String id) =>
     recebidoDe(id, DestinoDoRecebido.retida, autor: 'bb22');
 
+SongSummary _musica(String id, String titulo) => SongSummary(
+  id: id,
+  title: titulo,
+  titulo: titulo,
+  artist: '',
+  sections: 1,
+  chords: const <String>[],
+  core: 'falso 0.0.0',
+  temGravacao: false,
+);
+
 Future<void> _montar(
   WidgetTester tester,
   BandaFalsa banda, {
@@ -48,6 +59,9 @@ Future<void> _montar(
         lerQr: (_) async => null,
         cameraDisponivel: false,
         nomeDoAparelhoPadrao: 'iPhone',
+        carregarBiblioteca: ({required String baseDir}) async => <SongSummary>[
+          _musica('santo', 'Santo'),
+        ],
       ),
     ),
   );
@@ -424,11 +438,12 @@ void main() {
 
       expect(
         _texto(tester, 'banda-decidir-da-banda'),
-        'Culto de domingo · Sunday, December 20\nCharts: santo, quao-grande',
+        'Culto de domingo · Sunday, December 20\n'
+        'Charts: Santo, a song you do not have',
       );
       expect(
         _texto(tester, 'banda-decidir-minha'),
-        'Culto de domingo\nCharts: santo',
+        'Culto de domingo\nCharts: Santo',
       );
       expect(find.textContaining('song_id'), findsNothing);
       expect(

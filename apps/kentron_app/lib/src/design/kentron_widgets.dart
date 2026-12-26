@@ -70,10 +70,18 @@ class KentronLogo extends StatelessWidget {
 /// abaixo de 430 px, só o logotipo ficava, e treze telas não diziam onde a
 /// pessoa estava. A marca mora no menu; na barra, só onde não há menu nem volta.
 class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const KentronAppBar({super.key, required this.titulo, this.actions});
+  const KentronAppBar({
+    super.key,
+    required this.titulo,
+    this.detalhe,
+    this.actions,
+  });
 
   /// O nome da tela, igual ao do menu.
   final String titulo;
+
+  /// Uma linha embaixo do nome.
+  final String? detalhe;
   final List<Widget>? actions;
 
   @override
@@ -124,7 +132,7 @@ class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
                   return const DrawerButton();
                 },
               ),
-              Expanded(child: NomeDaTela(titulo)),
+              Expanded(child: NomeDaTela(titulo, detalhe: detalhe)),
               ...?actions,
               const SizedBox(width: 4),
             ],

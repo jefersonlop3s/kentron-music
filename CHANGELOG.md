@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F3.3: Convidar e receber (2026-12-26)
+
+- O convite da banda também vai por mensagem, além do QR.
+- Com o convite aberto, você aprova quem pede sem fechar o QR.
+- “Chegou da banda” mostra o nome da música e quem enviou, em vez de um código.
+- Dentro de uma banda, o nome dela é o título da tela; criar outra, entrar em outra e encerrar ficam em “Mais opções”.
+
 ## [feat] E-016 F3.6: Pessoas em um toque (2026-12-26)
 
 - Cadastrar alguém da banda pede só o nome, ou um toque em “Trazer dos contatos”.
