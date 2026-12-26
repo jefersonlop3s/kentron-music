@@ -14,6 +14,8 @@
 //! de estúdio, métrica contra verdade oficial).
 
 #[cfg(not(target_arch = "wasm32"))]
+use crate::aderencia::PalavraAsr;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::resample::reamostrar;
 use crate::wav::Audio;
 #[cfg(not(target_arch = "wasm32"))]
@@ -27,6 +29,10 @@ use std::collections::HashSet;
 use std::path::Path;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::OnceLock;
+#[cfg(not(target_arch = "wasm32"))]
+use unicode_general_category::{GeneralCategory, get_general_category};
+#[cfg(not(target_arch = "wasm32"))]
+use unicode_normalization::UnicodeNormalization;
 
 /// Taxa de amostragem do modelo (16 kHz mono).
 pub const TAXA_MODELO: u32 = 16_000;
@@ -54,6 +60,16 @@ const BOUNDARY_SEARCH_SAMPLES: usize = 5 * TAXA_MODELO as usize;
 const ENERGY_WINDOW_SAMPLES: usize = 1_600;
 /// Vocabulário do decoder.
 const VOCAB_SIZE: usize = 16_384;
+/// Subsampling do encoder (80 ms por quadro do timestamp; 8 quadros de 10 ms).
+const SUBSAMPLING_FACTOR: usize = 8;
+/// Janela (quadros) do refinamento de fronteira de palavra.
+const WORD_BOUNDARY_WINDOW_FRAMES: f64 = 48.0;
+/// Penalidade de distância do âncora CTC no refinamento de fronteira.
+const WORD_BOUNDARY_PENALTY: f64 = 0.05;
+/// Duração mínima de uma palavra, em quadros de 10 ms.
+const WORD_BOUNDARY_MIN_DURATION_FRAMES: usize = 6;
+/// Hop do espectrograma em segundos (160 amostras a 16 kHz = 10 ms).
+const HOP_SECONDS: f32 = HOP_LENGTH as f32 / TAXA_MODELO as f32;
 /// Token de fim de geração (`<|endoftext|>`).
 const EOS_TOKEN_ID: u32 = 3;
 /// Comprimento máximo da geração (prompt + tokens gerados), como no config.
@@ -66,12 +82,16 @@ const CROSS_HEADS: i64 = 8;
 const DECODER_KV_HEADS: i64 = 4;
 /// Dimensão por head.
 const HEAD_DIM: i64 = 128;
+/// Dimensão achatada do hidden state do encoder que a cabeça de alinhamento lê.
+const ENCODER_HIDDEN: usize = 768;
 /// Prefixo do prompt `▁ <|startofcontext|> <|startoftranscript|> <|pnc|> <|verbatim|>`.
 const PROMPT_PREFIX: [i64; 5] = [13_764, 7, 4, 5, 221];
 /// Arquivos esperados na pasta do modelo (pesos fora do repo).
 pub const ARQUIVO_ENCODER: &str = "encoder_model_int8.onnx";
 pub const ARQUIVO_DECODER: &str = "decoder_model_merged_int8.onnx";
+pub const ARQUIVO_ALINHAMENTO: &str = "alignment_head.onnx";
 pub const ARQUIVO_TOKENIZER: &str = "tokenizer.json";
+pub const ARQUIVO_TOKENIZER_ALINHAMENTO: &str = "alignment_tokenizer/tokenizer.json";
 
 /// Idioma do prompt (o app usa pt/en/es).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,8 +111,16 @@ impl Idioma {
     }
 }
 
-/// Resultado provisório da transcrição textual (sem palavras/tempo até a
-/// próxima fatia da ADR-0072).
+/// Resultado da transcrição com palavras e tempo (início/fim em segundos).
+#[derive(Debug, Clone, Serialize)]
+pub struct TranscricaoCohere {
+    pub texto: String,
+    pub palavras: Vec<PalavraAsr>,
+    /// Avisos do alinhador (ex.: refinamento de fronteira caiu nas âncoras CTC).
+    pub avisos: Vec<String>,
+}
+
+/// Resultado provisório só-texto (mantido para comparação com a fatia anterior).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TextoCohere {
     pub texto: String,
@@ -283,6 +311,218 @@ fn dividir_blocos(amostras: &[f32]) -> Vec<(usize, usize)> {
     blocos
 }
 
+/// Alinha os rótulos CTC (subwords) aos quadros do head de timestamp.
+///
+/// Porta fiel de `label_spans` do `word_timestamps.py` da Cohere: os `scores`
+/// são `frames × vocab` (logits em quadros de 80 ms); para cada rótulo devolve
+/// `(início, fim)` em quadros de 10 ms (`subsampling = 8`).
+fn label_spans(
+    scores: &[f32],
+    frames: usize,
+    vocab: usize,
+    labels: &[u32],
+    blank: u32,
+    subsampling: usize,
+) -> Option<Vec<(usize, usize)>> {
+    if labels.is_empty() {
+        return Some(Vec::new());
+    }
+    let needed = labels.len() + labels.windows(2).filter(|w| w[0] == w[1]).count();
+    let split = if frames >= needed {
+        1
+    } else if frames * 2 >= needed {
+        2
+    } else {
+        return None;
+    };
+    let n = 2 * labels.len() + 1;
+    let mut states = vec![blank; n];
+    for (i, &label) in labels.iter().enumerate() {
+        states[2 * i + 1] = label;
+    }
+    let mut skip = vec![false; n];
+    for (s, slot) in skip.iter_mut().enumerate().skip(2) {
+        *slot = states[s] != blank && states[s] != states[s - 2];
+    }
+    let steps = frames * split;
+    if steps == 0 {
+        return None;
+    }
+    let score = |frame: usize, state_id: u32| -> f32 { scores[frame * vocab + state_id as usize] };
+    let mut prev = vec![f32::NEG_INFINITY; n];
+    prev[0] = score(0, states[0]);
+    prev[1] = score(0, states[1]);
+    let mut back = vec![0u8; steps * n];
+    let mut curr = vec![f32::NEG_INFINITY; n];
+    for t in 1..steps {
+        let frame = t / split;
+        for s in 0..n {
+            let a = prev[s];
+            let b = if s >= 1 {
+                prev[s - 1]
+            } else {
+                f32::NEG_INFINITY
+            };
+            let c = if s >= 2 && skip[s] {
+                prev[s - 2]
+            } else {
+                f32::NEG_INFINITY
+            };
+            let (best, which) = if a >= b && a >= c {
+                (a, 0u8)
+            } else if b >= c {
+                (b, 1u8)
+            } else {
+                (c, 2u8)
+            };
+            back[t * n + s] = which;
+            curr[s] = best + score(frame, states[s]);
+        }
+        std::mem::swap(&mut prev, &mut curr);
+    }
+    let mut state = if prev[n - 1] > prev[n - 2] {
+        n - 1
+    } else {
+        n - 2
+    };
+    let mut path = vec![0usize; steps];
+    for t in (0..steps).rev() {
+        path[t] = state;
+        let b = back[t * n + state] as usize;
+        state = state.saturating_sub(b);
+    }
+    let hop = subsampling / split;
+    let mut out = Vec::with_capacity(labels.len());
+    for i in 0..labels.len() {
+        let label_state = 2 * i + 1;
+        let start = path.partition_point(|&x| x < label_state) * hop;
+        let end = path.partition_point(|&x| x <= label_state) * hop;
+        out.push((start, end));
+    }
+    Some(out)
+}
+
+/// DP de posicionamento do início e do fim de cada palavra perto das âncoras
+/// CTC (porta de `_place_word_boundaries` do `word_timestamps.py`).
+fn place_word_boundaries(
+    start_scores: &[f64],
+    end_scores: &[f64],
+    anchors: &[(f64, f64)],
+    window: f64,
+    penalty: f64,
+    min_duration: usize,
+) -> Option<Vec<(usize, usize)>> {
+    if anchors.is_empty() {
+        return Some(Vec::new());
+    }
+    let num_positions = start_scores.len();
+    let unreachable = -1.0e18f64;
+    let mut previous_start: Option<usize> = None;
+    let mut previous_values: Vec<f64> = Vec::new();
+    let mut previous_best: Vec<f64> = Vec::new();
+    let mut previous_best_index: Vec<usize> = Vec::new();
+    let mut backpointers: Vec<Option<(usize, Vec<usize>)>> = Vec::new();
+    for boundary in 0..2 * anchors.len() {
+        let anchor = if boundary % 2 == 0 {
+            anchors[boundary / 2].0
+        } else {
+            anchors[boundary / 2].1
+        };
+        let low = (anchor - window).floor().max(0.0) as usize;
+        let high_f = (anchor + window).ceil().min(num_positions as f64 - 1.0);
+        if high_f < 0.0 {
+            return None;
+        }
+        let high = high_f as usize;
+        if low > high {
+            return None;
+        }
+        let positions: Vec<usize> = (low..=high).collect();
+        let src = if boundary % 2 == 0 {
+            start_scores
+        } else {
+            end_scores
+        };
+        let scores: Vec<f64> = positions
+            .iter()
+            .map(|&p| src[p] - penalty * (p as f64 - anchor).abs())
+            .collect();
+        let values: Vec<f64>;
+        if previous_values.is_empty() {
+            values = scores;
+            backpointers.push(None);
+        } else {
+            let prev_start = previous_start?;
+            let prev_len = previous_values.len();
+            let gap = if boundary % 2 == 1 { min_duration } else { 0 };
+            let mut vals = vec![unreachable; positions.len()];
+            let mut idxs = vec![0usize; positions.len()];
+            for (i, &p) in positions.iter().enumerate() {
+                let latest = (p as isize - gap as isize).min((prev_start + prev_len - 1) as isize)
+                    - prev_start as isize;
+                if latest >= 0 {
+                    let latest = latest as usize;
+                    let best = previous_best[latest];
+                    if best > unreachable / 2.0 {
+                        vals[i] = scores[i] + best;
+                        idxs[i] = previous_best_index[latest];
+                    }
+                }
+            }
+            values = vals;
+            backpointers.push(Some((prev_start, idxs)));
+        }
+        let maxv = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        if maxv < unreachable / 2.0 {
+            return None;
+        }
+        let mut best_so_far = f64::NEG_INFINITY;
+        let mut best_index = 0usize;
+        let mut pb = Vec::with_capacity(values.len());
+        let mut pbi = Vec::with_capacity(values.len());
+        for (i, &v) in values.iter().enumerate() {
+            if v >= best_so_far {
+                best_so_far = v;
+                best_index = i;
+            }
+            pb.push(best_so_far);
+            pbi.push(best_index);
+        }
+        previous_start = Some(low);
+        previous_values = values;
+        previous_best = pb;
+        previous_best_index = pbi;
+    }
+    let prev_start = previous_start?;
+    let mut max_idx = 0usize;
+    let mut max_val = f64::NEG_INFINITY;
+    for (i, &v) in previous_values.iter().enumerate() {
+        if v > max_val {
+            max_val = v;
+            max_idx = i;
+        }
+    }
+    let mut position = prev_start + max_idx;
+    let mut path = vec![position];
+    let mut window_start = prev_start;
+    for boundary in (1..2 * anchors.len()).rev() {
+        let (start, idxs) = backpointers[boundary].as_ref()?;
+        let rel = position as isize - window_start as isize;
+        if rel < 0 || rel as usize >= idxs.len() {
+            return None;
+        }
+        position = *start + idxs[rel as usize];
+        window_start = *start;
+        path.push(position);
+    }
+    path.reverse();
+    let mut out = Vec::with_capacity(anchors.len());
+    for w in 0..anchors.len() {
+        out.push((path[2 * w], path[2 * w + 1]));
+    }
+    Some(out)
+}
+
 /// Decodificador mínimo do `tokenizer.json` (vocabulário BPE + decoder
 /// `Replace ▁→espaço`, `ByteFallback`, `Fuse`, `Strip` do `tokenizers`).
 struct Decodificador {
@@ -364,14 +604,286 @@ impl Decodificador {
         }
         String::from_utf8_lossy(&bytes).trim_matches(' ').to_owned()
     }
+
+    /// Decodifica um único `piece` do tokenizador principal (como
+    /// `self.text.decoder.decode([piece])` no `WordAligner`): `Replace ▁→espaço`,
+    /// `ByteFallback` e `Strip`.
+    fn decodificar_peca(&self, piece: &str) -> String {
+        let mut bytes: Vec<u8> = Vec::new();
+        if let Some(hex) = piece.strip_prefix("<0x").and_then(|s| s.strip_suffix('>')) {
+            if let Ok(byte) = u8::from_str_radix(hex, 16) {
+                bytes.push(byte);
+                return String::from_utf8_lossy(&bytes).trim_matches(' ').to_owned();
+            }
+        }
+        let trocado = piece.replace('▁', " ");
+        bytes.extend_from_slice(trocado.as_bytes());
+        String::from_utf8_lossy(&bytes).trim_matches(' ').to_owned()
+    }
 }
 
-/// Sessões ONNX do Cohere Nano (encoder int8 + decoder int8) e decodificador.
+#[cfg(not(target_arch = "wasm32"))]
+fn nfkc(texto: &str) -> String {
+    texto.nfkc().collect()
+}
+
+/// Aproximação de `casefold` por minúsculas + casos especiais comuns
+/// (`ß/ẞ→ss`, sigma final); cobre pt/en/es do app.
+#[cfg(not(target_arch = "wasm32"))]
+fn casefold_aprox(texto: &str) -> String {
+    let mut out = String::with_capacity(texto.len());
+    for ch in texto.chars() {
+        match ch {
+            'ß' | 'ẞ' => out.push_str("ss"),
+            'ς' => out.push('σ'),
+            _ => out.extend(ch.to_lowercase()),
+        }
+    }
+    out
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn eh_numero(c: char) -> bool {
+    matches!(
+        get_general_category(c),
+        GeneralCategory::DecimalNumber | GeneralCategory::OtherNumber
+    )
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn eh_removido_alinhamento(c: char) -> bool {
+    matches!(
+        get_general_category(c),
+        GeneralCategory::Control
+            | GeneralCategory::Format
+            | GeneralCategory::Surrogate
+            | GeneralCategory::PrivateUse
+            | GeneralCategory::Unassigned
+            | GeneralCategory::ConnectorPunctuation
+            | GeneralCategory::DashPunctuation
+            | GeneralCategory::OpenPunctuation
+            | GeneralCategory::ClosePunctuation
+            | GeneralCategory::InitialPunctuation
+            | GeneralCategory::FinalPunctuation
+            | GeneralCategory::OtherPunctuation
+            | GeneralCategory::MathSymbol
+            | GeneralCategory::CurrencySymbol
+            | GeneralCategory::ModifierSymbol
+            | GeneralCategory::OtherSymbol
+    )
+}
+
+/// Normalizador do tokenizador principal (Precompiled≈NFKC, Prepend ▁,
+/// Replace espaço→▁) sobre o texto já decodificado.
+#[cfg(not(target_arch = "wasm32"))]
+fn normalizar_texto_principal(texto: &str) -> String {
+    let n = nfkc(texto);
+    let mut out = String::with_capacity(n.len() + 1);
+    out.push('▁');
+    for ch in n.chars() {
+        if ch == ' ' {
+            out.push('▁');
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+/// Normalização do tokenizador de alinhamento (regras de espaço/pontuação,
+/// normas de dígitos, NFKC, prefixo ▁ e espaço→▁) mais o `NFKC+casefold` que
+/// o `WordAligner` aplica à palavra antes de codificar.
+#[cfg(not(target_arch = "wasm32"))]
+fn normalizar_palavra_alinhamento(palavra: &str) -> String {
+    let cf = casefold_aprox(&nfkc(palavra));
+    let mut ws = String::with_capacity(cf.len());
+    let mut prev_ws = false;
+    for ch in cf.chars() {
+        let is_ws = ch.is_whitespace() || ('\u{1C}'..='\u{1F}').contains(&ch);
+        if is_ws {
+            if !prev_ws {
+                ws.push(' ');
+                prev_ws = true;
+            }
+        } else {
+            ws.push(ch);
+            prev_ws = false;
+        }
+    }
+    let chars: Vec<char> = ws.chars().collect();
+    let mut arabic = String::with_capacity(ws.len());
+    for (i, &ch) in chars.iter().enumerate() {
+        if ch == '\u{066B}'
+            && i > 0
+            && i + 1 < chars.len()
+            && eh_numero(chars[i - 1])
+            && eh_numero(chars[i + 1])
+        {
+            arabic.push('.');
+        } else {
+            arabic.push(ch);
+        }
+    }
+    let chars2: Vec<char> = arabic.chars().collect();
+    let mut cleaned = String::with_capacity(arabic.len());
+    for (i, &ch) in chars2.iter().enumerate() {
+        if ch == '.' {
+            if i > 0 && i + 1 < chars2.len() && eh_numero(chars2[i - 1]) && eh_numero(chars2[i + 1])
+            {
+                cleaned.push('.');
+            }
+            continue;
+        }
+        if eh_removido_alinhamento(ch) {
+            continue;
+        }
+        cleaned.push(ch);
+    }
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let re = nfkc(trimmed);
+    let mut out = String::with_capacity(re.len() + 1);
+    out.push('▁');
+    for ch in re.chars() {
+        if ch == ' ' {
+            out.push('▁');
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+/// BPE do tokenizador de alinhamento (vocabulário e merges do
+/// `alignment_tokenizer/tokenizer.json`), sem dependência externa de tokenizers.
+#[cfg(not(target_arch = "wasm32"))]
+struct AlinhadorBpe {
+    vocab: std::collections::HashMap<String, u32>,
+    merges: std::collections::HashMap<String, usize>,
+    blank: u32,
+    unk: u32,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl AlinhadorBpe {
+    fn carregar(caminho: &Path) -> Result<Self, String> {
+        let texto = std::fs::read_to_string(caminho)
+            .map_err(|e| format!("ler tokenizador de alinhamento {}: {e}", caminho.display()))?;
+        let valor: serde_json::Value = serde_json::from_str(&texto)
+            .map_err(|e| format!("tokenizador de alinhamento JSON inválido: {e}"))?;
+        let model = valor.get("model").ok_or("alinhador sem model")?;
+        let vocab_obj = model
+            .get("vocab")
+            .and_then(|v| v.as_object())
+            .ok_or("alinhador sem model.vocab")?;
+        let mut vocab = std::collections::HashMap::with_capacity(vocab_obj.len());
+        for (token, id) in vocab_obj {
+            let n = id.as_u64().ok_or("id inválido no alinhador")? as u32;
+            vocab.insert(token.clone(), n);
+        }
+        let mut merges = std::collections::HashMap::new();
+        if let Some(arr) = model.get("merges").and_then(|m| m.as_array()) {
+            for (rank, item) in arr.iter().enumerate() {
+                let par = item.as_array().ok_or("merge inválido no alinhador")?;
+                if par.len() != 2 {
+                    return Err("merge do alinhador sem 2 tokens".to_owned());
+                }
+                let a = par[0].as_str().ok_or("merge sem string a")?;
+                let b = par[1].as_str().ok_or("merge sem string b")?;
+                let mut chave = String::with_capacity(a.len() + 1 + b.len());
+                chave.push_str(a);
+                chave.push('\u{1}');
+                chave.push_str(b);
+                merges.insert(chave, rank);
+            }
+        }
+        let blank = *vocab.get("▁").ok_or("alinhador sem token ▁")?;
+        let unk = *vocab.get("<unk>").ok_or("alinhador sem <unk>")?;
+        Ok(Self {
+            vocab,
+            merges,
+            blank,
+            unk,
+        })
+    }
+
+    fn codificar(&self, palavra: &str) -> Result<Vec<u32>, String> {
+        let normalizada = normalizar_palavra_alinhamento(palavra);
+        if normalizada.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut syms: Vec<String> = Vec::new();
+        for ch in normalizada.chars() {
+            let s = ch.to_string();
+            if self.vocab.contains_key(&s) {
+                syms.push(s);
+            } else {
+                let mut buf = [0u8; 4];
+                for &b in ch.encode_utf8(&mut buf).as_bytes() {
+                    let t = format!("<0x{b:02X}>");
+                    if self.vocab.contains_key(&t) {
+                        syms.push(t);
+                    } else {
+                        syms.push("<unk>".to_owned());
+                    }
+                }
+            }
+        }
+        while syms.len() > 1 {
+            let mut melhor_rank = usize::MAX;
+            let mut melhor_i = None;
+            for i in 0..syms.len() - 1 {
+                let mut chave = String::with_capacity(syms[i].len() + 1 + syms[i + 1].len());
+                chave.push_str(&syms[i]);
+                chave.push('\u{1}');
+                chave.push_str(&syms[i + 1]);
+                if let Some(&r) = self.merges.get(&chave) {
+                    if r < melhor_rank {
+                        melhor_rank = r;
+                        melhor_i = Some(i);
+                    }
+                }
+            }
+            let Some(i) = melhor_i else {
+                break;
+            };
+            let a = syms[i].clone();
+            let b = syms[i + 1].clone();
+            let mut novos = Vec::with_capacity(syms.len());
+            let mut k = 0;
+            while k < syms.len() {
+                if k + 1 < syms.len() && syms[k] == a && syms[k + 1] == b {
+                    novos.push(format!("{a}{b}"));
+                    k += 2;
+                } else {
+                    novos.push(syms[k].clone());
+                    k += 1;
+                }
+            }
+            syms = novos;
+        }
+        let mut ids = Vec::with_capacity(syms.len());
+        for s in syms {
+            let id = *self.vocab.get(&s).unwrap_or(&self.unk);
+            if id != self.blank {
+                ids.push(id);
+            }
+        }
+        Ok(ids)
+    }
+}
+
+/// Sessões ONNX do Cohere Nano (encoder int8 + decoder int8 + alinhamento) e
+/// tokenizadores.
 #[cfg(not(target_arch = "wasm32"))]
 pub struct CohereNano {
     encoder: Session,
     decoder: Session,
+    alignment: Session,
     decodificador: Decodificador,
+    alinhador: AlinhadorBpe,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -398,27 +910,177 @@ fn abrir_sessao(caminho: &Path) -> Result<Session, String> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::too_many_arguments)]
+fn alinhar_palavras(
+    decodificador: &Decodificador,
+    alinhador: &AlinhadorBpe,
+    texto: &str,
+    ts_logits: &[f32],
+    ts_frames: usize,
+    ts_vocab: usize,
+    bd_logits: &[f32],
+    bd_frames: usize,
+    validos: usize,
+    offset_s: f32,
+) -> Result<(Vec<PalavraAsr>, Vec<String>), String> {
+    if texto.trim().is_empty() {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    let norm = normalizar_texto_principal(texto);
+    // O pre-tokenizador Metaspace(prepend_scheme=Never, split=True) do
+    // `WordAligner`: cada ▁ abre uma peça (que mantém o ▁).
+    let mut pecas: Vec<&str> = Vec::new();
+    let mut inicio = 0usize;
+    for (i, ch) in norm.char_indices() {
+        if ch == '▁' && i > inicio {
+            pecas.push(&norm[inicio..i]);
+            inicio = i;
+        }
+    }
+    if inicio < norm.len() {
+        pecas.push(&norm[inicio..]);
+    }
+
+    let mut words: Vec<String> = Vec::new();
+    let mut counts: Vec<usize> = Vec::new();
+    let mut labels: Vec<u32> = Vec::new();
+    for peca in pecas {
+        let word = decodificador.decodificar_peca(peca);
+        if word.is_empty() {
+            continue;
+        }
+        let ids = alinhador.codificar(&word)?;
+        if ids.is_empty() {
+            continue;
+        }
+        counts.push(ids.len());
+        words.push(word);
+        labels.extend(ids);
+    }
+    if words.is_empty() {
+        return Ok((Vec::new(), Vec::new()));
+    }
+
+    let blank = alinhador.blank;
+
+    let frames = validos.div_ceil(SUBSAMPLING_FACTOR);
+    if frames > ts_frames || ts_vocab == 0 || ts_logits.len() < frames * ts_vocab {
+        return Err(format!(
+            "alinhador Cohere: poucos quadros de timestamp ({frames} > {ts_frames})"
+        ));
+    }
+    let spans = label_spans(
+        ts_logits,
+        frames,
+        ts_vocab,
+        &labels,
+        blank,
+        SUBSAMPLING_FACTOR,
+    )
+    .ok_or_else(|| "alinhador Cohere: poucos quadros para posicionar os rótulos".to_owned())?;
+
+    let mut ends = Vec::with_capacity(counts.len());
+    let mut acc = 0usize;
+    for &c in &counts {
+        acc += c;
+        ends.push(acc);
+    }
+    if acc != spans.len() {
+        return Err(format!(
+            "alinhador Cohere: spans {} != rótulos {acc}",
+            spans.len()
+        ));
+    }
+    let mut anchors_i: Vec<(usize, usize)> = Vec::with_capacity(words.len());
+    for (w, &end) in ends.iter().enumerate() {
+        let start_idx = if w == 0 { 0 } else { ends[w - 1] };
+        if end == 0 || end > spans.len() {
+            return Err("alinhador Cohere: índice de rótulo fora dos spans".to_owned());
+        }
+        anchors_i.push((spans[start_idx].0, spans[end - 1].1));
+    }
+
+    let valid = validos.min(bd_frames);
+    if valid == 0 || bd_logits.len() < valid * 2 {
+        return Err("alinhador Cohere: fronteiras de palavra sem quadros válidos".to_owned());
+    }
+    let log_sigmoid = |x: f64| -> f64 {
+        let y = -x;
+        let lse = if y > 0.0 {
+            y + (1.0 + (-y).exp()).ln()
+        } else {
+            (1.0 + y.exp()).ln()
+        };
+        -lse
+    };
+    let mut start_scores = Vec::with_capacity(valid + 1);
+    let mut end_scores = Vec::with_capacity(valid + 1);
+    for t in 0..valid {
+        start_scores.push(log_sigmoid(bd_logits[t * 2] as f64));
+        end_scores.push(log_sigmoid(bd_logits[t * 2 + 1] as f64));
+    }
+    let ultimo_s = *start_scores.last().unwrap_or(&0.0);
+    let ultimo_e = *end_scores.last().unwrap_or(&0.0);
+    start_scores.push(ultimo_s);
+    end_scores.push(ultimo_e);
+    let anchors_f: Vec<(f64, f64)> = anchors_i
+        .iter()
+        .map(|&(a, b)| (a as f64, b as f64))
+        .collect();
+    let (bounds, aviso) = match place_word_boundaries(
+        &start_scores,
+        &end_scores,
+        &anchors_f,
+        WORD_BOUNDARY_WINDOW_FRAMES,
+        WORD_BOUNDARY_PENALTY,
+        WORD_BOUNDARY_MIN_DURATION_FRAMES,
+    ) {
+        Some(b) => (b, None),
+        None => (
+            anchors_i,
+            Some(
+                "alinhador Cohere: refinamento de fronteira não posicionou todas as palavras; usei âncoras CTC"
+                    .to_owned(),
+            ),
+        ),
+    };
+    let mut palavras = Vec::with_capacity(words.len());
+    for (i, word) in words.into_iter().enumerate() {
+        let (a, b) = bounds[i];
+        palavras.push(PalavraAsr {
+            texto: word,
+            inicio_s: offset_s + a as f32 * HOP_SECONDS,
+            fim_s: offset_s + b.min(valid) as f32 * HOP_SECONDS,
+        });
+    }
+    Ok((palavras, aviso.into_iter().collect()))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 impl CohereNano {
-    /// Carrega encoder/decoder int8 e tokenizador de uma pasta com os pesos
-    /// baixados da origem (fora do repositório).
+    /// Carrega encoder/decoder/alignment int8 e tokenizadores de uma pasta com
+    /// os pesos baixados da origem (fora do repositório).
     pub fn carregar(diretorio: &Path) -> Result<Self, String> {
         let encoder = abrir_sessao(&diretorio.join(ARQUIVO_ENCODER))?;
         let decoder = abrir_sessao(&diretorio.join(ARQUIVO_DECODER))?;
+        let alignment = abrir_sessao(&diretorio.join(ARQUIVO_ALINHAMENTO))?;
         let decodificador = Decodificador::carregar(&diretorio.join(ARQUIVO_TOKENIZER))?;
+        let alinhador = AlinhadorBpe::carregar(&diretorio.join(ARQUIVO_TOKENIZER_ALINHAMENTO))?;
         Ok(Self {
             encoder,
             decoder,
+            alignment,
             decodificador,
+            alinhador,
         })
     }
 
-    /// Transcreve o áudio em texto (sem timestamps por palavra ainda — a
-    /// cabeça de alinhamento entra na fatia seguinte da ADR-0072).
-    pub fn transcrever_texto(
+    /// Transcreve o áudio com texto e palavras com início/fim em segundos.
+    pub fn transcrever(
         &mut self,
         audio: &Audio,
         idioma: Idioma,
-    ) -> Result<TextoCohere, String> {
+    ) -> Result<TranscricaoCohere, String> {
         if audio.amostras.is_empty() || audio.taxa == 0 {
             return Err("áudio vazio ou taxa inválida".to_owned());
         }
@@ -427,18 +1089,42 @@ impl CohereNano {
             return Err("áudio curto demais para transcrição".to_owned());
         }
         let mut textos = Vec::new();
+        let mut palavras = Vec::new();
+        let mut avisos = Vec::new();
         for (inicio, fim) in dividir_blocos(&mono) {
-            let texto = self.transcrever_bloco(&mono[inicio..fim], idioma)?;
+            let offset_s = inicio as f32 / TAXA_MODELO as f32;
+            let (texto, palavras_bloco, avisos_bloco) =
+                self.transcrever_bloco(&mono[inicio..fim], idioma, offset_s)?;
             if !texto.is_empty() {
                 textos.push(texto);
             }
+            palavras.extend(palavras_bloco);
+            avisos.extend(avisos_bloco);
         }
-        Ok(TextoCohere {
+        Ok(TranscricaoCohere {
             texto: textos.join(" "),
+            palavras,
+            avisos,
         })
     }
 
-    fn transcrever_bloco(&mut self, amostras: &[f32], idioma: Idioma) -> Result<String, String> {
+    /// Mantém a API textual da fatia anterior (sem rodar alinhamento).
+    pub fn transcrever_texto(
+        &mut self,
+        audio: &Audio,
+        idioma: Idioma,
+    ) -> Result<TextoCohere, String> {
+        Ok(TextoCohere {
+            texto: self.transcrever(audio, idioma)?.texto,
+        })
+    }
+
+    fn transcrever_bloco(
+        &mut self,
+        amostras: &[f32],
+        idioma: Idioma,
+        offset_s: f32,
+    ) -> Result<(String, Vec<PalavraAsr>, Vec<String>), String> {
         let (feats, validos) = extrair_caracteristicas(amostras)?;
         let quadros = feats.len() / N_MELS;
         let erro = |e: ort::Error| format!("Cohere ONNX: {e}");
@@ -484,6 +1170,23 @@ impl CohereNano {
                 }
                 destino.push(dados.to_vec());
             }
+        }
+        let mut timestamp_hidden: Vec<f32> = Vec::new();
+        let mut boundary_hidden: Vec<f32> = Vec::new();
+        for (nome, destino) in [
+            ("timestamp_hidden", &mut timestamp_hidden),
+            ("boundary_hidden", &mut boundary_hidden),
+        ] {
+            let (dims, dados) = saida_enc[nome]
+                .try_extract_tensor::<f32>()
+                .map_err(|e| format!("Cohere encoder {nome}: {e}"))?;
+            if dims.len() != 3
+                || dims[1] as usize != enc_quadros
+                || dims[2] as usize != ENCODER_HIDDEN
+            {
+                return Err(format!("Cohere encoder {nome}: forma inesperada {dims:?}"));
+            }
+            destino.extend_from_slice(dados);
         }
         drop(saida_enc);
 
@@ -606,13 +1309,86 @@ impl CohereNano {
             past_v = novo_v;
             tokens = vec![melhor_id as i64];
         }
-        Ok(self.decodificador.decodificar(&gerados))
+        let texto = self.decodificador.decodificar(&gerados);
+        if texto.trim().is_empty() {
+            return Ok((String::new(), Vec::new(), Vec::new()));
+        }
+        let mascara: Vec<f32> = (0..quadros)
+            .map(|t| if t < validos { 1.0 } else { 0.0 })
+            .collect();
+        let (palavras, avisos) = {
+            let feat_a = TensorRef::from_array_view((
+                vec![1i64, quadros as i64, N_MELS as i64],
+                feats.as_slice(),
+            ))
+            .map_err(erro)?;
+            let mask_t =
+                TensorRef::from_array_view((vec![1i64, quadros as i64], mascara.as_slice()))
+                    .map_err(erro)?;
+            let ts_t = TensorRef::from_array_view((
+                vec![1i64, enc_quadros as i64, ENCODER_HIDDEN as i64],
+                timestamp_hidden.as_slice(),
+            ))
+            .map_err(erro)?;
+            let bd_t = TensorRef::from_array_view((
+                vec![1i64, enc_quadros as i64, ENCODER_HIDDEN as i64],
+                boundary_hidden.as_slice(),
+            ))
+            .map_err(erro)?;
+            let saida_al = self
+                .alignment
+                .run(ort::inputs![
+                    "input_features" => feat_a,
+                    "attention_mask" => mask_t,
+                    "timestamp_hidden" => ts_t,
+                    "boundary_hidden" => bd_t
+                ])
+                .map_err(|e| format!("Cohere alinhamento: {e}"))?;
+            let (dims_ts, ts_logits) = saida_al["word_timestamp_logits"]
+                .try_extract_tensor::<f32>()
+                .map_err(|e| format!("Cohere alinhamento timestamp: {e}"))?;
+            let (dims_bd, bd_logits) = saida_al["word_boundary_logits"]
+                .try_extract_tensor::<f32>()
+                .map_err(|e| format!("Cohere alinhamento boundary: {e}"))?;
+            if dims_ts.len() != 3 || dims_bd.len() != 3 || dims_bd[2] != 2 {
+                return Err(format!(
+                    "Cohere alinhamento: formas inesperadas {dims_ts:?} / {dims_bd:?}"
+                ));
+            }
+            let ts_frames = dims_ts[1] as usize;
+            let ts_vocab = dims_ts[2] as usize;
+            let bd_frames = dims_bd[1] as usize;
+            alinhar_palavras(
+                &self.decodificador,
+                &self.alinhador,
+                &texto,
+                ts_logits,
+                ts_frames,
+                ts_vocab,
+                bd_logits,
+                bd_frames,
+                validos,
+                offset_s,
+            )?
+        };
+        Ok((texto, palavras, avisos))
     }
 }
 
 #[cfg(target_arch = "wasm32")]
+pub struct CohereNano;
+
+#[cfg(target_arch = "wasm32")]
 impl CohereNano {
     pub fn carregar(_diretorio: &Path) -> Result<Self, String> {
+        Err("transcrição Cohere indisponível no alvo web".to_owned())
+    }
+
+    pub fn transcrever(
+        &mut self,
+        _audio: &Audio,
+        _idioma: Idioma,
+    ) -> Result<TranscricaoCohere, String> {
         Err("transcrição Cohere indisponível no alvo web".to_owned())
     }
 
@@ -690,12 +1466,10 @@ mod tests {
         for caminho in caminhos {
             let audio = crate::decode::abrir(&caminho).expect("abrir áudio");
             let t0 = std::time::Instant::now();
-            let resultado = motor
-                .transcrever_texto(&audio, Idioma::Pt)
-                .expect("transcrever");
+            let resultado = motor.transcrever(&audio, Idioma::Pt).expect("transcrever");
             let nome = caminho.file_stem().unwrap().to_string_lossy().into_owned();
             println!("=== {nome} ({} s)", t0.elapsed().as_secs_f32());
-            println!("{}", resultado.texto);
+            println!("{}", serde_json::to_string(&resultado).expect("serializar"));
         }
     }
 }

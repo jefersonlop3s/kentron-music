@@ -36,6 +36,9 @@ symphonia = { version = "0.5", features = ["all"] }
 # O ONNX Runtime não publica binário para wasm32: no web os modelos ficam em
 # abstenção (separação/classificação/polifonia) e o resto do motor compila.
 ort = "2.0.0-rc.15"
+# Normalização Unicode do alinhador por palavra do Cohere Nano (ADR-0072, branch apartada).
+unicode-normalization = "0.1.26"
+unicode-general-category = "1.1.0"
 
 [lints]
 workspace = true
