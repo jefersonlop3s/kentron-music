@@ -1,275 +1,304 @@
-import 'dart:typed_data';
+//! O dicionário (E-005 F5.2, E-016 F5.3): um acorde por vez, com as notas na
+//! grafia da cifra, o som, o desenho do motor e a afinação em linha própria.
 
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
+import 'package:kentron_app/src/stage/glossario_page.dart';
+import 'package:kentron_app/src/stage/som_do_acorde.dart';
 import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Um acorde do dicionário com as posições dadas.
-AcordeComPosicoes _comPosicoes(
-  String acorde,
-  List<PosicaoAcorde> posicoes, {
-  List<NotaDoAcorde> notas = const <NotaDoAcorde>[],
-  String? motivo,
-}) => AcordeComPosicoes(
-  acorde: acorde,
-  raiz: acorde,
-  sufixo: '',
-  notas: notas,
-  posicoes: posicoes,
-  motivo: motivo,
-);
+import 'suporte/motor_duble.dart';
+import 'suporte/palco_de_teste.dart';
 
-PosicaoAcorde _posicao(
-  List<int> casas, {
-  int casaMin = 1,
-  int dedos = 3,
-  PestanaAcorde? pestana,
-}) => PosicaoAcorde(
-  casas: Int32List.fromList(casas),
-  notas: const <String>['', 'C3', 'E3', 'G3', 'C4', 'E4'],
-  pestana: pestana,
-  casaMin: casaMin,
-  dedos: dedos,
-);
+const _notasDeRe = <NotaDoAcorde>[
+  NotaDoAcorde(nota: 'D', grau: '1'),
+  NotaDoAcorde(nota: 'F#', grau: '3'),
+  NotaDoAcorde(nota: 'A', grau: '5'),
+];
 
-Widget _app(
-  List<String> acordes, {
-  required Future<List<AcordeComPosicoes>> Function(List<String>, List<double>)
-  desenhar,
-}) => KentronApp(
-  locale: const Locale('pt'),
-  home: ChordDictionaryPage(acordes: acordes, desenhar: desenhar),
-);
+PosicaoAcorde _posicao(List<int> casas, {PestanaAcorde? pestana}) =>
+    PosicaoAcorde(
+      casas: Int32List.fromList(casas),
+      notas: const <String>['F#2', 'A2', 'D3', 'A3', 'D4', 'F#4'],
+      pestana: pestana,
+      casaMin: 1,
+      dedos: 3,
+    );
+
+final _acordes = <AcordeComPosicoes>[
+  AcordeComPosicoes(
+    acorde: 'D/F#',
+    raiz: 'D',
+    sufixo: '',
+    baixo: 'F#',
+    notas: _notasDeRe,
+    posicoes: <PosicaoAcorde>[
+      _posicao(<int>[2, 0, 0, 2, 3, 2]),
+      _posicao(
+        <int>[2, 2, 4, 2, 3, 2],
+        pestana: const PestanaAcorde(casa: 2, daCorda: 0, ateCorda: 5),
+      ),
+    ],
+  ),
+  AcordeComPosicoes(
+    acorde: 'G',
+    raiz: 'G',
+    sufixo: '',
+    notas: const <NotaDoAcorde>[
+      NotaDoAcorde(nota: 'G', grau: '1'),
+      NotaDoAcorde(nota: 'B', grau: '3'),
+      NotaDoAcorde(nota: 'D', grau: '5'),
+    ],
+    posicoes: <PosicaoAcorde>[
+      _posicao(<int>[3, 2, 0, 0, 0, 3]),
+    ],
+  ),
+  const AcordeComPosicoes(
+    acorde: 'C13#11',
+    raiz: 'C',
+    sufixo: '13#11',
+    notas: <NotaDoAcorde>[],
+    posicoes: <PosicaoAcorde>[],
+    motivo: 'sufixo não reconhecido: "13#11"',
+  ),
+];
+
+class _MotorSemSom extends MotorDuble {
+  @override
+  Future<void> tocar() async => throw StateError('sem saída de áudio');
+}
 
 void main() {
-  testWidgets('mostra o acorde, as notas com grau e a posição no braço (F5.2)', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1.0;
+  setUpAll(carregarFontesDoPalco);
+
+  Future<void> abrir(
+    WidgetTester tester, {
+    List<AcordeComPosicoes>? acordes,
+    Future<List<AcordeComPosicoes>> Function(List<String>, List<double>)?
+    desenhar,
+    MotorDuble? motor,
+    Size tamanho = const Size(393, 851),
+  }) async {
+    tester.view.physicalSize = tamanho;
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final lista = acordes ?? _acordes;
     await tester.pumpWidget(
-      _app(
-        <String>['C'],
-        desenhar: (_, _) async => <AcordeComPosicoes>[
-          _comPosicoes(
-            'C',
-            <PosicaoAcorde>[_posicao(<int>[-1, 3, 2, 0, 1, 0])],
-            notas: const <NotaDoAcorde>[
-              NotaDoAcorde(nota: 'C', grau: '1'),
-              NotaDoAcorde(nota: 'E', grau: '3'),
-              NotaDoAcorde(nota: 'G', grau: '5'),
-            ],
-          ),
-        ],
+      KentronApp(
+        locale: const Locale('pt'),
+        home: ChordDictionaryPage(
+          acordes: <String>[for (final acorde in lista) acorde.acorde],
+          titulo: 'Noite Feliz',
+          desenhar: desenhar ?? (_, _) async => lista,
+          criarSom: () => SomDoAcorde(criarEngine: () => motor ?? MotorDuble()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
+  }
 
-    expect(find.text('Dicionário de acordes'), findsOneWidget);
-    expect(find.text('C'), findsOneWidget);
-    expect(find.text('C · 1'), findsOneWidget);
-    expect(find.text('E · 3'), findsOneWidget);
-    expect(find.text('G · 5'), findsOneWidget);
-    // A leitura linear — o que a cifra de violão usa.
-    expect(find.text('x 3 2 0 1 0'), findsOneWidget);
-    expect(find.text('3 dedos'), findsOneWidget);
-    expect(find.byType(CustomPaint), findsWidgets);
-  });
+  Finder k(String chave) => find.byKey(Key(chave));
+  String nome(WidgetTester tester) =>
+      tester.widget<Text>(k('dicionario-nome')).data!;
 
-  testWidgets('desenha a pestana e diz em que casa ela está (F5.2)', (
+  testWidgets('um acorde por vez, com as notas como a cifra escreve', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _app(
-        <String>['F'],
-        desenhar: (_, _) async => <AcordeComPosicoes>[
-          _comPosicoes(
-            'F',
-            <PosicaoAcorde>[
-              _posicao(
-                <int>[1, 3, 3, 2, 1, 1],
-                dedos: 4,
-                pestana: const PestanaAcorde(casa: 1, daCorda: 0, ateCorda: 5),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('1 3 3 2 1 1'), findsOneWidget);
-    expect(find.text('4 dedos'), findsOneWidget);
-    expect(find.text('pestana na 1ª casa'), findsOneWidget);
-  });
-
-  testWidgets('sem posição, mostra a abstenção com o motivo (F5.2)', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _app(
-        <String>['C13#11'],
-        desenhar: (_, _) async => <AcordeComPosicoes>[
-          _comPosicoes(
-            'C13#11',
-            const <PosicaoAcorde>[],
-            motivo: 'sufixo não reconhecido: "13#11"',
-          ),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-
+    await abrir(tester);
+    expect(find.text('Noite Feliz'), findsOneWidget);
+    expect(nome(tester), 'D/F#');
     expect(
-      find.text('Sem posição: sufixo não reconhecido: "13#11"'),
-      findsOneWidget,
+      tester.widget<Text>(k('dicionario-nome')).style!.color,
+      KentronColors.secondary,
     );
+    // O baixo primeiro, e depois as notas: F# é o baixo e também a terça.
+    expect(find.text('F#'), findsNWidgets(2));
+    expect(find.text('Gb'), findsNothing);
+    for (final papel in <String>['baixo', 'fundamental', 'terça', 'quinta']) {
+      expect(find.text(papel), findsOneWidget);
+    }
+    expect(find.text('2 0 0 2 3 2'), findsOneWidget);
+    expect(find.text('pestana na 2ª casa'), findsOneWidget);
+    final desenhos = find.byType(DiagramaDoBraco);
+    expect(
+      tester.getTopLeft(desenhos.first).dy,
+      tester.getTopLeft(desenhos.last).dy,
+      reason: 'dois desenhos por linha no celular',
+    );
+
+    await tester.tap(find.byKey(const ValueKey<String>('dicionario-acorde-G')));
+    await tester.pumpAndSettle();
+    expect(nome(tester), 'G');
+    expect(find.text('baixo'), findsNothing);
+    expect(find.text('3 2 0 0 0 3'), findsOneWidget);
   });
 
-  testWidgets('trocar a afinação refaz o desenho pelo motor (F5.2)', (
+  testWidgets('os botões têm 48 px, e a afinação desce para a linha dela', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
     final chamadas = <List<double>>[];
-    await tester.pumpWidget(
-      _app(
-        <String>['D'],
-        desenhar: (acordes, abertura) async {
-          chamadas.add(abertura);
-          // Em Drop D a sexta corda é Ré solta: o desenho muda com a afinação.
-          final grave = abertura.first.round();
-          return <AcordeComPosicoes>[
-            _comPosicoes(
-              'D',
-              <PosicaoAcorde>[
-                _posicao(
-                  grave == 73 ? <int>[0, 0, 0, 2, 3, 2] : <int>[-1, -1, 0, 2, 3, 2],
-                ),
-              ],
-            ),
-          ];
-        },
-      ),
+    await abrir(
+      tester,
+      desenhar: (_, abertura) async {
+        chamadas.add(abertura);
+        return _acordes;
+      },
     );
-    await tester.pumpAndSettle();
-    expect(find.text('x x 0 2 3 2'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('dicionario-afinacao')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Drop D').last);
-    await tester.pumpAndSettle();
-
-    expect(chamadas.length, 2, reason: 'a troca refaz a conta');
-    expect(chamadas.last.first, closeTo(73.416, 0.01));
-    expect(find.text('0 0 0 2 3 2'), findsOneWidget);
-  });
-
-  testWidgets('análise sem acorde algum: diz que não há (F5.2)', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _app(<String>[], desenhar: (_, _) async => const <AcordeComPosicoes>[]),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Nenhum acorde na análise.'), findsOneWidget);
-  });
-
-  testWidgets('a visão Teclado desenha as teclas do motor e esconde a afinação', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    var chamadas = 0;
-    await tester.pumpWidget(
-      _app(
-        <String>['C'],
-        desenhar: (_, _) async {
-          chamadas++;
-          return <AcordeComPosicoes>[
-            _comPosicoes(
-              'C',
-              <PosicaoAcorde>[_posicao(<int>[-1, 3, 2, 0, 1, 0])],
-              notas: const <NotaDoAcorde>[
-                NotaDoAcorde(nota: 'C', grau: '1'),
-                NotaDoAcorde(nota: 'E', grau: '3'),
-                NotaDoAcorde(nota: 'G', grau: '5'),
-              ],
-            ),
-          ];
-        },
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('x 3 2 0 1 0'), findsOneWidget);
-    expect(find.byType(TecladoDoAcorde), findsNothing);
-
-    await tester.tap(find.byKey(const Key('dicionario-visao')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Teclado').last);
-    await tester.pumpAndSettle();
-
-    expect(chamadas, 1, reason: 'o teclado usa as notas já desenhadas');
-    expect(find.byType(TecladoDoAcorde), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('teclado-nota-C')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('teclado-nota-E')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('teclado-nota-G')), findsOneWidget);
-    expect(find.text('x 3 2 0 1 0'), findsNothing);
-    expect(find.byKey(const Key('dicionario-afinacao')), findsNothing);
-    expect(find.textContaining('As teclas mostram'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('dicionario-visao')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Violão').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(TecladoDoAcorde), findsNothing);
-    expect(find.byKey(const Key('dicionario-afinacao')), findsOneWidget);
-  });
-
-  testWidgets('no teclado, acorde sem notas diz que não há desenho', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _app(
-        <String>['C'],
-        desenhar: (_, _) async => <AcordeComPosicoes>[
-          _comPosicoes(
-            'C',
-            const <PosicaoAcorde>[],
-            notas: const <NotaDoAcorde>[],
-          ),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('dicionario-visao')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Teclado').last);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(TecladoDoAcorde), findsNothing);
     expect(
-      find.text('Sem desenho para este acorde'),
+      tester.getSize(find.byType(SegmentedButton<VisaoDoDicionario>)).height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(tester.getSize(k('dicionario-ouvir')).height, 48);
+    expect(find.text('Afinação: Padrão'), findsOneWidget);
+    expect(find.text('E A D G B E'), findsOneWidget);
+    expect(
+      tester.getTopLeft(k('dicionario-afinacao')).dy,
+      greaterThan(tester.getBottomLeft(k('dicionario-posicoes')).dy),
+    );
+
+    await tester.tap(k('dicionario-afinacao'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('dicionario-afinacao-drop_d'));
+    await tester.pumpAndSettle();
+    expect(chamadas, hasLength(2), reason: 'a troca refaz o desenho no motor');
+    expect(chamadas.last.first, closeTo(73.416, 0.01));
+    expect(find.text('Afinação: Drop D'), findsOneWidget);
+
+    // Escolher a mesma não refaz nada.
+    await tester.tap(k('dicionario-afinacao'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('dicionario-afinacao-drop_d'));
+    await tester.pumpAndSettle();
+    expect(chamadas, hasLength(2));
+  });
+
+  testWidgets('o teclado acende as mesmas notas e dispensa a afinação', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await tester.tap(k('dicionario-teclado'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TecladoDoAcorde), findsOneWidget);
+    expect(k('dicionario-afinacao'), findsNothing);
+    expect(k('dicionario-posicoes'), findsNothing);
+    expect(find.textContaining('As teclas mostram'), findsOneWidget);
+    expect(find.textContaining('motor'), findsNothing);
+    await tester.tap(k('dicionario-violao'));
+    await tester.pumpAndSettle();
+    expect(k('dicionario-afinacao'), findsOneWidget);
+  });
+
+  testWidgets('acorde sem desenho diz isso, sem termo técnico nem som', (
+    tester,
+  ) async {
+    await abrir(tester, acordes: <AcordeComPosicoes>[_acordes.last]);
+    expect(
+      find.text('Sem desenho para este acorde nesta afinação.'),
       findsOneWidget,
     );
+    expect(find.textContaining('sufixo'), findsNothing);
+    expect(k('dicionario-ouvir'), findsNothing);
+  });
+
+  testWidgets('música sem acorde diz que não há', (tester) async {
+    await abrir(tester, acordes: const <AcordeComPosicoes>[]);
+    expect(find.text('Esta música ainda não tem acordes.'), findsOneWidget);
+  });
+
+  testWidgets('Ouvir toca o acorde, e a falha aparece', (tester) async {
+    final motor = MotorDuble();
+    await abrir(tester, motor: motor);
+    await tester.tap(k('dicionario-ouvir'));
+    await tester.pumpAndSettle();
+    expect(motor.tocando, isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    await abrir(tester, motor: _MotorSemSom());
+    await tester.tap(k('dicionario-ouvir'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Não deu para tocar o acorde.'), findsOneWidget);
+  });
+
+  testWidgets('o glossário abre no termo do contexto', (tester) async {
+    await abrir(tester);
+    await tester.scrollUntilVisible(k('dicionario-glossario'), 200);
+    await tester.tap(k('dicionario-glossario'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      tester.widget<GlossarioPage>(find.byType(GlossarioPage)).termoInicial,
+      'Voicing',
+    );
+  });
+
+  testWidgets('cabe no menor celular, com a letra em 200%', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await abrir(tester, tamanho: const Size(360, 640));
+    expect(tester.takeException(), isNull);
+    await tester.tap(k('dicionario-teclado'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a altura de cada nota escrita com oitava', () {
+    expect(midiDaNota('E2'), 40);
+    expect(midiDaNota('F#4'), 66);
+    expect(midiDaNota('Bb2'), 46);
+    expect(midiDaNota('Cb4'), 59);
+    expect(midiDaNota('B#3'), 60);
+    expect(midiDaNota(''), isNull);
+    expect(midiDaNota('H2'), isNull);
+  });
+
+  test('o som sai das notas do desenho; no teclado, do baixo para cima', () {
+    final re = _acordes.first;
+    expect(
+      alturasDoAcorde(re, posicao: re.posicoes.first),
+      <int>[42, 45, 50, 57, 62, 66],
+    );
+    expect(alturasDoAcorde(re), <int>[42, 50, 54, 57]);
+  });
+
+  test('o WAV tem o tamanho que o cabeçalho diz, com som e sem estouro', () {
+    final wav = wavDoAcorde(<int>[45]);
+    final dados = ByteData.sublistView(wav);
+    expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
+    expect(dados.getUint32(4, Endian.little), wav.length - 8);
+    expect(dados.getUint32(40, Endian.little), wav.length - 44);
+    final som = Int16List.sublistView(wav, 44);
+    final pico = som.fold(0, (int a, int b) => a > b.abs() ? a : b.abs());
+    expect(pico, inInclusiveRange(20000, 32767));
+    // A2 = 110 Hz: a onda se repete a cada 200 amostras de 22.050.
+    double semelhanca(int atraso) {
+      var soma = 0.0;
+      for (var i = 4000; i < 12000; i++) {
+        soma += som[i] * som[i + atraso];
+      }
+      return soma;
+    }
+
+    expect(semelhanca(200), greaterThan(semelhanca(150)));
+    expect(semelhanca(200), greaterThan(semelhanca(100)));
+    expect(som.last.abs(), lessThan(400), reason: 'termina em silêncio');
+  });
+
+  test('ao sair, os arquivos do som vão embora', () async {
+    final motor = MotorDuble();
+    final som = SomDoAcorde(criarEngine: () => motor);
+    await som.tocar(<int>[40, 47]);
+    final aberto = motor.chamadas.firstWhere((c) => c.startsWith('abrir:'));
+    final arquivo = File(aberto.substring('abrir:'.length));
+    expect(arquivo.existsSync(), isTrue);
+    await som.liberar();
+    expect(arquivo.parent.existsSync(), isFalse);
   });
 }

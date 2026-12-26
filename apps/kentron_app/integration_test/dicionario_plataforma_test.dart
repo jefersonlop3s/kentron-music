@@ -41,12 +41,10 @@ void main() {
     await tester.pumpWidget(
       const KentronApp(
         locale: Locale('pt'),
-        home: ChordDictionaryPage(acordes: <String>['C', 'G', 'Am']),
+        home: ChordDictionaryPage(acordes: <String>['C', 'D/F#', 'Am']),
       ),
     );
     await esperar(tester, find.byKey(const Key('dicionario-posicoes')));
-    // A `ListView` só monta os cartões visíveis: na tela do aparelho nem
-    // sempre os três cabem — o teste hermético cobre os três.
     expect(find.byKey(const Key('dicionario-posicoes')), findsWidgets);
     expect(find.text('Dicionário de acordes'), findsOneWidget);
     if (Platform.isAndroid) {
@@ -55,9 +53,25 @@ void main() {
     }
     await binding.takeScreenshot('dicionario-01-braco');
 
-    await tester.tap(find.byKey(const Key('dicionario-visao')));
+    // O som sai do aparelho sem aviso de falha.
+    await tester.tap(find.byKey(const Key('dicionario-ouvir')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Teclado').last);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pump();
+    expect(find.byType(SnackBar), findsNothing);
+
+    // A grafia é a da cifra: D/F# tem F#, e não Gb.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('dicionario-acorde-D/F#')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('F#'), findsNWidgets(2));
+    expect(find.text('Gb'), findsNothing);
+    await binding.takeScreenshot('dicionario-03-baixo');
+
+    await tester.tap(find.byKey(const Key('dicionario-teclado')));
     await tester.pumpAndSettle();
     expect(find.byType(TecladoDoAcorde), findsWidgets);
     expect(find.byKey(const Key('dicionario-posicoes')), findsNothing);

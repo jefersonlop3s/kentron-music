@@ -10193,15 +10193,19 @@ impl SseDecode for crate::bridge::NotacaoResumo {
 impl SseDecode for crate::bridge::ObraDoRelatorio {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
         let mut var_titulo = <String>::sse_decode(deserializer);
         let mut var_execucoes = <u32>::sse_decode(deserializer);
         let mut var_versoes = <Vec<crate::bridge::VersaoDaObra>>::sse_decode(deserializer);
+        let mut var_datas = <Vec<String>>::sse_decode(deserializer);
         let mut var_veredito = <Option<String>>::sse_decode(deserializer);
         let mut var_publica = <bool>::sse_decode(deserializer);
         return crate::bridge::ObraDoRelatorio {
+            id: var_id,
             titulo: var_titulo,
             execucoes: var_execucoes,
             versoes: var_versoes,
+            datas: var_datas,
             veredito: var_veredito,
             publica: var_publica,
         };
@@ -13381,9 +13385,11 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::NotacaoResumo>
 impl flutter_rust_bridge::IntoDart for crate::bridge::ObraDoRelatorio {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.id.into_into_dart().into_dart(),
             self.titulo.into_into_dart().into_dart(),
             self.execucoes.into_into_dart().into_dart(),
             self.versoes.into_into_dart().into_dart(),
+            self.datas.into_into_dart().into_dart(),
             self.veredito.into_into_dart().into_dart(),
             self.publica.into_into_dart().into_dart(),
         ]
@@ -16083,9 +16089,11 @@ impl SseEncode for crate::bridge::NotacaoResumo {
 impl SseEncode for crate::bridge::ObraDoRelatorio {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
         <String>::sse_encode(self.titulo, serializer);
         <u32>::sse_encode(self.execucoes, serializer);
         <Vec<crate::bridge::VersaoDaObra>>::sse_encode(self.versoes, serializer);
+        <Vec<String>>::sse_encode(self.datas, serializer);
         <Option<String>>::sse_encode(self.veredito, serializer);
         <bool>::sse_encode(self.publica, serializer);
     }

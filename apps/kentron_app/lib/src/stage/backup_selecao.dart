@@ -66,8 +66,10 @@ BigInt totalMarcado(List<ItemDeBackupVisto> itens, Set<String> marcados) =>
         .fold(BigInt.zero, (soma, item) => soma + item.bytes);
 
 /// Tamanho legível para a tela. Sem casa decimal quando o número é inteiro
-/// (`12 MB`), com uma quando não é (`1.4 MB`) — o ponto é técnico e neutro.
-String formatarBytes(BigInt bytes) {
+/// (`12 MB`), com uma quando não é: `1.4 MB`, ou `1,4 MB` quando [idioma] pede.
+String formatarBytes(BigInt bytes, [String? idioma]) {
+  String umaCasa(double valor) =>
+      idioma == null ? valor.toStringAsFixed(1) : comUmaCasa(valor, idioma);
   if (bytes < BigInt.from(1024)) return '${bytes.toInt()} B';
   final b = bytes.toDouble();
   if (b < 1024 * 1024) return '${(b / 1024).round()} KB';
@@ -76,13 +78,13 @@ String formatarBytes(BigInt bytes) {
     final inteiro = valor.round();
     return (valor - inteiro).abs() < 0.05
         ? '$inteiro MB'
-        : '${valor.toStringAsFixed(1)} MB';
+        : '${umaCasa(valor)} MB';
   }
   final valor = b / (1024 * 1024 * 1024);
   final inteiro = valor.round();
   return (valor - inteiro).abs() < 0.05
       ? '$inteiro GB'
-      : '${valor.toStringAsFixed(1)} GB';
+      : '${umaCasa(valor)} GB';
 }
 
 /// O nome do arquivo do backup: `backup-AAAA-MM-DD-HHMMSS.zip`.

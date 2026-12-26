@@ -30,6 +30,7 @@ import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/stems_page.dart';
 import 'package:kentron_app/src/stage/ultimas_abertas.dart';
+import 'package:kentron_app/src/stage/uso_dos_stems.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -101,6 +102,18 @@ Em7              C9
 Cada vagão leva um pedaço do que fui
 ''';
 
+/// Três músicas em uso e três paradas há mais de dois meses.
+UsoDosStems _usoDosStems() {
+  var quando = relogio();
+  final uso = UsoDosStems(agora: () => quando);
+  for (final (i, dias) in const <int>[0, 12, 30, 74, 81, 90].indexed) {
+    quando = relogio().subtract(Duration(days: dias));
+    uso.usou('h$i');
+  }
+  quando = relogio();
+  return uso;
+}
+
 void main() {
   preparar('telas_da_casa');
 
@@ -135,7 +148,28 @@ void main() {
     'backup': () =>
         BackupPage(dirDaBiblioteca: acervo, pastaDeBackups: '$raiz/backups'),
     'stems': () => StemsPage(dirDaBiblioteca: acervo),
-    'uso': () => UsoPage(diretorioBase: acervo, anoCorrente: () => 2026),
+    'stems-cheio': () => StemsPage(
+      dirDaBiblioteca: acervo,
+      relogio: relogio,
+      uso: _usoDosStems(),
+      selecionar: ({required baseDir}) async => <ItemDeBackupVisto>[
+        for (final (i, (nome, mb)) in const <(String, int)>[
+          ('Rua da Estação', 212),
+          ('Vigília', 198),
+          ('Noite de Papel', 190),
+          ('Maré de Terra', 184),
+          ('Céu do Sul', 176),
+          ('Porto do Sul', 171),
+        ].indexed)
+          ItemDeBackupVisto(
+            categoria: 'stem',
+            nome: nome,
+            caminho: 'stems/h$i',
+            bytes: BigInt.from(mb * 1024 * 1024),
+          ),
+      ],
+    ),
+    'uso': () => UsoPage(diretorioBase: acervo, relogio: relogio),
     'glossario': () => const GlossarioPage(),
     'importar-pasta': () => ImportarPastaPage(diretorioBase: acervo),
     'importar-export': () => ImportarExportPage(diretorioBase: acervo),

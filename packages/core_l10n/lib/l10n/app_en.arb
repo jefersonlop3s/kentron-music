@@ -1319,55 +1319,19 @@
   "@agendaRepeatFailed": {
     "description": "Shown when the core refuses or fails to copy the previous event. The core's message appears next to it."
   },
-  "usoTitle": "Usage report",
+  "usoTitle": "What the band played",
   "@usoTitle": {
     "description": "Title of the usage report screen: what the team sang and which works still have no record."
   },
-  "usoLoadFailed": "Could not load the usage report",
+  "usoLoadFailed": "Couldn't read what the band played.",
   "@usoLoadFailed": {
     "description": "Shown when the core fails to build the report. The core's message appears next to it; a failure never becomes an empty report."
   },
-  "usoEmpty": "No song was sung yet: the agenda has no execution.",
+  "usoEmpty": "No event has passed yet. The songs of each event show up here after its day.",
   "@usoEmpty": {
     "description": "Empty state of the usage report. This is the only meaning of 'nothing here' — a failure is shown as a failure."
   },
-  "usoEvents": "{count, plural, =0{no event} =1{1 event} other{{count} events}}",
-  "@usoEvents": {
-    "description": "Number of events the usage report considered.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "usoExecutions": "{count, plural, =0{no execution} =1{1 execution} other{{count} executions}}",
-  "@usoExecutions": {
-    "description": "Number of executions summed by the usage report.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "usoWorks": "{count, plural, =0{no work} =1{1 work} other{{count} works}}",
-  "@usoWorks": {
-    "description": "Number of distinct works sung in the period.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "usoPublicWorks": "{count, plural, =0{no work in public domain} =1{1 work in public domain} other{{count} works in public domain}}",
-  "@usoPublicWorks": {
-    "description": "Works whose record (ADR-0012) resolves public domain.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "usoWorksWithoutRecord": "{count, plural, =0{no work without a record} =1{1 work without a record} other{{count} works without a record}}",
+  "usoWorksWithoutRecord": "{count, plural, =1{1 song without a rights record} other{{count} songs without a rights record}}",
   "@usoWorksWithoutRecord": {
     "description": "Works the engine cannot classify because no record exists: the work list of the report.",
     "placeholders": {
@@ -1376,7 +1340,7 @@
       }
     }
   },
-  "usoSemFicha": "no record",
+  "usoSemFicha": "No rights record",
   "@usoSemFicha": {
     "description": "Badge of one work in the report: the engine has no record for it, so it affirms neither public domain nor protected."
   },
@@ -1587,17 +1551,16 @@
   "afinacaoGlobal": "Overall difference",
   "afinacaoCents": "cents",
   "afinacaoAbstain": "could not measure",
-  "afinacaoEStandard": "E standard",
+  "afinacaoEStandard": "Standard",
   "afinacaoMeioTom": "Half step down (E♭)",
   "afinacaoDropD": "Drop D",
   "afinacaoDadgad": "DADGAD / open",
   "dicionarioTitle": "Chord dictionary",
   "dicionarioOpen": "View chord dictionary",
-  "dicionarioEmpty": "No chords in the analysis.",
-  "dicionarioAbstain": "No position: {motivo}",
+  "dicionarioEmpty": "This song has no chords yet.",
   "dicionarioFingers": "{dedos, plural, =0{no fingers} =1{1 finger} other{{dedos} fingers}}",
   "dicionarioBarre": "barre at fret {casa}",
-  "dicionarioKeyboardNote": "The keys show the notes the engine returns for the written chord; tuning applies to the acoustic guitar.",
+  "dicionarioKeyboardNote": "The keys show which notes to play. You choose the octave.",
   "@dicionarioTitle": {
     "description": "Title of the chord dictionary screen (E-005 F5.2)."
   },
@@ -1606,14 +1569,6 @@
   },
   "@dicionarioEmpty": {
     "description": "Shown when the analysis has no chord to draw."
-  },
-  "@dicionarioAbstain": {
-    "description": "Shown when the engine found no playable position for a chord.",
-    "placeholders": {
-      "motivo": {
-        "type": "String"
-      }
-    }
   },
   "@dicionarioFingers": {
     "description": "How many fingers a position needs; zero means open strings only.",
@@ -2127,15 +2082,7 @@
   "stemsExcluirTitulo": "Delete stems?",
   "stemsExcluirMensagem": "The stems saved for this recording will be deleted. The original mix, analysis and chart remain; if you choose to separate again, a new separation starts right away.",
   "stemsGerenciarTitulo": "Saved stems",
-  "stemsGerenciarExplicacao": "Stems are large and can be separated again. Deleting here removes only the saved stems; the original mix, analysis and chart remain.",
-  "stemsGerenciarTotal": "Stems total: {tamanho}",
-  "@stemsGerenciarTotal": {
-    "placeholders": {
-      "tamanho": {
-        "type": "String"
-      }
-    }
-  },
+  "stemsGerenciarExplicacao": "You can split them again whenever you like. The recording and the chart stay.",
   "stemsGerenciarVazio": "No saved stems.",
   "stemsGerenciarFalhou": "Could not list saved stems.",
   "stemsGerenciarExcluirTitulo": "Delete the stems of {nome}?",
@@ -2146,16 +2093,8 @@
       }
     }
   },
-  "stemsGerenciarExcluirMensagem": "The saved stems will be deleted. The original mix, analysis and chart remain; you can separate again whenever you want.",
+  "stemsGerenciarExcluirMensagem": "The recording, the analysis and the chart stay. To get the stems back, split the song again.",
   "stemsGerenciarExcluindo": "Deleting…",
-  "stemsGerenciarExcluido": "Stems deleted: {nome}",
-  "@stemsGerenciarExcluido": {
-    "placeholders": {
-      "nome": {
-        "type": "String"
-      }
-    }
-  },
   "stemsGerenciarExcluirFalhou": "Could not delete the stems.",
   "stemsMudo": "muted",
   "stemsOuvirMesmoAssim": "Listen anyway",
@@ -3840,7 +3779,7 @@
   "monitorFaixaDetalhe": "The first two lines",
   "monitorRetorno": "Stage return",
   "monitorSoNestaTela": "The buttons change this screen only, not the main screen.",
-  "dicionarioSemDesenho": "No diagram for this chord",
+  "dicionarioSemDesenho": "No shape for this chord in this tuning.",
   "primeiroUsoPergunta": "How do you want to start?",
   "primeiroUsoEntrar": "Join my band",
   "primeiroUsoEntrarAjuda": "I have an invite",
@@ -3908,5 +3847,156 @@
     }
   },
   "linhaDoBaixoSemCompasso": "The time signature of this recording is not clear. The notes are in the order they sound.",
-  "linhaDoBaixoVazia": "No bass notes were found in this recording."
+  "linhaDoBaixoVazia": "No bass notes were found in this recording.",
+  "dicionarioAfinacao": "Tuning: {nome}",
+  "@dicionarioAfinacao": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "dicionarioMudar": "Change",
+  "dicionarioOuvir": "Listen",
+  "dicionarioOuvirFalhou": "Couldn't play the chord.",
+  "dicionarioVoicing": "Why more than one shape? See “voicing”",
+  "dicionarioGrau": "{grau, select, baixo{bass} g1{root} g2{second} g3{third} g4{fourth} g5{fifth} g6{sixth} g7{seventh} g9{ninth} g11{eleventh} g13{thirteenth} other{{grau}}}",
+  "@dicionarioGrau": {
+    "placeholders": {
+      "grau": {
+        "type": "String"
+      }
+    }
+  },
+  "glossarioTodos": "All",
+  "glossarioEmTodos": "Search all categories",
+  "glossarioCategoria": "{n, select, c1{Time and dynamics} c2{Harmony and arrangement} c3{Improvisation} c4{Voice and instruments} c5{Stage and rehearsal} c6{Effects} c7{Tubes and luthiery} c8{Pickups and acoustics} c9{Recording and mixing} c10{Copyright} other{{n}}}",
+  "@glossarioCategoria": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsTotalEm": "{tamanho} in {n, plural, =1{1 song} other{{n} songs}}",
+  "@stemsTotalEm": {
+    "placeholders": {
+      "tamanho": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsLiberar": "Free {tamanho} unused for {dias} days",
+  "@stemsLiberar": {
+    "placeholders": {
+      "tamanho": {
+        "type": "String"
+      },
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsPorTamanho": "By size",
+  "stemsMarcarTodas": "Select all",
+  "stemsDesmarcarTodas": "Clear all",
+  "stemsUsados": "{dias, plural, =0{used today} =1{used yesterday} other{used {dias} days ago}}",
+  "@stemsUsados": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsParados": "unused for {dias} days",
+  "@stemsParados": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsSeparados": "{dias, plural, =0{split today} =1{split yesterday} other{split {dias} days ago}}",
+  "@stemsSeparados": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsMarcadas": "{n, plural, =1{1 song} other{{n} songs}} · {tamanho}",
+  "@stemsMarcadas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "tamanho": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsExcluirVarias": "Delete the stems of {n} songs?",
+  "@stemsExcluirVarias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsLiberados": "{tamanho} freed.",
+  "@stemsLiberados": {
+    "placeholders": {
+      "tamanho": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsExcluirParcial": "{n, plural, =1{The stems of 1 song were not deleted.} other{The stems of {n} songs were not deleted.}} Try again.",
+  "@stemsExcluirParcial": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "usoVazioNoPeriodo": "The band played no songs in this period.",
+  "uso30Dias": "30 days",
+  "uso3Meses": "3 months",
+  "usoTudo": "All",
+  "usoResumo": "{musicas, plural, =1{1 song} other{{musicas} songs}}, {vezes, plural, =1{played once} other{{vezes} times in total}}",
+  "@usoResumo": {
+    "placeholders": {
+      "musicas": {
+        "type": "int"
+      },
+      "vezes": {
+        "type": "int"
+      }
+    }
+  },
+  "usoMaisTocadas": "Most played",
+  "usoVerTodas": "{n, plural, other{See all {n} songs}}",
+  "@usoVerTodas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "usoParadas": "Not played for longest",
+  "usoUltimaVez": "last played on {dia}",
+  "@usoUltimaVez": {
+    "placeholders": {
+      "dia": {
+        "type": "String"
+      }
+    }
+  },
+  "usoPorNaProxima": "Add to the next one",
+  "usoPorFalhou": "Couldn't open the next event.",
+  "usoCompartilhar": "Share",
+  "usoSemFichaExplica": "The app doesn't know whether their lyrics are free to show in public or publish."
 }

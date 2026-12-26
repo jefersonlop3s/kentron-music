@@ -34,6 +34,16 @@ class TermoDeGlossario {
       secao.hashCode ^ subsecao.hashCode ^ termo.hashCode ^ definicao.hashCode;
 }
 
+/// O texto partido no que é normal e no que o documento pôs entre asteriscos,
+/// que se lê em itálico.
+List<({String texto, bool italico})> trechosDoGlossario(String texto) {
+  final partes = texto.split('*');
+  return <({String texto, bool italico})>[
+    for (final (i, parte) in partes.indexed)
+      if (parte.isNotEmpty) (texto: parte, italico: i.isOdd),
+  ];
+}
+
 final RegExp _linhaDeTermo = RegExp(r'^\*\s+\*\*(.+?)(?::\*\*|\*\*:)\s*(.*)$');
 final RegExp _numeracaoDeTitulo = RegExp(r'^\d+(?:\.\d+)*\.\s*');
 

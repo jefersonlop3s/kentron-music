@@ -3361,6 +3361,9 @@ class NotacaoResumo {
 
 /// Uma obra do repertório no relatório: o uso medido e o veredito da ficha.
 class ObraDoRelatorio {
+  /// Identificador da obra na biblioteca.
+  final String id;
+
   /// Título da obra, como está na biblioteca.
   final String titulo;
 
@@ -3370,6 +3373,11 @@ class ObraDoRelatorio {
   /// As versões em que ela foi tocada, na ordem da primeira aparição.
   final List<VersaoDaObra> versoes;
 
+  /// O dia (`AAAA-MM-DD`) de cada execução, do mais antigo ao mais novo. A de
+  /// evento sem data só conta em `execucoes`. Inclui evento que ainda não
+  /// aconteceu: o núcleo não tem relógio, e quem mostra compara com hoje.
+  final List<String> datas;
+
   /// Veredito da ficha (ADR-0012), já em texto. **`None` = sem ficha**: o motor
   /// não afirma domínio público nem protegido — e isso é resposta, não falha.
   final String? veredito;
@@ -3378,18 +3386,22 @@ class ObraDoRelatorio {
   final bool publica;
 
   const ObraDoRelatorio({
+    required this.id,
     required this.titulo,
     required this.execucoes,
     required this.versoes,
+    required this.datas,
     this.veredito,
     required this.publica,
   });
 
   @override
   int get hashCode =>
+      id.hashCode ^
       titulo.hashCode ^
       execucoes.hashCode ^
       versoes.hashCode ^
+      datas.hashCode ^
       veredito.hashCode ^
       publica.hashCode;
 
@@ -3398,9 +3410,11 @@ class ObraDoRelatorio {
       identical(this, other) ||
       other is ObraDoRelatorio &&
           runtimeType == other.runtimeType &&
+          id == other.id &&
           titulo == other.titulo &&
           execucoes == other.execucoes &&
           versoes == other.versoes &&
+          datas == other.datas &&
           veredito == other.veredito &&
           publica == other.publica;
 }

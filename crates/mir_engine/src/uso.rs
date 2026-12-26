@@ -24,9 +24,12 @@ use crate::lyrics::{self, Jurisdicao, Origem, Veredito};
 /// Uma obra do repertório, com o uso medido e o veredito da ficha (quando há).
 #[derive(Debug, Clone)]
 pub struct ObraClassificada {
+    pub id: String,
     pub titulo: String,
     pub execucoes: usize,
     pub versoes: Vec<(String, usize)>,
+    /// O dia de cada execução que tem data, em ordem.
+    pub datas: Vec<String>,
     /// `None` = sem ficha: o motor não afirma nada sobre esta obra.
     pub veredito: Option<Veredito>,
 }
@@ -100,9 +103,11 @@ pub fn classificar(uso: &RelatorioUso, ano_corrente: u16) -> Vec<ObraClassificad
     uso.por_obra
         .iter()
         .map(|resumo| ObraClassificada {
+            id: resumo.song.to_string(),
             titulo: resumo.titulo.clone(),
             execucoes: resumo.execucoes,
             versoes: resumo.versoes.clone(),
+            datas: resumo.datas.clone(),
             veredito: veredito_por_titulo(&resumo.titulo, ano_corrente),
         })
         .collect()

@@ -44,4 +44,22 @@ void main() {
     );
     expect(buscarNoGlossario(termos, 'termo que nao existe em lugar nenhum'), isEmpty);
   });
+
+  test('nenhum asterisco cru sobra em nenhum termo do documento', () {
+    final termos = analisarGlossario(
+      File('assets/glossario-musical.md').readAsStringSync(),
+    );
+    var italicos = 0;
+    for (final termo in termos) {
+      for (final texto in <String>[termo.termo, termo.definicao]) {
+        final trechos = trechosDoGlossario(texto);
+        final inteiro = trechos.map((t) => t.texto).join();
+        expect(inteiro, isNot(matches(r'[*`]')), reason: termo.termo);
+        expect(inteiro, texto.replaceAll('*', ''));
+        expect('*'.allMatches(texto).length.isEven, isTrue, reason: texto);
+        italicos += trechos.where((t) => t.italico).length;
+      }
+    }
+    expect(italicos, greaterThan(100));
+  });
 }

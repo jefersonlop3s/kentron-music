@@ -9525,14 +9525,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ObraDoRelatorio dco_decode_obra_do_relatorio(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return ObraDoRelatorio(
-      titulo: dco_decode_String(arr[0]),
-      execucoes: dco_decode_u_32(arr[1]),
-      versoes: dco_decode_list_versao_da_obra(arr[2]),
-      veredito: dco_decode_opt_String(arr[3]),
-      publica: dco_decode_bool(arr[4]),
+      id: dco_decode_String(arr[0]),
+      titulo: dco_decode_String(arr[1]),
+      execucoes: dco_decode_u_32(arr[2]),
+      versoes: dco_decode_list_versao_da_obra(arr[3]),
+      datas: dco_decode_list_String(arr[4]),
+      veredito: dco_decode_opt_String(arr[5]),
+      publica: dco_decode_bool(arr[6]),
     );
   }
 
@@ -12767,15 +12769,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   ObraDoRelatorio sse_decode_obra_do_relatorio(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
     var var_titulo = sse_decode_String(deserializer);
     var var_execucoes = sse_decode_u_32(deserializer);
     var var_versoes = sse_decode_list_versao_da_obra(deserializer);
+    var var_datas = sse_decode_list_String(deserializer);
     var var_veredito = sse_decode_opt_String(deserializer);
     var var_publica = sse_decode_bool(deserializer);
     return ObraDoRelatorio(
+      id: var_id,
       titulo: var_titulo,
       execucoes: var_execucoes,
       versoes: var_versoes,
+      datas: var_datas,
       veredito: var_veredito,
       publica: var_publica,
     );
@@ -16035,9 +16041,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
     sse_encode_String(self.titulo, serializer);
     sse_encode_u_32(self.execucoes, serializer);
     sse_encode_list_versao_da_obra(self.versoes, serializer);
+    sse_encode_list_String(self.datas, serializer);
     sse_encode_opt_String(self.veredito, serializer);
     sse_encode_bool(self.publica, serializer);
   }

@@ -274,15 +274,11 @@
   "agendaSemData": "Aún sin fecha",
   "agendaPassados": "Pasados",
   "agendaRepeatFailed": "No se pudo repetir el evento",
-  "usoTitle": "Informe de uso",
-  "usoLoadFailed": "No se pudo cargar el informe de uso",
-  "usoEmpty": "Todavía no se cantó ninguna obra: la agenda no tiene ninguna ejecución.",
-  "usoEvents": "{count, plural, =0{ningún evento} =1{1 evento} other{{count} eventos}}",
-  "usoExecutions": "{count, plural, =0{ninguna ejecución} =1{1 ejecución} other{{count} ejecuciones}}",
-  "usoWorks": "{count, plural, =0{ninguna obra} =1{1 obra} other{{count} obras}}",
-  "usoPublicWorks": "{count, plural, =0{ninguna obra en dominio público} =1{1 obra en dominio público} other{{count} obras en dominio público}}",
-  "usoWorksWithoutRecord": "{count, plural, =0{ninguna obra sin ficha} =1{1 obra sin ficha} other{{count} obras sin ficha}}",
-  "usoSemFicha": "sin ficha",
+  "usoTitle": "Lo que tocó la banda",
+  "usoLoadFailed": "No se pudo leer lo que tocó la banda.",
+  "usoEmpty": "Todavía no pasó ningún evento. Las canciones de cada evento aparecen aquí después de su día.",
+  "usoWorksWithoutRecord": "{count, plural, =1{1 canción sin ficha de derechos} other{{count} canciones sin ficha de derechos}}",
+  "usoSemFicha": "Sin ficha de derechos",
   "materialTitulo": "Instrumento",
   "materialIdentificar": "Identificar instrumento",
   "materialPiano": "Piano",
@@ -407,17 +403,16 @@
   "afinacaoGlobal": "Diferencia general",
   "afinacaoCents": "cents",
   "afinacaoAbstain": "no se pudo medir",
-  "afinacaoEStandard": "E estándar",
+  "afinacaoEStandard": "Estándar",
   "afinacaoMeioTom": "Medio tono abajo (E♭)",
   "afinacaoDropD": "Drop D",
   "afinacaoDadgad": "DADGAD / open",
   "dicionarioTitle": "Diccionario de acordes",
   "dicionarioOpen": "Ver diccionario de acordes",
-  "dicionarioEmpty": "Ningún acorde en el análisis.",
-  "dicionarioAbstain": "Sin posición: {motivo}",
+  "dicionarioEmpty": "Esta canción todavía no tiene acordes.",
   "dicionarioFingers": "{dedos, plural, =0{sin dedos} =1{1 dedo} other{{dedos} dedos}}",
   "dicionarioBarre": "barré en el traste {casa}",
-  "dicionarioKeyboardNote": "Las teclas muestran las notas que el motor entrega para el acorde escrito; la afinación vale para la guitarra acústica.",
+  "dicionarioKeyboardNote": "Las teclas muestran qué notas tocar. La octava la eliges tú.",
   "audioImportSeparate": "Separar stems",
   "separacaoVerificarDeNovo": "Comprobar de nuevo",
   "audioImportStemsReady": "Stems listos",
@@ -691,14 +686,12 @@
   "stemsExcluirTitulo": "¿Eliminar stems?",
   "stemsExcluirMensagem": "Se eliminarán los stems guardados de esta grabación. La mezcla original, el análisis y el cifrado se conservan; si eliges separar de nuevo, la nueva separación empieza enseguida.",
   "stemsGerenciarTitulo": "Stems guardados",
-  "stemsGerenciarExplicacao": "Los stems son grandes y se pueden separar de nuevo. Eliminar aquí borra solo los stems guardados; la mezcla original, el análisis y el cifrado se conservan.",
-  "stemsGerenciarTotal": "Total de stems: {tamanho}",
+  "stemsGerenciarExplicacao": "Puedes separarlos de nuevo cuando quieras. La grabación y el cifrado se quedan.",
   "stemsGerenciarVazio": "No hay stems guardados.",
   "stemsGerenciarFalhou": "No se pudieron listar los stems guardados.",
   "stemsGerenciarExcluirTitulo": "¿Eliminar los stems de {nome}?",
-  "stemsGerenciarExcluirMensagem": "Se eliminarán los stems guardados. La mezcla original, el análisis y el cifrado se conservan; puedes separar de nuevo cuando quieras.",
+  "stemsGerenciarExcluirMensagem": "La grabación, el análisis y el cifrado se quedan. Para recuperar los stems, separa la canción de nuevo.",
   "stemsGerenciarExcluindo": "Eliminando…",
-  "stemsGerenciarExcluido": "Stems eliminados: {nome}",
   "stemsGerenciarExcluirFalhou": "No se pudieron eliminar los stems.",
   "stemsMudo": "silenciado",
   "stemsOuvirMesmoAssim": "Escuchar de todos modos",
@@ -1854,7 +1847,7 @@
   "monitorFaixaDetalhe": "Las dos primeras líneas",
   "monitorRetorno": "Retorno del escenario",
   "monitorSoNestaTela": "Los botones cambian solo esta pantalla, no la pantalla grande.",
-  "dicionarioSemDesenho": "Sin diagrama para este acorde",
+  "dicionarioSemDesenho": "Sin dibujo para este acorde en esta afinación.",
   "primeiroUsoPergunta": "¿Cómo quieres empezar?",
   "primeiroUsoEntrar": "Entrar en mi banda",
   "primeiroUsoEntrarAjuda": "Tengo una invitación",
@@ -1922,5 +1915,156 @@
     }
   },
   "linhaDoBaixoSemCompasso": "El compás de esta grabación no quedó claro. Las notas están en el orden en que suenan.",
-  "linhaDoBaixoVazia": "No se encontraron notas de bajo en esta grabación."
+  "linhaDoBaixoVazia": "No se encontraron notas de bajo en esta grabación.",
+  "dicionarioAfinacao": "Afinación: {nome}",
+  "@dicionarioAfinacao": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "dicionarioMudar": "Cambiar",
+  "dicionarioOuvir": "Escuchar",
+  "dicionarioOuvirFalhou": "No se pudo tocar el acorde.",
+  "dicionarioVoicing": "¿Por qué hay más de un dibujo? Mira “voicing”",
+  "dicionarioGrau": "{grau, select, baixo{bajo} g1{fundamental} g2{segunda} g3{tercera} g4{cuarta} g5{quinta} g6{sexta} g7{séptima} g9{novena} g11{undécima} g13{decimotercera} other{{grau}}}",
+  "@dicionarioGrau": {
+    "placeholders": {
+      "grau": {
+        "type": "String"
+      }
+    }
+  },
+  "glossarioTodos": "Todos",
+  "glossarioEmTodos": "Buscar en todas las categorías",
+  "glossarioCategoria": "{n, select, c1{Tiempo y dinámica} c2{Armonía y arreglo} c3{Improvisación} c4{Voz e instrumentos} c5{Escenario y ensayo} c6{Efectos} c7{Válvulas y luthería} c8{Pastillas y acústica} c9{Grabación y mezcla} c10{Derechos de autor} other{{n}}}",
+  "@glossarioCategoria": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsTotalEm": "{tamanho} en {n, plural, =1{1 canción} other{{n} canciones}}",
+  "@stemsTotalEm": {
+    "placeholders": {
+      "tamanho": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsLiberar": "Liberar {tamanho} sin usar hace {dias} días",
+  "@stemsLiberar": {
+    "placeholders": {
+      "tamanho": {
+        "type": "String"
+      },
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsPorTamanho": "Por tamaño",
+  "stemsMarcarTodas": "Marcar todas",
+  "stemsDesmarcarTodas": "Desmarcar todas",
+  "stemsUsados": "{dias, plural, =0{usados hoy} =1{usados ayer} other{usados hace {dias} días}}",
+  "@stemsUsados": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsParados": "sin usar hace {dias} días",
+  "@stemsParados": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsSeparados": "{dias, plural, =0{separados hoy} =1{separados ayer} other{separados hace {dias} días}}",
+  "@stemsSeparados": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsMarcadas": "{n, plural, =1{1 canción} other{{n} canciones}} · {tamanho}",
+  "@stemsMarcadas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "tamanho": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsExcluirVarias": "¿Eliminar los stems de {n} canciones?",
+  "@stemsExcluirVarias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsLiberados": "{tamanho} liberados.",
+  "@stemsLiberados": {
+    "placeholders": {
+      "tamanho": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsExcluirParcial": "{n, plural, =1{Los stems de 1 canción no se eliminaron.} other{Los stems de {n} canciones no se eliminaron.}} Inténtalo de nuevo.",
+  "@stemsExcluirParcial": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "usoVazioNoPeriodo": "La banda no tocó ninguna canción en este período.",
+  "uso30Dias": "30 días",
+  "uso3Meses": "3 meses",
+  "usoTudo": "Todo",
+  "usoResumo": "{musicas, plural, =1{1 canción} other{{musicas} canciones}}, {vezes, plural, =1{tocada 1 vez} other{{vezes} veces en total}}",
+  "@usoResumo": {
+    "placeholders": {
+      "musicas": {
+        "type": "int"
+      },
+      "vezes": {
+        "type": "int"
+      }
+    }
+  },
+  "usoMaisTocadas": "Más tocadas",
+  "usoVerTodas": "{n, plural, other{Ver las {n} canciones}}",
+  "@usoVerTodas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "usoParadas": "Sin tocar hace más tiempo",
+  "usoUltimaVez": "última vez el {dia}",
+  "@usoUltimaVez": {
+    "placeholders": {
+      "dia": {
+        "type": "String"
+      }
+    }
+  },
+  "usoPorNaProxima": "Poner en la próxima",
+  "usoPorFalhou": "No se pudo abrir el próximo evento.",
+  "usoCompartilhar": "Compartir",
+  "usoSemFichaExplica": "La app no sabe si su letra es libre para mostrarse en público o publicarse."
 }

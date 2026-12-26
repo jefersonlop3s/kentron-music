@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,12 +55,16 @@ class TecladoDoAcorde extends StatelessWidget {
     super.key,
     required this.notas,
     required this.raiz,
-    this.largura = 160,
-    this.altura = 88,
+    this.baixo,
+    this.largura = 182,
+    this.altura = 96,
   });
 
   final List<NotaDoAcorde> notas;
   final String raiz;
+
+  /// O baixo depois da barra (`G/A`), que pode não ser nota do acorde.
+  final String? baixo;
   final double largura;
   final double altura;
 
@@ -66,11 +73,11 @@ class TecladoDoAcorde extends StatelessWidget {
     final cores = Theme.of(context).colorScheme;
     final classes = <int>{};
     final rotulos = <int, String>{};
-    for (final nota in notas) {
-      final classe = classeDeNota(nota.nota);
+    for (final nota in <String>[?baixo, for (final nota in notas) nota.nota]) {
+      final classe = classeDeNota(nota);
       if (classe == null) continue;
       classes.add(classe);
-      rotulos[classe] = nota.nota;
+      rotulos[classe] = nota;
     }
     final raizClasse = classeDeNota(raiz);
     final larguraBranca = largura / 7;
@@ -95,7 +102,6 @@ class TecladoDoAcorde extends StatelessWidget {
           : (destacada
                 ? cores.onPrimary
                 : (preta ? Colors.white : const Color(0xFF1A1D20)));
-      final mostrarRotulo = !preta || destacada;
       return Container(
         key: chave,
         decoration: BoxDecoration(
@@ -122,12 +128,15 @@ class TecladoDoAcorde extends StatelessWidget {
         ),
         alignment: Alignment.bottomCenter,
         padding: const EdgeInsets.only(bottom: 4),
-        child: mostrarRotulo
+        child: !preta || destacada
             ? Text(
                 rotulo,
+                softWrap: false,
+                overflow: TextOverflow.visible,
                 style: TextStyle(
                   color: corTexto,
-                  fontSize: preta ? 7 : 9,
+                  fontFamily: KentronType.sans,
+                  fontSize: math.max(12, larguraBranca * .3),
                   fontWeight: destacada || eRaiz
                       ? FontWeight.bold
                       : FontWeight.w500,
@@ -154,7 +163,7 @@ class TecladoDoAcorde extends StatelessWidget {
                 chave: ValueKey<String>('teclado-nota-${_nomesBrancos[i]}'),
                 classe: _classesBrancas[i],
                 preta: false,
-                rotulo: _nomesBrancos[i],
+                rotulo: rotulos[_classesBrancas[i]] ?? _nomesBrancos[i],
               ),
             ),
           for (var i = 0; i < 5; i++)

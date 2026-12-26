@@ -503,6 +503,14 @@ fn agenda_guarda_evento_e_versao_da_execucao() {
             ("versão acústica".to_owned(), 1)
         ]
     );
+    // O dia de cada vez, em ordem: é o que diz “última vez em…”.
+    let mut dias: Vec<String> = lidas
+        .iter()
+        .filter_map(|agenda| agenda.data().map(str::to_owned))
+        .collect();
+    dias.sort();
+    assert_eq!(dias.len(), 2);
+    assert_eq!(resumo.datas, dias);
     let texto = relatorio.texto();
     assert!(texto.contains("obras distintas: 1"), "{texto}");
     assert!(texto.contains("versão acústica"), "{texto}");

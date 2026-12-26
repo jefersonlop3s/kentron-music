@@ -536,6 +536,41 @@ void main() {
     expect(espiao.execucoes!.single.tom, 'D');
   });
 
+  testWidgets('a música que já chega entra no fim, no tom dela, por salvar', (
+    tester,
+  ) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        evento: eventoNaAgenda,
+        acrescentar: obrasDaBiblioteca.last,
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: _tons,
+        salvar: espiao.chamar,
+      ),
+    );
+    expect(find.text('Santo (arranjo do coral)'), findsOneWidget);
+
+    // Sair sem salvar pergunta: a música nova ainda não está no evento.
+    await _voltar(tester);
+    expect(espiao.chamadas, 0);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tapAt(const Offset(2, 2));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-salvar')));
+    await tester.pumpAndSettle();
+    expect(
+      <(String, String?)>[
+        for (final execucao in espiao.execucoes!)
+          (execucao.songId, execucao.tom),
+      ],
+      <(String, String?)>[('santo', 'D'), ('arranjo-coral', 'E')],
+    );
+  });
+
   testWidgets('tocar de novo na data deixa o evento sem ela', (tester) async {
     final espiao = SalvarEspiao();
     await _abrirEditor(

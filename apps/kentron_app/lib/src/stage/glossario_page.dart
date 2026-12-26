@@ -35,6 +35,9 @@ class _GlossarioPageState extends State<GlossarioPage> {
   List<TermoDeGlossario>? _termos;
   String? _erro;
 
+  /// A seção escolhida nos botões; `null` mostra todas.
+  String? _secao;
+
   @override
   void initState() {
     super.initState();
@@ -62,36 +65,91 @@ class _GlossarioPageState extends State<GlossarioPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
+    final termos = _termos;
+    final daSecao = termos
+        ?.where((termo) => _secao == null || termo.secao == _secao)
+        .toList();
+    final achados = daSecao == null
+        ? null
+        : buscarNoGlossario(daSecao, _busca.text);
     return Scaffold(
-      appBar: KentronAppBar(titulo: l10n.glossarioTitulo),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: KentronSectionTitle(l10n.glossarioTitulo),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: TextField(
-              key: const Key('glossario-busca'),
-              controller: _busca,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                labelText: l10n.glossarioBusca,
-                border: const OutlineInputBorder(),
-                isDense: true,
+      appBar: KentronAppBar(
+        titulo: l10n.glossarioTitulo,
+        detalhe: achados == null
+            ? null
+            : l10n.glossarioResultados(achados.length),
+      ),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: TextField(
+                  key: const Key('glossario-busca'),
+                  controller: _busca,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    labelText: l10n.glossarioBusca,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
               ),
-              onChanged: (_) => setState(() {}),
-            ),
+              if (termos != null) _categorias(l10n, termos),
+              Expanded(child: _corpo(l10n, achados)),
+            ],
           ),
-          Expanded(child: _corpo(l10n)),
+        ),
+      ),
+    );
+  }
+
+  Widget _categorias(CoreL10n l10n, List<TermoDeGlossario> termos) {
+    final secoes = <String>{for (final termo in termos) termo.secao};
+    Widget botao(String chave, String nome, String? secao) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        key: Key(chave),
+        label: Text(nome),
+        labelStyle: KentronType.bodyMd.copyWith(
+          color: KentronColors.textPrimary,
+        ),
+        showCheckmark: false,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        selectedColor: KentronColors.primaryContainer,
+        selected: _secao == secao,
+        onSelected: (_) => setState(() => _secao = secao),
+      ),
+    );
+    return SingleChildScrollView(
+      key: const Key('glossario-categorias'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: <Widget>[
+          botao('glossario-categoria-todas', l10n.glossarioTodos, null),
+          for (final (i, secao) in secoes.indexed)
+            botao(
+              'glossario-categoria-${i + 1}',
+              // O nome curto é o da ordem do documento; seção nova, sem nome
+              // curto ainda, aparece com o título dela.
+              switch (l10n.glossarioCategoria('c${i + 1}')) {
+                final curto when curto != 'c${i + 1}' => curto,
+                _ => secao,
+              },
+              secao,
+            ),
         ],
       ),
     );
   }
 
-  Widget _corpo(CoreL10n l10n) {
+  Widget _corpo(CoreL10n l10n, List<TermoDeGlossario>? achados) {
     if (_erro != null) {
       return Center(
         child: Padding(
@@ -104,12 +162,12 @@ class _GlossarioPageState extends State<GlossarioPage> {
         ),
       );
     }
-    final termos = _termos;
-    if (termos == null) return const Center(child: CircularProgressIndicator());
-    final achados = buscarNoGlossario(termos, _busca.text);
+    if (achados == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (achados.isEmpty) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -121,67 +179,58 @@ class _GlossarioPageState extends State<GlossarioPage> {
                 key: const Key('glossario-vazio'),
                 textAlign: TextAlign.center,
               ),
+              if (_secao != null)
+                TextButton(
+                  key: const Key('glossario-em-todos'),
+                  onPressed: () => setState(() => _secao = null),
+                  child: Text(l10n.glossarioEmTodos),
+                ),
             ],
           ),
         ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text(
-            l10n.glossarioResultados(achados.length),
-            key: const Key('glossario-resultados'),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: KentronColors.onSurfaceVariant,
-            ),
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            itemCount: achados.length,
-            itemBuilder: (context, indice) {
-              final termo = achados[indice];
-              final onde = termo.subsecao.isNotEmpty
-                  ? '${termo.secao} · ${termo.subsecao}'
-                  : termo.secao;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: KentronCard(
-                  key: ValueKey<String>('glossario-termo-${termo.termo}'),
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(termo.termo, style: KentronType.titleMd),
-                      if (onde.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 2),
-                        Text(
-                          onde,
-                          style: KentronType.labelSm.copyWith(
-                            fontSize: 10,
-                            color: KentronColors.outline,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 6),
-                      Text(
-                        termo.definicao,
-                        style: KentronType.bodyMd.copyWith(
-                          color: KentronColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      itemCount: achados.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, indice) {
+        final termo = achados[indice];
+        return Padding(
+          key: ValueKey<String>('glossario-termo-${termo.termo}'),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _texto(termo.termo, KentronType.titleMd),
+              const SizedBox(height: 4),
+              _texto(
+                termo.definicao,
+                KentronType.bodyMd.copyWith(
+                  fontSize: 15,
+                  height: 1.45,
+                  color: KentronColors.onSurfaceVariant,
                 ),
-              );
-            },
+              ),
+            ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
+
+  static Widget _texto(String texto, TextStyle estilo) => Text.rich(
+    TextSpan(
+      children: <TextSpan>[
+        for (final trecho in trechosDoGlossario(texto))
+          TextSpan(
+            text: trecho.texto,
+            style: trecho.italico
+                ? const TextStyle(fontStyle: FontStyle.italic)
+                : null,
+          ),
+      ],
+    ),
+    style: estilo,
+  );
 }

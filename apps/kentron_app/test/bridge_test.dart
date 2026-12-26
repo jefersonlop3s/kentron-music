@@ -1016,6 +1016,13 @@ void main() {
     ], reason: 'mais cantada primeiro, depois por título');
     final santo = relatorio.obras.first;
     expect(santo.execucoes, 2);
+    expect(santo.id, 'santo');
+    expect(santo.datas, <String>['2026-11-22', '2026-11-29']);
+    expect(
+      santo.versoes.first.versao,
+      '(versão não declarada)',
+      reason: 'a tela do uso esconde exatamente este texto',
+    );
     expect(santo.publica, isTrue, reason: 'ficha do Cantor Cristão 09');
     expect(santo.veredito, contains('domínio público'));
     expect(relatorio.publicas, 1);

@@ -2754,7 +2754,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
     if (acordes.isEmpty) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ChordDictionaryPage(acordes: acordes),
+        builder: (_) => ChordDictionaryPage(
+          acordes: acordes,
+          titulo: switch (_resumo) {
+            final resumo? => _tituloDaGravacao(resumo, _caminho),
+            null => null,
+          },
+        ),
       ),
     );
   }
@@ -3122,6 +3128,15 @@ class _ResumoDaAnalise extends StatelessWidget {
   }
 }
 
+/// O nome da música, quando a gravação o diz; vazio quando não diz.
+String _tituloDaGravacao(ResumoAnalise resumo, String? caminho) {
+  final partes = partesDaGravacao(
+    metadados: resumo.metadados,
+    caminho: caminho ?? '',
+  );
+  return partes.vazia ? '' : partes.titulo;
+}
+
 /// As leituras de quem estuda a gravação: ficam em “Mais ferramentas”.
 class _LeiturasDeQuemEstuda extends StatelessWidget {
   const _LeiturasDeQuemEstuda({
@@ -3133,15 +3148,6 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
   final ResumoAnalise resumo;
   final CoreL10n l10n;
   final String? caminho;
-
-  /// O nome da música, quando a gravação o diz; vazio quando não diz.
-  String get _tituloDaGravacao {
-    final partes = partesDaGravacao(
-      metadados: resumo.metadados,
-      caminho: caminho ?? '',
-    );
-    return partes.vazia ? '' : partes.titulo;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -3324,7 +3330,7 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
                   MaterialPageRoute<void>(
                     builder: (_) => ScorePage(
                       caminho: caminho,
-                      titulo: _tituloDaGravacao,
+                      titulo: _tituloDaGravacao(resumo, caminho),
                     ),
                   ),
                 ),
@@ -3338,7 +3344,7 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
                     builder: (_) => LinhaDoBaixoPage(
                       resumo: resumo,
                       caminho: caminho,
-                      titulo: _tituloDaGravacao,
+                      titulo: _tituloDaGravacao(resumo, caminho),
                     ),
                   ),
                 ),

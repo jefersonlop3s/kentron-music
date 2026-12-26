@@ -25,6 +25,7 @@ import 'package:kentron_app/src/stage/player_do_estudo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
 import 'package:kentron_app/src/stage/separacao_de_stems.dart';
+import 'package:kentron_app/src/stage/uso_dos_stems.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Cria o motor real (`just_audio`) do estudo. Função de topo para a tela
@@ -228,6 +229,7 @@ class _StudyPageState extends State<StudyPage> {
     _bpmEfetivo = widget.bpm;
     _preferencias = carregarPreferenciasDoEstudo(raiz: widget.raiz);
     _stems = widget.stems;
+    if (_stems case final stems?) usoDosStems.usou(stems.hashEntrada);
     _foco = _stems == null
         ? FocoDeEscuta.mixCompleta
         : carregarFocoDeEscuta(raiz: widget.raiz);

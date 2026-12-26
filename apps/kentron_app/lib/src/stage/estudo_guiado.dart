@@ -768,7 +768,11 @@ class _CartaoDeDiagrama extends StatelessWidget {
             ),
           const SizedBox(height: 4),
           if (!semDesenho && teclado) ...<Widget>[
-            TecladoDoAcorde(notas: desenhado.notas, raiz: desenhado.raiz),
+            TecladoDoAcorde(
+              notas: desenhado.notas,
+              raiz: desenhado.raiz,
+              baixo: desenhado.baixo,
+            ),
             const SizedBox(height: 4),
             Text(
               desenhado.notas.map((nota) => nota.nota).join(' · '),
@@ -784,10 +788,7 @@ class _CartaoDeDiagrama extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Text(
-                switch (desenhado.motivo) {
-                  final motivo? => l10n.dicionarioAbstain(motivo),
-                  null => l10n.dicionarioSemDesenho,
-                },
+                l10n.dicionarioSemDesenho,
                 textAlign: TextAlign.center,
                 style: Theme.of(
                   context,

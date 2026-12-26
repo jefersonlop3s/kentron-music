@@ -4917,12 +4917,18 @@ pub struct VersaoDaObra {
 /// Uma obra do repertório no relatório: o uso medido e o veredito da ficha.
 #[derive(Debug, Clone)]
 pub struct ObraDoRelatorio {
+    /// Identificador da obra na biblioteca.
+    pub id: String,
     /// Título da obra, como está na biblioteca.
     pub titulo: String,
     /// Total de execuções da obra no período.
     pub execucoes: u32,
     /// As versões em que ela foi tocada, na ordem da primeira aparição.
     pub versoes: Vec<VersaoDaObra>,
+    /// O dia (`AAAA-MM-DD`) de cada execução, do mais antigo ao mais novo. A de
+    /// evento sem data só conta em `execucoes`. Inclui evento que ainda não
+    /// aconteceu: o núcleo não tem relógio, e quem mostra compara com hoje.
+    pub datas: Vec<String>,
     /// Veredito da ficha (ADR-0012), já em texto. **`None` = sem ficha**: o motor
     /// não afirma domínio público nem protegido — e isso é resposta, não falha.
     pub veredito: Option<String>,
@@ -4970,6 +4976,7 @@ pub fn relatorio_de_uso(base_dir: String, ano_corrente: u16) -> Result<Relatorio
         .obras
         .iter()
         .map(|obra| ObraDoRelatorio {
+            id: obra.id.clone(),
             titulo: obra.titulo.clone(),
             execucoes: u32::try_from(obra.execucoes).unwrap_or(u32::MAX),
             versoes: obra
@@ -4980,6 +4987,7 @@ pub fn relatorio_de_uso(base_dir: String, ano_corrente: u16) -> Result<Relatorio
                     vezes: u32::try_from(*vezes).unwrap_or(u32::MAX),
                 })
                 .collect(),
+            datas: obra.datas.clone(),
             veredito: obra
                 .veredito
                 .as_ref()

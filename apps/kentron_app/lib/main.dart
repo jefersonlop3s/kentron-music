@@ -20,6 +20,7 @@ import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/tela_inicial.dart';
 import 'package:kentron_app/src/stage/troca_de_area.dart';
 import 'package:kentron_app/src/stage/ultimas_abertas.dart';
+import 'package:kentron_app/src/stage/uso_dos_stems.dart';
 export 'package:kentron_app/src/stage/tela_inicial.dart'
     show telaInicialComRestauracao;
 import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
   await RustLib.init();
   await inicializarBibliotecaDir();
   ultimasAbertas = UltimasAbertas(raiz: raizDoApp());
+  usoDosStems = UsoDosStems(raiz: raizDoApp());
   // `.ics` aberto/compartilhado com o app (ACTION_VIEW/ACTION_SEND no Android)
   // entra direto na agenda, em vez de ficar pendente até alguém abrir a aba.
   final String? icsInicial = await consumirIcsRecebidoDoAparelho();

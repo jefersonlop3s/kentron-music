@@ -13,7 +13,7 @@ const String _markdown = '''# Glossário
 ## 1. Harmonia
 
 * **Voicing:** Como as notas de um acorde são distribuídas.
-* **Divisi:** Um naipe se divide em grupos.
+* **Divisi:** Um naipe se divide em *grupos*.
 
 ## 2. Cordas
 
@@ -44,7 +44,49 @@ void main() {
     await tester.enterText(find.byKey(const Key('glossario-busca')), 'zzz');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('glossario-vazio')), findsOneWidget);
-    expect(find.byKey(const Key('glossario-resultados')), findsNothing);
+    expect(find.text('Nenhum termo'), findsOneWidget);
+  });
+
+  testWidgets('as categorias filtram no topo e não se repetem nos termos', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(GlossarioPage(carregar: () async => _markdown)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Harmonia'), findsNothing);
+    final categoria = find.byKey(const Key('glossario-categoria-2'));
+    expect(tester.getSize(categoria).height, greaterThanOrEqualTo(48));
+    await tester.tap(categoria);
+    await tester.pumpAndSettle();
+    expect(find.text('Pizzicato'), findsOneWidget);
+    expect(find.text('Divisi'), findsNothing);
+
+    // Busca sem resposta na categoria: um toque procura em todas.
+    await tester.enterText(find.byKey(const Key('glossario-busca')), 'divisi');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('glossario-em-todos')));
+    await tester.pumpAndSettle();
+    expect(find.text('Divisi'), findsOneWidget);
+  });
+
+  testWidgets('o que tem asterisco no documento sai em itálico', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(GlossarioPage(carregar: () async => _markdown)),
+    );
+    await tester.pumpAndSettle();
+    final texto = find.text('Um naipe se divide em grupos.');
+    expect(texto, findsOneWidget);
+    final italicos = <String>[];
+    tester.widget<Text>(texto).textSpan!.visitChildren((trecho) {
+      if (trecho is TextSpan && trecho.style?.fontStyle == FontStyle.italic) {
+        italicos.add(trecho.text!);
+      }
+      return true;
+    });
+    expect(italicos, <String>['grupos']);
   });
 
   testWidgets('abre já filtrado pelo termo do contexto', (tester) async {
@@ -97,7 +139,7 @@ void main() {
     await tester.tap(find.byKey(const Key('ajustes-glossario')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('glossario-busca')), findsOneWidget);
-    expect(find.byKey(const Key('glossario-resultados')), findsOneWidget);
+    expect(find.text('267 termos'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('glossario-busca')),
       'zzzz',

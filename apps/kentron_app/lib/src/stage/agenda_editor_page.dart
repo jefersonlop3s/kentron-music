@@ -112,6 +112,7 @@ class AgendaEditorPage extends StatefulWidget {
   const AgendaEditorPage({
     super.key,
     this.evento,
+    this.acrescentar,
     this.diretorioBase,
     this.salvar = salvarEventoNoNucleo,
     this.carregarBiblioteca = listarObrasDaBiblioteca,
@@ -122,6 +123,9 @@ class AgendaEditorPage extends StatefulWidget {
 
   /// O evento a editar. `null` = evento novo.
   final EventoAgenda? evento;
+
+  /// Uma música que já entra no fim do evento, ainda por salvar.
+  final SongSummary? acrescentar;
 
   /// Diretório base da biblioteca e da agenda. Default: o do app.
   final String? diretorioBase;
@@ -270,6 +274,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       );
     }
     _retratoSalvo = _retrato();
+    if (widget.acrescentar case final musica?) _execucoes.add(_nova(musica));
     _ouvir(_campos);
     _execucoes.map((execucao) => execucao.campos).forEach(_ouvir);
     _participantes.map((pessoa) => pessoa.campos).forEach(_ouvir);
@@ -334,6 +339,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     setState(() => controller.text = '$hora:$minuto');
   }
 
+  static ExecucaoEditavel _nova(SongSummary musica) => ExecucaoEditavel(
+    songId: musica.id,
+    titulo: nomeDaMusica(musica),
+    tom: musica.key,
+  );
+
   /// Escolhe músicas na biblioteca e as acrescenta, na ordem em que foram
   /// marcadas.
   ///
@@ -352,12 +363,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     );
     if (escolhidas == null || !mounted) return;
     final novas = <ExecucaoEditavel>[
-      for (final musica in escolhidas)
-        ExecucaoEditavel(
-          songId: musica.id,
-          titulo: nomeDaMusica(musica),
-          tom: musica.key,
-        ),
+      for (final musica in escolhidas) _nova(musica),
     ];
     novas.map((execucao) => execucao.campos).forEach(_ouvir);
     setState(() => _execucoes.addAll(novas));

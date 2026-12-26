@@ -1585,6 +1585,9 @@ pub struct ResumoObra {
     pub execucoes: usize,
     /// Versões usadas, na ordem da primeira aparição, com a contagem.
     pub versoes: Vec<(String, usize)>,
+    /// O dia de cada execução, do mais antigo ao mais novo. Evento sem data não
+    /// entra aqui: a lista pode ser menor que `execucoes`.
+    pub datas: Vec<String>,
 }
 
 /// Versão de quem não declarou versão. Texto fixo de propósito: o relatório diz
@@ -1669,6 +1672,7 @@ pub fn relatorio_de_uso(
             {
                 Some(resumo) => {
                     resumo.execucoes += 1;
+                    resumo.datas.extend(setlist.data().map(str::to_owned));
                     match resumo
                         .versoes
                         .iter_mut()
@@ -1683,9 +1687,13 @@ pub fn relatorio_de_uso(
                     titulo: bundle.title().to_owned(),
                     execucoes: 1,
                     versoes: vec![(versao, 1)],
+                    datas: setlist.data().map(str::to_owned).into_iter().collect(),
                 }),
             }
         }
+    }
+    for resumo in &mut por_obra {
+        resumo.datas.sort();
     }
     Ok(RelatorioUso {
         eventos: setlists.len(),
