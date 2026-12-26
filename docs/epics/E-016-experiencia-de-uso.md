@@ -124,7 +124,7 @@ Menos toques entre a ideia e a lista pronta. Cuida do dia a dia de quem monta o 
 | ⬜ **F2.7** Datas por extenso | EVE-5, EDE-6, REC-1, TRA-6 | uma função de data, usada em quatro telas | P | Nenhuma data aparece como 2026-12-27, nos três idiomas. | — |
 | ⬜ **F2.8** Ensaio avulso | ENS-2, ENS-3 | `ensaio_page.dart` | P | Cinco músicas escolhidas em até 9 ações, com Iniciar sempre à vista. | F2.1, o mesmo componente de busca |
 | ⬜ **F2.9** Evento recebido | REC-2 | `importar_agenda_page.dart` | P | A prévia lista cada música pelo nome, com “nova”, “igual” ou “diferente da sua”. | — |
-| ⬜ **F2.10** Projeção limpa | PRO-2 | `projection_page.dart` | P | Três segundos sem toque e só a letra fica na tela. | — |
+| ✅ **F2.10** Projeção limpa | PRO-2 | `projection_page.dart` | P | Três segundos sem toque e só a letra fica na tela. **Em 2026-12-25:** os botões somem depois de 3 segundos e voltam ao tocar ou mover o cursor. A seta do teclado vira a letra sem mostrá-los. Com leitor de tela, ficam. | — |
 | ⬜ **F2.11** Ajustes pela ordem de uso | AJU-1, AJU-3, AJU-4 | `ajustes_page.dart` | P | Importar, Backup e Pessoas na primeira tela. | — |
 | ⬜ **F2.12** Dados da música | DAD-2, DAD-3 | `library_page.dart` | P | “Completar” nunca troca o que foi digitado. | — |
 | ⬜ **F2.13** Uma palavra para cada coisa | TRA-3 | textos dos três idiomas | P | “Obra” só aparece em direito autoral. | — |

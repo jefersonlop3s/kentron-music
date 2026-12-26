@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
@@ -174,6 +175,86 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(find.text('Chorus'), findsOneWidget);
+  });
+
+  // ── Só a letra na tela (E-016 F2.10) ─────────────────────────────────
+
+  double opacidade(WidgetTester tester) => tester
+      .widget<AnimatedOpacity>(
+        find.ancestor(
+          of: find.byTooltip('Next section'),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      )
+      .opacity;
+
+  testWidgets('três segundos sem toque e só a letra fica', (tester) async {
+    await tester.pumpWidget(_montar(const ProjectionPage(song: _cifra)));
+    final letra = tester.getTopLeft(find.text('Santo, santo'));
+    expect(opacidade(tester), 1);
+
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(opacidade(tester), 1);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(opacidade(tester), 0);
+    expect(
+      tester.getTopLeft(find.text('Santo, santo')),
+      letra,
+      reason: 'a letra não pode pular quando os botões somem',
+    );
+
+    // A seta vira sem mostrar os botões a quem assiste.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('Chorus'), findsOneWidget);
+    expect(opacidade(tester), 0);
+  });
+
+  testWidgets('tocar traz os botões; no lugar deles, sem virar a letra', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_montar(const ProjectionPage(song: _cifra)));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(const Offset(700, 580));
+    await tester.pumpAndSettle();
+    expect(opacidade(tester), 1);
+    expect(find.text('Verse'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(700, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Chorus'), findsOneWidget);
+    expect(opacidade(tester), 1);
+  });
+
+  testWidgets('mover o cursor traz os botões', (tester) async {
+    await tester.pumpWidget(_montar(const ProjectionPage(song: _cifra)));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(opacidade(tester), 0);
+
+    final cursor = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await cursor.addPointer(location: const Offset(100, 100));
+    addTearDown(cursor.removePointer);
+    await cursor.moveTo(const Offset(140, 120));
+    await tester.pumpAndSettle();
+    expect(opacidade(tester), 1);
+  });
+
+  testWidgets('com leitor de tela os botões não somem', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+    await tester.pumpWidget(_montar(const ProjectionPage(song: _cifra)));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(opacidade(tester), 1);
   });
 
   // ── Paginação intra-seção ─────────────────────────────────────────────

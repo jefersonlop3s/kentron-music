@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
@@ -13,6 +15,13 @@ const _vibrantGold = Color(0xFFE0B341);
 /// Acima disso, a seção é dividida em sub-páginas.
 const _linhasPorPagina = 6;
 
+/// Sem toque nem cursor por este tempo, só a letra fica na tela (E-016 F2.10).
+const kTempoDosControles = Duration(seconds: 3);
+
+/// Altura da faixa dos botões de baixo: com eles escondidos, um toque ali só os
+/// traz de volta, sem virar a letra na frente de quem assiste.
+const _faixaDosControles = 72.0;
+
 /// Projeção manual: uma seção por vez, letra grande, sem acorde.
 ///
 /// "Manual" é literal: o operador avança e volta. Não há rolagem automática
@@ -25,6 +34,10 @@ const _linhasPorPagina = 6;
 /// O avanço tem três caminhos: toque na metade direita/esquerda da tela,
 /// setas do teclado e os botões do rodapé. Todos chamam o mesmo par de métodos,
 /// então não há caminho que pule estado.
+///
+/// Os botões somem depois de [kTempoDosControles] e voltam ao tocar ou mover o
+/// cursor. As setas do teclado viram a letra sem trazê-los de volta: quem
+/// assiste não vê o app. Com leitor de tela eles ficam sempre.
 class ProjectionPage extends StatefulWidget {
   const ProjectionPage({
     super.key,
@@ -50,6 +63,33 @@ class _ProjectionPageState extends State<ProjectionPage>
     with MantemTelaAcesa<ProjectionPage> {
   late int _indice = _limitarSecao(widget.initialSection);
   late int _subPagina = widget.initialSubPage;
+
+  bool _controles = true;
+  Timer? _esconder;
+
+  @override
+  void initState() {
+    super.initState();
+    _contarParaEsconder();
+  }
+
+  @override
+  void dispose() {
+    _esconder?.cancel();
+    super.dispose();
+  }
+
+  void _contarParaEsconder() {
+    _esconder?.cancel();
+    _esconder = Timer(kTempoDosControles, () {
+      if (mounted) setState(() => _controles = false);
+    });
+  }
+
+  void _mostrarControles() {
+    if (!_controles) setState(() => _controles = true);
+    _contarParaEsconder();
+  }
 
   int _limitarSecao(int indice) {
     final total = widget.song.sections.length;
@@ -99,8 +139,15 @@ class _ProjectionPageState extends State<ProjectionPage>
     }
   }
 
-  void _tocar(Offset posicao, double largura) {
-    if (posicao.dx < largura / 2) {
+  void _tocar(Offset posicao, Size tela, {required bool escondidos}) {
+    if (escondidos) {
+      final noRodape = posicao.dy > tela.height - _faixaDosControles;
+      final noFechar =
+          posicao.dy < _faixaDosControles &&
+          posicao.dx > tela.width - _faixaDosControles;
+      if (noRodape || noFechar) return;
+    }
+    if (posicao.dx < tela.width / 2) {
       _anterior();
     } else {
       _proxima();
@@ -120,7 +167,10 @@ class _ProjectionPageState extends State<ProjectionPage>
         body: Stack(
           children: <Widget>[
             const Center(
-              child: Text('—', style: TextStyle(color: _paperWhite, fontSize: 64)),
+              child: Text(
+                '—',
+                style: TextStyle(color: _paperWhite, fontSize: 64),
+              ),
             ),
             if (podeSair)
               Positioned(
@@ -133,6 +183,7 @@ class _ProjectionPageState extends State<ProjectionPage>
       );
     }
     final secao = secoes[_indice];
+    final visiveis = _controles || MediaQuery.accessibleNavigationOf(context);
     return Scaffold(
       backgroundColor: _slateInk,
       body: CallbackShortcuts(
@@ -143,54 +194,75 @@ class _ProjectionPageState extends State<ProjectionPage>
         },
         child: Focus(
           autofocus: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (detalhe) => _tocar(
-              detalhe.localPosition,
-              MediaQuery.sizeOf(context).width,
-            ),
-            child: SafeArea(
-              child: Stack(
-                children: <Widget>[
-                  Column(
-                    children: <Widget>[
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 48,
-                            vertical: 32,
-                          ),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: _ConteudoDaSecao(
-                              secao: secao,
-                              subPagina: _subPagina,
-                              linhasPorPagina: _linhasPorPagina,
+          child: MouseRegion(
+            cursor: visiveis ? MouseCursor.defer : SystemMouseCursors.none,
+            onHover: (_) => _mostrarControles(),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (detalhe) {
+                _tocar(
+                  detalhe.localPosition,
+                  MediaQuery.sizeOf(context),
+                  escondidos: !visiveis,
+                );
+                _mostrarControles();
+              },
+              child: SafeArea(
+                child: Stack(
+                  children: <Widget>[
+                    Column(
+                      children: <Widget>[
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 48,
+                              vertical: 32,
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: _ConteudoDaSecao(
+                                secao: secao,
+                                subPagina: _subPagina,
+                                linhasPorPagina: _linhasPorPagina,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      _Rodape(
-                        l10n: l10n,
-                        indice: _indice,
-                        total: secoes.length,
-                        subPagina: _totalSubPaginas > 1 ? _subPagina : null,
-                        totalSubPaginas:
-                            _totalSubPaginas > 1 ? _totalSubPaginas : null,
-                        temAnterior: _temAnterior,
-                        temProxima: _temProxima,
-                        onAnterior: _anterior,
-                        onProxima: _proxima,
-                      ),
-                    ],
-                  ),
-                  if (podeSair)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: _BotaoSair(onPressed: sair, l10n: l10n),
+                        _SomeSozinho(
+                          visivel: visiveis,
+                          child: _Rodape(
+                            l10n: l10n,
+                            indice: _indice,
+                            total: secoes.length,
+                            subPagina: _totalSubPaginas > 1 ? _subPagina : null,
+                            totalSubPaginas: _totalSubPaginas > 1
+                                ? _totalSubPaginas
+                                : null,
+                            temAnterior: _temAnterior,
+                            temProxima: _temProxima,
+                            onAnterior: () {
+                              _anterior();
+                              _mostrarControles();
+                            },
+                            onProxima: () {
+                              _proxima();
+                              _mostrarControles();
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-                ],
+                    if (podeSair)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: _SomeSozinho(
+                          visivel: visiveis,
+                          child: _BotaoSair(onPressed: sair, l10n: l10n),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -198,6 +270,24 @@ class _ProjectionPageState extends State<ProjectionPage>
       ),
     );
   }
+}
+
+/// Controle que some da projeção sem tirar a letra do lugar.
+class _SomeSozinho extends StatelessWidget {
+  const _SomeSozinho({required this.visivel, required this.child});
+
+  final bool visivel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !visivel,
+    child: AnimatedOpacity(
+      opacity: visivel ? 1 : 0,
+      duration: const Duration(milliseconds: 200),
+      child: child,
+    ),
+  );
 }
 
 /// O que a congregação lê: nome da seção e letra, sem acorde.
@@ -323,7 +413,6 @@ class _Rodape extends StatelessWidget {
     );
   }
 }
-
 
 /// O botão discreto que sai da projeção — só aparece quando há para onde voltar
 /// (como fonte do OBS a projeção é a raiz e o botão não existe).

@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F2.10: projeção limpa (2026-12-25)
+
+- Na projeção, os botões e o cursor somem depois de três segundos, e só a letra fica na tela. Tocar ou mover o cursor os traz de volta.
+- As setas do teclado viram a letra sem mostrar os botões a quem assiste.
+
 ## [feat] E-007 B1: Referências por link e playlist local (2026-12-26)
 
 - **Biblioteca → "+" → Referências por link:** cola um link do YouTube, a API oficial resolve título, artista, duração e versão e a referência entra na playlist local (`referencias.json`), sem baixar áudio.

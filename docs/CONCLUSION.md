@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.10: projeção limpa (2026-12-25)
+
+- **Feito:** fechar, setas, contador e cursor somem depois de 3 segundos. Voltam ao tocar ou mover o cursor, e a letra não sai do lugar.
+- **Escolha:** com os botões escondidos, um toque no lugar deles só os traz de volta. Sem isso, quem procurasse o “fechar” viraria a letra diante do público.
+- **Leitor de tela:** os botões ficam sempre visíveis.
+- **Prova:** quatro testes novos em `projection_page_test.dart`.
+
 ## E-007 B1, OFL das fontes, flake da banda e sonda da transcrição (2026-12-26)
 
 **Status:** 🟢 entregue e provado no que não depende de decisão do dono; **GAP da transcrição** segue só diagnosticado (sem mudança de código).
