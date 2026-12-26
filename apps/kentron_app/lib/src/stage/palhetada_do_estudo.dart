@@ -95,21 +95,25 @@ String nomeDoPadraoDePalhetada(CoreL10n l10n, String id) => switch (id) {
   _ => l10n.studyStrumPatternDown,
 };
 
+PadraoDePalhetada _padraoEm(String? time, String id) {
+  final padroes = padroesDePalhetada(batidasDePalhetada(time) ?? 4);
+  return padroes.firstWhere((p) => p.id == id, orElse: () => padroes.first);
+}
+
 /// A faixa de **palhetada** do Estudo: o padrão escolhido pelo músico em uma
 /// grade de meios pulsos, com o golpe atual aceso enquanto a reprodução anda.
 ///
 /// Não há som de palhetada nem detecção no áudio: é um guia visual sincronizado
-/// ao pulso do player. O compasso vem de `{time}`; sem ele, a faixa avisa que o
-/// padrão é de 4 pulsos (não afirma um compasso).
-class PalhetadaDoEstudo extends StatefulWidget {
+/// ao pulso do player. Aparece acima do player para quem a liga nos ajustes do
+/// Estudo (ADR-0046, atualização de 2026-12-25).
+class PalhetadaDoEstudo extends StatelessWidget {
   const PalhetadaDoEstudo({
     super.key,
     required this.time,
     required this.posicao,
     required this.tocando,
     required this.bpm,
-    this.padraoInicial = 'down',
-    this.aoMudarPadrao,
+    required this.padrao,
   });
 
   final String? time;
@@ -117,91 +121,80 @@ class PalhetadaDoEstudo extends StatefulWidget {
   final bool tocando;
   final double bpm;
 
-  /// O padrão carregado das preferências; a tela avisa quando o músico troca.
-  final String padraoInicial;
-  final ValueChanged<String>? aoMudarPadrao;
+  /// O id do padrão escolhido.
+  final String padrao;
 
   @override
-  State<PalhetadaDoEstudo> createState() => _PalhetadaDoEstudoState();
+  Widget build(BuildContext context) {
+    final golpes = _padraoEm(time, padrao).golpes;
+    final ativo = tocando ? indiceDoGolpe(posicao, bpm, golpes.length) : null;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: <Widget>[
+          for (var i = 0; i < golpes.length; i++) ...<Widget>[
+            if (i > 0 && i.isEven) const SizedBox(width: 6),
+            _CelulaDePalhetada(
+              key: ValueKey<String>('palhetada-slot-$i'),
+              golpe: golpes[i],
+              ativo: ativo == i,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
-class _PalhetadaDoEstudoState extends State<PalhetadaDoEstudo> {
-  late String _padraoId;
+/// A escolha da palhetada, nos ajustes do Estudo: mostrar ou não, e o padrão.
+class EscolhaDaPalhetada extends StatelessWidget {
+  const EscolhaDaPalhetada({
+    super.key,
+    required this.time,
+    required this.ligada,
+    required this.padrao,
+    required this.aoLigar,
+    required this.aoEscolher,
+  });
 
-  @override
-  void initState() {
-    super.initState();
-    _padraoId = widget.padraoInicial;
-  }
+  final String? time;
+  final bool ligada;
+  final String padrao;
+  final ValueChanged<bool> aoLigar;
+  final ValueChanged<String> aoEscolher;
 
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    final cores = Theme.of(context).colorScheme;
-    final conhecido = batidasDePalhetada(widget.time);
-    final pulsos = conhecido ?? 4;
-    final padroes = padroesDePalhetada(pulsos);
-    final padrao = padroes.firstWhere(
-      (p) => p.id == _padraoId,
-      orElse: () => padroes.first,
-    );
-    final ativo = widget.tocando
-        ? indiceDoGolpe(widget.posicao, widget.bpm, padrao.golpes.length)
-        : null;
+    final conhecido = batidasDePalhetada(time);
+    final escolhido = _padraoEm(time, padrao).id;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Text(
-              l10n.studyStrumTitle,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: cores.onSurfaceVariant),
-            ),
-            const SizedBox(width: 8),
-            DropdownButton<String>(
-              key: const Key('estudo-palhetada-padrao'),
-              value: padrao.id,
-              isDense: true,
-              items: <DropdownMenuItem<String>>[
-                for (final p in padroes)
-                  DropdownMenuItem<String>(
-                    value: p.id,
-                    child: Text(nomeDoPadraoDePalhetada(l10n, p.id)),
-                  ),
-              ],
-              onChanged: (id) {
-                if (id == null || id == _padraoId) return;
-                setState(() => _padraoId = id);
-                widget.aoMudarPadrao?.call(id);
-              },
-            ),
-          ],
+        SwitchListTile(
+          key: const Key('estudo-palhetada-mostrar'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.studyStrumShow),
+          value: ligada,
+          onChanged: aoLigar,
         ),
-        if (conhecido == null)
-          Text(
-            l10n.studyStrumNoMeter,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: cores.onSurfaceVariant),
-          ),
-        const SizedBox(height: 4),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+        if (ligada) ...<Widget>[
+          Wrap(
+            spacing: 8,
             children: <Widget>[
-              for (var i = 0; i < padrao.golpes.length; i++) ...<Widget>[
-                if (i > 0 && i.isEven) const SizedBox(width: 6),
-                _CelulaDePalhetada(
-                  key: ValueKey<String>('palhetada-slot-$i'),
-                  golpe: padrao.golpes[i],
-                  ativo: ativo == i,
+              for (final p in padroesDePalhetada(conhecido ?? 4))
+                ChoiceChip(
+                  key: ValueKey<String>('estudo-palhetada-${p.id}'),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  label: Text(nomeDoPadraoDePalhetada(l10n, p.id)),
+                  selected: p.id == escolhido,
+                  onSelected: (_) => aoEscolher(p.id),
                 ),
-              ],
             ],
           ),
-        ),
+          if (conhecido == null)
+            Text(l10n.studyStrumNoMeter, style: Theme.of(context).textTheme.bodySmall),
+        ],
       ],
     );
   }

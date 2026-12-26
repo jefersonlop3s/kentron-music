@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show DiagramaDoBraco;
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
+import 'package:kentron_app/src/stage/player_do_estudo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/foco_de_escuta.dart';
 import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
@@ -259,6 +260,13 @@ SongDetail _cifra() => const SongDetail(
   core: 'falso',
 );
 
+Future<void> _tocarEm(WidgetTester tester, String chave) async {
+  await tester.ensureVisible(find.byKey(Key(chave)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(chave)));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
     _raizTemp = Directory.systemTemp.createTempSync('kentron-estudo-');
@@ -374,48 +382,65 @@ void main() {
     expect(motor.chamadas.where((c) => c == 'tocar').length, 1);
   });
 
-  testWidgets('o BPM manda na velocidade: ×2 vira 2,0×', (tester) async {
+  testWidgets('o BPM manda na velocidade: o dobro vira 2,0×', (tester) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores, bpm: 96));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('×2'));
-    await tester.pumpAndSettle();
+    await _tocarEm(tester, 'estudo-andamento');
+    await _tocarEm(tester, 'estudo-dobro');
 
     // 192 / 96 = 2,0 — o time-stretch preserva o tom
     expect(motores.single.ultimaVelocidade, 2.0);
-    expect(find.text('192 BPM'), findsOneWidget);
+    expect(find.text('192 BPM'), findsNWidgets(2), reason: 'player e painel');
+    expect(find.text('200%'), findsOneWidget);
+
+    await _tocarEm(tester, 'estudo-original');
+    expect(motores.single.ultimaVelocidade, 1.0);
+    expect(find.byKey(const Key('estudo-original')), findsNothing);
   });
 
-  testWidgets('÷2 divide o andamento e a velocidade', (tester) async {
+  testWidgets('metade divide o andamento e a velocidade', (tester) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores, bpm: 96));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('÷2'));
-    await tester.pumpAndSettle();
+    await _tocarEm(tester, 'estudo-andamento');
+    await _tocarEm(tester, 'estudo-metade');
 
     expect(motores.single.ultimaVelocidade, 0.5);
-    expect(find.text('48 BPM'), findsOneWidget);
+    expect(find.text('48 BPM'), findsNWidgets(2));
   });
 
-  testWidgets('o loop A-B é do player único', (tester) async {
+  testWidgets('o trecho é um botão: começo, fim, e a música inteira de novo', (tester) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores));
     await tester.pumpAndSettle();
     final motor = motores.single;
     motor.publicarPosicao(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('A'));
+    await tester.tap(find.text('Trecho'));
+    await tester.pumpAndSettle();
+    expect(find.text('Marcar fim'), findsOneWidget);
+    // Voltou para antes do começo: o começo passa a ser ali.
+    motor.publicarPosicao(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Marcar fim'));
+    await tester.pumpAndSettle();
     motor.publicarPosicao(const Duration(seconds: 4));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('B'));
+    await tester.tap(find.text('Marcar fim'));
     await tester.pumpAndSettle();
 
+    expect(find.text('0:01–0:04'), findsOneWidget);
     expect(
       motor.chamadas.where((c) => c.startsWith('loop:')).last,
-      contains('0:00:02.000000'),
+      'loop:0:00:01.000000-0:00:04.000000',
     );
+    await tester.tap(find.byTooltip('Tocar a música inteira de novo'));
+    await tester.pumpAndSettle();
+    expect(motor.chamadas.last, 'loop:null-null');
+    expect(find.text('Trecho'), findsOneWidget);
   });
 
   testWidgets('o pulso mostra o BPM — e não desenha as batidas do compasso', (
@@ -437,8 +462,8 @@ void main() {
     await tester.pumpWidget(_app(motores, clique: clique));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('clique do metrônomo'));
-    await tester.pumpAndSettle();
+    await _tocarEm(tester, 'estudo-andamento');
+    await _tocarEm(tester, 'estudo-clique');
 
     expect(clique.preparado, isTrue);
   });
@@ -448,9 +473,9 @@ void main() {
     await tester.pumpWidget(_app(motores, bpm: null));
     await tester.pumpAndSettle();
 
-    expect(find.text('96 BPM'), findsNothing);
-    // o aviso aparece no pulso e no controle de andamento
-    expect(find.text('o motor não decidiu'), findsWidgets);
+    expect(find.textContaining('BPM'), findsNothing);
+    expect(find.byKey(const Key('estudo-andamento')), findsNothing);
+    expect(find.byKey(const Key('estudo-ajustes')), findsNothing);
   });
 
   testWidgets('sem stems, avisa que toca a mix completa', (tester) async {
@@ -458,11 +483,10 @@ void main() {
     await tester.pumpWidget(_app(motores));
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Separe ou importe os stems'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('estudo-foco')), findsNothing);
+    expect(find.text('Mix completa'), findsOneWidget);
+    await _tocarEm(tester, 'estudo-foco');
+    expect(find.textContaining('Toca a gravação inteira.'), findsOneWidget);
+    expect(find.byKey(const Key('estudo-foco-baixo')), findsNothing);
   });
 
   testWidgets('sem stems, o Estudo oferece separar e o foco aparece depois', (
@@ -480,13 +504,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('estudo-separar-stems')), findsOneWidget);
-    expect(find.byKey(const Key('estudo-foco')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('estudo-separar-stems')));
-    await tester.pumpAndSettle();
+    await _tocarEm(tester, 'estudo-foco');
+    await _tocarEm(tester, 'estudo-separar-stems');
     expect(pedidos, <String>['/tmp/mix.wav']);
-    expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
+    expect(find.byKey(const Key('estudo-foco-baixo')), findsOneWidget);
     expect(find.byKey(const Key('estudo-separar-stems')), findsNothing);
   });
 
@@ -554,7 +575,7 @@ void main() {
     expect(ordem, <String>['excluir:/tmp/mix.wav', 'separar:/tmp/mix.wav']);
     // Quem estava no foco volta à mix antes de os stems serem apagados.
     expect(motor.chamadas, contains('abrir:/tmp/mix.wav'));
-    expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
+    expect(find.text('Mix completa'), findsOneWidget);
   });
 
   testWidgets('o que apaga os stems fica no menu, longe da cifra', (
@@ -600,7 +621,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirmar-excluir-stems')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('estudo-foco')), findsNothing);
+    await _tocarEm(tester, 'estudo-foco');
+    expect(find.byKey(const Key('estudo-foco-baixo')), findsNothing);
     expect(find.byKey(const Key('estudo-separar-stems')), findsOneWidget);
   });
 
@@ -620,17 +642,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('estudo-foco')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Baixo').last);
-    await tester.pumpAndSettle();
+    expect(find.text('Mix completa'), findsOneWidget);
+    await _tocarEm(tester, 'estudo-foco');
+    for (final nome in <String>[
+      'Bateria', 'Baixo', 'Voz', 'Violão / Guitarra', 'Teclado', 'Outros', //
+    ]) {
+      expect(find.text(nome), findsOneWidget, reason: 'as sete em 1 toque');
+    }
+    expect(find.text('Mix completa'), findsNWidgets(2));
+    await _tocarEm(tester, 'estudo-foco-baixo');
 
     expect(chamadas, <FocoDeEscuta>[FocoDeEscuta.baixo]);
     expect(motores.length, 1, reason: 'um player só, mesmo trocando o foco');
     expect(motores.single.chamadas, contains('abrir:/tmp/foco-baixo.wav'));
-    expect(find.textContaining('Seu instrumento destacado'), findsOneWidget);
+    expect(find.text('Baixo'), findsNWidgets(2), reason: 'escrito e marcado');
+    expect(find.textContaining('O escolhido fica na frente'), findsOneWidget);
     final json =
         jsonDecode(File('${_raizTemp.path}/ajustes.json').readAsStringSync())
             as Map<String, dynamic>;
@@ -646,7 +672,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(motores.single.chamadas, contains('abrir:/tmp/foco-voz.wav'));
-    expect(find.textContaining('Seu instrumento destacado'), findsOneWidget);
+    expect(find.text('Voz'), findsOneWidget, reason: 'sem abrir nada');
   });
 
   testWidgets('ao trocar o foco, mantém posição e velocidade do player', (
@@ -659,10 +685,8 @@ void main() {
     motor.publicarPosicao(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('estudo-foco')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Bateria').last);
-    await tester.pumpAndSettle();
+    await _tocarEm(tester, 'estudo-foco');
+    await _tocarEm(tester, 'estudo-foco-bateria');
 
     final chamadas = motor.chamadas;
     final abertura = chamadas.indexOf('abrir:/tmp/foco-bateria.wav');
@@ -697,10 +721,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dm'), findsWidgets, reason: 'o acorde do segundo 0');
-    expect(find.textContaining('Bb · 4.0 s'), findsOneWidget);
-    // Os rótulos vêm do ARB como estão (sem `toUpperCase()` no código).
-    expect(find.text('Agora'), findsOneWidget);
-    expect(find.text('Depois'), findsOneWidget);
+    expect(find.text('agora'), findsOneWidget);
+    expect(find.text('em 4,0 s'), findsOneWidget);
 
     motores.first.publicarPosicao(const Duration(seconds: 5));
     await tester.pumpAndSettle();
@@ -736,7 +758,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Solb7M(#11)/Sib · 12.0 s'), findsOneWidget);
+    expect(find.text('Solb7M(#11)/Sib'), findsOneWidget);
+    expect(find.text('em 12,0 s'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -765,7 +788,8 @@ void main() {
     await tester.pumpAndSettle();
     motor.publicarPosicao(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text('(E) · 3.0 s'), findsOneWidget);
+    expect(find.text('(E)'), findsOneWidget);
+    expect(find.text('em 3,0 s'), findsOneWidget);
     expect(find.byTooltip('Não está na cifra: vem da gravação'), findsOneWidget);
 
     motor.publicarPosicao(const Duration(seconds: 10));
@@ -844,7 +868,7 @@ void main() {
   testWidgets('o acorde ativo destaca na cifra e o conteúdo rola até a linha', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 600);
+    tester.view.physicalSize = const Size(1000, 600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final motores = <MotorDuble>[];
@@ -933,15 +957,15 @@ void main() {
 
     motor.publicarPosicao(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('A'));
+    await tester.tap(find.text('Trecho'));
     await tester.pumpAndSettle();
     motor.publicarPosicao(const Duration(seconds: 4));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('B'));
+    await tester.tap(find.text('Marcar fim'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('clique do metrônomo'));
-    await tester.pumpAndSettle();
+    await _tocarEm(tester, 'estudo-andamento');
+    await _tocarEm(tester, 'estudo-clique');
     expect(clique.preparado, isTrue);
 
     await tester.tap(find.byTooltip('Tocar'));
@@ -1096,7 +1120,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Palhetada'), findsOneWidget);
+    // Só para quem liga, nos ajustes.
+    expect(find.byKey(const ValueKey<String>('palhetada-slot-0')), findsNothing);
+    await _tocarEm(tester, 'estudo-ajustes');
+    await _tocarEm(tester, 'estudo-palhetada-mostrar');
+    expect(find.byKey(const ValueKey<String>('palhetada-slot-0')), findsOneWidget);
     expect(find.byKey(const Key('palhetada-ativa')), findsNothing);
 
     await tester.tap(find.byTooltip('Tocar'));
@@ -1147,6 +1175,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _tocarEm(tester, 'estudo-ajustes');
 
       final visao = tester.getTopLeft(find.byKey(const Key('estudo-visao')));
       final afinacao = tester.getTopLeft(
@@ -1184,6 +1213,7 @@ void main() {
           chaveAfinacaoDoEstudo: 'dadgad',
           chaveCapotrasteDoEstudo: 3,
           chavePalhetadaDoEstudo: 'alternate',
+          chaveMostrarPalhetada: true,
         }),
       );
       final motores = <MotorDuble>[];
@@ -1265,10 +1295,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('estudo-palhetada-padrao')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Alternado').last);
-      await tester.pumpAndSettle();
+      await _tocarEm(tester, 'estudo-palhetada-mostrar');
+      await _tocarEm(tester, 'estudo-palhetada-alternate');
+      await tester.ensureVisible(find.byKey(const Key('estudo-visao')));
 
       await tester.tap(find.byKey(const Key('estudo-afinacao')));
       await tester.pumpAndSettle();
@@ -1293,6 +1322,7 @@ void main() {
       expect(gravado[chaveAfinacaoDoEstudo], 'drop_d');
       expect(gravado[chaveCapotrasteDoEstudo], 2);
       expect(gravado[chavePalhetadaDoEstudo], 'alternate');
+      expect(gravado[chaveMostrarPalhetada], isTrue);
 
       // Reabre o Estudo sobre o mesmo arquivo: as escolhas voltam.
       await tester.pumpWidget(const SizedBox());
@@ -1300,6 +1330,8 @@ void main() {
         KentronApp(locale: const Locale('pt'), home: pagina(<MotorDuble>[])),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Ocultar'), findsNothing, reason: 'nem o painel abre');
+      await _tocarEm(tester, 'estudo-ajustes');
       expect(find.text('Ocultar'), findsOneWidget);
       expect(find.byType(DiagramaDoBraco), findsNothing);
 
@@ -1367,7 +1399,7 @@ void main() {
   testWidgets(
     'relatório com repetições não joga a cifra para o fim no começo da música',
     (tester) async {
-      tester.view.physicalSize = const Size(800, 600);
+      tester.view.physicalSize = const Size(1000, 600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       final motores = <MotorDuble>[];
@@ -1432,4 +1464,154 @@ void main() {
     },
   );
 
+  Future<MotorDuble> abrir(
+    WidgetTester tester,
+    Size tamanho, {
+    double texto = 1,
+    Stems? stems,
+  }) async {
+    tester.view.physicalSize = tamanho;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = texto;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final motor = MotorDuble();
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: StudyPage(
+          raiz: _raizTemp.path,
+          titulo: 'Rua da Estação',
+          mix: '/tmp/mix.wav',
+          bpm: 96,
+          cifra: _cifra(),
+          stems: stems,
+          mixarFoco: _mixarFocoFalso,
+          consumirSeparacaoInterrompida: () async => false,
+          acordes: <TrechoAcorde>[_trecho(0, 40, 'C'), _trecho(40, 80, 'G')],
+          desenhar: _desenharFalso,
+          criarEngine: (_) => motor,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    motor.publicarDuracao(const Duration(minutes: 3));
+    motor.publicarPosicao(const Duration(seconds: 47));
+    await tester.pumpAndSettle();
+    return motor;
+  }
+
+  double alturaDaCifra(WidgetTester tester) =>
+      tester.getSize(find.byKey(const Key('estudo-conteudo'))).height;
+
+  testWidgets('a cifra fica com a tela, e o player embaixo dela', (
+    tester,
+  ) async {
+    for (final (tamanho, parte) in <(Size, double)>[
+      (const Size(393, 851), .65),
+      (const Size(375, 667), .55),
+    ]) {
+      await abrir(tester, tamanho, stems: _stemsFalsos());
+      expect(
+        alturaDaCifra(tester) / tamanho.height,
+        greaterThanOrEqualTo(parte),
+        reason: '$tamanho',
+      );
+      expect(
+        tester.getTopLeft(find.byType(PlayerDoEstudo)).dy,
+        greaterThan(tester.getCenter(find.text('Santo, santo')).dy),
+      );
+      expect(find.text('0:47'), findsOneWidget);
+      expect(find.text('3:00'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('voltar e avançar 5 segundos, sem sair da música', (
+    tester,
+  ) async {
+    final motor = await abrir(tester, const Size(375, 667));
+    for (final chave in <String>['estudo-voltar-5', 'estudo-avancar-5']) {
+      final alvo = tester.getSize(find.byKey(Key(chave)));
+      expect(alvo.shortestSide, greaterThanOrEqualTo(48));
+    }
+    await tester.tap(find.byKey(const Key('estudo-voltar-5')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('estudo-voltar-5')));
+    await tester.pumpAndSettle();
+    expect(
+      motor.chamadas.where((c) => c.startsWith('buscar:')),
+      <String>['buscar:42000', 'buscar:37000'],
+      reason: 'dois toques seguidos somam',
+    );
+    motor.publicarPosicao(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('estudo-voltar-5')));
+    await tester.pumpAndSettle();
+    expect(motor.chamadas.last, 'buscar:0');
+    motor.publicarPosicao(const Duration(minutes: 2, seconds: 58));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('estudo-avancar-5')));
+    await tester.pumpAndSettle();
+    expect(motor.chamadas.last, 'buscar:180000');
+  });
+
+  testWidgets('o painel não cobre o player nem a cifra, e o Voltar o fecha', (
+    tester,
+  ) async {
+    const tamanho = Size(375, 667);
+    final motor = await abrir(tester, tamanho, stems: _stemsFalsos());
+    for (final chave in <String>[
+      'estudo-foco',
+      'estudo-andamento',
+      'estudo-ajustes',
+    ]) {
+      await tester.tap(find.byKey(Key(chave)));
+      await tester.pumpAndSettle();
+      final painel = find.byType(PainelDoEstudo);
+      expect(
+        tester.getSize(painel).height,
+        lessThanOrEqualTo(tamanho.height * .4),
+      );
+      expect(alturaDaCifra(tester), greaterThan(120));
+      expect(find.text('Santo, santo').hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const Key('estudo-tocar')));
+      await tester.pumpAndSettle();
+      expect(motor.tocando, isTrue, reason: 'o player segue à mão');
+      await tester.tap(find.byKey(const Key('estudo-tocar')));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(painel, findsNothing);
+      expect(find.byType(StudyPage), findsOneWidget);
+    }
+  });
+
+  testWidgets('na tela larga os diagramas ficam ao lado da cifra', (
+    tester,
+  ) async {
+    await abrir(tester, const Size(1440, 900));
+    final cifra = tester.getRect(find.byKey(const Key('estudo-conteudo')));
+    final painel = tester.getRect(find.byType(PainelDoEstudo));
+    expect(painel.left, greaterThanOrEqualTo(cifra.right));
+    expect(find.byKey(const Key('estudo-diagrama-ativo')), findsOneWidget);
+    expect(cifra.height / 900, greaterThan(.7));
+    await _tocarEm(tester, 'estudo-painel-fechar');
+    expect(tester.getSize(find.byKey(const Key('estudo-conteudo'))).width, 1440);
+  });
+
+  testWidgets('a 200% e em 360 px nada estoura, com ou sem painel', (
+    tester,
+  ) async {
+    await abrir(tester, const Size(360, 740), texto: 2, stems: _stemsFalsos());
+    for (final chave in <String>[
+      'estudo-foco',
+      'estudo-andamento',
+      'estudo-ajustes',
+    ]) {
+      await tester.tap(find.byKey(Key(chave)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: chave);
+    }
+  });
 }

@@ -256,14 +256,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
+      // O painel “O que ouvir” fica aberto entre uma escolha e outra.
+      await tester.tap(find.byKey(const Key('estudo-foco')));
+      await tester.pumpAndSettle();
       for (final foco in _focos) {
-        await tester.tap(find.byKey(const Key('estudo-foco')));
-        await tester.pumpAndSettle();
         final item = find.byKey(
           ValueKey<String>('estudo-foco-${idDoFocoDeEscuta(foco)}'),
         );
-        expect(item, findsWidgets, reason: 'opção do foco $foco no menu');
-        await tester.tap(item.last, warnIfMissed: false);
+        await tester.ensureVisible(item);
+        await tester.pumpAndSettle();
+        await tester.tap(item);
         await tester.pumpAndSettle();
         expect(
           find.textContaining('Não foi possível'),

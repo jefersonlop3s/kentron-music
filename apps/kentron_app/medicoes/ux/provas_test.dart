@@ -169,14 +169,14 @@ void main() {
         .widget<CifraRenderizada>(find.byType(CifraRenderizada))
         .cifra;
     final faixa = find.ancestor(
-      of: find.text('Agora'),
+      of: find.text('agora'),
       matching: find.byType(Row),
     );
     final agora = tester
         .widgetList<Text>(
           find.descendant(of: faixa.first, matching: find.byType(Text)),
         )
-        .elementAt(1)
+        .first
         .data;
     final escrito = salva.sections.first.lines.first.chords.first.chord;
     _anotar(

@@ -23,7 +23,7 @@ void main() {
     );
   });
 
-  test('grava e lê as quatro preferências preservando as outras chaves', () {
+  test('grava e lê as cinco preferências preservando as outras chaves', () {
     arquivo().writeAsStringSync(
       jsonEncode(<String, Object?>{'idioma': 'pt', 'sistema': 'latim'}),
     );
@@ -32,6 +32,7 @@ void main() {
       afinacao: 3,
       capo: 5,
       padraoDePalhetada: 'syncopated',
+      mostrarPalhetada: true,
     );
     salvarPreferenciasDoEstudo(prefs, raiz: raiz.path);
 
@@ -44,6 +45,7 @@ void main() {
     expect(json[chaveAfinacaoDoEstudo], 'dadgad');
     expect(json[chaveCapotrasteDoEstudo], 5);
     expect(json[chavePalhetadaDoEstudo], 'syncopated');
+    expect(json[chaveMostrarPalhetada], isTrue);
   });
 
   test('valores inválidos caem no padrão e o válido sobrevive', () {

@@ -166,6 +166,8 @@ void main() {
         ),
       ),
     );
+    // No celular os diagramas abrem nos ajustes; a palhetada, só para quem a liga.
+    await tester.tap(find.byKey(const Key('estudo-ajustes')));
     await esperar(tester, find.text('Diagramas dos acordes'));
     await esperar(tester, find.byType(DiagramaDoBraco));
     expect(find.byType(DiagramaDoBraco), findsNWidgets(4));
@@ -176,7 +178,11 @@ void main() {
     }
     await binding.takeScreenshot('estudo-guiado-01-diagramas');
 
-    expect(find.text('Palhetada'), findsOneWidget);
+    final palhetada = find.byKey(const Key('estudo-palhetada-mostrar'));
+    await tester.ensureVisible(palhetada);
+    await tester.pumpAndSettle();
+    await tester.tap(palhetada);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Tocar'));
     await tester.pumpAndSettle();
     motor.publicar(const Duration(seconds: 5));
@@ -272,5 +278,6 @@ void main() {
     expect(gravado['estudo_afinacao'], 'dadgad');
     expect(gravado['estudo_capotraste'], 0);
     expect(gravado['estudo_palhetada'], 'down');
+    expect(gravado['estudo_mostrar_palhetada'], isTrue);
   });
 }

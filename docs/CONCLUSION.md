@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F4.1: Estudo com a cifra grande (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Altura da cifra:** de 28% para 70% da tela em 393×851, e de 8% para 62% em 375×667 (na cena com stems, tom e acordes).
+- **Player:** embaixo, com alvos de 48 px ou mais. Dois toques em “voltar 5 segundos” voltam dez. Um botão só marca o começo do trecho, o fim e a volta à música inteira.
+- **O que ouvir:** o nome do que toca fica à vista, com ou sem stems. As sete opções abrem num painel que não cobre o player nem para a música.
+- **Nada saiu:** diagramas, afinação, capotraste, palhetada, metade e dobro do andamento e metrônomo continuam, a um toque. Quem usava a palhetada precisa ligá-la uma vez.
+- **Testes:** `study_page_test.dart` mede a altura nos dois celulares, os 5 segundos, o painel e o Voltar. Seis mudanças desfeitas de propósito, seis reprovações.
+
 ## Defeito · erro de escrita que escapava na conexão da banda (2026-12-26)
 
 **Status:** 🟢 corrigido

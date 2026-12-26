@@ -8,6 +8,7 @@ Widget _app({
   required Duration posicao,
   required bool tocando,
   double bpm = 120,
+  String padrao = 'down',
 }) => KentronApp(
   locale: const Locale('pt'),
   home: Scaffold(
@@ -16,6 +17,7 @@ Widget _app({
       posicao: posicao,
       tocando: tocando,
       bpm: bpm,
+      padrao: padrao,
     ),
   ),
 );
@@ -86,12 +88,10 @@ void main() {
     },
   );
 
-  testWidgets('acende o golpe atual no pulso e troca o padrão', (tester) async {
+  testWidgets('acende o golpe atual no pulso, no padrão escolhido', (tester) async {
     await tester.pumpWidget(
       _app(posicao: const Duration(milliseconds: 250), tocando: true),
     );
-    expect(find.text('Palhetada'), findsOneWidget);
-    expect(find.text('Para baixo'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('palhetada-slot-7')),
       findsOneWidget,
@@ -118,10 +118,13 @@ void main() {
       reason: 'no padrão só-para-baixo o contratempo é pausa',
     );
 
-    await tester.tap(find.byKey(const Key('estudo-palhetada-padrao')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Alternado').last);
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      _app(
+        posicao: const Duration(milliseconds: 250),
+        tocando: true,
+        padrao: 'alternate',
+      ),
+    );
     expect(find.byIcon(Icons.arrow_downward), findsNWidgets(4));
     expect(find.byIcon(Icons.arrow_upward), findsNWidgets(4));
     expect(
@@ -133,7 +136,47 @@ void main() {
     );
   });
 
-  testWidgets('parado não acende; 3/4 tem 6 espaços e sem compasso avisa 4', (
+  testWidgets('a escolha: desligada só mostra a chave; ligada, os padrões', (
+    tester,
+  ) async {
+    var ligada = false;
+    var padrao = 'down';
+    Widget tela(String? time) => KentronApp(
+      locale: const Locale('pt'),
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, mudar) => EscolhaDaPalhetada(
+            time: time,
+            ligada: ligada,
+            padrao: padrao,
+            aoLigar: (v) => mudar(() => ligada = v),
+            aoEscolher: (v) => mudar(() => padrao = v),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(tela('5/4'));
+    expect(find.byType(ChoiceChip), findsNothing);
+    await tester.tap(find.text('Mostrar a palhetada'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChoiceChip), findsNWidgets(2), reason: '5/4 não tem o 3º');
+    await tester.tap(find.text('Alternado'));
+    await tester.pumpAndSettle();
+    expect(padrao, 'alternate');
+    expect(find.textContaining('Sem compasso conhecido'), findsNothing);
+    expect(
+      tester.getSize(find.byType(ChoiceChip).first).height,
+      greaterThanOrEqualTo(48),
+    );
+
+    await tester.pumpWidget(tela(null));
+    expect(
+      find.text('Sem compasso conhecido: padrão em 4 pulsos.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('parado não acende; 3/4 tem 6 espaços e sem compasso, 8', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -155,10 +198,6 @@ void main() {
 
     await tester.pumpWidget(
       _app(time: null, posicao: Duration.zero, tocando: true),
-    );
-    expect(
-      find.text('Sem compasso conhecido: padrão em 4 pulsos.'),
-      findsOneWidget,
     );
     expect(
       find.byKey(const ValueKey<String>('palhetada-slot-7')),

@@ -151,7 +151,7 @@ Tirar uma música com uma mão no instrumento. Começa quando o palco estiver fi
 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
-| ⬜ **F4.1** Estudo com a cifra grande | EST-1, EST-2, EST-4, EST-5, EST-6 | `study_page.dart` | M | A cifra ocupa 65% ou mais em 393×851 e 55% ou mais em 375×667. Voltar e avançar 5 s têm alvo de 48 px. Com stems, o que está tocando fica sempre escrito, e as sete opções de ouvir abrem em 1 toque. | F0.1, acorde preso à sílaba |
+| ✅ **F4.1** Estudo com a cifra grande | EST-1, EST-2, EST-4, EST-5, EST-6 | `study_page.dart` | M | A cifra ocupa 65% ou mais em 393×851 e 55% ou mais em 375×667. Voltar e avançar 5 s têm alvo de 48 px. Com stems, o que está tocando fica sempre escrito, e as sete opções de ouvir abrem em 1 toque. **Em 2026-12-26:** a cifra ocupa 70% em 393×851 e 62% em 375×667. O player desceu, com −5 s, +5 s e um botão só para o trecho; o que toca fica escrito e as sete opções abrem em 1 toque. Diagramas, afinação, capotraste e palhetada foram para “Ajustes do estudo”, e abrem ao lado da cifra na tela larga. | F0.1, acorde preso à sílaba |
 | ⬜ **F4.2** Importar áudio em língua de ensaio | IMP-1, IMP-3, IMP-4, IMP-5, IMP-6 | `audio_import_page.dart` | M | Um botão cheio por etapa. A cifra aparece antes do botão que salva. Ninguém lê “Parabéns” sem cifra. | — |
 | ⬜ **F4.3** Editor de cifra | EDC-1, EDC-2, EDC-3, EDC-4, EDC-5 | `editor_de_cifra.dart` | M | Dez trocas e dez ↶ devolvem a cifra idêntica. Dá para corrigir uma palavra sem ver código. | — |
 | ⬜ **F4.4** Versões em palavras | HIS-1, HIS-2 | `revisoes_da_cifra_page.dart` | M | Dá para entender a diferença sem conhecer ChordPro. | — |

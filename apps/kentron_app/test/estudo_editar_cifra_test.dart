@@ -163,6 +163,10 @@ void main() {
   ]) {
     testWidgets('trocar um acorde e salvar muda a faixa e os diagramas '
         '($sistema)', (tester) async {
+      // Na tela larga a cifra e os diagramas ficam lado a lado.
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       File(
         '${temp.path}/ajustes.json',
       ).writeAsStringSync('{"sistema":"$sistema"}');
@@ -237,12 +241,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('$sol · 4.0 s'), findsOneWidget);
+      expect(find.text(sol), findsNWidgets(3), reason: 'faixa, cifra, braço');
+      expect(find.text('em 4,0 s'), findsOneWidget);
       expect(desenhados, <String>['C', 'G', 'Am']);
 
       await tester.tap(find.byKey(const Key('estudo-editar-cifra')));
       await tester.pumpAndSettle();
-      expect(find.text('$mim7 · 4.0 s'), findsOneWidget);
+      expect(find.text(mim7), findsNWidgets(3), reason: 'faixa, cifra, braço');
       expect(desenhados, <String>['C', 'Em7', 'Am']);
 
       motor.irPara(const Duration(seconds: 5));

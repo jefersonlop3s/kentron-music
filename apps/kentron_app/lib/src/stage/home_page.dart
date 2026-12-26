@@ -20,7 +20,8 @@ import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
-import 'package:kentron_app/src/stage/study_page.dart' show minutosESegundos;
+import 'package:kentron_app/src/stage/player_do_estudo.dart'
+    show minutosESegundos;
 import 'package:kentron_app/src/stage/ultimas_abertas.dart';
 import 'package:kentron_app/src/stage/ultimo_backup.dart';
 import 'package:material_ui/material_ui.dart';

@@ -347,17 +347,16 @@
   "studyTitle": "Estudio",
   "studyPlay": "Reproducir",
   "studyPause": "Pausar",
-  "studyTempo": "tempo",
   "studyBpmMenos": "bajar 1 BPM",
   "studyBpmMais": "subir 1 BPM",
-  "studyClick": "clic del metrónomo",
+  "studyClick": "Clic del metrónomo",
   "studyLoop": "Bucle A-B",
   "studyListen": "Escuchar",
-  "studyFocoMix": "Mezcla completa (canción)",
+  "studyFocoMix": "Mezcla completa",
   "studyFocoCordas": "Guitarra acústica / eléctrica",
   "studyFocoOutros": "Otros",
-  "studyFocoDestaque": "Tu instrumento destacado: el stem elegido queda al frente y los demás atenuados.",
-  "studySemStems": "Separa o importa los stems para escuchar con foco en tu instrumento; por ahora suena la mezcla completa.",
+  "studyFocoDestaque": "Lo elegido suena al frente y el resto queda bajito.",
+  "studySemStems": "Suena la grabación entera. Separa los instrumentos (stems) para escuchar uno al frente.",
   "studyGuidedChords": "Diagramas de acordes",
   "studyChordFromRecording": "No está en el cifrado: se oye en la grabación",
   "studyGuidedTuning": "Afinación",
@@ -373,7 +372,6 @@
   "studyDiagramHidden": "Ocultar",
   "studyKeyboardNote": "Las teclas muestran las notas del acorde escrito; afinación y capotraste valen para la guitarra acústica.",
   "studyPrefsSaveFailed": "No se pudieron guardar las preferencias del estudio",
-  "studyStrumTitle": "Rasgueo",
   "studyStrumPatternDown": "Hacia abajo",
   "studyStrumPatternAlternate": "Alternado",
   "studyStrumPatternSyncopated": "Sincopado",
@@ -1429,6 +1427,28 @@
   "referenciasAbrir": "Abrir en YouTube",
   "referenciasMoverCima": "Subir",
   "referenciasMoverBaixo": "Bajar",
-  "ajustesLicencas": "Licencias de terceros"
-
+  "ajustesLicencas": "Licencias de terceros",
+  "studyListenTo": "Qué escuchar",
+  "studyNowSuffix": "ahora",
+  "studyInSeconds": "en {s} s",
+  "@studyInSeconds": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "studySettings": "Ajustes del estudio",
+  "studyTempoTitle": "Tempo",
+  "studyTempoHalf": "Mitad",
+  "studyTempoDouble": "Doble",
+  "studyTempoOriginal": "Como en la grabación",
+  "studyBack5": "Retroceder 5 segundos",
+  "studyForward5": "Avanzar 5 segundos",
+  "studyPassage": "Tramo",
+  "studyPassageStart": "Marcar el comienzo del tramo",
+  "studyPassageEnd": "Marcar el final del tramo",
+  "studyPassageEndShort": "Marcar fin",
+  "studyPassageClear": "Tocar de nuevo la canción entera",
+  "studyStrumShow": "Mostrar el rasgueo"
 }

@@ -16,6 +16,7 @@ class PreferenciasDoEstudo {
     this.afinacao = 0,
     this.capo = 0,
     this.padraoDePalhetada = 'down',
+    this.mostrarPalhetada = false,
   });
 
   /// O que o bloco de acordes mostra (violão, teclado ou oculto).
@@ -30,16 +31,21 @@ class PreferenciasDoEstudo {
   /// `down`, `alternate` ou `syncopated` (o catálogo local da palhetada).
   final String padraoDePalhetada;
 
+  /// A palhetada aparece só para quem a liga (ADR-0046, atualização de 2026-12-25).
+  final bool mostrarPalhetada;
+
   PreferenciasDoEstudo copyWith({
     VisaoDeDiagrama? visao,
     int? afinacao,
     int? capo,
     String? padraoDePalhetada,
+    bool? mostrarPalhetada,
   }) => PreferenciasDoEstudo(
     visao: visao ?? this.visao,
     afinacao: afinacao ?? this.afinacao,
     capo: capo ?? this.capo,
     padraoDePalhetada: padraoDePalhetada ?? this.padraoDePalhetada,
+    mostrarPalhetada: mostrarPalhetada ?? this.mostrarPalhetada,
   );
 
   /// O id estável da afinação (`e_standard`, `eb`, `drop_d`, `dadgad`).
@@ -54,14 +60,16 @@ class PreferenciasDoEstudo {
           visao == other.visao &&
           afinacao == other.afinacao &&
           capo == other.capo &&
-          padraoDePalhetada == other.padraoDePalhetada;
+          padraoDePalhetada == other.padraoDePalhetada &&
+          mostrarPalhetada == other.mostrarPalhetada;
 
   @override
   int get hashCode =>
       visao.hashCode ^
       afinacao.hashCode ^
       capo.hashCode ^
-      padraoDePalhetada.hashCode;
+      padraoDePalhetada.hashCode ^
+      mostrarPalhetada.hashCode;
 }
 
 /// As chaves no `ajustes.json` — nomes estáveis, separados das outras telas.
@@ -69,6 +77,7 @@ const String chaveVisaoDoEstudo = 'estudo_visao';
 const String chaveAfinacaoDoEstudo = 'estudo_afinacao';
 const String chaveCapotrasteDoEstudo = 'estudo_capotraste';
 const String chavePalhetadaDoEstudo = 'estudo_palhetada';
+const String chaveMostrarPalhetada = 'estudo_mostrar_palhetada';
 
 const Set<String> _padroesConhecidos = <String>{
   'down',
@@ -118,13 +127,14 @@ PreferenciasDoEstudo carregarPreferenciasDoEstudo({String? raiz}) {
       afinacao: afinacao,
       capo: capo,
       padraoDePalhetada: palhetada,
+      mostrarPalhetada: lido[chaveMostrarPalhetada] == true,
     );
   } on Object {
     return const PreferenciasDoEstudo();
   }
 }
 
-/// Grava as quatro chaves do estudo **preservando as outras chaves** do
+/// Grava as cinco chaves do estudo **preservando as outras chaves** do
 /// `ajustes.json` (idioma, sistema de notação, acidentes, banda…).
 ///
 /// I/O síncrono de arquivo pequeno, como os outros ajustes; se a gravação falhar
@@ -144,6 +154,7 @@ void salvarPreferenciasDoEstudo(PreferenciasDoEstudo valor, {String? raiz}) {
   json[chaveVisaoDoEstudo] = _visaoParaTexto(valor.visao);
   json[chaveAfinacaoDoEstudo] = valor.afinacaoId;
   json[chaveCapotrasteDoEstudo] = valor.capo.clamp(0, 7);
+  json[chaveMostrarPalhetada] = valor.mostrarPalhetada;
   json[chavePalhetadaDoEstudo] =
       _padroesConhecidos.contains(valor.padraoDePalhetada)
       ? valor.padraoDePalhetada

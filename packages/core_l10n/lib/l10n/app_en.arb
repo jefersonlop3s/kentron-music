@@ -1513,17 +1513,16 @@
   "studyTitle": "Study",
   "studyPlay": "Play",
   "studyPause": "Pause",
-  "studyTempo": "tempo",
   "studyBpmMenos": "decrease 1 BPM",
   "studyBpmMais": "increase 1 BPM",
-  "studyClick": "metronome click",
+  "studyClick": "Metronome click",
   "studyLoop": "A-B loop",
   "studyListen": "Listen",
-  "studyFocoMix": "Full mix (song)",
+  "studyFocoMix": "Full mix",
   "studyFocoCordas": "Acoustic / electric guitar",
   "studyFocoOutros": "Others",
-  "studyFocoDestaque": "Your instrument highlighted: the chosen stem comes forward and the others are attenuated.",
-  "studySemStems": "Separate or import the stems to listen focused on your instrument; for now the full mix plays.",
+  "studyFocoDestaque": "The chosen one plays up front, with the rest turned down.",
+  "studySemStems": "The whole recording is playing. Separate the instruments (stems) to bring one of them up front.",
   "studyGuidedChords": "Chord diagrams",
   "studyChordFromRecording": "Not in the chart: heard in the recording",
   "@studyChordFromRecording": {
@@ -1542,7 +1541,6 @@
   "studyDiagramHidden": "Hide",
   "studyKeyboardNote": "Keys show the notes of the written chord; tuning and capo apply to the acoustic guitar.",
   "studyPrefsSaveFailed": "Could not save the study preferences",
-  "studyStrumTitle": "Strumming",
   "studyStrumPatternDown": "Downstrokes",
   "studyStrumPatternAlternate": "Alternating",
   "studyStrumPatternSyncopated": "Syncopated",
@@ -3542,6 +3540,28 @@
   "referenciasAbrir": "Open on YouTube",
   "referenciasMoverCima": "Move up",
   "referenciasMoverBaixo": "Move down",
-  "ajustesLicencas": "Third-party licenses"
-
+  "ajustesLicencas": "Third-party licenses",
+  "studyListenTo": "What to hear",
+  "studyNowSuffix": "now",
+  "studyInSeconds": "in {s} s",
+  "@studyInSeconds": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "studySettings": "Study settings",
+  "studyTempoTitle": "Tempo",
+  "studyTempoHalf": "Half",
+  "studyTempoDouble": "Double",
+  "studyTempoOriginal": "As recorded",
+  "studyBack5": "Back 5 seconds",
+  "studyForward5": "Forward 5 seconds",
+  "studyPassage": "Section",
+  "studyPassageStart": "Mark where the section starts",
+  "studyPassageEnd": "Mark where the section ends",
+  "studyPassageEndShort": "Mark end",
+  "studyPassageClear": "Play the whole song again",
+  "studyStrumShow": "Show the strumming"
 }

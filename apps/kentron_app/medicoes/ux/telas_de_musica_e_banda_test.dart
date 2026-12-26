@@ -386,6 +386,16 @@ void main() {
       player.irPara(47, de: 214);
       await assentar(tester);
       await foto(tester, 'estudo-$nome');
+      if (nome == 'i8' || nome == 'cel-t13') {
+        for (final (painel, chave) in const <(String, String)>[
+          ('ouvir', 'estudo-foco'),
+          ('andamento', 'estudo-andamento'),
+          ('ajustes', 'estudo-ajustes'),
+        ]) {
+          await tocar(tester, find.byKey(Key(chave)));
+          await foto(tester, 'estudo-$painel-$nome');
+        }
+      }
       if (nome != 'cel') return;
       await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
       await assentar(tester);

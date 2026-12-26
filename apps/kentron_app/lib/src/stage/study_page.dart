@@ -21,6 +21,7 @@ import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
 import 'package:kentron_app/src/stage/palhetada_do_estudo.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
+import 'package:kentron_app/src/stage/player_do_estudo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
 import 'package:kentron_app/src/stage/separacao_de_stems.dart';
@@ -155,6 +156,9 @@ class StudyPage extends StatefulWidget {
   State<StudyPage> createState() => _StudyPageState();
 }
 
+/// O que está aberto entre a cifra e o player.
+enum _Painel { ouvir, andamento, ajustes }
+
 class _StudyPageState extends State<StudyPage> {
   PlayerEngine? _player;
   final List<StreamSubscription<Object?>> _assinaturas =
@@ -183,6 +187,11 @@ class _StudyPageState extends State<StudyPage> {
   String? _erro;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   PreferenciasDoEstudo _preferencias = const PreferenciasDoEstudo();
+
+  /// O painel aberto. Até a pessoa mexer, a tela larga abre os diagramas ao lado da
+  /// cifra; no celular, nenhum.
+  _Painel? _painel;
+  bool _mexeuNoPainel = false;
 
   /// A cifra depois de uma edição salva (ADR-0057): vence a que veio do widget
   /// até o widget mudar de cifra.
@@ -297,6 +306,11 @@ class _StudyPageState extends State<StudyPage> {
   void _mudouVisao(VisaoDeDiagrama visao) {
     setState(() {
       _preferencias = _preferencias.copyWith(visao: visao);
+      // Ocultar os diagramas não fecha o painel onde a pessoa está mexendo.
+      if (!_mexeuNoPainel) {
+        _mexeuNoPainel = true;
+        _painel = _Painel.ajustes;
+      }
     });
     _gravarPreferencias();
   }
@@ -321,6 +335,18 @@ class _StudyPageState extends State<StudyPage> {
     });
     _gravarPreferencias();
   }
+
+  void _ligarPalhetada(bool ligada) {
+    setState(() {
+      _preferencias = _preferencias.copyWith(mostrarPalhetada: ligada);
+    });
+    _gravarPreferencias();
+  }
+
+  void _abrirPainel(_Painel? qual, {required _Painel? aberto}) => setState(() {
+    _mexeuNoPainel = true;
+    _painel = qual == aberto ? null : qual;
+  });
 
   /// Abre o editor nativo da cifra (ADR-0057) numa rota empilhada: o player
   /// continua tocando porque esta tela não é desmontada. Ao salvar, relê o
@@ -728,6 +754,9 @@ class _StudyPageState extends State<StudyPage> {
 
   Future<void> _buscar(Duration posicao) async {
     _cancelarContagem();
+    // Dois toques seguidos em “voltar 5 segundos” voltam dez: o segundo parte de
+    // onde o primeiro mandou, sem esperar a gravação avisar.
+    if (_player != null) setState(() => _posicao = posicao);
     await _player?.buscar(posicao);
     if (!_tocando) _pedeContagem = true;
     _metronomo
@@ -735,13 +764,18 @@ class _StudyPageState extends State<StudyPage> {
       ..definirVelocidade(_fatorDeVelocidade);
   }
 
-  Future<void> _marcarLoopA() async {
-    setState(() => _loopA = _posicao);
-    await _aplicarLoop();
-  }
-
-  Future<void> _marcarLoopB() async {
-    setState(() => _loopB = _posicao);
+  /// Um botão só para o trecho: o primeiro toque marca o começo, o segundo o fim, e o
+  /// terceiro volta à música inteira.
+  Future<void> _marcarTrecho() async {
+    final inicio = _loopA;
+    if (inicio != null && _loopB != null) return _limparLoop();
+    setState(() {
+      if (inicio == null || _posicao <= inicio) {
+        _loopA = _posicao;
+      } else {
+        _loopB = _posicao;
+      }
+    });
     await _aplicarLoop();
   }
 
@@ -820,463 +854,290 @@ class _StudyPageState extends State<StudyPage> {
     return (segundos * bpm / 60.0).floor();
   }
 
+  /// Separar os instrumentos, para quem ainda não separou.
+  Widget _ofertaDeSeparar(CoreL10n l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Text(l10n.studySemStems, style: KentronType.bodyMd),
+      const SizedBox(height: 8),
+      Row(
+        children: <Widget>[
+          Flexible(
+            child: OutlinedButton.icon(
+              key: const Key('estudo-separar-stems'),
+              onPressed: _separandoStems ? null : _separarStems,
+              icon: const Icon(Icons.graphic_eq, size: 18),
+              label: Text(l10n.audioImportSeparate),
+            ),
+          ),
+          IconButton(
+            key: const Key('estudo-separacao-info'),
+            tooltip: l10n.separacaoInfoTitulo,
+            onPressed: () => mostrarInfoSeparacao(context, l10n),
+            icon: const Icon(Icons.info_outline, size: 20),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _montarPainel(_Painel qual, CoreL10n l10n) {
+    final acorde = acordeEm(
+      _acordesQuePassam,
+      _posicao.inMilliseconds / 1000.0,
+    )?.acorde;
+    final (titulo, conteudo) = switch (qual) {
+      _Painel.ouvir => (
+        l10n.studyListenTo,
+        OQueOuvir(
+          foco: _foco,
+          temStems: _stems != null,
+          ocupado: _trocandoFoco || _separandoStems,
+          aoEscolher: _mudarFoco,
+          separar: _ofertaDeSeparar(l10n),
+        ),
+      ),
+      _Painel.andamento => (
+        l10n.studyTempoTitle,
+        AjusteDoAndamento(
+          bpm: widget.bpm!,
+          bpmPedido: _bpmEfetivo!,
+          cliqueLigado: _cliqueLigado,
+          aoMudar: _definirBpm,
+          aoLigarClique: _alternarClique,
+        ),
+      ),
+      _Painel.ajustes => (
+        l10n.studySettings,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (widget.acordes.isNotEmpty)
+              EstudoGuiado(
+                acordes: _acordesDoEstudo,
+                acordeAtivo: acorde,
+                sistema: _sistema,
+                tom: _cifraAtual?.key,
+                visaoInicial: _preferencias.visao,
+                afinacaoInicial: _preferencias.afinacao,
+                capoInicial: _preferencias.capo,
+                aoMudarVisao: _mudouVisao,
+                aoMudarAfinacao: _mudouAfinacao,
+                aoMudarCapo: _mudouCapo,
+                desenhar: widget.desenhar,
+              ),
+            if (widget.bpm != null)
+              EscolhaDaPalhetada(
+                time: _cifraAtual?.time,
+                ligada: _preferencias.mostrarPalhetada,
+                padrao: _preferencias.padraoDePalhetada,
+                aoLigar: _ligarPalhetada,
+                aoEscolher: _mudouPadraoDePalhetada,
+              ),
+          ],
+        ),
+      ),
+    };
+    return PainelDoEstudo(
+      key: ValueKey<_Painel>(qual),
+      titulo: titulo,
+      aoFechar: () => _abrirPainel(null, aberto: qual),
+      child: conteudo,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
+    final tela = MediaQuery.sizeOf(context);
+    final largo = tela.width >= larguraDoEstudoLargo;
     final cifraAtual = _cifraAtual;
-    final indiceAtivo = _indiceAtivoNaCifra();
-    final segundos = _posicao.inMilliseconds / 1000.0;
-    final acordeAtivo = acordeEm(_acordesQuePassam, segundos)?.acorde;
-    return Scaffold(
-      appBar: AppBar(
-        title: NomeDaTela(widget.titulo, detalhe: l10n.studyTitle),
-        actions: acoesDaBarra(context, <AcaoDaBarra>[
-          if (widget.obraId != null && cifraAtual != null)
-            AcaoDaBarra(
-              chave: const Key('estudo-editar-cifra'),
-              icone: Icons.edit_note,
-              nome: l10n.cifraEditar,
-              fazer: _editarCifra,
-              fixa: true,
-            ),
-          // O que apaga fica no menu, longe da cifra (E-016, EST-3).
-          if (_stems != null) ...<AcaoDaBarra>[
-            AcaoDaBarra(
-              chave: const Key('estudo-excluir-e-separar-stems'),
-              icone: Icons.refresh,
-              nome: l10n.stemsExcluirESeparar,
-              fazer: _separandoStems
-                  ? null
-                  : () => _excluirStems(separarDeNovo: true),
-              recolhida: true,
-            ),
-            AcaoDaBarra(
-              chave: const Key('estudo-excluir-stems'),
-              icone: Icons.delete_outline,
-              nome: l10n.stemsExcluir,
-              fazer: _separandoStems
-                  ? null
-                  : () => _excluirStems(separarDeNovo: false),
-              recolhida: true,
-            ),
+    final temAjustes = widget.acordes.isNotEmpty || widget.bpm != null;
+    final painel = _mexeuNoPainel
+        ? _painel
+        : (largo &&
+                  widget.acordes.isNotEmpty &&
+                  _preferencias.visao != VisaoDeDiagrama.oculto
+              ? _Painel.ajustes
+              : null);
+    final cifra = SizedBox.expand(
+      key: _chaveConteudo,
+      child: SingleChildScrollView(
+        key: const Key('estudo-conteudo'),
+        controller: _rolagem,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            // A anotação pessoal da obra (ADR-0060): só com obra salva, e só neste
+            // aparelho.
+            if (widget.obraId != null)
+              AnotacaoDaObraCard(
+                obraId: widget.obraId!,
+                baseDir: bibliotecaDir(),
+                ler: widget.lerAnotacao,
+                salvar: widget.salvarAnotacao,
+              ),
+            if (cifraAtual != null)
+              CifraRenderizada(
+                cifra: cifraAtual,
+                comTitulo: false,
+                sistema: _sistema,
+                indiceAtivo: _indiceAtivoNaCifra(),
+                chavesDeLinha: _chavesDaLinha,
+              ),
           ],
-        ], chaveDoMenu: const Key('estudo-mais')),
+        ),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (_erro != null)
-                  FraseDeErro(l10n.scorePlayerError, detalhe: _erro!),
-                _Transporte(
+    );
+    return PopScope(
+      // No celular, o Voltar fecha o painel antes de sair da tela.
+      canPop: largo || painel == null,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu) _abrirPainel(null, aberto: painel);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: NomeDaTela(
+            widget.titulo,
+            detalhe: <String>[
+              l10n.studyTitle,
+              ?cifraAtual?.key,
+              // O compasso aparece só quando é conhecido.
+              ?cifraAtual?.time,
+            ].join(' · '),
+          ),
+          actions: acoesDaBarra(context, <AcaoDaBarra>[
+            if (temAjustes)
+              AcaoDaBarra(
+                chave: const Key('estudo-ajustes'),
+                icone: Icons.tune,
+                nome: l10n.studySettings,
+                fazer: () => _abrirPainel(_Painel.ajustes, aberto: painel),
+                fixa: true,
+              ),
+            if (widget.obraId != null && cifraAtual != null)
+              AcaoDaBarra(
+                chave: const Key('estudo-editar-cifra'),
+                icone: Icons.edit_note,
+                nome: l10n.cifraEditar,
+                fazer: _editarCifra,
+                // Sem ajustes, sobra lugar na barra.
+                fixa: !temAjustes,
+              ),
+            // O que apaga fica no menu, longe da cifra (E-016, EST-3).
+            if (_stems != null) ...<AcaoDaBarra>[
+              AcaoDaBarra(
+                chave: const Key('estudo-excluir-e-separar-stems'),
+                icone: Icons.refresh,
+                nome: l10n.stemsExcluirESeparar,
+                fazer: _separandoStems
+                    ? null
+                    : () => _excluirStems(separarDeNovo: true),
+                recolhida: true,
+              ),
+              AcaoDaBarra(
+                chave: const Key('estudo-excluir-stems'),
+                icone: Icons.delete_outline,
+                nome: l10n.stemsExcluir,
+                fazer: _separandoStems
+                    ? null
+                    : () => _excluirStems(separarDeNovo: false),
+                recolhida: true,
+              ),
+            ],
+          ], chaveDoMenu: const Key('estudo-mais')),
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (_erro != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: FraseDeErro(l10n.scorePlayerError, detalhe: _erro!),
+              ),
+            _FaixaDoEstudo(
+              acordes: _acordesQuePassam,
+              daGravacao: (trecho) =>
+                  _marcasDaCifra.isNotEmpty && _alinhamento[trecho] == null,
+              posicao: _posicao,
+              sistema: _sistema,
+              tom: cifraAtual?.key,
+              ouvindo: rotuloDoFoco(l10n, _foco),
+              ocupado: _trocandoFoco,
+              aberto: painel == _Painel.ouvir,
+              aoOuvir: () => _abrirPainel(_Painel.ouvir, aberto: painel),
+            ),
+            if (_separandoStems)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: ProgressoDaSeparacao(
+                  etapa: _etapaSeparacaoStems,
+                  fracao: _progressoSeparacaoStems,
                   l10n: l10n,
-                  tocando: _tocando,
-                  posicao: _posicao,
-                  duracao: _duracao,
-                  bpmEfetivo: _bpmEfetivo,
-                  cliqueLigado: _cliqueLigado,
-                  loopA: _loopA,
-                  loopB: _loopB,
-                  batidaCorrente: _batidaCorrente,
-                  contagem: _contagemRestante,
-                  bpm: widget.bpm,
-                  time: cifraAtual?.time,
-                  foco: _foco,
-                  temStems: _stems != null,
-                  trocandoFoco: _trocandoFoco,
-                  aoMudarFoco: _mudarFoco,
-                  aoAlternarPlay: _alternarPlay,
-                  aoBuscar: _buscar,
-                  aoDefinirBpm: _definirBpm,
-                  aoAlternarClique: _alternarClique,
-                  aoMarcarA: _marcarLoopA,
-                  aoMarcarB: _marcarLoopB,
-                  aoLimparLoop: _limparLoop,
                 ),
-                if (_stems == null) ...<Widget>[
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      OutlinedButton.icon(
-                        key: const Key('estudo-separar-stems'),
-                        onPressed: _separandoStems ? null : _separarStems,
-                        icon: const Icon(Icons.graphic_eq, size: 18),
-                        label: Text(l10n.audioImportSeparate),
-                      ),
-                      IconButton(
-                        key: const Key('estudo-separacao-info'),
-                        tooltip: l10n.separacaoInfoTitulo,
-                        onPressed: () => mostrarInfoSeparacao(context, l10n),
-                        icon: const Icon(Icons.info_outline, size: 20),
-                      ),
-                    ],
-                  ),
-                ],
-                if (_separandoStems)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: ProgressoDaSeparacao(
-                      etapa: _etapaSeparacaoStems,
-                      fracao: _progressoSeparacaoStems,
-                      l10n: l10n,
-                    ),
-                  ),
-                if (_erroStems != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: FraseDeErro(
-                      l10n.audioImportSeparateFailed,
-                      detalhe: _erroStems!,
-                    ),
-                  ),
-                if (widget.acordes.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 8),
-                  _FaixaDoAgora(
-                    acordes: _acordesQuePassam,
-                    daGravacao: (trecho) =>
-                        _marcasDaCifra.isNotEmpty &&
-                        _alinhamento[trecho] == null,
-                    posicao: _posicao,
-                    sistema: _sistema,
-                    tom: cifraAtual?.key,
-                    l10n: l10n,
-                  ),
-                ],
-                if (widget.bpm != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  PalhetadaDoEstudo(
+              ),
+            if (_erroStems != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: FraseDeErro(
+                  l10n.audioImportSeparateFailed,
+                  detalhe: _erroStems!,
+                ),
+              ),
+            Expanded(
+              child: largo && painel != null
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(child: cifra),
+                        SizedBox(
+                          width: 400,
+                          child: _montarPainel(painel, l10n),
+                        ),
+                      ],
+                    )
+                  : cifra,
+            ),
+            if (!largo && painel != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: tela.height * parteDoPainelDoEstudo,
+                ),
+                child: _montarPainel(painel, l10n),
+              ),
+            if (_preferencias.mostrarPalhetada && widget.bpm != null)
+              ColoredBox(
+                color: KentronColors.surfaceAlt,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: PalhetadaDoEstudo(
                     time: cifraAtual?.time,
                     posicao: _posicao,
                     tocando: _tocando,
                     bpm: widget.bpm!,
-                    padraoInicial: _preferencias.padraoDePalhetada,
-                    aoMudarPadrao: _mudouPadraoDePalhetada,
+                    padrao: _preferencias.padraoDePalhetada,
                   ),
-                ],
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: SizedBox.expand(
-              key: _chaveConteudo,
-              child: SingleChildScrollView(
-                key: const Key('estudo-conteudo'),
-                controller: _rolagem,
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    if (widget.acordes.isNotEmpty) ...<Widget>[
-                      EstudoGuiado(
-                        acordes: _acordesDoEstudo,
-                        acordeAtivo: acordeAtivo,
-                        sistema: _sistema,
-                        tom: cifraAtual?.key,
-                        visaoInicial: _preferencias.visao,
-                        afinacaoInicial: _preferencias.afinacao,
-                        capoInicial: _preferencias.capo,
-                        aoMudarVisao: _mudouVisao,
-                        aoMudarAfinacao: _mudouAfinacao,
-                        aoMudarCapo: _mudouCapo,
-                        desenhar: widget.desenhar,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    // A anotação pessoal da obra (ADR-0060): só com obra salva, e
-                    // só neste aparelho.
-                    if (widget.obraId != null) ...<Widget>[
-                      AnotacaoDaObraCard(
-                        obraId: widget.obraId!,
-                        baseDir: bibliotecaDir(),
-                        ler: widget.lerAnotacao,
-                        salvar: widget.salvarAnotacao,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (cifraAtual != null) ...<Widget>[
-                      CifraRenderizada(
-                        cifra: cifraAtual,
-                        sistema: _sistema,
-                        indiceAtivo: indiceAtivo,
-                        chavesDeLinha: _chavesDaLinha,
-                      ),
-                      const SizedBox(height: 24),
-                    ],
-                  ],
                 ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Transporte extends StatelessWidget {
-  const _Transporte({
-    required this.l10n,
-    required this.tocando,
-    required this.posicao,
-    required this.duracao,
-    required this.bpmEfetivo,
-    required this.cliqueLigado,
-    required this.loopA,
-    required this.loopB,
-    required this.batidaCorrente,
-    required this.contagem,
-    required this.bpm,
-    this.time,
-    required this.foco,
-    required this.temStems,
-    required this.trocandoFoco,
-    required this.aoMudarFoco,
-    required this.aoAlternarPlay,
-    required this.aoBuscar,
-    required this.aoDefinirBpm,
-    required this.aoAlternarClique,
-    required this.aoMarcarA,
-    required this.aoMarcarB,
-    required this.aoLimparLoop,
-  });
-
-  final CoreL10n l10n;
-  final bool tocando;
-  final Duration posicao;
-  final Duration? duracao;
-  final double? bpmEfetivo;
-  final bool cliqueLigado;
-  final Duration? loopA;
-  final Duration? loopB;
-  final int? batidaCorrente;
-  final int? contagem;
-  final double? bpm;
-  final String? time;
-  final FocoDeEscuta foco;
-  final bool temStems;
-  final bool trocandoFoco;
-  final ValueChanged<FocoDeEscuta> aoMudarFoco;
-  final VoidCallback aoAlternarPlay;
-  final ValueChanged<Duration> aoBuscar;
-  final ValueChanged<double> aoDefinirBpm;
-  final ValueChanged<bool> aoAlternarClique;
-  final VoidCallback aoMarcarA;
-  final VoidCallback aoMarcarB;
-  final VoidCallback aoLimparLoop;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = duracao ?? Duration.zero;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        // O pulso: **um** indicador que pisca a cada batida do andamento, com o
-        // BPM ao lado. Sem as bolinhas do compasso — elas afirmavam 3/4, 4/4 ou
-        // 6/8 que o motor (e o usuário) ainda não podem garantir.
-        Row(
-          children: <Widget>[
-            _Pulso(batida: batidaCorrente),
-            const SizedBox(width: 8),
-            if (time != null)
-              Text(
-                // O compasso aparece **só quando é conhecido**: o do motor
-                // confiável ou o que o usuário indicou (`{time}` da obra). O
-                // BPM fica no controle de andamento, abaixo — um lugar só.
-                time!,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            if (contagem != null) ...<Widget>[
-              const SizedBox(width: 16),
-              Text(
-                l10n.studyCountIn,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$contagem',
-                key: const Key('estudo-contagem'),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ],
-        ),
-        if (temStems)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 4),
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 4,
-              children: <Widget>[
-                Text(
-                  l10n.studyListen,
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                DropdownButton<FocoDeEscuta>(
-                  key: const Key('estudo-foco'),
-                  value: foco,
-                  onChanged: trocandoFoco
-                      ? null
-                      : (v) {
-                          if (v != null) aoMudarFoco(v);
-                        },
-                  items: <DropdownMenuItem<FocoDeEscuta>>[
-                    for (final f in kFocosDeEscuta)
-                      DropdownMenuItem<FocoDeEscuta>(
-                        value: f,
-                        key: ValueKey<String>(
-                          'estudo-foco-${idDoFocoDeEscuta(f)}',
-                        ),
-                        child: Text(rotuloDoFoco(l10n, f)),
-                      ),
-                  ],
-                ),
-                if (trocandoFoco)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-              ],
-            ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 4),
-            child: Text(
-              l10n.studySemStems,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        if (temStems && foco != FocoDeEscuta.mixCompleta)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(
-              l10n.studyFocoDestaque,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        Slider(
-          value: posicao.inMilliseconds
-              .clamp(0, total.inMilliseconds)
-              .toDouble(),
-          max: total.inMilliseconds > 0 ? total.inMilliseconds.toDouble() : 1,
-          onChanged: total.inMilliseconds > 0
-              ? (v) => aoBuscar(Duration(milliseconds: v.round()))
-              : null,
-        ),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          runSpacing: 4,
-          children: <Widget>[
-            IconButton(
-              iconSize: 40,
-              icon: Icon(tocando ? Icons.pause_circle : Icons.play_circle),
-              tooltip: tocando ? l10n.studyPause : l10n.studyPlay,
-              onPressed: aoAlternarPlay,
-            ),
-            const SizedBox(width: 8),
-            Text(l10n.studyTempo),
-            const SizedBox(width: 8),
-            IconButton(
-              tooltip: l10n.studyBpmMenos,
-              icon: const Icon(Icons.remove),
-              onPressed: bpmEfetivo == null
-                  ? null
-                  : () => aoDefinirBpm((bpmEfetivo! - 1).roundToDouble()),
-            ),
-            Text(
-              bpmEfetivo == null
-                  ? l10n.audioImportNoReading
-                  : '${bpmEfetivo!.round()} BPM',
-            ),
-            IconButton(
-              tooltip: l10n.studyBpmMais,
-              icon: const Icon(Icons.add),
-              onPressed: bpmEfetivo == null
-                  ? null
-                  : () => aoDefinirBpm((bpmEfetivo! + 1).roundToDouble()),
-            ),
-            TextButton(
-              onPressed: bpmEfetivo == null
-                  ? null
-                  : () => aoDefinirBpm(bpmEfetivo! / 2),
-              child: const Text('÷2'),
-            ),
-            TextButton(
-              onPressed: bpmEfetivo == null
-                  ? null
-                  : () => aoDefinirBpm(bpmEfetivo! * 2),
-              child: const Text('×2'),
-            ),
-            IconButton(
-              tooltip: l10n.studyClick,
-              isSelected: cliqueLigado,
-              icon: Icon(cliqueLigado ? Icons.volume_up : Icons.volume_off),
-              onPressed: bpm == null
-                  ? null
-                  : () => aoAlternarClique(!cliqueLigado),
+            PlayerDoEstudo(
+              tocando: _tocando,
+              posicao: _posicao,
+              duracao: _duracao,
+              contagem: _contagemRestante,
+              batida: _batidaCorrente,
+              bpm: widget.bpm,
+              bpmPedido: _bpmEfetivo,
+              inicio: _loopA,
+              fim: _loopB,
+              aoTocar: _alternarPlay,
+              aoBuscar: _buscar,
+              aoMarcarTrecho: _marcarTrecho,
+              aoAbrirAndamento: () =>
+                  _abrirPainel(_Painel.andamento, aberto: painel),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Row(
-          children: <Widget>[
-            TextButton(onPressed: aoMarcarA, child: const Text('A')),
-            TextButton(onPressed: aoMarcarB, child: const Text('B')),
-            Text(
-              loopA == null || loopB == null
-                  ? l10n.studyLoop
-                  : '${l10n.studyLoop}: ${minutosESegundos(loopA!)}–${minutosESegundos(loopB!)}',
-            ),
-            if (loopA != null || loopB != null)
-              IconButton(
-                tooltip: l10n.acaoCancelar,
-                icon: const Icon(Icons.close, size: 18),
-                onPressed: aoLimparLoop,
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Um indicador que pisca a cada batida — "tic-tac" visual, sem compasso.
-class _Pulso extends StatelessWidget {
-  const _Pulso({required this.batida});
-
-  final int? batida;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    // Pisca no **início** de cada batida: o indicador acende quando o número
-    // muda. Sem acento de barra: não sabemos onde começa o compasso.
-    final aceso = batida != null && batida!.isEven;
-    return Container(
-      width: 14,
-      height: 14,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: batida == null
-            ? cores.outlineVariant
-            : (aceso ? cores.primary : cores.outline),
       ),
     );
   }
@@ -1288,17 +1149,6 @@ Future<String> _mixarFocoPadrao({
   required FocoDeEscuta foco,
 }) => mixarComFoco(mix: mix, stems: stems, foco: foco);
 
-/// O rótulo do foco no seletor do player.
-String rotuloDoFoco(CoreL10n l10n, FocoDeEscuta foco) => switch (foco) {
-  FocoDeEscuta.mixCompleta => l10n.studyFocoMix,
-  FocoDeEscuta.bateria => l10n.stemsBateria,
-  FocoDeEscuta.baixo => l10n.stemsBaixo,
-  FocoDeEscuta.voz => l10n.stemsVoz,
-  FocoDeEscuta.violaoGuitarra => l10n.studyFocoCordas,
-  FocoDeEscuta.teclado => l10n.stemsTeclado,
-  FocoDeEscuta.outros => l10n.studyFocoOutros,
-};
-
 typedef MixarFoco =
     Future<String> Function({
       required String mix,
@@ -1306,23 +1156,20 @@ typedef MixarFoco =
       required FocoDeEscuta foco,
     });
 
-String minutosESegundos(Duration d) {
-  final minutos = d.inMinutes;
-  final segundos = d.inSeconds % 60;
-  return '$minutos:${segundos.toString().padLeft(2, '0')}';
-}
-
-/// A faixa do **agora × depois**: o acorde que soa e a próxima mudança, pelo
-/// tempo do player, com o nome escrito como na cifra. É a contagem que o dono
-/// pediu (2026-12-11) — o acorde anda na linha do tempo, num bloco só.
-class _FaixaDoAgora extends StatelessWidget {
-  const _FaixaDoAgora({
+/// A faixa acima da cifra: o acorde que soa e a próxima mudança, pelo tempo do
+/// player e com o nome escrito como na cifra (dono, 2026-12-11), e o que está
+/// tocando, sempre escrito, com as opções a um toque (ADR-0044, emenda 1a).
+class _FaixaDoEstudo extends StatelessWidget {
+  const _FaixaDoEstudo({
     required this.acordes,
     required this.daGravacao,
     required this.posicao,
     required this.sistema,
     required this.tom,
-    required this.l10n,
+    required this.ouvindo,
+    required this.ocupado,
+    required this.aberto,
+    required this.aoOuvir,
   });
 
   final List<TrechoAcorde> acordes;
@@ -1333,87 +1180,122 @@ class _FaixaDoAgora extends StatelessWidget {
   final Duration posicao;
   final SistemaDeNotacao sistema;
   final String? tom;
-  final CoreL10n l10n;
+  final String ouvindo;
+  final bool ocupado;
+  final bool aberto;
+  final VoidCallback aoOuvir;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final cores = Theme.of(context).colorScheme;
     final segundos = posicao.inMilliseconds / 1000.0;
     final agora = indiceDoAcordeEm(acordes, segundos);
     final depois = proximoAcorde(acordes, segundos);
-    if (agora == null && depois == null) return const SizedBox.shrink();
-    final cores = Theme.of(context).colorScheme;
-    Widget acorde(int trecho, TextStyle estilo, {String resto = ''}) {
+    Widget acorde(int trecho, TextStyle estilo) {
       final nome = nomeDoAcorde(acordes[trecho].acorde, sistema, tom: tom);
-      if (!daGravacao(trecho)) return Text('$nome$resto', style: estilo);
+      if (!daGravacao(trecho)) return Text(nome, style: estilo);
       return Tooltip(
         message: l10n.studyChordFromRecording,
         child: Text(
-          '($nome)$resto',
+          '($nome)',
           style: estilo.copyWith(color: cores.onSurfaceVariant),
         ),
       );
     }
 
-    // O nome é o que o músico escreveu, de qualquer tamanho: não cabendo lado a
-    // lado, o "depois" desce uma linha.
-    Widget parte(String rotulo, Widget nome, {Widget? antes}) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        ?antes,
-        Text(
-          rotulo,
-          style: KentronType.labelSm.copyWith(
-            color: cores.onSurfaceVariant,
-            letterSpacing: 1.0,
-            fontSize: 10,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Flexible(child: nome),
-      ],
+    final miudo = KentronType.bodyMd.copyWith(
+      fontSize: 13,
+      color: cores.onSurfaceVariant,
     );
-
-    return Wrap(
-      spacing: 16,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: <Widget>[
-        parte(
-          l10n.stageNow,
-          agora == null
-              ? Text('—', style: KentronType.notationMd.copyWith(fontSize: 24))
-              : acorde(
-                  agora,
-                  KentronType.notationMd.copyWith(
-                    color: cores.secondary,
-                    fontSize: 24,
-                  ),
-                ),
-        ),
-        parte(
-          l10n.stageAfter,
-          depois == null
-              ? Text(
-                  '—',
-                  style: KentronType.labelMd.copyWith(color: cores.outline),
-                )
-              : acorde(
-                  depois.indice,
-                  KentronType.labelMd.copyWith(
-                    color: cores.primary,
-                    fontSize: 13,
-                  ),
-                  resto: ' · ${depois.faltamS.toStringAsFixed(1)} s',
-                ),
-          antes: const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: Icon(
-              Icons.arrow_forward,
-              size: 14,
-              color: KentronColors.outline,
+    // Nome comprido com letra grande encolhe inteiro: cortado, seria outro acorde.
+    Widget parte(Widget nome, String quando, {bool seta = false}) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: <Widget>[
+          if (seta) Icon(Icons.arrow_forward, size: 16, color: cores.outline),
+          nome,
+          Text(quando, style: miudo),
+        ],
+      ),
+    );
+    return ColoredBox(
+      color: KentronColors.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 16, right: 4),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              // O nome é o que o músico escreveu, de qualquer tamanho: não cabendo
+              // lado a lado, o “depois” desce uma linha.
+              child: Wrap(
+                spacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  if (agora != null)
+                    parte(
+                      acorde(
+                        agora,
+                        KentronType.notationMd.copyWith(color: cores.secondary),
+                      ),
+                      l10n.studyNowSuffix,
+                    ),
+                  if (depois != null)
+                    parte(
+                      acorde(
+                        depois.indice,
+                        KentronType.notationMd.copyWith(
+                          color: cores.primary,
+                          fontSize: 17,
+                        ),
+                      ),
+                      l10n.studyInSeconds(
+                        comUmaCasa(depois.faltamS, l10n.localeName),
+                      ),
+                      seta: true,
+                    ),
+                  if (acordes.isEmpty) Text(l10n.studyListen, style: miudo),
+                ],
+              ),
             ),
-          ),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * .45,
+              ),
+              child: Tooltip(
+                message: l10n.studyListenTo,
+                child: TextButton(
+                  key: const Key('estudo-foco'),
+                  onPressed: aoOuvir,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: <Widget>[
+                      Flexible(child: Text(ouvindo)),
+                      if (ocupado)
+                        const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        Icon(
+                          aberto ? Icons.expand_less : Icons.expand_more,
+                          size: 20,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

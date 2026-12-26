@@ -30,3 +30,7 @@ String diaEMes(DateTime dia, String locale) => DateFormat.Md(locale).format(dia)
 /// O dia da semana abreviado, sem ponto: `dom`, `Sun`.
 String diaDaSemana(DateTime dia, String locale) =>
     DateFormat.E(locale).format(dia).replaceAll('.', '');
+
+/// Um número com uma casa, na escrita do idioma: `1,4` ou `1.4`.
+String comUmaCasa(double valor, String locale) =>
+    NumberFormat('0.0', locale).format(valor);

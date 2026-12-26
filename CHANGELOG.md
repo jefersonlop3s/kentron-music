@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F4.1: Estudo com a cifra grande (2026-12-26)
+
+- No Estudo, a cifra ocupa a tela, com o player embaixo, para uma mão só: voltar e avançar 5 segundos, tocar, repetir um trecho e mudar o andamento.
+- O que está tocando fica sempre escrito acima da cifra, e um toque abre as sete opções de ouvir.
+- Diagramas, afinação, capotraste e palhetada ficam em “Ajustes do estudo”. No computador e no tablet, os diagramas abrem ao lado da cifra.
+- A palhetada aparece só para quem a liga.
+
 ## [fix] Conexão da banda que cai no meio de um pedido (2026-12-26)
 
 - Se o outro aparelho fecha a conexão enquanto o app envia, o app trata como queda de conexão, em vez de deixar um erro solto.

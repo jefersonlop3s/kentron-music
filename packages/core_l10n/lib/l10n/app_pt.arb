@@ -347,17 +347,16 @@
   "studyTitle": "Estudo",
   "studyPlay": "Tocar",
   "studyPause": "Pausar",
-  "studyTempo": "andamento",
   "studyBpmMenos": "diminuir 1 BPM",
   "studyBpmMais": "aumentar 1 BPM",
-  "studyClick": "clique do metrônomo",
+  "studyClick": "Clique do metrônomo",
   "studyLoop": "Loop A-B",
   "studyListen": "Ouvir",
-  "studyFocoMix": "Mix completa (música)",
+  "studyFocoMix": "Mix completa",
   "studyFocoCordas": "Violão / Guitarra",
   "studyFocoOutros": "Outros",
-  "studyFocoDestaque": "Seu instrumento destacado: o stem escolhido fica à frente e os demais atenuados.",
-  "studySemStems": "Separe ou importe os stems para ouvir com foco no seu instrumento; por ora toca a mix completa.",
+  "studyFocoDestaque": "O escolhido fica na frente, e o resto baixinho.",
+  "studySemStems": "Toca a gravação inteira. Separe os instrumentos (stems) para ouvir um deles na frente.",
   "studyGuidedChords": "Diagramas dos acordes",
   "studyChordFromRecording": "Não está na cifra: vem da gravação",
   "studyGuidedTuning": "Afinação",
@@ -373,7 +372,6 @@
   "studyDiagramHidden": "Ocultar",
   "studyKeyboardNote": "As teclas mostram as notas do acorde escrito; afinação e capotraste valem para o violão.",
   "studyPrefsSaveFailed": "Não foi possível salvar as preferências do estudo",
-  "studyStrumTitle": "Palhetada",
   "studyStrumPatternDown": "Para baixo",
   "studyStrumPatternAlternate": "Alternado",
   "studyStrumPatternSyncopated": "Sincopado",
@@ -1429,6 +1427,28 @@
   "referenciasAbrir": "Abrir no YouTube",
   "referenciasMoverCima": "Mover para cima",
   "referenciasMoverBaixo": "Mover para baixo",
-  "ajustesLicencas": "Licenças de terceiros"
-
+  "ajustesLicencas": "Licenças de terceiros",
+  "studyListenTo": "O que ouvir",
+  "studyNowSuffix": "agora",
+  "studyInSeconds": "em {s} s",
+  "@studyInSeconds": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "studySettings": "Ajustes do estudo",
+  "studyTempoTitle": "Andamento",
+  "studyTempoHalf": "Metade",
+  "studyTempoDouble": "Dobro",
+  "studyTempoOriginal": "Como na gravação",
+  "studyBack5": "Voltar 5 segundos",
+  "studyForward5": "Avançar 5 segundos",
+  "studyPassage": "Trecho",
+  "studyPassageStart": "Marcar o começo do trecho",
+  "studyPassageEnd": "Marcar o fim do trecho",
+  "studyPassageEndShort": "Marcar fim",
+  "studyPassageClear": "Tocar a música inteira de novo",
+  "studyStrumShow": "Mostrar a palhetada"
 }
