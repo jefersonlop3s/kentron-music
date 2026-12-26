@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e016/fase-1-palco — E-016, Fase 1 · Palco: oito entregas
+- **Início**: 2026-12-26 00:51 (UTC) · **Última atualização**: 2026-12-26 00:51 (UTC)
+- **Repositórios**: app-music · **Branches**: `e016/fase-1-palco` · **Worktrees**: `.claude/worktrees/ux-fase-1`
+- **Demanda**: dono, em 2026-12-25: "Sim, e prossiga com a próxima fase". A Fase 1 começa antes do ensaio, por decisão dele.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (`song_reader_page.dart`, `linha_da_cifra.dart`, `painel_do_maestro.dart`, `sessao_mesh.dart`, `ajustes_page.dart`, `home_page.dart`, `banda_page.dart`, `links_de_audio.dart` e arquivos novos do Palco), os testes deles, `apps/kentron_app/medicoes/ux/`, os cinco ARBs, `docs/epics/E-016-experiencia-de-uso.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/ROADMAP.md`, `CHANGELOG.md`.
+- **Status**: em andamento
+- **PRs**: nenhum (integração por fast-forward na `main` local)
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
