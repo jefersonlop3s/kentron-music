@@ -76,6 +76,33 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "eventoLinhaTom": "key of {tom}",
+  "@eventoLinhaTom": {
+    "description": "Key of a song in the event comparison.",
+    "placeholders": {
+      "tom": {
+        "type": "String"
+      }
+    }
+  },
+  "eventoLinhaTransicao": "transition: {nota}",
+  "@eventoLinhaTransicao": {
+    "description": "Transition note of a song in the event comparison.",
+    "placeholders": {
+      "nota": {
+        "type": "String"
+      }
+    }
+  },
+  "eventoLinhaParticipante": "Participant: {nome}",
+  "@eventoLinhaParticipante": {
+    "description": "A participant in the event comparison.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
   "dadosArquivoTemMais": "The audio file has more details",
   "@dadosArquivoTemMais": {
     "description": "Card title when the file name can fill empty fields."
@@ -499,7 +526,7 @@
   "@ouvirSemInternet": {
     "description": "Detail of the option that plays the imported recording."
   },
-  "settingsNoteOnStage": "My notes in stage mode",
+  "settingsNoteOnStage": "My notes on stage",
   "@settingsNoteOnStage": {
     "description": "Switch in settings that shows the personal note above the chart in stage mode."
   },
@@ -699,7 +726,7 @@
   "@stageProjectionLinkCopied": {
     "description": "Confirmation shown after copying the projection link."
   },
-  "stageProjectionBlocked": "This song's lyrics are private to the group and cannot be published.",
+  "stageProjectionBlocked": "This song's lyrics are private to the band and cannot be published.",
   "@stageProjectionBlocked": {
     "description": "Shown when the engine refuses to publish the lyrics because the chord chart's lyrics scope is private to the group."
   },
@@ -727,7 +754,7 @@
   "@agendaRetry": {
     "description": "Button that reloads the agenda after a failure."
   },
-  "agendaOpenInStage": "Open in Stage Mode",
+  "agendaOpenInStage": "Open on stage",
   "@agendaOpenInStage": {
     "description": "Opens an event's setlist in Stage Mode, song by song, in the order of the agenda."
   },
@@ -1685,7 +1712,7 @@
   "settingsClearCache": "Clear cache",
   "settingsClearCachePreview": "Clear local audio cache (preview — clears nothing)",
   "settingsPreload": "MIR preload memory",
-  "settingsOriginalVersion": "Original (work version)",
+  "settingsOriginalVersion": "Original (the song's own)",
   "settingsUtcStamp": "UTC (canonical stamp)",
   "settingsDbUtc": "database in UTC",
   "settingsLocalTz": "local time zone",
@@ -1813,7 +1840,7 @@
   "idiomaIngles": "English",
   "idiomaEspanhol": "Español",
   "estudoAbrindo": "Opening the study…",
-  "estudoSemGravacao": "This work has no linked recording.",
+  "estudoSemGravacao": "This song has no recording.",
   "estudoRelocalizando": "Relocating the recording…",
   "estudoRelocalizarFalhou": "Could not relocate the recording",
   "obraAbrirEstudo": "Open in Study",
@@ -1888,13 +1915,13 @@
   "obraCampoAdaptador": "Adapter / translator",
   "obraCampoObraOriginal": "Original work",
   "obraNovaVersao": "New version (other language)",
-  "obraNovaVersaoTitulo": "New version from work",
-  "obraNovaVersaoAjuda": "Creates a new work with the harmony copied. Lyrics and title belong to this version; the original stays untouched.",
+  "obraNovaVersaoTitulo": "New version of this song",
+  "obraNovaVersaoAjuda": "Creates another song with the same chords. Lyrics and title belong to this version; the original stays untouched.",
   "obraNovaVersaoIdiomaObrigatorio": "Enter the official lyric language.",
   "obraNovaVersaoCriar": "Create and edit",
   "obraNovaVersaoSalva": "New version saved",
   "obraCampoTomPreferido": "Preferred key",
-  "libraryColTitle": "Work title",
+  "libraryColTitle": "Song",
   "libraryColArtist": "Artist",
   "libraryColAlbum": "Album/Recording",
   "libraryColTrack": "Track",
@@ -1903,7 +1930,7 @@
   "libraryColKey": "Key",
   "libraryColPreferredKey": "Pref. key",
   "libraryColActions": "Actions",
-  "cifraSalvaNaObra": "Chart saved to the work",
+  "cifraSalvaNaObra": "Chart saved",
   "stemsCincoTitulo": "The five stems",
   "stemsBateria": "Drums",
   "stemsBaixo": "Bass",
@@ -2191,7 +2218,7 @@
   "navRestaurarBackup": "Restore backup",
   "backupExplicacao": "Choose what goes into the file. Songs, schedule and people are light; stems and original audio are heavy.",
   "backupIncluir": "Include in backup",
-  "backupCategoriaTexto": "Works and charts",
+  "backupCategoriaTexto": "Songs and charts",
   "backupCategoriaAgenda": "Schedule",
   "backupCategoriaStem": "Stems",
   "backupCategoriaAudio": "Original audio",
@@ -2290,8 +2317,8 @@
       }
     }
   },
-  "backupNaoReligados": "{n} work(s) not re-linked — open the work and relocate the audio.",
-  "backupObrasRecusadas": "These works in the backup cannot be opened by the app and will not be restored: {obras}.",
+  "backupNaoReligados": "{n, plural, =1{1 song is missing its audio. Open the song and link the audio again.} other{{n} songs are missing their audio. Open each one and link the audio again.}}",
+  "backupObrasRecusadas": "These songs in the backup cannot be opened by the app and will not be restored: {obras}.",
   "@backupObrasRecusadas": {
     "placeholders": {
       "obras": {
@@ -2299,7 +2326,7 @@
       }
     }
   },
-  "backupObrasRecusadasDepois": "{n} work(s) were not restored because the app cannot open them.",
+  "backupObrasRecusadasDepois": "{n, plural, =1{1 song was not restored because the app cannot open it.} other{{n} songs were not restored because the app cannot open them.}}",
   "@backupObrasRecusadasDepois": {
     "placeholders": {
       "n": {
@@ -2307,7 +2334,7 @@
       }
     }
   },
-  "backupForaDoIndice": "{n} work(s) on this device cannot be opened and were left out of the library.",
+  "backupForaDoIndice": "{n, plural, =1{1 song on this device cannot be opened and was left out of the library.} other{{n} songs on this device cannot be opened and were left out of the library.}}",
   "@backupForaDoIndice": {
     "placeholders": {
       "n": {
@@ -2324,7 +2351,7 @@
   },
   "backupRestaurarFalhou": "Could not restore.",
   "backupConferirFalhou": "Could not check the backup.",
-  "backupSemItens": "Nothing in the library yet — import a work to make a backup.",
+  "backupSemItens": "Nothing in the library yet. Add a song to make a backup.",
   "agendaExportCalendar": "Export to calendar",
   "agendaExportCalendarDone": "Schedule exported: {caminho}",
   "@agendaExportCalendarDone": {
@@ -2339,7 +2366,7 @@
   "ouvirYoutube": "YouTube",
   "ouvirDeezer": "Deezer",
   "ouvirSpotify": "Spotify",
-  "ouvirExato": "work link",
+  "ouvirExato": "song link",
   "ouvirBusca": "search by title and artist",
   "ouvirAbrirFalhou": "Could not open the link.",
   "stagePreviousSong": "Previous",
@@ -2368,7 +2395,7 @@
   "ensaioPartirDoEvento": "Start from an event",
   "ensaioAvulso": "Standalone rehearsal",
   "ensaioSemEventos": "No events in the schedule — the rehearsal can be standalone.",
-  "ensaioSemMusicas": "The library is empty — import a work first.",
+  "ensaioSemMusicas": "The library is empty. Add a song first.",
   "ensaioIniciar": "Start rehearsal",
   "ensaioFalhou": "Could not open the rehearsal.",
   "agendaAddParticipant": "Add participant",
@@ -2381,7 +2408,7 @@
   "ajustesSistemaCommonExemplo": "C, D, E, F, G",
   "ajustesSistemaLatinExemplo": "Dó, Ré, Mi, Fá, Sol",
   "ajustesSistemaGermanExemplo": "C, D, E, H (B)",
-  "ajustesSistemaNashvilleExemplo": "1, 4, 5, b7 (from the work key)",
+  "ajustesSistemaNashvilleExemplo": "1, 4, 5, b7 (from the song's key)",
   "ajustesSistemaSalvo": "Notation system saved.",
   "ajustesSistemaFalhou": "Could not save the notation system",
   "ajustesBandaTitulo": "Band charts",
@@ -2666,13 +2693,13 @@
   "@bandaFalhaConexao": {
     "description": "The other device closed the connection or did not answer in time."
   },
-  "bandaFalhaJaNoGrupo": "This band is already one of your groups.",
-  "bandaFalhaLimiteDeGrupos": "You already have 32 groups (the limit).",
+  "bandaFalhaJaNoGrupo": "You are already in this band.",
+  "bandaFalhaLimiteDeGrupos": "You are already in 32 bands (the limit).",
   "bandaGruposTitulo": "My bands and choirs",
-  "bandaGruposCorpo": "Choose the active group. Each group has its own session, members and charts.",
-  "bandaCriarGrupoAcao": "Create a group",
-  "bandaCriarGrupoTitulo": "Create a group",
-  "bandaEntrarOutroGrupoAcao": "Join another group",
+  "bandaGruposCorpo": "Choose the active band. Each band has its own members, charts and stage.",
+  "bandaCriarGrupoAcao": "Create another band",
+  "bandaCriarGrupoTitulo": "Create another band",
+  "bandaEntrarOutroGrupoAcao": "Join another band",
   "bandaTipoGrupo": "Type",
   "bandaTipoBanda": "Band",
   "bandaTipoCoral": "Choir",
@@ -2687,10 +2714,10 @@
     }
   },
   "bandaEhMembro": "Member",
-  "bandaEnviarParaGruposTitulo": "Send to which groups?",
-  "bandaEnviarParaGruposAjuda": "Pick one or more groups. Each group receives it in its own box.",
+  "bandaEnviarParaGruposTitulo": "Send to which bands?",
+  "bandaEnviarParaGruposAjuda": "Pick one or more bands. Each band receives it in its own box.",
   "bandaEnviarParaGruposConfirmar": "Send",
-  "bandaCifraEnviadaAosGrupos": "{n, plural, =1{Sent to 1 group.} other{Sent to {n} groups.}}",
+  "bandaCifraEnviadaAosGrupos": "{n, plural, =1{Sent to 1 band.} other{Sent to {n} bands.}}",
   "@bandaCifraEnviadaAosGrupos": {
     "placeholders": {
       "n": {
@@ -2908,7 +2935,7 @@
   "revisaoGeradaAoLado": "Generated chart kept beside yours, which stays in use.",
   "exportImportarTitulo": "Import spreadsheet (.xlsx)",
   "exportImportarDetalhe": "Repertoire exported from the current app (.xlsx)",
-  "exportImportarAjuda": "Choose the .xlsx export from the current app. The preview shows what will be imported; existing works, repeated rows and invalid values are left out. Nothing is written before you confirm.",
+  "exportImportarAjuda": "Choose the .xlsx export from the current app. The preview shows what will be imported; songs you already have, repeated rows and invalid values are left out. Nothing is written before you confirm.",
   "exportImportarEscolher": "Choose spreadsheet",
   "exportImportarNenhuma": "No spreadsheet chosen",
   "exportImportarLidas": "Rows read: {n}",
@@ -2958,7 +2985,7 @@
       "outros": {"type": "int"}
     }
   },
-  "exportImportarPrevia": "Works that will be imported",
+  "exportImportarPrevia": "Songs that will be imported",
   "exportImportarAcao": "Import ({n})",
   "@exportImportarAcao": {
     "placeholders": {
@@ -2966,9 +2993,9 @@
     }
   },
   "exportImportarImportando": "Importing…",
-  "exportImportarSemNovas": "No new works to import.",
+  "exportImportarSemNovas": "No new songs to import.",
   "exportImportarConfirmarTitulo": "Confirm import",
-  "exportImportarConfirmarCorpo": "{n} works will be created in the local Library. Existing works and repeated rows are not changed.",
+  "exportImportarConfirmarCorpo": "{n} songs will be created in the Library. Songs you already have and repeated rows are not changed.",
   "@exportImportarConfirmarCorpo": {
     "placeholders": {
       "n": {"type": "int"}
@@ -3117,7 +3144,7 @@
   "comunidadeEditarFormacao": "Edit formation",
   "comunidadeNomeFormacao": "Formation name",
   "comunidadeIntegrantes": "Members",
-  "comunidadeBanda": "Band/group",
+  "comunidadeBanda": "Band",
   "comunidadeVincularDispositivo": "Link device",
   "comunidadeEscolherPessoa": "Person",
   "comunidadeMembroSemBanda": "No band members to link.",

@@ -129,7 +129,7 @@ void main() {
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Esta obra não tem gravação vinculada.'), findsOneWidget);
+    expect(find.text('Esta música não tem gravação.'), findsOneWidget);
     expect(find.byType(StudyPage), findsNothing);
   });
 

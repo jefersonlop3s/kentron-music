@@ -251,6 +251,6 @@ void main() {
 
     expect(aberturas, 1);
     expect(carregamentos, 2);
-    expect(find.text('Cifra salva na obra'), findsOneWidget);
+    expect(find.text('Cifra salva'), findsOneWidget);
   });
 }

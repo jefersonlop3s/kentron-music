@@ -240,7 +240,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Não foi possível abrir a anotação desta obra.'),
+      find.text('Não foi possível abrir a anotação desta música.'),
       findsOneWidget,
     );
     expect(

@@ -2671,7 +2671,7 @@ void main() {
         },
       );
       expect(idSalvo, 'gravacao', reason: 'grava na obra da gravação salva');
-      expect(find.text('Cifra salva na obra'), findsOneWidget);
+      expect(find.text('Cifra salva'), findsOneWidget);
       expect(find.text('Usar a gerada'), findsNothing);
     });
 
@@ -2703,7 +2703,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Cifra salva na obra'),
+          find.text('Cifra salva'),
           findsNothing,
           reason: 'a cifra da obra não é esta: dizer "salva" seria mentira',
         );
@@ -2714,7 +2714,7 @@ void main() {
 
         expect(usos, <String>['gravacao:rev-g']);
         expect(find.byKey(const Key('usar-a-gerada')), findsNothing);
-        expect(find.text('Cifra salva na obra'), findsOneWidget);
+        expect(find.text('Cifra salva'), findsOneWidget);
         expect(
           find.text(
             'A cifra gerada passou a ser a em uso. A sua ficou no histórico.',
@@ -2959,7 +2959,7 @@ void main() {
 
       await esperarDetalheDoErro(tester, 'revisão sumiu');
       expect(find.byKey(const Key('usar-a-gerada')), findsOneWidget);
-      expect(find.text('Cifra salva na obra'), findsNothing);
+      expect(find.text('Cifra salva'), findsNothing);
     });
 
     testWidgets('se salvar falha, a tela não diz nem "salva" nem "ao lado"', (
@@ -2969,7 +2969,7 @@ void main() {
         tester,
         salvarTexto: (id, texto) async => throw StateError('disco cheio'),
       );
-      expect(find.text('Cifra salva na obra'), findsNothing);
+      expect(find.text('Cifra salva'), findsNothing);
       expect(find.byKey(const Key('usar-a-gerada')), findsNothing);
       // A cifra gerada continua disponível para ver: o músico não perde o que viu.
       await tester.tap(find.byKey(const Key('ver-cifra-com-grade')));

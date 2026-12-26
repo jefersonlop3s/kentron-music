@@ -677,7 +677,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Listen'), findsOneWidget);
-    expect(find.text('work link'), findsOneWidget, reason: 'YouTube tem link');
+    expect(find.text('song link'), findsOneWidget, reason: 'YouTube tem link');
     await tester.tap(find.text('YouTube'));
     await tester.pumpAndSettle();
 

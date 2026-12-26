@@ -207,7 +207,7 @@ void main() {
       ],
     );
 
-    expect(find.text('Obras e cifras'), findsOneWidget);
+    expect(find.text('Músicas e cifras'), findsOneWidget);
     expect(find.text('Stems'), findsOneWidget);
     expect(find.text('Total estimado: 300 B'), findsOneWidget);
   });
@@ -582,13 +582,13 @@ void main() {
 
     expect(
       find.textContaining(
-        '2 obra(s) não foram restauradas porque o app não consegue abri-las.',
+        '2 músicas não foram restauradas porque o app não consegue abri-las.',
       ),
       findsOneWidget,
     );
     expect(
       find.textContaining(
-        '1 obra(s) deste aparelho não abrem e ficaram de fora da biblioteca.',
+        '1 música deste aparelho não abre e ficou de fora da biblioteca.',
       ),
       findsOneWidget,
     );

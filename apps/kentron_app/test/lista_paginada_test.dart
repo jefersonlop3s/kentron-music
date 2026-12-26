@@ -172,11 +172,15 @@ void main() {
         final proxima = find.byKey(const Key('biblioteca-pagina-proxima'));
         final anterior = find.byKey(const Key('biblioteca-pagina-anterior'));
         await tester.scrollUntilVisible(proxima, 400, scrollable: lista);
+        await tester.ensureVisible(proxima);
+        await tester.pumpAndSettle();
         await tester.tap(proxima);
         await tester.pumpAndSettle();
         expect(find.text('Obra 025').hitTestable(), findsOneWidget);
 
         await tester.scrollUntilVisible(anterior, 400, scrollable: lista);
+        await tester.ensureVisible(anterior);
+        await tester.pumpAndSettle();
         await tester.tap(anterior);
         await tester.pumpAndSettle();
         expect(find.text('Obra 000').hitTestable(), findsOneWidget);

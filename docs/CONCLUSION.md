@@ -1,5 +1,11 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.13: Uma palavra para cada coisa (2026-12-25)
+
+- **Gate:** `palavras_do_musico_test.dart` lê os cinco arquivos de texto e reprova “obra”, “Modo Palco” e “grupo” fora da lista de direito autoral. Na primeira rodada pegou dois textos que a busca à mão deixou passar.
+- **Conferido:** a comparação de eventos (`linhasLegiveisDoEvento`) tinha o português escrito no código; foi para os arquivos de idioma.
+- **Sobrou para a F3.5:** âncora, sucessor e condutor.
+
 ## E-016 · F2.12: Dados da música sem trocar o que foi digitado (2026-12-25)
 
 - **Medido no iPhone 8:** os alvos na tela foram de 13 para 6, o estouro acabou e nada rola (eram 1369 px).

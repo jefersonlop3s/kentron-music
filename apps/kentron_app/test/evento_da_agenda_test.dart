@@ -1,54 +1,60 @@
+import 'dart:ui' show Locale;
+
+import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda.dart';
 
 void main() {
-  test('o texto canônico leva capo, BPM, compasso, medley e nota de transição', () {
-    const evento = EventoAgenda(
-      id: 'culto-f11',
-      nome: 'Culto F1.1',
-      data: '2026-12-21',
-      tipo: 'culto',
-      execucoes: <ExecucaoAgenda>[
-        ExecucaoAgenda(
-          songId: 'santo',
-          titulo: 'Santo',
-          tom: 'D',
-          capo: 2,
-          bpm: 72,
-          compasso: '6/8',
-          medley: true,
-          notaTransicao: 'Ponte direta em Em',
-          atribuicoes: <AtribuicaoAgenda>[],
-        ),
-        ExecucaoAgenda(
-          songId: 'arranjo-coral',
-          titulo: 'Santo (arranjo)',
-          atribuicoes: <AtribuicaoAgenda>[],
-        ),
-      ],
-      participantes: <ParticipanteAgenda>[],
-      core: 'falso 0.0.0',
-    );
-    final texto = eventoParaTexto(evento);
-    final lido = EventoRecebido.ler(texto);
-    expect(lido, isNotNull);
-    expect(lido!.paraTexto(), texto);
-    final primeira = lido.execucoes.first;
-    expect(primeira.capo, 2);
-    expect(primeira.bpm, 72);
-    expect(primeira.compasso, '6/8');
-    expect(primeira.medley, true);
-    expect(primeira.notaTransicao, 'Ponte direta em Em');
-    // Ausente é não declarado: não vira 0/false no texto.
-    final segunda = lido.execucoes.last;
-    expect(segunda.capo, isNull);
-    expect(segunda.bpm, isNull);
-    expect(segunda.compasso, isNull);
-    expect(segunda.medley, isNull);
-    expect(segunda.notaTransicao, isNull);
-    expect(texto.contains('"capo":0'), isFalse);
-  });
+  test(
+    'o texto canônico leva capo, BPM, compasso, medley e nota de transição',
+    () {
+      const evento = EventoAgenda(
+        id: 'culto-f11',
+        nome: 'Culto F1.1',
+        data: '2026-12-21',
+        tipo: 'culto',
+        execucoes: <ExecucaoAgenda>[
+          ExecucaoAgenda(
+            songId: 'santo',
+            titulo: 'Santo',
+            tom: 'D',
+            capo: 2,
+            bpm: 72,
+            compasso: '6/8',
+            medley: true,
+            notaTransicao: 'Ponte direta em Em',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+          ExecucaoAgenda(
+            songId: 'arranjo-coral',
+            titulo: 'Santo (arranjo)',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+        ],
+        participantes: <ParticipanteAgenda>[],
+        core: 'falso 0.0.0',
+      );
+      final texto = eventoParaTexto(evento);
+      final lido = EventoRecebido.ler(texto);
+      expect(lido, isNotNull);
+      expect(lido!.paraTexto(), texto);
+      final primeira = lido.execucoes.first;
+      expect(primeira.capo, 2);
+      expect(primeira.bpm, 72);
+      expect(primeira.compasso, '6/8');
+      expect(primeira.medley, true);
+      expect(primeira.notaTransicao, 'Ponte direta em Em');
+      // Ausente é não declarado: não vira 0/false no texto.
+      final segunda = lido.execucoes.last;
+      expect(segunda.capo, isNull);
+      expect(segunda.bpm, isNull);
+      expect(segunda.compasso, isNull);
+      expect(segunda.medley, isNull);
+      expect(segunda.notaTransicao, isNull);
+      expect(texto.contains('"capo":0'), isFalse);
+    },
+  );
 
   test('texto antigo (sem os campos da F1.1) continua canônico', () {
     const antigo =
@@ -93,12 +99,22 @@ void main() {
       participantes: <ParticipanteAgenda>[],
       core: 'falso 0.0.0',
     );
-    final linhas = linhasLegiveisDoEvento(eventoParaTexto(evento));
-    final linha = linhas.firstWhere((String l) => l.startsWith('obra: santo'));
-    expect(linha, contains('capo 2'));
-    expect(linha, contains('BPM 72'));
-    expect(linha, contains('compasso 6/8'));
-    expect(linha, contains('medley'));
-    expect(linha, contains('transição Ponte direta'));
+    final texto = eventoParaTexto(evento);
+    expect(
+      linhasLegiveisDoEvento(
+        lookupCoreL10n(const Locale('pt')),
+        texto,
+        nomes: const <String, String>{'santo': 'Santo'},
+      ),
+      contains(
+        'Música: Santo · tom D · capo 2 · 72 BPM · 6/8 · medley · '
+        'passagem: Ponte direta',
+      ),
+    );
+    expect(
+      linhasLegiveisDoEvento(lookupCoreL10n(const Locale('es')), texto),
+      contains(startsWith('Canción: santo · tono D')),
+      reason: 'na língua da tela; sem nome conhecido, fica o id',
+    );
   });
 }

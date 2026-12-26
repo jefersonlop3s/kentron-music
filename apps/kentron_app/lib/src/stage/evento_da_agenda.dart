@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 
 /// Os campos da F1.1 (E-006) de uma execução, só quando declarados: evento
@@ -203,34 +204,39 @@ List<AtribuicaoAgenda>? _atribuicoes(Object? bruto) {
   return saida;
 }
 
-/// As linhas legíveis do evento para a comparação visual (ADR-0043): nome,
-/// data, tipo, obras com tom/versão/escala e participantes, uma linha por item.
-/// [data] escreve a data no idioma da tela.
+/// As linhas do evento para a comparação visual (ADR-0043), uma por item e na
+/// língua da tela. [data] escreve a data por extenso; [nomes] dá o nome da música
+/// pelo id — sem nome conhecido, fica o id.
 List<String> linhasLegiveisDoEvento(
+  CoreL10n l10n,
   String texto, {
   String Function(String iso)? data,
+  Map<String, String> nomes = const <String, String>{},
 }) {
   final evento = EventoRecebido.ler(texto);
   if (evento == null) return texto.split('\n');
+  bool tem(String? valor) => (valor ?? '').isNotEmpty;
   return <String>[
-    'nome: ${evento.nome}',
-    if ((evento.data ?? '').isNotEmpty) 'data: ${data?.call(evento.data!) ?? evento.data}',
-    if ((evento.tipo ?? '').isNotEmpty) 'tipo: ${evento.tipo}',
+    '${l10n.agendaParticipantName}: ${evento.nome}',
+    if (tem(evento.data))
+      '${l10n.agendaEventDate}: ${data?.call(evento.data!) ?? evento.data}',
+    if (tem(evento.tipo)) '${l10n.agendaEventType}: ${evento.tipo}',
     for (final EntradaAgenda e in evento.execucoes)
       <String>[
-        'obra: ${e.songId}',
-        if ((e.tom ?? '').isNotEmpty) ' · tom ${e.tom}',
-        if (e.capo != null) ' · capo ${e.capo}',
-        if (e.bpm != null) ' · BPM ${e.bpm}',
-        if ((e.compasso ?? '').isNotEmpty) ' · compasso ${e.compasso}',
-        if (e.medley == true) ' · medley',
-        if ((e.notaTransicao ?? '').isNotEmpty)
-          ' · transição ${e.notaTransicao}',
-        if ((e.versao ?? '').isNotEmpty) ' · versão ${e.versao}',
+        '${l10n.ordemMusica}: ${nomes[e.songId] ?? e.songId}',
+        if (tem(e.tom)) l10n.eventoLinhaTom(e.tom!),
+        if (e.capo case final capo?) l10n.eventoCapo(capo),
+        if (e.bpm != null) '${e.bpm} BPM',
+        if (tem(e.compasso)) e.compasso!,
+        if (e.medley ?? false) l10n.agendaExecutionMedley.toLowerCase(),
+        if (tem(e.notaTransicao)) l10n.eventoLinhaTransicao(e.notaTransicao!),
+        if (tem(e.versao)) e.versao!,
         for (final AtribuicaoAgenda a in e.atribuicoes)
-          if (a.nomes.isNotEmpty) ' · ${a.papel}: ${a.nomes.join(', ')}',
-      ].join(),
+          if (a.nomes.isNotEmpty) '${a.papel}: ${a.nomes.join(', ')}',
+      ].join(' · '),
     for (final ParticipanteAgenda p in evento.participantes)
-      'participante: ${p.nome}${p.papeis.isEmpty ? '' : ' (${p.papeis.join(', ')})'}',
+      l10n.eventoLinhaParticipante(
+        p.papeis.isEmpty ? p.nome : '${p.nome} (${p.papeis.join(', ')})',
+      ),
   ];
 }

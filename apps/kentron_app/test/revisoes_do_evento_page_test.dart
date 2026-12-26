@@ -409,7 +409,7 @@ void main() {
     );
     await menu(tester, revBanda, 'Comparar com o em uso');
     expect(find.text('O que muda'), findsOneWidget);
-    expect(find.text('+ obra: quao-grande'), findsOneWidget);
+    expect(find.text('+ Música: quao-grande'), findsOneWidget);
     expect(find.text('− nome: Culto de domingo'), findsNothing);
     await tester.tap(find.widgetWithText(FilledButton, 'Usar esta'));
     await tester.pumpAndSettle();

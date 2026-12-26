@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F2.13: Uma palavra para cada coisa (2026-12-25)
+
+- O app usa uma palavra para cada coisa: “música”, “cifra”, “palco” e “banda”, nos três idiomas.
+- Ao comparar versões de um evento, aparece o nome da música, e o texto acompanha o idioma escolhido.
+- Avisos do backup contam direito: “1 música” e “2 músicas”, sem “(s)”.
+
 ## [feat] E-016 F2.12: Dados da música sem trocar o que foi digitado (2026-12-25)
 
 - Em “Editar dados”, completar pelo arquivo não apaga mais o que você digitou, e a tela diz o que foi preenchido.

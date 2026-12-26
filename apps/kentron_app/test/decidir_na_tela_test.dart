@@ -424,7 +424,7 @@ void main() {
 
       expect(
         _texto(tester, 'banda-decidir-da-banda'),
-        'Culto de domingo · 2026-12-20\nCharts: santo, quao-grande',
+        'Culto de domingo · Sunday, December 20\nCharts: santo, quao-grande',
       );
       expect(
         _texto(tester, 'banda-decidir-minha'),

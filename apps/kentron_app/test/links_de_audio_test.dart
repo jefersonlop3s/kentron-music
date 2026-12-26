@@ -87,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('link da obra'),
+      find.text('link da música'),
       findsOneWidget,
       reason: 'Spotify veio da obra',
     );

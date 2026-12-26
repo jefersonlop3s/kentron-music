@@ -151,7 +151,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('leitura-enviar-a-banda')));
         await tester.pumpAndSettle();
-        expect(find.text('Send to which groups?'), findsOneWidget);
+        expect(find.text('Send to which bands?'), findsOneWidget);
         await tester.tap(
           find.byKey(Key('enviar-grupo-${'b' * 32}')),
         );
@@ -161,7 +161,7 @@ void main() {
 
         expect(cifrasA.chamadas, <String>['obra:santo']);
         expect(cifrasB.chamadas, <String>['obra:santo']);
-        expect(find.text('Sent to 2 groups.'), findsOneWidget);
+        expect(find.text('Sent to 2 bands.'), findsOneWidget);
       },
     );
 

@@ -1097,12 +1097,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                 constraints: const BoxConstraints(maxHeight: 200),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: _erroDoNucleo == null
-                      ? AreaDeErro(
+                  child: _erroDoNucleo != null
+                      ? FraseDeErro(recusa, detalhe: _erroDoNucleo!)
+                      : AreaDeErro(
                           mensagem: l10n.agendaSaveFailed,
                           motivo: recusa,
-                        )
-                      : FraseDeErro(recusa, detalhe: _erroDoNucleo!),
+                        ),
                 ),
               ),
             KentronRodape(

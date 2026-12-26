@@ -346,7 +346,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nova versão (outra língua)'));
     await tester.pumpAndSettle();
-    expect(find.text('Nova versão a partir da obra'), findsOneWidget);
+    expect(find.text('Nova versão desta música'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('derivada-titulo')), 'Holy');
     await tester.tap(find.byKey(const Key('derivada-criar')));

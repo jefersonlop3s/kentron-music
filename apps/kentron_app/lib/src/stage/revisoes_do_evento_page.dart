@@ -188,12 +188,18 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
     final atual = h.atualRevisao;
     if (atual == null) return;
     String data(String iso) => dataDoEventoPorExtenso(context, iso) ?? iso;
+    final l10n = CoreL10n.of(context);
+    final nomes = <String, String>{
+      for (final e in widget.evento.execucoes) e.songId: e.titulo,
+    };
+    String legivel(String texto) =>
+        linhasLegiveisDoEvento(l10n, texto, data: data, nomes: nomes).join('\n');
     final usar = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ComparacaoDeRevisoesPage(
           titulo: widget.evento.nome,
-          antes: linhasLegiveisDoEvento(atual.texto, data: data).join('\n'),
-          depois: linhasLegiveisDoEvento(r.texto, data: data).join('\n'),
+          antes: legivel(atual.texto),
+          depois: legivel(r.texto),
         ),
       ),
     );

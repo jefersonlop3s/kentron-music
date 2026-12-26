@@ -80,7 +80,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(AlertDialog),
-        matching: find.text('Create a group'),
+        matching: find.text('Create another band'),
       ),
       findsOneWidget,
     );

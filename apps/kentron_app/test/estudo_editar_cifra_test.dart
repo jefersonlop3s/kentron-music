@@ -145,7 +145,7 @@ void main() {
       expect(lidos, <String>['{title: Santo}\n[C]Novo\n']);
       expect(find.text('Novo'), findsWidgets);
       expect(find.text('Antigo'), findsNothing);
-      expect(find.text('Cifra salva na obra'), findsOneWidget);
+      expect(find.text('Cifra salva'), findsOneWidget);
       expect(
         motor.chamadas.where((c) => c == 'abrir:/tmp/mix.wav'),
         hasLength(1),

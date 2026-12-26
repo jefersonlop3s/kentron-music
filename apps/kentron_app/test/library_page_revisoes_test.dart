@@ -487,7 +487,7 @@ void main() {
       );
       await menuDaObra(tester, 'Gerar cifra da gravação');
       expect(
-        find.text('Esta obra não tem gravação vinculada.'),
+        find.text('Esta música não tem gravação.'),
         findsOneWidget,
       );
       expect(find.text('Não há análise salva desta gravação'), findsNothing);
@@ -505,7 +505,7 @@ void main() {
       );
       await menuDaObra(tester, 'Gerar cifra da gravação');
       expect(find.text('Não há análise salva desta gravação'), findsOneWidget);
-      expect(find.text('Esta obra não tem gravação vinculada.'), findsNothing);
+      expect(find.text('Esta música não tem gravação.'), findsNothing);
     });
 
     testWidgets('se a geração falha, a falha aparece', (tester) async {
