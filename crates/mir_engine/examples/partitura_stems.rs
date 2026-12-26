@@ -15,8 +15,8 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use mir_engine::pitch_polifonico::{self, decodificar_com, inferir, Limiares, NotaPolifonica};
-use mir_engine::{decode, stems_onnx, wav, Opts};
+use mir_engine::pitch_polifonico::{self, Limiares, NotaPolifonica, decodificar_com, inferir};
+use mir_engine::{Opts, decode, stems_onnx, wav};
 
 /// Ticks por semínima: a grade é de semicolcheias.
 const POR_SEMINIMA: u32 = 4;
@@ -32,7 +32,8 @@ struct Nota {
 struct Parte {
     nome: &'static str,
     clave: (&'static str, u8),
-    /// Voz de homem, guitarra e baixo se escrevem uma oitava acima do que soam.
+    /// Guitarra e baixo usam clave com o 8 embaixo: escrevem-se uma oitava acima
+    /// do que soam. O `<pitch>` do MusicXML continua sendo a altura que soa.
     oitava_abaixo: bool,
     notas: Vec<Nota>,
 }
@@ -212,7 +213,7 @@ fn figuras(mut ticks: u32) -> Vec<(u32, &'static str, bool)> {
     saida
 }
 
-fn escrever_notas(x: &mut String, midis: &[u8], oitava: u8, ticks: u32, antes: bool, depois: bool) {
+fn escrever_notas(x: &mut String, midis: &[u8], ticks: u32, antes: bool, depois: bool) {
     const PASSOS: [(&str, i8); 12] = [
         ("C", 0),
         ("C", 1),
@@ -244,7 +245,7 @@ fn escrever_notas(x: &mut String, midis: &[u8], oitava: u8, ticks: u32, antes: b
                 if alter != 0 {
                     let _ = write!(x, "<alter>{alter}</alter>");
                 }
-                let _ = write!(x, "<octave>{}</octave></pitch>", midi / 12 - 1 + oitava);
+                let _ = write!(x, "<octave>{}</octave></pitch>", midi / 12 - 1);
             } else {
                 x.push_str("<rest/>");
             }
@@ -325,14 +326,13 @@ fn musicxml(
             for n in p.notas.iter().filter(|n| n.inicio < ate && n.fim > de) {
                 let (a, b) = (n.inicio.max(de), n.fim.min(ate));
                 if a > cursor {
-                    escrever_notas(&mut x, &[], 0, a - cursor, false, false);
+                    escrever_notas(&mut x, &[], a - cursor, false, false);
                 }
-                let oitava = u8::from(p.oitava_abaixo);
-                escrever_notas(&mut x, &n.midis, oitava, b - a, n.inicio < a, n.fim > b);
+                escrever_notas(&mut x, &n.midis, b - a, n.inicio < a, n.fim > b);
                 cursor = b;
             }
             if cursor < ate {
-                escrever_notas(&mut x, &[], 0, ate - cursor, false, false);
+                escrever_notas(&mut x, &[], ate - cursor, false, false);
             }
             x.push_str("</measure>\n");
         }
