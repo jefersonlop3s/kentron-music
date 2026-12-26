@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/adr0072-cohere-asr — ADR de adoção do Cohere Transcribe e correção de esforço
-- **Início**: 2026-12-26 14:03 (UTC) · **Última atualização**: 2026-12-26 14:03 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/adr0072-cohere-asr` (worktree separado) · **Worktrees**: `app-music-wt-adr0072`
-- **Demanda**: dono (2026-12-26): *"Vamos adotar .. os números são melhores do que temos hoje"* e correção de calibração: planejamento dizia 24 semanas até a V1, o projeto está com ~6 semanas e próximo da V1. Preparar a ADR de adoção (proposta para aceite do dono) e registrar a correção de esforço no insight.
-- **Paths sob edição**: `docs/adr/0072-cohere-transcribe-como-asr-do-produto.md` (novo), `docs/adr/ADR-INDEX.md`, `docs/insights/2026-12-26-qwen3-asr-e-cohere-transcribe-2b-contra-whisper.md`, `docs/epics/E-008-transcricao-de-letra-cantada-asr.md`. **Não tocar** em `apps/`, `crates/`, ARBs, `models/MANIFEST.toml`, `docs/PENDING.md`/CONCLUSION/CHANGELOG nem nos paths da `e016/fase-4-estudar`.
-- **Status**: em andamento — criar ADR-0072 (Proposto, aguardando aceite), atualizar índice/insight (esforço recalibrado pela velocidade real de 24→6 semanas) e linkar E-008; sem código de produto.
-- **PRs**: nenhum
-
 ### e016/fase-4-estudar — E-016, Fase 4 · Estudar e importar: seis entregas
 - **Início**: 2026-12-26 13:58 (UTC) · **Última atualização**: 2026-12-26 13:58 (UTC)
 - **Repositórios**: app-music
@@ -60,6 +52,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/adr0072-cohere-asr — ADR de adoção do Cohere Transcribe e correção de esforço
+- **Início**: 2026-12-26 14:03 (UTC) · **Conclusão**: 2026-12-26 14:05 (UTC)
+- **Repositórios**: app-music (`main` local em `605b6ab3`, sem push) · **Branches**: `opencode/adr0072-cohere-asr`, integrada por ff em `605b6ab3` e apagada (`git cherry main` vazio, `git diff` vazio) · **Worktrees**: removido
+- **Demanda**: dono (2026-12-26): *"Vamos adotar .. os números são melhores do que temos hoje"* e correção de calibração: planejamento dizia 24 semanas até a V1, o projeto está com ~6 semanas e próximo da V1. Preparar a ADR de adoção (proposta para aceite do dono) e registrar a correção de esforço no insight.
+- **Resultado**: [ADR-0072](../docs/adr/0072-cohere-transcribe-como-asr-do-produto.md) **Proposto** (aguardando aceite do dono): Cohere Transcribe 2.0 Nano (450M) como padrão, 2B opcional no desktop, runtime ONNX int8 em `ort` (fallback GGUF/llama.cpp ou `cohere_transcribe_rs`), contrato `PalavraTempo` preservado, Whisper como fallback até os portões e distribuição com sha256/`MANIFEST`/auditoria; `ADR-INDEX` aponta próximo livre `ADR-0073`; E-008 linkado. No insight, estimativa de esforço recalibrada pela velocidade real (24→~6 semanas): ~1 dia / 3–5 dias / 1–2 semanas / 2–3 semanas.
+- **Aberto**: aceite da ADR-0072 (ou emenda de escopo) pelo dono antes de qualquer código; nenhum app, crate, ARB, `MANIFEST`, PENDING/CONCLUSION/CHANGELOG ou path da Fase 4 foi tocado.
+- **PRs**: nenhum
 
 ### opencode/exp-asr-qwen-cohere — experimento ASR: Qwen3-ASR e Cohere Transcribe 2 (sem trocar o app)
 - **Início**: 2026-12-26 12:03 (UTC) · **Conclusão**: 2026-12-26 13:57 (UTC)
