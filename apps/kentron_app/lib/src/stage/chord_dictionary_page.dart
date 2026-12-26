@@ -294,7 +294,7 @@ class _CartaoDoAcorde extends StatelessWidget {
             else if (visao == VisaoDoDicionario.teclado)
               if (acorde.notas.isEmpty)
                 Text(
-                  l10n.dicionarioAbstain(l10n.afinacaoAbstain),
+                  l10n.dicionarioSemDesenho,
                   style: TextStyle(color: cores.onSurfaceVariant),
                 )
               else

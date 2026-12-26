@@ -1904,5 +1904,6 @@
   "monitorFaixa": "Faixa para transmissão",
   "monitorFaixaDetalhe": "As duas primeiras linhas",
   "monitorRetorno": "Retorno do palco",
-  "monitorSoNestaTela": "Os botões mudam só esta tela, não o telão."
+  "monitorSoNestaTela": "Os botões mudam só esta tela, não o telão.",
+  "dicionarioSemDesenho": "Sem desenho para este acorde"
 }

@@ -1904,5 +1904,6 @@
   "monitorFaixa": "Franja para la transmisión",
   "monitorFaixaDetalhe": "Las dos primeras líneas",
   "monitorRetorno": "Retorno del escenario",
-  "monitorSoNestaTela": "Los botones cambian solo esta pantalla, no la pantalla grande."
+  "monitorSoNestaTela": "Los botones cambian solo esta pantalla, no la pantalla grande.",
+  "dicionarioSemDesenho": "Sin diagrama para este acorde"
 }

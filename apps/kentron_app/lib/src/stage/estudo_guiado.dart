@@ -784,9 +784,10 @@ class _CartaoDeDiagrama extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Text(
-                l10n.dicionarioAbstain(
-                  desenhado.motivo ?? l10n.afinacaoAbstain,
-                ),
+                switch (desenhado.motivo) {
+                  final motivo? => l10n.dicionarioAbstain(motivo),
+                  null => l10n.dicionarioSemDesenho,
+                },
                 textAlign: TextAlign.center,
                 style: Theme.of(
                   context,

@@ -45,5 +45,9 @@
   "pastaImportarCopiados": "Os ficheiros são copiados para a app",
   "pastaImportarFicam": "Os ficheiros ficam onde estão",
   "pastaImportarModoMoverDetalhe": "Tira os ficheiros da pasta; outras aplicações deixam de encontrá-los.",
-  "pastaImportarMovidos": "Os ficheiros são movidos para a app"
+  "pastaImportarMovidos": "Os ficheiros são movidos para a app",
+  "monitorAgora": "Agora no ecrã",
+  "monitorSoNestaTela": "Os botões mudam só este ecrã, não o de projeção.",
+  "monitorUltimaSecao": "É a última secção",
+  "monitorSecaoSemLetra": "Esta secção não tem letra."
 }

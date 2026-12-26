@@ -3920,5 +3920,6 @@
   "monitorFaixa": "Broadcast caption",
   "monitorFaixaDetalhe": "The first two lines",
   "monitorRetorno": "Stage return",
-  "monitorSoNestaTela": "The buttons change this screen only, not the main screen."
+  "monitorSoNestaTela": "The buttons change this screen only, not the main screen.",
+  "dicionarioSemDesenho": "No diagram for this chord"
 }

@@ -242,7 +242,7 @@ void main() {
     expect(find.byKey(const Key('dicionario-afinacao')), findsOneWidget);
   });
 
-  testWidgets('no teclado, acorde sem notas mostra a abstenção', (
+  testWidgets('no teclado, acorde sem notas diz que não há desenho', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 2400);
@@ -268,7 +268,7 @@ void main() {
 
     expect(find.byType(TecladoDoAcorde), findsNothing);
     expect(
-      find.text('Sem posição: abstenção (sem evidência)'),
+      find.text('Sem desenho para este acorde'),
       findsOneWidget,
     );
   });
