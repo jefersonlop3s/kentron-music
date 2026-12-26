@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F1.5: avisar sem esconder a cifra (2026-12-25)
+
+**Status:** 🟢 entregue; falta conferir com a banda, em aparelhos de verdade
+
+- **Medido:** no iPhone 8 a folha cobre 30% da tela, e no celular, 40%. Nos dois, a primeira estrofe da música da foto fica inteira à vista. Antes, um diálogo com botões de 36 px abria no meio da cifra.
+- **A janela da cifra de quem conduz,** com um aviso no ar: de 469 para 579 px no celular e de 285 para 395 px no iPhone 8.
+- **Botões:** 56 px em duas colunas; em tela com menos de 700 px de altura, 48 px em três colunas, sem cabeçalho. O desenho aprovado previa 56 nos dois; com 56 a folha cobria a última linha da estrofe no iPhone 8.
+- **Estados:** na página, por conta própria, sem a música, sem sinal e ainda não entrou. “Por conta própria” é um campo novo e opcional na resposta do aparelho; uma versão antiga do app o ignora e aparece como “na página”.
+- **Dois defeitos achados e corrigidos na rede da banda:** quando quem conduz não é o aparelho principal, a confirmação do aviso não chegava a ele, e o aparelho principal nunca respondia que estava acompanhando. O teste com soquetes reais no mesmo computador falhava antes e passa agora.
+- **Testes:** `palco_avisos_test.dart` e um caso novo em `banda_ancora_test.dart`.
+
 ## E-016 · F1.6: a cifra em colunas na tela grande (2026-12-25)
 
 **Status:** 🟢 entregue

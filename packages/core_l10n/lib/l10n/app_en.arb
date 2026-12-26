@@ -76,6 +76,62 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "stageAlert": "Alert",
+  "@stageAlert": {
+    "description": "Button for who conducts: opens the sheet of quick alerts to the band."
+  },
+  "stageAlertBand": "Alert the band",
+  "@stageAlertBand": {
+    "description": "Title of the sheet of quick alerts."
+  },
+  "stageWriteMessage": "Write…",
+  "@stageWriteMessage": {
+    "description": "Last option of the alerts sheet: opens the free text message."
+  },
+  "stageFollowingOf": "{n, plural, =0{No one is following yet} =1{1 of {total} is following} other{{n} of {total} are following}}",
+  "@stageFollowingOf": {
+    "description": "How many of the band members are on the page being conducted.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stageAlertReceived": "received by {n} of {total}",
+  "@stageAlertReceived": {
+    "description": "After the alert on screen: how many devices confirmed it.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "stageWhoFollows": "Who is following",
+  "@stageWhoFollows": {
+    "description": "Title of the list of band members with their state."
+  },
+  "stageOnPage": "On this page",
+  "@stageOnPage": {
+    "description": "State of a member who has the same song open."
+  },
+  "stageMissingSong": "Missing the song",
+  "@stageMissingSong": {
+    "description": "State of a member whose device does not have the song."
+  },
+  "stageNotJoined": "Not here yet",
+  "@stageNotJoined": {
+    "description": "State of a member who has not opened the stage."
+  },
+  "stageNoMembers": "No one is here yet. Whoever opens the stage and taps Follow shows up here.",
+  "@stageNoMembers": {
+    "description": "Empty list of who follows."
+  },
   "settingsTurnHelp": "On stage, tap the lower half of the chart to move on. Arrow keys and pedals work too.",
   "@settingsTurnHelp": {
     "description": "Hint in the stage settings about turning the page without aiming."
@@ -1926,11 +1982,10 @@
   "sessaoDesligarSync": "Turn off sync",
   "sessaoReSync": "ReSync with the band",
   "sessaoTalkback": "Talkback",
-  "sessaoTalkbackTitulo": "Send talkback",
+  "sessaoTalkbackTitulo": "Write to the band",
   "sessaoTalkbackDica": "Short message to the band (up to 160 characters).",
   "sessaoTalkbackEnviar": "Send",
   "sessaoCue": "Cue",
-  "sessaoCueDialogo": "Fire cue",
   "sessaoCueBandaCompleta": "Full band",
   "sessaoCueRepetirRefrao": "Repeat chorus",
   "sessaoCueSoTeclado": "Keys/pad only",
@@ -1938,14 +1993,6 @@
   "sessaoCuePonteDireta": "Direct bridge",
   "sessaoCueEspontaneo": "Spontaneous/vamp",
   "sessaoCueCorteSeco": "Hard cut",
-  "sessaoCueAck": "{n} ACK",
-  "@sessaoCueAck": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "sessaoRede": "Network",
   "sessaoPublicar": "Publish this session",
   "sessaoEntrar": "Join the band session",

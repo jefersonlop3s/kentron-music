@@ -22,12 +22,13 @@ const notebook = Size(1440, 900);
 const idsDoPalco = <String>['a', 'b', 'c', 'd', 'e', 'f'];
 
 /// Uma cifra de [secoes] seções com [linhas] linhas cada, numeradas: o teste
-/// sabe qual linha está vendo.
+/// sabe qual linha está vendo. O [resto] alonga cada linha.
 SongDetail cifraDeTeste({
   String titulo = 'Rua da Estação',
   String tom = 'A',
   int secoes = 6,
   int linhas = 4,
+  String resto = '',
 }) => SongDetail(
   title: titulo,
   key: tom,
@@ -39,7 +40,7 @@ SongDetail cifraDeTeste({
         lines: <SongLine>[
           for (var l = 0; l < linhas; l++)
             SongLine(
-              text: 'linha ${s * linhas + l + 1} da letra',
+              text: 'linha ${s * linhas + l + 1} da letra$resto',
               chords: <ChordMark>[
                 ChordMark(chord: tom, position: 0),
                 const ChordMark(chord: 'E', position: 9),

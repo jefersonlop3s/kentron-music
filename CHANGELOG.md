@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F1.5: avisar sem esconder a cifra (2026-12-25)
+
+- Quem conduz tem um botão “Avisar” no rodapé do celular. Ele abre uma folha baixa, com sete avisos e “Escrever…”; a estrofe continua à vista.
+- A folha diz “3 de 4 acompanham”, e um toque mostra o nome e o estado de cada pessoa. O aviso enviado diz “recebido por 3 de 4”, e não mais “3 ACK”.
+- “Cue” e “Talkback” passam a ser “Aviso” e “Recado”, em português e espanhol.
+- Quando outra pessoa conduz, ela passa a saber quem recebeu o aviso e se o aparelho principal acompanha. Antes essas duas respostas se perdiam.
+
 ## [feat] E-016 F1.6: a cifra em colunas na tela grande (2026-12-25)
 
 - Na tela larga, a cifra do Palco se divide em até três colunas, com o menor número delas em que a música cabe inteira. O nome da parte nunca fica separado da primeira linha.

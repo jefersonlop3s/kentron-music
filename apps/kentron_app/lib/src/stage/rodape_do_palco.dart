@@ -30,43 +30,46 @@ class RodapeDoPalco extends StatelessWidget {
   final VoidCallback? proxima;
   final String? tituloDaProxima;
 
-  /// O que este aparelho pode fazer com a banda agora; vazio fora de evento.
+  /// O que este aparelho pode fazer com a banda agora; vazio fora de evento. No
+  /// celular, só a ação [AcaoDaBarra.fixa] fica à vista; as outras vão à folha.
   final List<AcaoDaBarra> comandos;
 
   /// Quem conduz e o que aconteceu com a condução.
   final List<Widget> estado;
 
-  Future<void> _abrirComandos(BuildContext context) =>
-      showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        builder: (folha) => SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (final linha in estado)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: linha,
-                  ),
-                for (final comando in comandos)
-                  ListTile(
-                    key: comando.chave,
-                    leading: Icon(comando.icone, color: KentronColors.primary),
-                    title: Text(comando.nome),
-                    enabled: comando.fazer != null,
-                    onTap: () {
-                      Navigator.of(folha).pop();
-                      comando.fazer?.call();
-                    },
-                  ),
-              ],
-            ),
-          ),
+  Future<void> _abrirComandos(
+    BuildContext context,
+    List<AcaoDaBarra> comandos,
+  ) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (folha) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            for (final linha in estado)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: linha,
+              ),
+            for (final comando in comandos)
+              ListTile(
+                key: comando.chave,
+                leading: Icon(comando.icone, color: KentronColors.primary),
+                title: Text(comando.nome),
+                enabled: comando.fazer != null,
+                onTap: () {
+                  Navigator.of(folha).pop();
+                  comando.fazer?.call();
+                },
+              ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -152,21 +155,8 @@ class RodapeDoPalco extends StatelessWidget {
                 ),
             ],
           )
-        : comandos.isEmpty
-        ? null
-        : comandos.length == 1
-        ? quadrado(
-            chave: comandos.single.chave,
-            icone: comandos.single.icone,
-            nome: comandos.single.nome,
-            fazer: comandos.single.fazer,
-          )
-        : quadrado(
-            chave: const Key('palco-banda'),
-            icone: Icons.hub_outlined,
-            nome: l10n.navBand,
-            fazer: () => _abrirComandos(context),
-          );
+        : null;
+    final naFolha = comandos.where((c) => !c.fixa).toList();
 
     return SafeArea(
       top: false,
@@ -182,7 +172,31 @@ class RodapeDoPalco extends StatelessWidget {
                 nome: l10n.stagePreviousSong,
                 fazer: anterior,
               ),
-            if (larga) Expanded(child: daBanda!) else ?daBanda,
+            if (larga)
+              Expanded(child: daBanda!)
+            else ...<Widget>[
+              if (naFolha.length == 1)
+                quadrado(
+                  chave: naFolha.single.chave,
+                  icone: naFolha.single.icone,
+                  nome: naFolha.single.nome,
+                  fazer: naFolha.single.fazer,
+                )
+              else if (naFolha.isNotEmpty)
+                quadrado(
+                  chave: const Key('palco-banda'),
+                  icone: Icons.hub_outlined,
+                  nome: l10n.navBand,
+                  fazer: () => _abrirComandos(context, naFolha),
+                ),
+              for (final comando in comandos.where((c) => c.fixa))
+                quadrado(
+                  chave: comando.chave,
+                  icone: comando.icone,
+                  nome: comando.nome,
+                  fazer: comando.fazer,
+                ),
+            ],
             if (navega)
               if (larga)
                 ConstrainedBox(

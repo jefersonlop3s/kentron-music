@@ -48,6 +48,7 @@ class MensagemDeSessao {
     this.semitons,
     this.bpm,
     this.texto,
+    this.livre = false,
   });
 
   factory MensagemDeSessao.estado({
@@ -75,8 +76,14 @@ class MensagemDeSessao {
     required String sessao,
     required String device,
     required int seq,
-  }) =>
-      MensagemDeSessao._(tipo: 'ack', sessao: sessao, device: device, seq: seq);
+    bool livre = false,
+  }) => MensagemDeSessao._(
+    tipo: 'ack',
+    sessao: sessao,
+    device: device,
+    seq: seq,
+    livre: livre,
+  );
 
   /// "Estou neste estado, mas **não tenho esta obra**" (E-006 F5.3c). Em vez do
   /// ACK: a sessão não finge que chegou (ADR-0035 §4).
@@ -175,6 +182,10 @@ class MensagemDeSessao {
   /// A mensagem curta do talkback (E-006 F3.4), quando `tipo == 'talkback'`.
   final String? texto;
 
+  /// No ACK: recebeu e tem a obra, mas desligou o sync e lê **por conta própria**
+  /// (E-016, F1.7). Versão antiga não manda nem lê este campo.
+  final bool livre;
+
   bool get ehEstado => tipo == 'estado';
   bool get ehAck => tipo == 'ack';
   bool get ehFalta => tipo == 'falta';
@@ -197,6 +208,7 @@ class MensagemDeSessao {
     if (semitons != null) 'semitons': semitons,
     if (bpm != null) 'bpm': bpm,
     if (texto != null) 'texto': texto,
+    if (livre) 'livre': true,
   });
 
   /// `null` para pacote ilegível ou de versão desconhecida — o seguidor ignora
@@ -275,7 +287,12 @@ class MensagemDeSessao {
         );
       }
       if (tipo == 'ack') {
-        return MensagemDeSessao.ack(sessao: sessao, device: device, seq: seq);
+        return MensagemDeSessao.ack(
+          sessao: sessao,
+          device: device,
+          seq: seq,
+          livre: json['livre'] == true,
+        );
       }
       if (tipo == 'falta') {
         final musica = json['musica'];
@@ -959,6 +976,17 @@ class TransporteMulticast implements TransporteDeSessao {
   }
 }
 
+/// Como está quem segue, visto por quem conduz (E-016, F1.7).
+enum PresencaNoPalco { naPagina, porContaPropria, semAMusica, semSinal }
+
+/// Um aparelho que respondeu a esta sessão. O [silencio] é há quanto tempo ele não
+/// responde.
+typedef NoDaSessao = ({
+  String device,
+  PresencaNoPalco presenca,
+  Duration silencio,
+});
+
 /// O **líder**: publica o estado da sessão a 1 Hz e a cada mudança; conta os
 /// ACKs dos seguidores da **mesma sessão**.
 class PublicadorDeSessao extends ChangeNotifier {
@@ -968,7 +996,9 @@ class PublicadorDeSessao extends ChangeNotifier {
     required this.device,
     String? sessaoId,
     Duration intervalo = const Duration(seconds: 1),
-  }) : sessaoId = sessaoId ?? DateTime.now().microsecondsSinceEpoch.toString() {
+    DateTime Function()? agora,
+  }) : _agora = agora ?? DateTime.now,
+ sessaoId = sessaoId ?? DateTime.now().microsecondsSinceEpoch.toString() {
     sessao.addListener(_aoMudar);
     _assinatura = transporte.recebidas.listen(_aoReceber);
     _relogio = Timer.periodic(intervalo, (_) => publicar());
@@ -988,16 +1018,40 @@ class PublicadorDeSessao extends ChangeNotifier {
   final Map<String, int> _acksCue = <String, int>{};
   final Map<String, ({int seq, String musica})> _faltas =
       <String, ({int seq, String musica})>{};
+  final DateTime Function() _agora;
+  final Map<String, DateTime> _vistoEm = <String, DateTime>{};
+  final Set<String> _livres = <String>{};
   MensagemDeSessao? _ultimoCue;
   MensagemDeSessao? _ultimoTalkback;
 
   /// Quantos seguidores estão no **último** estado publicado, com a obra aberta.
   int get emSync => _acks.values.where((seq) => seq == _seq).length;
 
-  /// Quantos seguem: confirmaram o estado atual ou um dos dois anteriores, como
-  /// em [semAObra]. Contar só o atual zeraria o número a cada publicação, até a
-  /// resposta chegar.
-  int get seguindo => _acks.values.where((seq) => _seq - seq <= 2).length;
+  /// Quantos estão na página da banda: confirmaram o estado atual ou um dos dois
+  /// anteriores, como em [semAObra]. Contar só o atual zeraria o número a cada
+  /// publicação, até a resposta chegar. Quem lê por conta própria não conta.
+  int get seguindo =>
+      nos.where((no) => no.presenca == PresencaNoPalco.naPagina).length;
+
+  /// Todo aparelho que já respondeu a esta sessão, e como ele está agora.
+  List<NoDaSessao> get nos {
+    final agora = _agora();
+    final semMusica = semAObra.toSet();
+    return <NoDaSessao>[
+      for (final MapEntry(key: device, value: visto) in _vistoEm.entries)
+        (
+          device: device,
+          presenca: semMusica.contains(device)
+              ? PresencaNoPalco.semAMusica
+              : _seq - (_acks[device] ?? -3) > 2
+              ? PresencaNoPalco.semSinal
+              : _livres.contains(device)
+              ? PresencaNoPalco.porContaPropria
+              : PresencaNoPalco.naPagina,
+          silencio: agora.difference(visto),
+        ),
+    ];
+  }
   int get seq => _seq;
 
   /// O último cue disparado e quantos nós já responderam ACK a ele.
@@ -1109,6 +1163,7 @@ class PublicadorDeSessao extends ChangeNotifier {
         return;
       }
       _faltas[device] = (seq: mensagem.seq, musica: mensagem.musica!);
+      _vistoEm[device] = _agora();
       notifyListeners();
       return;
     }
@@ -1116,6 +1171,8 @@ class PublicadorDeSessao extends ChangeNotifier {
     // do que veio em unicast): o ACK de um estado antigo nunca recua o placar.
     if (mensagem.seq <= (_acks[device] ?? -1)) return;
     _acks[device] = mensagem.seq;
+    _vistoEm[device] = _agora();
+    mensagem.livre ? _livres.add(device) : _livres.remove(device);
     // Quem confirmou tem a obra: a falta que ele tinha deste estado ou de
     // um anterior deixa de valer.
     final falta = _faltas[device];
@@ -1139,6 +1196,7 @@ class SeguidorDeSessao extends ChangeNotifier {
     required this.transporte,
     required this.device,
     this.possui,
+    this.porContaPropria,
     this.silencioParaTrocar = const Duration(seconds: 3),
     DateTime Function()? agora,
   }) : _agora = agora ?? DateTime.now {
@@ -1158,6 +1216,10 @@ class SeguidorDeSessao extends ChangeNotifier {
   /// avisa a falta ao líder. Sem o parâmetro, confirma tudo (o par em memória
   /// dos testes do protocolo, que não tem biblioteca).
   final bool Function(String musica)? possui;
+
+  /// Diz se quem lê aqui desligou o sync. Vai no ACK, para quem conduz saber que
+  /// este aparelho recebe, mas não está na página da banda.
+  final bool Function()? porContaPropria;
 
   String? _faltaA;
   MensagemDeSessao? _ultimoCue;
@@ -1250,6 +1312,7 @@ class SeguidorDeSessao extends ChangeNotifier {
                   sessao: mensagem.sessao,
                   device: device,
                   seq: mensagem.seq,
+                  livre: porContaPropria?.call() ?? false,
                 )
               : MensagemDeSessao.falta(
                   sessao: mensagem.sessao,

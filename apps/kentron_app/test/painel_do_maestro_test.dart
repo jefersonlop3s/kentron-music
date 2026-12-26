@@ -114,7 +114,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.textContaining('0 ACK'), findsOneWidget);
+    expect(find.textContaining('No one is following yet'), findsOneWidget);
   });
 
   testWidgets('tecla numérica dispara o cue; digitando no talkback, não', (

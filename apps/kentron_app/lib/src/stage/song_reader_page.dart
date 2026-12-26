@@ -1,5 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,23 +8,25 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/banda.dart' show MembroVisto;
+import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
-import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
-import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/cifra_do_palco.dart';
 import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/cues_de_palco.dart';
+import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/folha_de_avisos.dart';
 import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
-import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
-import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
 import 'package:kentron_app/src/stage/painel_do_maestro.dart';
+import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
+import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
+import 'package:kentron_app/src/stage/quem_acompanha.dart';
 import 'package:kentron_app/src/stage/rodape_do_palco.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -285,7 +288,6 @@ class _SongReaderPageState extends State<SongReaderPage>
   BandaDaTela? _bandaVigiada;
   TransporteDeSessao? _transporteVigiado;
   final String _deviceId = DateTime.now().microsecondsSinceEpoch.toString();
-  int _emSyncVisto = -1;
   int _cueVisto = -1;
   int _ackCueVisto = -1;
   int _cueFollowerVisto = -1;
@@ -296,7 +298,7 @@ class _SongReaderPageState extends State<SongReaderPage>
   int? _cueContagem;
   Timer? _cueTimer;
   bool _contagemDeCue = false;
-  String _semAObraVisto = '';
+  String _presencaVista = '';
   late int _indiceBiblioteca =
       widget.sessao?.local ?? widget.indiceNaBiblioteca;
 
@@ -734,25 +736,25 @@ class _SongReaderPageState extends State<SongReaderPage>
           device: _deviceId,
           intervalo: widget.intervaloRede,
         );
-        // Redesenha só quando **quantos seguem** ou **quem está sem a obra**
-        // muda: o snapshot de 1 Hz não pode virar frame a cada segundo (o teste
+        // Redesenha só quando **como está quem segue** muda: o snapshot de 1 Hz não pode virar frame a cada segundo (o teste
         // de tela não assentaria).
         publicador.addListener(() {
-          final emSync = publicador.seguindo;
-          final semAObra = publicador.semAObra.join('\u0000');
+          final presenca = <String>[
+            for (final no in publicador.nos)
+              '${no.device} ${no.presenca.name} '
+                  '${no.presenca == PresencaNoPalco.semSinal ? tempoDeSilencio(no.silencio) : ''}',
+          ].join('\n');
           final cue = publicador.ultimoCue?.seq ?? -1;
           final ackCue = publicador.emSyncCue;
           final talkback = publicador.ultimoTalkback?.seq ?? -1;
-          if (emSync == _emSyncVisto &&
-              semAObra == _semAObraVisto &&
+          if (presenca == _presencaVista &&
               cue == _cueVisto &&
               ackCue == _ackCueVisto &&
               talkback == _talkbackVisto) {
             return;
           }
           final cueMudou = cue != _cueVisto;
-          _emSyncVisto = emSync;
-          _semAObraVisto = semAObra;
+          _presencaVista = presenca;
           _cueVisto = cue;
           _ackCueVisto = ackCue;
           _talkbackVisto = talkback;
@@ -767,6 +769,7 @@ class _SongReaderPageState extends State<SongReaderPage>
           device: _deviceId,
           // O ACK só vale para a obra que este aparelho consegue abrir (F5.3c).
           possui: (String musica) => _idsDaLista().contains(musica),
+          porContaPropria: () => sessao.livre,
           // O líder novo assume quando o antigo ficou "sem sync" (F5.3 a e b).
           silencioParaTrocar: widget.tempoSemSync,
         );
@@ -917,25 +920,85 @@ class _SongReaderPageState extends State<SongReaderPage>
     });
   }
 
-  Future<void> _abrirDialogoDeCues() async {
+  /// Quem deveria estar acompanhando, com o estado de cada um.
+  List<Acompanhante> _acompanhantes(PublicadorDeSessao publicador) =>
+      quemAcompanha(publicador, BandaScope.leitura(context));
+
+  Widget _resumoDeQuemAcompanha(PublicadorDeSessao publicador) =>
+      ListenableBuilder(
+        listenable: publicador,
+        builder: (context, _) => Text(
+          resumoDeQuemAcompanha(
+            CoreL10n.of(context),
+            _acompanhantes(publicador),
+          ),
+          textAlign: TextAlign.center,
+        ),
+      );
+
+  Future<void> _abrirAvisos() async {
     final publicador = _publicador;
     if (publicador == null) return;
     final l10n = CoreL10n.of(context);
-    final escolhido = await showDialog<TipoDeCue>(
-      context: context,
-      builder: (dialogo) => SimpleDialog(
-        title: Text(l10n.sessaoCueDialogo),
+    void Function()? escolha;
+    await abrirFolhaDoPalco<void>(
+      context,
+      builder: (folha) {
+        void fechar(VoidCallback depois) {
+          escolha = depois;
+          Navigator.of(folha).pop();
+        }
+
+        return FolhaDeAvisos(
+          resumo: _resumoDeQuemAcompanha(publicador),
+          rotuloDoCue: (tipo) => _rotuloDoCue(l10n, tipo.codigo),
+          onCue: (tipo) => fechar(() => _dispararCue(tipo)),
+          onEscrever: () => fechar(_abrirDialogoDeTalkback),
+          onQuem: () => fechar(_abrirQuemAcompanha),
+        );
+      },
+    );
+    if (mounted) escolha?.call();
+  }
+
+  Future<void> _abrirQuemAcompanha() async {
+    final publicador = _publicador;
+    if (publicador == null) return;
+    await abrirFolhaDoPalco<void>(
+      context,
+      builder: (folha) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          for (final TipoDeCue tipo in TipoDeCue.values)
-            SimpleDialogOption(
-              key: Key('cue-${tipo.codigo}'),
-              onPressed: () => Navigator.of(dialogo).pop(tipo),
-              child: Text(_rotuloDoCue(l10n, tipo.codigo)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              CoreL10n.of(folha).stageWhoFollows,
+              style: KentronType.titleMd,
             ),
+          ),
+          ListenableBuilder(
+            listenable: publicador,
+            builder: (_, _) =>
+                ListaDeQuemAcompanha(pessoas: _acompanhantes(publicador)),
+          ),
         ],
       ),
     );
-    if (escolhido != null && mounted) _dispararCue(escolhido);
+  }
+
+  /// Quantos receberam o último aviso. Sem ninguém na sessão, é isso que a tela
+  /// diz, e não “0 de 0”.
+  String _recebido(CoreL10n l10n, PublicadorDeSessao publicador) {
+    final pessoas = _acompanhantes(publicador);
+    final receberam = publicador.emSyncCue;
+    if (pessoas.isEmpty && receberam == 0) {
+      return resumoDeQuemAcompanha(l10n, pessoas);
+    }
+    return l10n.stageAlertReceived(
+      receberam,
+      math.max(receberam, pessoas.length),
+    );
   }
 
   void _dispararCue(TipoDeCue tipo) {
@@ -1387,7 +1450,7 @@ class _SongReaderPageState extends State<SongReaderPage>
         aviso(
           'sessao-cue-ativo',
           '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, cue.cue)}'
-              '${_publicador != null ? ' · ${l10n.sessaoCueAck(_publicador!.emSyncCue)}' : ''}',
+              '${_publicador == null ? '' : ' · ${_recebido(l10n, _publicador!)}'}',
           esquema.secondary,
         ),
       if (!dividido && _cueContagem != null)
@@ -1494,7 +1557,7 @@ class _SongReaderPageState extends State<SongReaderPage>
                 linha(
                   'sessao-cue-ativo',
                   '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, cue.cue)}'
-                      ' · ${l10n.sessaoCueAck(publicador.emSyncCue)}',
+                      ' · ${_recebido(l10n, publicador)}',
                   esquema.secondary,
                 ),
               if (_cueContagem != null)
@@ -1622,17 +1685,18 @@ class _SongReaderPageState extends State<SongReaderPage>
     return <AcaoDaBarra>[
       comando('sessao-rede', Icons.hub_outlined, l10n.sessaoRede, _menuDaRede),
       if (_publicador != null && !dividido) ...<AcaoDaBarra>[
-        comando(
-          'sessao-cues',
-          Icons.campaign_outlined,
-          l10n.sessaoCue,
-          _abrirDialogoDeCues,
+        AcaoDaBarra(
+          chave: const Key('sessao-cues'),
+          icone: Icons.campaign_outlined,
+          nome: l10n.stageAlert,
+          fazer: _abrirAvisos,
+          fixa: true,
         ),
         comando(
-          'sessao-talkback-enviar',
-          Icons.chat_outlined,
-          l10n.sessaoTalkback,
-          _abrirDialogoDeTalkback,
+          'sessao-quem',
+          Icons.groups_outlined,
+          l10n.stageWhoFollows,
+          _abrirQuemAcompanha,
         ),
       ],
       // Sem rede não há de quem sair nem a quem voltar.

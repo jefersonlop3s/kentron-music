@@ -239,6 +239,35 @@ void main() {
       expect(await esperar(() => deviceDe(c1.recebidas) != null), isTrue);
       expect(deviceDe(c1.recebidas), c2.chave);
     });
+
+    test('quem conduz recebe o ACK do aviso e as respostas do aparelho '
+        'principal, cada um com a chave dele', () async {
+      final c1 = await a.entrar('Teclado');
+      final c2 = await a.entrar('Baixo');
+      a.dar(c1, conduzirBit);
+      await a.ancora.definirCondutor(c1.chave);
+      expect(await sabeQueConduz(c2, c1.chave), isTrue);
+
+      c2.transporte.enviar(ack.replaceFirst('"ack"', '"ack_cue"'));
+      expect(
+        await esperar(() => deviceDe(c1.recebidas, tipo: 'ack_cue') != null),
+        isTrue,
+      );
+      expect(deviceDe(c1.recebidas, tipo: 'ack_cue'), c2.chave);
+
+      // O aparelho principal também segue: responde a quem conduz, e só isso.
+      final principal = a.host.membros().firstWhere((m) => m.ehHost).chave;
+      a.ancora.transporte.enviar('{"t":"estado","v":1}');
+      a.ancora.transporte.enviar(ack);
+      expect(await esperar(() => deviceDe(c1.recebidas) != null), isTrue);
+      expect(deviceDe(c1.recebidas), principal);
+      expect(
+        c1.recebidas.where((t) => t.contains('"estado"')),
+        isEmpty,
+        reason: 'quem não conduz não publica',
+      );
+      expect(deviceDe(c2.recebidas), isNull, reason: 'resposta não é da roda');
+    });
   });
 
   group('os comandos dos membros', () {

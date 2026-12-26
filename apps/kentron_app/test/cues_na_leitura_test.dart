@@ -65,12 +65,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('sessao-cues')));
     await tester.pumpAndSettle();
-    expect(find.text('Fire cue'), findsOneWidget);
+    expect(find.text('Alert the band'), findsOneWidget);
     await tester.tap(find.byKey(const Key('cue-banda_completa')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('sessao-cue-ativo')), findsOneWidget);
     expect(find.textContaining('Full band'), findsOneWidget);
-    expect(find.textContaining('0 ACK'), findsOneWidget);
+    expect(find.textContaining('No one is following yet'), findsOneWidget);
 
     final cue = recebidas
         .map(MensagemDeSessao.decodificar)
@@ -84,7 +84,7 @@ void main() {
       ).codificar(),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.textContaining('1 ACK'), findsOneWidget);
+    expect(find.textContaining('received by 1 of 1'), findsOneWidget);
   });
 
   testWidgets('contagem regressiva do cue aparece e decrementa quando ligada', (
@@ -169,9 +169,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
+    await tester.tap(find.byKey(const Key('sessao-cues')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sessao-talkback-enviar')));
     await tester.pumpAndSettle();
-    expect(find.text('Send talkback'), findsOneWidget);
+    expect(find.text('Write to the band'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(find.byKey(const Key('talkback-enviar')))

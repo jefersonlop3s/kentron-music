@@ -354,8 +354,14 @@ class TransporteDoLider extends _TransporteUdp {
   @override
   void enviar(String dados) {
     if (_fechado || !_pronto || _rebaixada) return;
-    // Com outro membro conduzindo, a âncora não publica: ela só retransmite.
-    if (_host.condutor() != null) return;
+    // Com outro membro conduzindo, a âncora não publica: ela só retransmite. O que
+    // ela responde a quem conduz (o ACK e a falta de obra) vai só para ele.
+    if (_host.condutor() case final condutor?) {
+      final eu = _host.membros().where((m) => m.ehHost).firstOrNull?.chave;
+      final resposta = eu == null ? null : _reescreverAutor(dados, eu);
+      if (resposta != null) _responderA(condutor, utf8.encode(resposta));
+      return;
+    }
     final List<EnvioSelado> envios;
     try {
       envios = _host.publicar(claro: utf8.encode(dados));
@@ -547,6 +553,10 @@ class TransporteDoLider extends _TransporteUdp {
     _entregar(bytes);
     final condutor = _host.condutor();
     if (condutor == null || condutor == autor) return;
+    _responderA(condutor, bytes);
+  }
+
+  void _responderA(String condutor, Uint8List bytes) {
     final destino = _rotas[condutor]?.atual;
     if (destino == null) return;
     try {
@@ -561,8 +571,11 @@ class TransporteDoLider extends _TransporteUdp {
     try {
       final json = jsonDecode(texto);
       if (json is! Map<String, dynamic>) return null;
-      // O que um membro responde ao estado do condutor: o ACK e a falta de obra.
-      if (json['t'] != 'ack' && json['t'] != 'falta') return null;
+      // O que um membro responde a quem conduz: o ACK do estado, a falta de obra e
+      // o ACK de um aviso.
+      if (!const <String>{'ack', 'falta', 'ack_cue'}.contains(json['t'])) {
+        return null;
+      }
       return jsonEncode(<String, dynamic>{...json, 'device': autor});
     } on Object {
       return null;
