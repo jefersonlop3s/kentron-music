@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F3.4: Banda de quem participa (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Um toque:** abre a música em que a banda está e já acompanha. Antes era preciso abrir o evento certo e tocar em “Seguir” lá dentro.
+- **Que lista abre:** quem conduz só envia a música e a posição. O app usa o evento mais próximo com essa música nessa posição, para vir com o tom combinado; sem evento assim, usa a biblioteca. O nome do evento aparece no cartão.
+- **Música que falta:** o cartão diz “uma música que você não tem” e não oferece abrir outra. Quando a banda vira para uma que existe no aparelho, o botão volta.
+- **Quem criou a banda e passou a condução** também vê o cartão; quem conduz, não.
+- **Atualiza sozinho:** o evento que chega da banda aparece sem sair da tela.
+- **Testes:** `banda_no_palco_test.dart`, com rede simulada.
+- **Limite:** se dois eventos têm a mesma música na mesma posição, vale o mais próximo.
+- **Não conferido:** dois aparelhos de verdade no mesmo Wi-Fi.
+
 ## E-016 · F3.2: Entrar pela câmera (2026-12-26)
 
 **Status:** 🟢 entregue

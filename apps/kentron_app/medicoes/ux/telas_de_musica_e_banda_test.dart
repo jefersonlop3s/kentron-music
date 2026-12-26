@@ -9,6 +9,7 @@ import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/banda_no_palco.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
@@ -19,6 +20,7 @@ import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -318,6 +320,36 @@ Widget _banda(BandaDaTela banda) => BandaPage(
   nomeDoAparelhoPadrao: 'Bruno',
   deQueBanda: (_) => 'Banda Quintal',
   lembrarNome: (_) {},
+  palco: (banda, _) => BandaNoPalco(
+    banda: banda,
+    diretorio: '/tmp/biblioteca',
+    relogio: () => DateTime(2026, 12, 26, 9),
+    carregarAgenda: ({required baseDir}) async => const <EventoAgenda>[
+      EventoAgenda(
+        id: 'manha',
+        nome: 'Culto da manhã',
+        data: '2026-12-27',
+        execucoes: <ExecucaoAgenda>[
+          ExecucaoAgenda(songId: 'm1', titulo: 'Rio de Quinta', atribuicoes: []),
+          ExecucaoAgenda(songId: 'm2', titulo: 'Rua da Estação', atribuicoes: []),
+        ],
+        participantes: <ParticipanteAgenda>[],
+        core: 'teste',
+      ),
+    ],
+    carregarBiblioteca: ({required baseDir}) async => const <SongSummary>[
+      SongSummary(
+        id: 'm2',
+        title: 'Rua da Estação',
+        titulo: 'Rua da Estação',
+        artist: '',
+        sections: 1,
+        chords: <String>[],
+        core: 'teste',
+        temGravacao: false,
+      ),
+    ],
+  ),
 );
 
 void main() {
@@ -500,7 +532,9 @@ void main() {
     await foto(tester, 'banda-lider-longa-cel');
   });
   cena('banda-membro-cel', (tester) async {
+    final (ana, rede) = TransporteEmMemoria.par();
     final banda = bandaDeExemplo()
+      ..transporte = rede
       ..papel = PapelNaBanda.membro
       ..minhaChave = 'bb22'
       ..possoPublicar = false
@@ -508,6 +542,17 @@ void main() {
       ..pedidos = const <PedidoVisto>[];
     await montar(tester, _banda(banda), tamanho: redmi);
     await foto(tester, 'banda-membro-cel');
+    ana.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'aa11',
+        seq: 1,
+        musica: 'm2',
+        indice: 1,
+      ).codificar(),
+    );
+    await tester.pumpAndSettle();
+    await foto(tester, 'banda-membro-no-palco-cel');
   });
   cena('banda-numero-cel', (tester) async {
     final banda = BandaQueEspera();

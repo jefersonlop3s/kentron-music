@@ -67,6 +67,7 @@ SongReaderPage palcoDeTeste({
   Map<String, String> anotacoes = const <String, String>{},
   Set<String> gravadas = const <String>{},
   void Function(String id)? aoAbrirEstudo,
+  bool seguirAoAbrir = false,
 }) => SongReaderPage(
   input: '',
   ler: (id) async => cifra ?? cifraDeTeste(titulo: 'Música $id'),
@@ -81,6 +82,7 @@ SongReaderPage palcoDeTeste({
   carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
   lerContagemDeCue: () async => false,
   sessao: sessao,
+  seguirAoAbrir: seguirAoAbrir,
   abrirTransporte: rede == null ? null : () async => rede,
   intervaloRede: const Duration(hours: 1),
   tempoSemSync: tempoSemSync,

@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F3.4: Banda de quem participa (2026-12-26)
+
+- “Seguir” também está na tela Banda, com o nome da música em que a banda está.
+- Quem participa vê na Banda o próximo evento.
+
 ## [feat] E-016 F3.2: Entrar pela câmera (2026-12-26)
 
 - Entrar numa banda ficou curto: ler o QR e confirmar o nome.

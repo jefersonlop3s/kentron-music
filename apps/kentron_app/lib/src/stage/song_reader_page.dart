@@ -143,6 +143,7 @@ class SongReaderPage extends StatefulWidget {
     this.lerAnotacao = lerAnotacaoDaObra,
     this.carregarSistemaDeNotacao = carregarSistema,
     this.sessao,
+    this.seguirAoAbrir = false,
     this.abrirTransporte,
     this.intervaloRede = const Duration(seconds: 1),
     this.tempoSemSync = const Duration(seconds: 3),
@@ -254,6 +255,9 @@ class SongReaderPage extends StatefulWidget {
   /// de autonomia (pausar, desligar sync, reSync) e a barra anda a sessão.
   final SessaoDePalco? sessao;
 
+  /// Entra na sessão da banda assim que abre: a pessoa já tocou em “Seguir”.
+  final bool seguirAoAbrir;
+
   /// Como o transporte da rede é aberto. **Só o teste injeta** (um par em
   /// memória). No app é `null`: a leitura usa o transporte da **banda** do
   /// aparelho, que é cifrado e autenticado (ADR-0037); sem banda, não há rede. O
@@ -357,6 +361,11 @@ class _SongReaderPageState extends State<SongReaderPage>
       if (mounted) setState(() => _sistema = valor);
     });
     _carregarAtual();
+    if (widget.seguirAoAbrir) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_ligarRede(lider: false));
+      });
+    }
   }
 
   /// Vale na hora e fica guardado. Se não der para guardar, a tela diz.
@@ -859,7 +868,7 @@ class _SongReaderPageState extends State<SongReaderPage>
       return null;
     }
     return FaixaDeSeguir(
-      nome: _quemConduz(banda),
+      nome: quemConduz(banda),
       cor: cor,
       onSeguir: () => unawaited(_ligarRede(lider: false)),
       onDispensar: () => setState(() => _seguirDispensado = true),
@@ -1451,19 +1460,8 @@ class _SongReaderPageState extends State<SongReaderPage>
     if (sessao.livre) return l10n.stageOnMyOwn;
     if (_publicador != null) return l10n.stageConducting(_publicador!.seguindo);
     return l10n.stageFollowing(
-      _quemConduz(BandaScope.maybeOf(context)) ?? l10n.stageTheBand,
+      quemConduz(BandaScope.maybeOf(context)) ?? l10n.stageTheBand,
     );
-  }
-
-  /// O nome de quem conduz a banda; sem condutor escolhido, é quem a criou.
-  String? _quemConduz(BandaDaTela? banda) {
-    if (banda == null) return null;
-    final chave = banda.condutor;
-    return banda.membros
-            .where((m) => chave == null ? m.ehHost : m.chave == chave)
-            .firstOrNull
-            ?.nome ??
-        chave;
   }
 
   void _abrirMonitor() => unawaited(
@@ -1552,7 +1550,7 @@ class _SongReaderPageState extends State<SongReaderPage>
   String? _conducao(CoreL10n l10n, BandaDaTela? banda) {
     if (banda == null || banda.papel == PapelNaBanda.nenhum) return null;
     if (banda.possoPublicar) return l10n.sessaoVoceConduz;
-    final nome = _quemConduz(banda);
+    final nome = quemConduz(banda);
     return nome == null ? null : l10n.sessaoConducao(nome);
   }
 

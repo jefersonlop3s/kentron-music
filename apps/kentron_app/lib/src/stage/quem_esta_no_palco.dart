@@ -25,6 +25,12 @@ class QuemEstaNoPalco extends ChangeNotifier implements ValueListenable<bool> {
   Timer? _calou;
   bool _aoVivo = false;
 
+  /// A última música que quem conduz mostrou, e a posição dela na lista.
+  String? get musica => _musica;
+  int? get indice => _indice;
+  String? _musica;
+  int? _indice;
+
   @override
   bool get value => _aoVivo;
 
@@ -43,7 +49,15 @@ class QuemEstaNoPalco extends ChangeNotifier implements ValueListenable<bool> {
     if (mensagem == null || !mensagem.ehEstado) return;
     _calou?.cancel();
     _calou = Timer(silencio, () => _mudar(aoVivo: false));
-    _mudar(aoVivo: true);
+    final virou =
+        _musica != mensagem.musica || _indice != mensagem.indice;
+    _musica = mensagem.musica;
+    _indice = mensagem.indice;
+    if (_aoVivo) {
+      if (virou) notifyListeners();
+    } else {
+      _mudar(aoVivo: true);
+    }
   }
 
   void _mudar({required bool aoVivo}) {
@@ -59,6 +73,17 @@ class QuemEstaNoPalco extends ChangeNotifier implements ValueListenable<bool> {
     _calou?.cancel();
     super.dispose();
   }
+}
+
+/// O nome de quem conduz a banda; sem condutor escolhido, é quem a criou.
+String? quemConduz(BandaDaTela? banda) {
+  if (banda == null) return null;
+  final chave = banda.condutor;
+  return banda.membros
+          .where((m) => chave == null ? m.ehHost : m.chave == chave)
+          .firstOrNull
+          ?.nome ??
+      chave;
 }
 
 /// “Ana está no palco · Seguir”, acima do rodapé.

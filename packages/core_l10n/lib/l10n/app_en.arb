@@ -76,6 +76,32 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "bandaNoPalcoAgora": "{nome} is on stage now",
+  "@bandaNoPalcoAgora": {
+    "description": "Na tela Banda, quando quem conduz está publicando.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaNoPalcoSemNome": "The band is on stage now",
+  "@bandaNoPalcoSemNome": {
+    "description": "O mesmo aviso, sem o nome de quem conduz."
+  },
+  "bandaSeguirQuem": "Follow {nome}",
+  "@bandaSeguirQuem": {
+    "description": "Botão que abre a música em que a banda está e acompanha.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaProximoEvento": "Next with the band",
+  "@bandaProximoEvento": {
+    "description": "Título do próximo evento na tela Banda."
+  },
   "bandaRecebiConvite": "I got an invitation",
   "@bandaRecebiConvite": {
     "description": "Primeiro caminho para quem não está em nenhuma banda."

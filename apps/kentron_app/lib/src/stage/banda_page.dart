@@ -8,6 +8,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/bridge.dart' show listarBiblioteca;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/banda_no_palco.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/comunidade_page.dart';
@@ -22,6 +23,9 @@ import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/quem_sou.dart';
 import 'package:kentron_app/src/stage/votacao_de_emergencia.dart';
 import 'package:material_ui/material_ui.dart';
+
+Widget palcoDaBanda(BandaDaTela banda, CarregarNomes biblioteca) =>
+    BandaNoPalco(banda: banda, carregarBiblioteca: biblioteca);
 
 /// A tela **Banda** (ADR-0037, fatia E): criar a banda, convidar por QR, decidir
 /// os pedidos de entrada, ver quem está na banda, passar a condução, designar o
@@ -39,6 +43,7 @@ class BandaPage extends StatelessWidget {
     this.nomeDoAparelhoPadrao,
     this.enviarMensagem = enviarPeloSistema,
     this.carregarBiblioteca = listarBiblioteca,
+    this.palco = palcoDaBanda,
     this.deQueBanda = bandaDoConvite,
     this.lembrarNome = guardarQuemSou,
   });
@@ -60,6 +65,9 @@ class BandaPage extends StatelessWidget {
 
   /// Dá nome às músicas de um evento recebido.
   final CarregarNomes carregarBiblioteca;
+
+  /// Quem está no palco agora e o próximo evento.
+  final Widget Function(BandaDaTela banda, CarregarNomes biblioteca) palco;
 
   /// De que banda é o convite lido.
   final BandaDoConvite deQueBanda;
@@ -97,6 +105,7 @@ class BandaPage extends StatelessWidget {
           ),
           enviarMensagem: enviarMensagem,
           carregarBiblioteca: carregarBiblioteca,
+          palco: palco(b, carregarBiblioteca),
         ),
       ),
     );
@@ -382,9 +391,11 @@ class _Corpo extends StatelessWidget {
     required this.comecar,
     required this.enviarMensagem,
     required this.carregarBiblioteca,
+    required this.palco,
   });
 
   final BandaDaTela banda;
+  final Widget palco;
 
   /// O que se vê sem banda nenhuma.
   final Widget comecar;
@@ -400,6 +411,7 @@ class _Corpo extends StatelessWidget {
     final filhos = <Widget>[
       if (banda.saida != null) _AvisoDeSaida(banda: banda),
       if (banda.erro != null) _AvisoDeErro(banda: banda),
+      if (banda.papel != PapelNaBanda.nenhum && banda.entrada == null) palco,
       // Com uma banda só, o nome dela já é o título.
       if (bandas != null && _comLista(bandas))
         _ListaDeGrupos(bandas: bandas),
