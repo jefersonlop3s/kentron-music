@@ -3665,7 +3665,13 @@
     }
   },
   "pastaImportarDetalhe": "Brings in the audio from a folder, skipping what you already have.",
+  "@pastaImportarDetalhe": {
+    "description": "One-line description for the onboarding action that opens the folder import."
+  },
   "pastaImportarAjuda": "Choose the folder with your audio files (MP3, M4A, FLAC, WAV or OGG). What you already have is not added again.",
+  "@pastaImportarAjuda": {
+    "description": "Explanation of supported formats and content-hash deduplication."
+  },
   "pastaImportarAudios": "{n, plural, =0{No audio in this folder} =1{1 audio file} other{{n} audio files}}",
   "@pastaImportarAudios": {
     "placeholders": {
@@ -3679,13 +3685,37 @@
   "pastaImportarCopiados": "Files are copied into the app",
   "pastaImportarMovidos": "Files are moved into the app",
   "pastaImportarModoManter": "Keep them where they are",
+  "@pastaImportarModoManter": {
+    "description": "Import mode: keep audio where it is, copy only metadata."
+  },
   "pastaImportarModoManterDetalhe": "Recommended. If you delete or move the folder, the app can no longer play them.",
+  "@pastaImportarModoManterDetalhe": {
+    "description": "Detail of the keep-in-place mode."
+  },
   "pastaImportarModoCopiar": "Copy into the app",
+  "@pastaImportarModoCopiar": {
+    "description": "Import mode: copy files into the default folder."
+  },
   "pastaImportarModoCopiarDetalhe": "Takes twice the space; the originals stay where they are.",
+  "@pastaImportarModoCopiarDetalhe": {
+    "description": "Detail of the copy mode."
+  },
   "pastaImportarModoMover": "Move into the app",
+  "@pastaImportarModoMover": {
+    "description": "Import mode: move files into the default folder."
+  },
   "pastaImportarModoMoverDetalhe": "Takes the files out of the folder; other apps will no longer find them.",
+  "@pastaImportarModoMoverDetalhe": {
+    "description": "Detail of the move mode."
+  },
   "pastaImportarConfirmarCopiar": "Each audio file will exist twice on this device.",
+  "@pastaImportarConfirmarCopiar": {
+    "description": "Body of the copy confirmation dialog."
+  },
   "pastaImportarConfirmarMover": "The audio files leave their folder, and other music apps may no longer find them.",
+  "@pastaImportarConfirmarMover": {
+    "description": "Body of the move confirmation dialog."
+  },
   "pastaImportarAcaoCopiar": "Copy and import",
   "pastaImportarAcaoMover": "Move and import",
   "pastaImportarAcaoN": "{n, plural, =0{Import} =1{Import 1 file} other{Import {n} files}}",
