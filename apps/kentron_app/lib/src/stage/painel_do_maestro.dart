@@ -1,6 +1,8 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/cues_de_palco.dart';
+import 'package:kentron_app/src/stage/quem_acompanha.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +20,8 @@ class PainelDoMaestro extends StatefulWidget {
     required this.rotuloDoCue,
     required this.onCue,
     required this.onTalkback,
+    this.pessoas = const <Acompanhante>[],
+    this.seguintes = const <({String titulo, VoidCallback ir})>[],
   });
 
   final Color cor;
@@ -29,6 +33,12 @@ class PainelDoMaestro extends StatefulWidget {
 
   /// Recebe o texto já normalizado.
   final ValueChanged<String> onTalkback;
+
+  /// Quem deveria acompanhar, com o estado de cada um (E-016, F1.7).
+  final List<Acompanhante> pessoas;
+
+  /// As próximas músicas, na ordem, e como ir direto a cada uma.
+  final List<({String titulo, VoidCallback ir})> seguintes;
 
   @override
   State<PainelDoMaestro> createState() => _PainelDoMaestroState();
@@ -93,59 +103,112 @@ class _PainelDoMaestroState extends State<PainelDoMaestro> {
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          ...widget.estado,
-          const SizedBox(height: 16),
-          for (final (indice, tipo) in TipoDeCue.values.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: OutlinedButton(
-                key: Key('cue-${tipo.codigo}'),
-                onPressed: () => widget.onCue(tipo),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: widget.cor,
-                  alignment: Alignment.centerLeft,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: Text('${indice + 1} · ${widget.rotuloDoCue(tipo)}'),
-              ),
-            ),
-          const SizedBox(height: 8),
-          Row(
+    Widget cue(int indice) {
+      final tipo = TipoDeCue.values[indice];
+      return OutlinedButton(
+        key: Key('cue-${tipo.codigo}'),
+        onPressed: () => widget.onCue(tipo),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: widget.cor,
+          alignment: Alignment.centerLeft,
+          minimumSize: const Size.fromHeight(48),
+        ),
+        child: Text('${indice + 1} · ${widget.rotuloDoCue(tipo)}'),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final colunas = limites.maxWidth >= 420 ? 2 : 1;
+        final cues = TipoDeCue.values.length;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Expanded(
-                child: TextField(
-                  key: const Key('talkback-texto'),
-                  controller: _texto,
-                  maxLength: textoMaximoDeTalkback,
-                  style: TextStyle(color: widget.cor),
-                  decoration: InputDecoration(
-                    labelText: l10n.sessaoTalkback,
-                    hintText: l10n.sessaoTalkbackDica,
-                    counterText: '',
+              ...widget.estado,
+              KentronSectionTitle(l10n.stageAlertBand),
+              for (var i = 0; i < cues; i += colunas)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    spacing: 8,
+                    children: <Widget>[
+                      for (var c = i; c < i + colunas; c++)
+                        Expanded(
+                          child: c < cues ? cue(c) : const SizedBox.shrink(),
+                        ),
+                    ],
                   ),
-                  textInputAction: TextInputAction.send,
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _enviar(),
                 ),
+              const SizedBox(height: 8),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: TextField(
+                      key: const Key('talkback-texto'),
+                      controller: _texto,
+                      maxLength: textoMaximoDeTalkback,
+                      style: TextStyle(color: widget.cor),
+                      decoration: InputDecoration(
+                        labelText: l10n.sessaoTalkback,
+                        hintText: l10n.sessaoTalkbackDica,
+                        counterText: '',
+                      ),
+                      textInputAction: TextInputAction.send,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _enviar(),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('talkback-enviar'),
+                    tooltip: l10n.sessaoTalkbackEnviar,
+                    color: widget.cor,
+                    onPressed: normalizarTalkback(_texto.text) == null
+                        ? null
+                        : _enviar,
+                    icon: const Icon(Icons.send),
+                  ),
+                ],
               ),
-              IconButton(
-                key: const Key('talkback-enviar'),
-                tooltip: l10n.sessaoTalkbackEnviar,
-                color: widget.cor,
-                onPressed: normalizarTalkback(_texto.text) == null
-                    ? null
-                    : _enviar,
-                icon: const Icon(Icons.send),
-              ),
+              const SizedBox(height: 16),
+              KentronSectionTitle(l10n.stageWhoFollows),
+              if (widget.pessoas.isNotEmpty)
+                Text(
+                  resumoDeQuemAcompanha(l10n, widget.pessoas),
+                  key: const Key('painel-resumo'),
+                  style: TextStyle(color: widget.cor, fontSize: 14),
+                ),
+              ListaDeQuemAcompanha(pessoas: widget.pessoas),
+              if (widget.seguintes.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 16),
+                KentronSectionTitle(l10n.stageUpNext),
+                for (final (:titulo, :ir) in widget.seguintes)
+                  Semantics(
+                    button: true,
+                    label: l10n.stageJumpTo(titulo),
+                    excludeSemantics: true,
+                    onTap: ir,
+                    child: TextButton(
+                      onPressed: ir,
+                      style: TextButton.styleFrom(
+                        foregroundColor: widget.cor,
+                        alignment: Alignment.centerLeft,
+                        minimumSize: const Size.fromHeight(48),
+                        padding: EdgeInsets.zero,
+                      ),
+                      child: Text(
+                        titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+              ],
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

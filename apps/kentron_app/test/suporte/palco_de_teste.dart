@@ -4,6 +4,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
@@ -13,6 +14,8 @@ import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'banda_falsa.dart';
 
 const celular = Size(393, 851);
 const iphone8 = Size(375, 667);
@@ -145,3 +148,26 @@ Future<void> carregarFontesDoPalco() async {
 /// A janela por onde se lê a cifra.
 Rect janelaDaCifra(WidgetTester tester) =>
     tester.getRect(find.byKey(const Key('leitura-janela')));
+
+MembroVisto membroDeTeste(String nome, {bool host = false}) => MembroVisto(
+  chave: 'chave-$nome',
+  id: nome,
+  nome: nome,
+  ehHost: host,
+  desde: 0,
+  capacidades: 0,
+);
+
+/// A banda de quem conduz: Ana é quem está com o aparelho.
+BandaFalsa bandaDaAna(TransporteDeSessao rede) => BandaFalsa()
+  ..papel = PapelNaBanda.ancora
+  ..possoPublicar = true
+  ..minhaChave = 'chave-Ana'
+  ..transporte = rede
+  ..membros = <MembroVisto>[
+    membroDeTeste('Ana', host: true),
+    membroDeTeste('Bruno'),
+    membroDeTeste('Carla'),
+    membroDeTeste('Davi'),
+    membroDeTeste('Edu'),
+  ];

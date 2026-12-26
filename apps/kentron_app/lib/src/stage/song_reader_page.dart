@@ -294,7 +294,7 @@ class _SongReaderPageState extends State<SongReaderPage>
   int _talkbackVisto = -1;
 
   /// O título da obra seguinte, para o músico saber o que vem.
-  String? _proximaTitulo;
+  final Map<String, String> _titulos = <String, String>{};
   int? _cueContagem;
   Timer? _cueTimer;
   bool _contagemDeCue = false;
@@ -502,37 +502,44 @@ class _SongReaderPageState extends State<SongReaderPage>
       final chordpro = await widget.carregarCifra(widget.diretorioBase!, id);
       await _carregar(chordpro);
       await _aplicarTomDoEvento(indice);
-      if (mounted) unawaited(_carregarProxima(indice));
+      if (mounted) unawaited(_carregarProximas(indice));
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _erro = e);
     }
   }
 
-  /// A biblioteca já traz os títulos; a agenda só traz os ids, e aí o título
-  /// vem da própria cifra. Sem conseguir ler, a tela não anuncia próxima: o
-  /// erro aparece quando o músico abrir a obra.
-  Future<void> _carregarProxima(int indice) async {
-    if (_proximaTitulo != null) setState(() => _proximaTitulo = null);
-    final seguinte = indice + 1;
-    final id = _idDaObra(seguinte);
+  /// Os títulos das próximas músicas. A biblioteca já os traz; a agenda só traz os
+  /// ids, e aí o título vem da própria cifra. Sem conseguir ler, a tela não
+  /// anuncia a música: o erro aparece quando o músico abrir a obra.
+  Future<void> _carregarProximas(int indice) async {
     final base = widget.diretorioBase;
-    if (seguinte >= _total || id == null || base == null) return;
-    var titulo = widget.biblioteca
-        ?.where((SongSummary obra) => obra.id == id)
-        .firstOrNull
-        ?.title;
-    if (titulo == null) {
-      try {
-        final cifra = await widget.ler(await widget.carregarCifra(base, id));
-        titulo = cifra.title;
-      } on Object {
-        return;
+    if (base == null) return;
+    for (var i = indice + 1; i <= indice + _quantasSeguintes; i++) {
+      final id = i < _total ? _idDaObra(i) : null;
+      if (id == null || _titulos.containsKey(id)) continue;
+      var titulo = widget.biblioteca
+          ?.where((SongSummary obra) => obra.id == id)
+          .firstOrNull
+          ?.title;
+      if (titulo == null) {
+        try {
+          final cifra = await widget.ler(await widget.carregarCifra(base, id));
+          titulo = cifra.title;
+        } on Object {
+          continue;
+        }
       }
+      if (!mounted) return;
+      if (titulo.isNotEmpty) setState(() => _titulos[id] = titulo!);
     }
-    if (!mounted || indice != _indiceBiblioteca || titulo.isEmpty) return;
-    setState(() => _proximaTitulo = titulo);
   }
+
+  /// Quantas músicas à frente quem conduz vê.
+  static const _quantasSeguintes = 3;
+
+  String? _tituloNa(int indice) =>
+      indice < _total ? _titulos[_idDaObra(indice)] : null;
 
   /// O tom que o evento declarou para a obra na posição [indice]; `null`
   /// quando não declarou (ausente, vazio ou além do fim da lista).
@@ -1398,7 +1405,7 @@ class _SongReaderPageState extends State<SongReaderPage>
       navega: _mostraNavegacao,
       anterior: _temAnterior ? _anterior : null,
       proxima: _temProxima ? _proxima : null,
-      tituloDaProxima: _proximaTitulo,
+      tituloDaProxima: _tituloNa(_indiceBiblioteca + 1),
       comandos: _comandosDaBanda(l10n, dividido: dividido),
       estado: <Widget>[
         if (conducao != null)
@@ -1576,6 +1583,15 @@ class _SongReaderPageState extends State<SongReaderPage>
             rotuloDoCue: (tipo) => _rotuloDoCue(l10n, tipo.codigo),
             onCue: _dispararCue,
             onTalkback: publicador.enviarTalkback,
+            pessoas: _acompanhantes(publicador),
+            seguintes: <({String titulo, VoidCallback ir})>[
+              for (var i = 1; i <= _quantasSeguintes; i++)
+                if (_tituloNa(_indiceBiblioteca + i) case final titulo?)
+                  (
+                    titulo: titulo,
+                    ir: () => sessao?.irPara(_indiceBiblioteca + i),
+                  ),
+            ],
           ),
         ),
         const VerticalDivider(width: 1),

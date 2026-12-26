@@ -101,7 +101,13 @@ class ListaDeQuemAcompanha extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
-                      Text(estado, style: TextStyle(color: cor, fontSize: 14)),
+                      Flexible(
+                        child: Text(
+                          estado,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(color: cor, fontSize: 14),
+                        ),
+                      ),
                     ],
                   ),
                 ),

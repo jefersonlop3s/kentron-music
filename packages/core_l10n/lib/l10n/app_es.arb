@@ -12,6 +12,7 @@
   "stageNoSignal": "Sin señal hace {tempo}",
   "stageOnMyOwn": "Por tu cuenta",
   "stageMore": "Más opciones",
+  "stageJumpTo": "Ir a {titulo}",
   "stageAlert": "Avisar",
   "stageAlertBand": "Avisar a la banda",
   "stageWriteMessage": "Escribir…",

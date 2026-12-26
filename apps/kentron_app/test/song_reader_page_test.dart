@@ -1003,7 +1003,7 @@ void main() {
     expect(pedidos, <String>[
       'santo', 'arranjo-coral', // abre e lê o título da próxima
       'arranjo-coral', // avança (é a última: não há próxima)
-      'santo', 'arranjo-coral', // volta e lê o título da próxima
+      'santo', // volta; o título da próxima já é conhecido
     ]);
   });
 

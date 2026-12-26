@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F1.7: quem acompanha e o que vem (2026-12-25)
+
+**Status:** 🟢 entregue; falta ver um aparelho sair da rede de verdade
+
+- **O que mudou:** onde havia só um número, há a lista da banda. A pessoa que ainda não abriu o Palco também aparece. No celular a mesma lista abre pelo “Avisar” ou pelo botão da banda.
+- **Quando alguém some,** a linha vira “Sem sinal há 20 s” depois de três posições sem resposta (a banda publica uma por segundo), e volta sozinha. O tempo anda de cinco em cinco segundos, para a tela não se redesenhar à toa.
+- **Não entrou:** a latência de cada aparelho. Ela segue na pendência da E-006.
+- **Testes:** `palco_maestro_test.dart` tira um aparelho da rede e o traz de volta, pula três músicas e enche a banda com nove nomes compridos em letra de 200%. A rede ali é um par em memória; a saída de um aparelho físico fica para o ensaio.
+
 ## E-016 · F1.5: avisar sem esconder a cifra (2026-12-25)
 
 **Status:** 🟢 entregue; falta conferir com a banda, em aparelhos de verdade

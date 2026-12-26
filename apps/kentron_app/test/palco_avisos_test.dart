@@ -1,38 +1,12 @@
 //! E-016, F1.5: avisar a banda sem perder a cifra de vista, e saber quem recebeu.
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kentron_app/src/rust/banda.dart';
-import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'suporte/banda_falsa.dart';
 import 'suporte/palco_de_teste.dart';
-
-MembroVisto membro(String nome, {bool host = false}) => MembroVisto(
-  chave: 'chave-$nome',
-  id: nome,
-  nome: nome,
-  ehHost: host,
-  desde: 0,
-  capacidades: 0,
-);
-
-/// A banda de quem conduz: Ana é quem está com o aparelho.
-BandaFalsa bandaDaAna(TransporteDeSessao rede) => BandaFalsa()
-  ..papel = PapelNaBanda.ancora
-  ..possoPublicar = true
-  ..minhaChave = 'chave-Ana'
-  ..transporte = rede
-  ..membros = <MembroVisto>[
-    membro('Ana', host: true),
-    membro('Bruno'),
-    membro('Carla'),
-    membro('Davi'),
-    membro('Edu'),
-  ];
 
 void main() {
   setUpAll(carregarFontesDoPalco);

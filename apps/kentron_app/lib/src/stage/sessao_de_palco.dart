@@ -73,8 +73,10 @@ class SessaoDePalco extends ChangeNotifier {
   void proxima() => _mover(1);
   void anterior() => _mover(-1);
 
-  void _mover(int passo) {
-    final novo = _local + passo;
+  void _mover(int passo) => irPara(_local + passo);
+
+  /// Vai direto a uma música da lista (E-016, F1.7).
+  void irPara(int novo) {
     if (novo < 0 || novo >= _musicas.length) return;
     _local = novo;
     // Sincronizado = o líder andou; a canônica acompanha. Livre/pausado = o

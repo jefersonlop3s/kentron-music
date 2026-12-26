@@ -76,6 +76,15 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "stageJumpTo": "Go to {titulo}",
+  "@stageJumpTo": {
+    "description": "Screen reader label of a button that jumps to one of the next songs.",
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
   "stageAlert": "Alert",
   "@stageAlert": {
     "description": "Button for who conducts: opens the sheet of quick alerts to the band."

@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F1.7: quem acompanha e o que vem (2026-12-25)
+
+- O painel de quem conduz mostra quem acompanha, pelo nome e com o estado: na página, por conta própria, sem a música, sem sinal ou ainda não entrou.
+- Também mostra as três próximas músicas. Um toque pula para ela, e a banda vai junto.
+- Os sete avisos do painel ficam em duas colunas quando há largura. As teclas de 1 a 7 continuam.
+
 ## [feat] E-016 F1.5: avisar sem esconder a cifra (2026-12-25)
 
 - Quem conduz tem um botão “Avisar” no rodapé do celular. Ele abre uma folha baixa, com sete avisos e “Escrever…”; a estrofe continua à vista.
