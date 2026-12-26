@@ -187,3 +187,99 @@ RSS de um runtime nativo; nada medido em Android/iOS nem em CPU.
   aparelho/emulador. O **2B** segue pesado demais para celular.
 - Scripts e resultados fora do repo em `~/.cache/asr-exp/scripts/run_cohere_nano.py`
   e `~/.cache/asr-exp/results/cohere_transcribe_nano/`.
+
+## Esforço estimado de implantação (análise de 2026-12-26 — não é medição)
+
+**Isto é estimativa de engenharia, não número medido.** Premissas: 1 pessoa
+familiarizada com o app, dias úteis, inclui testes e docs do escopo, não inclui
+espera por aprovação do dono; margem de erro de ±50%. O que vem de runtimes ou
+conversões da comunidade foi **lido na fonte em 2026-12-26 e não medido aqui**.
+
+**O que a arquitetura atual dá e o que falta** (conferido em 2026-12-26):
+
+- A transcrição é experimental, **só desktop** (`ehPlataformaDesktop` em
+  `transcricao_experimental.dart`), chama o `whisper-cli` externo e baixa o
+  `ggml-*.bin` para a pasta de dados (`whisper.rs` + `models/MANIFEST.toml`); o
+  app **não embute motor de ASR**.
+- O contrato não é só texto: `transcreverComWhisper` devolve `texto` +
+  `List<PalavraTempo>` (início/fim) para o alinhamento de letra/cifra — ou seja,
+  **timestamp por palavra é obrigatório**, não opcional.
+- O `mir_engine` já depende de `ort` 2.0.0-rc.15 (ONNX Runtime), reutilizável
+  se a via escolhida for ONNX.
+- O app é Flutter para Android, iOS, web e desktop; pesos nunca vão no repo e
+  cada modelo adotado exige entrada no `MANIFEST` com licença, fonte, sha256 e
+  tamanho. A distribuição controlada pelo app baixa da origem oficial com hash.
+
+**Caminhos possíveis (ordem de grandeza, 1 engenheiro):**
+
+| Caminho | Escopo | Esforço |
+|---|---|---|
+| **A · Piloto desktop em 1 SO** | binário externo comunitário (ex.: `cohere_transcribe_rs`, llama.cpp) tratado como o `whisper-cli` de hoje; peso de 2B (4,29 GB) ou Nano (912 MB) em disco, parser de texto/timestamps, teste nas 5 faixas | **3–5 dias** |
+| **B · Desktop experimental multiplataforma** | catálogo + `MANIFEST` + download com sha256/progresso, seletor de modelo, texto/timestamps no `PalavraTempo`, falhas/loop, testes e docs de adoção, validação macOS/Windows/Linux; ainda depende de binário externo (ou Python) | **10–15 dias** (~2–3 semanas) |
+| **C · Desktop nativo (sem binário externo)** | motor no `mir_engine`/FFI via ONNX/GGUF/llama.cpp, pré-processamento de áudio/mel, tokenizer, chunk de 35 s, laço do decoder, timestamps, download/cache, assinatura/notarização e provas | **20–40 dias** (~4–8 semanas) |
+| **D · Mobile (Android/iOS)** | **2B não recomendado** (4,29 GB; 6,2–6,9 GB no driver MPS). Com **Nano 450M**: 30–50 dias — exportação/quantização (ONNX/CoreML/GGUF), integração por SO, e2e em emulador/simulador e aparelho, UI experimental | **30–50 dias** (~6–10 semanas) |
+
+Fora desta conta: o servidor próprio da banda (ADR-0071, pós-V1) rodando
+Python/transformers ou vLLM — ~1–2 semanas de serviço, decisão separada.
+
+**Por que o custo é dominado por runtime, timestamps e empacotamento, não pelo
+modelo:**
+
+- **Runtime:** os pesos Cohere são Apache-2.0, mas o app hoje não tem PyTorch,
+  transformers (o model card exige ≥ 5.27 e Python 3.11+) nem runtime de ASR
+  nativo; os candidatos Python/Transformers medidos rodaram só via MPS.
+- **Ecosistema comunitário já existe, mas é recente (modelo de 2026-12-07) e
+  não foi medido por nós:** GGUF no llama.cpp (`ggml-org/cohere-transcribe-2.0-GGUF`
+  e `-nano-GGUF`: `mmproj` Q8_0 de 2,10 GB / 383 MB + decoder de ~0,1 GB);
+  sherpa-onnx int8 comunitário (~2,15 GB de disco e ~2,5 GB de pico em CPU,
+  números do conversor); ONNX int8 de terceiros; CoreML FP16 da FluidInference
+  (encoder 3,7 GB + decoder 289 MB + cabeça de alinhamento 81 MB, iOS 17/macOS 14);
+  `second-state/cohere_transcribe_rs` (CLI e lib Rust sem Python: MLX em macOS
+  Apple Silicon, libtorch CPU em Linux x86_64/aarch64, **sem Windows pronto**).
+  Nenhuma dessas conversões tem selo da Cohere: antes de adotar, pinar
+  revisão/sha256, conferir a licença declarada (pesos Cohere Apache-2.0) e provar
+  paridade com o PyTorch nas 5 faixas e na plataforma alvo.
+- **Timestamps:** o app precisa de `PalavraTempo`; o Cohere tem cabeça de
+  alinhamento (10 ms/80 ms), mas o model card só avaliou timing em inglês,
+  francês e holandês, e **não medimos timestamp nenhum** — nem do 2B nem do
+  Nano — em pt-BR cantado.
+- **Tamanho e memória:** mesmo o Nano bf16 tem 912 MB (4,8× o Whisper small
+  q5_1 de 190 MB); o 2B tem 4,29 GB (22×). O Nano em MPS consumiu 2,91–3,56 GB
+  no driver; um runtime nativo quantizado deve ser menor, mas isso **não foi
+  medido** em Android, iOS, Windows nem Linux, e o app já disputa memória com o
+  separador (pico de 2,7–4,1 GiB documentado).
+- **Mobile:** o 2B está fora do orçamento de um telefone; o Nano é o único
+  caminho móvel plausível, e mesmo ele exige exportação, inferência nativa e
+  prova de memória/tempo no aparelho.
+- **Governança e segurança:** modelo novo no produto pede ADR, entrada no
+  MANIFEST, download com hash, `THIRD_PARTY_NOTICES` e auditoria de segurança da
+  entrega.
+
+**Antes de qualquer compromisso maior, o próximo gasto barato é 1–2 dias:**
+medir timestamps por palavra do Cohere 2B e Nano nas mesmas 5 faixas, rodar o
+gate vocal/instrumental (instrumental não pode virar letra) e testar tempo e
+memória de uma conversão de produção (ONNX/GGUF/CoreML) em Android emulador e
+em Windows/Linux. Só então as estimativas acima viram decisão de esforço.
+
+## Governança: precisa de ADR?
+
+**Agora, não.** O que existe é um **insight** (medição + análise de esforço),
+sem decisão de produto tomada e sem código. Pelo método do projeto, ADR não é
+preventiva: ela registra uma decisão estrutural que o dono aprovou e que a
+engenharia vai executar. O experimento não alterou app, ARBs, modelo atual nem
+`models/MANIFEST.toml`.
+
+**Passaria a precisar quando o dono decidir adotar o Cohere** (Nano mobile
+e/ou 2B desktop) como transcritor: isso é decisão estrutural — troca/ampliação
+de runtime (Python/ONNX/GGUF/CoreML), distribuição de 0,9–4,3 GB de pesos,
+contrato de timestamp por palavra e escopo desktop/mobile — e exige **ADR
+proposta antes da implementação**, ligada a [E-008](../epics/E-008-transcricao-de-letra-cantada-asr.md),
+[ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md) (letra/alinhamento),
+[ADR-0032](../adr/0032-alinhador-de-silaba-cantada.md) (alinhador),
+[ADR-0071](../adr/0071-servidor-proprio-da-banda-opcional-para-stems-e-transcricao.md)
+(servidor) e às regras de licença/distribuição do `MANIFEST` (ADR-0001/ADR-0027).
+
+**Se a decisão for manter o Whisper como está**, não precisa de ADR: o desfecho
+se registra em `CONCLUSION` e este insight fica como evidência e limite. Um ADR
+só para dizer "não vamos adotar" seria prematuro; a decisão de adotar é que abre
+o ADR.
