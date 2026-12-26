@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 · Cancelar o pedido de entrada na banda (2026-12-26)
+
+**Status:** 🟢 entregue; falta conferir com a banda
+
+- **O defeito:** quem esperava a aprovação não conseguia desistir, trocar de banda nem criar outra. A espera, de até 10 minutos, ocupava a fila de operações das bandas.
+- **Agora:** “Cancelar pedido” fecha a conexão, e o pedido sai da lista de quem convidou. A espera ficou fora da fila: só o envio do pedido e a gravação do vínculo aprovado passam por ela. Fechar o app também cancela.
+- **Um pedido de cada vez:** enquanto um espera, “Entrar em outra banda” sai do menu.
+- **Cancelar junto com a aprovação:** os dois aparelhos terminam de acordo, os dois dentro ou os dois fora. Provado com o cancelamento entre 0 e 32 ms depois da aprovação e no instante em que ela é guardada.
+- **Testes:** 1.886 do app e 183 medições de tela, todos verdes. As 12 partes da mudança, desfeitas uma a uma, reprovam.
+- **Não provado:** dois aparelhos de verdade no Wi-Fi. Os testes usam conexões reais dentro do computador.
+
 ## E-016 · Fase 5 (Acabamento) e F3.1: 7 de 7 (2026-12-26)
 
 **Status:** 🟢 entregue; falta conferir com a banda. Com elas, as 55 entregas do épico estão prontas.

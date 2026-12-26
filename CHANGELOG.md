@@ -1,5 +1,10 @@
 # Changelog
 
+## [fix] E-006: cancelar o pedido de entrada na banda (2026-12-26)
+
+- “Cancelar pedido” aparece embaixo do número, na tela de entrada e na Banda. O pedido some do aparelho de quem convidou, e dá para pedir de novo em seguida.
+- Quem espera a aprovação de uma banda pode trocar de banda ou criar outra. Antes, isso ficava parado até a resposta, por até 10 minutos.
+
 ## [feat] E-016 F5.6: Cor e tamanho de texto (2026-12-26)
 
 - Dourado é só acorde, valor musical e aviso. A opção escolhida, a área em uso no menu, a banda em uso e quem conduz ficaram verdes.
