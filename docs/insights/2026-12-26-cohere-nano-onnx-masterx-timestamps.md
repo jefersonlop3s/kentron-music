@@ -116,3 +116,46 @@ vivo. Nada de app/`MANIFEST`/main foi alterado nesta fatia.
   usa o mesmo chunking da conversão `whisperian` (35 s, busca de silêncio) — as
   diferenças de 1 palavra em três faixas vêm daí/da quantização, não de um
   teste controlado de igualdade de tokens.
+
+## Fatia (b) — primeiro corte do runtime Rust (`ort`), texto (2026-12-26)
+
+**O que entrou na branch** (`crates/mir_engine/src/cohere.rs` + `pub mod cohere`
+em `lib.rs`): runtime nativo de **texto** do Cohere Nano em Rust, sem Python:
+- frontend log-mel em Rust (Hann simétrica de 400, filtros mel Slaney 128×257
+  gerados por fórmula, pré-ênfase 0,97, guarda de log 2⁻²⁴, normalização por
+  faixa; **sem o dither determinístico de 1e-5** por enquanto);
+- chunking de 35 s com corte no ponto de menor energia dos últimos 5 s;
+- encoder/decoder ONNX int8 via `ort` (ambiente único de `onnx::ambiente`,
+  CPU, 4 threads, sem arena/memory pattern), decoder guloso com cache KV,
+  prompt `pt/en/es` (verbatim) e decodificação BPE+byte-fallback direto do
+  `tokenizer.json`;
+- API `CohereNano::carregar(dir)` + `transcrever_texto(&Audio, Idioma)` →
+  `TextoCohere`; **timestamps por palavra ainda não** (próximo corte).
+- 3 testes unitários (janela/filtros, blocos de 35 s, decodificador
+  BPE/byte) verdes e `cargo clippy` sem achados; teste manual de inferência
+  fica `#[ignore]` e exige pesos/áudio fora do repo por variável de ambiente.
+
+**Prova nas 5 faixas** (build `--release`, pesos `nano-ts-onnx` em cache fora do
+repo, mesma verdade e métrica; tempo por faixa medido dentro do teste,
+com o modelo já carregado):
+
+| Faixa | Cobertura · precisão · WER | Tempo |
+|---|---|---|
+| A Ele | 0,936 · 0,815 · 0,241 | 3,53 s |
+| Continuar | 0,943 · 0,959 · 0,063 | 3,46 s |
+| Depois da Guerra | 0,832 · 0,903 · 0,184 | 3,64 s |
+| Eu Sou | 0,940 · 0,691 · 0,447 | 5,05 s |
+| Tua Mão | 0,920 · 0,925 · 0,080 | 4,27 s |
+| **Média** | **0,914 · 0,859 · 0,203** | ~4,0 s |
+
+Comparado ao PyTorch Nano (0,913 · 0,859 · 0,203) e ao runner Python ONNX
+Masterx int8 (0,910 · 0,859 · 0,206): 3 das 5 faixas idênticas ao Python,
+*A Ele* ganhou 2 palavras (`aquele que`) e *Depois da Guerra* trocou 1 palavra
+(`veio` → `vê mais um`); **nenhum loop**. O texto já nasce com a média do
+PyTorch Nano.
+
+**Ainda fora deste corte:** timestamps por palavra (encoder com camadas 8/18 +
+cabeça de alinhamento no `ort`, esperando port do `WordAligner`/BPE de
+alinhamento), medição de RSS/carga no Rust, integração FFI/`PalavraTempo`,
+download/`MANIFEST`/UI, mobile e gabarito anotado de timestamp. Whisper segue
+como padrão/fallback; nada integrado à `main`.

@@ -21,6 +21,7 @@ pub mod cauda;
 pub mod chords;
 pub mod ciclo;
 pub mod click;
+pub mod cohere;
 pub mod compasso;
 pub mod confronto;
 pub mod decode;
