@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
+import 'package:kentron_app/src/stage/licencas.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -289,4 +290,30 @@ void main() {
       expect(texto.style?.fontSize, 14, reason: valor);
     }
   });
+
+  testWidgets('Licenças de terceiros abre a página com a OFL das fontes', (
+    tester,
+  ) async {
+    registrarLicencasDoApp();
+    final raiz = raizTemporaria();
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: AjustesPage(raiz: raiz.path),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('ajustes-licencas')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Licenças de terceiros'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ajustes-licencas')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.textContaining('IBM Plex Sans'), findsWidgets);
+  });
+
 }

@@ -568,6 +568,26 @@ class _AjustesPageState extends State<AjustesPage> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: KentronCard(
+              padding: EdgeInsets.zero,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  key: const Key('ajustes-licencas'),
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(l10n.ajustesLicencas),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: 'Kentron Music Hub',
+                    applicationVersion: _versao,
+                  ),
+                ),
+              ),
+            ),
+          ),
           // Só o que o aparelho mede. No web não há modelo nem memória a ler.
           if (!kIsWeb) ...<Widget>[
             Padding(
