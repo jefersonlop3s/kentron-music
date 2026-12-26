@@ -48,7 +48,7 @@ void main() {
 
     await irParaAjustes();
     expect(find.byType(AjustesPage), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Acesso rápido'), 300);
+    await tester.scrollUntilVisible(find.text('Músicas e dados'), 300);
     // ListView é preguiçosa: no aparelho físico os dois tiles abaixo da seção
     // ainda não estavam montados quando só o título apareceu.
     await tester.scrollUntilVisible(find.text('Importar áudio'), 300);

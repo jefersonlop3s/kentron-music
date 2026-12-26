@@ -76,6 +76,10 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "ajustesExibicao": "Display",
+  "@ajustesExibicao": {
+    "description": "Settings section: note names, accidentals, language."
+  },
   "recebidoTitulo": "Received event",
   "@recebidoTitulo": {
     "description": "Title of the screen that previews an event package before receiving it."
@@ -2113,7 +2117,7 @@
   "stageYou": "You",
   "stageNodesButton": "Nodes",
   "acaoFechar": "Close",
-  "settingsAccess": "Quick access",
+  "settingsAccess": "Songs and data",
   "navEnsaio": "Rehearsal",
   "ensaioPartirDoEvento": "Start from an event",
   "ensaioAvulso": "Standalone rehearsal",

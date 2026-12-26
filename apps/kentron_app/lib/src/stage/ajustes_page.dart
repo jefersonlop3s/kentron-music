@@ -263,11 +263,28 @@ class _AjustesPageState extends State<AjustesPage> {
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     try {
-      await apagarEscolhasDeCompasso(raiz: widget.raiz);
+      final apagado = await apagarEscolhasDeCompasso(raiz: widget.raiz);
       if (mounted) setState(() => _escolhasGuardadas = 0);
       mensageiro.showSnackBar(
-        SnackBar(content: Text(l10n.ajustesCompassoApagado)),
+        SnackBar(
+          content: Text(l10n.ajustesCompassoApagado),
+          action: SnackBarAction(
+            label: l10n.comumDesfazer,
+            onPressed: () => unawaited(_devolverEscolhas(apagado)),
+          ),
+        ),
       );
+    } on Object catch (erro) {
+      avisarErro(mensageiro, l10n.ajustesCompassoFalhou, erro);
+    }
+  }
+
+  Future<void> _devolverEscolhas(String apagado) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      await devolverEscolhasDeCompasso(apagado, raiz: widget.raiz);
+      await _carregarRegistroDeCompasso();
     } on Object catch (erro) {
       avisarErro(mensageiro, l10n.ajustesCompassoFalhou, erro);
     }
@@ -320,7 +337,82 @@ class _AjustesPageState extends State<AjustesPage> {
     }
   }
 
-  Future<void> _escolher(Locale? idioma) async {
+  Future<void> _abrirLetra() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 560),
+    builder: (folha) {
+      final l10n = CoreL10n.of(folha);
+      final ajuda = Theme.of(folha).textTheme.bodyMedium;
+      return StatefulBuilder(
+        builder: (folha, redesenhar) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: <Widget>[
+              Text(l10n.stageLetterSize, style: KentronType.titleLg),
+              EscolhaDaLetra(
+                valor: _palco.letra,
+                aoEscolher: (letra) {
+                  unawaited(_ajustarPalco(_palco.copyWith(letra: letra)));
+                  redesenhar(() {});
+                },
+              ),
+              Text(l10n.stageLetterSizeHelp, style: ajuda),
+              Text(l10n.settingsTurnHelp, style: ajuda),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  /// A folha de uma escolha só: tocar escolhe e fecha. O valor vem num registro
+  /// porque “seguir o sistema” é `null`, e fechar sem escolher também seria.
+  Future<(T,)?> _escolher<T>({
+    required String titulo,
+    required T atual,
+    required List<(T, String, String?)> opcoes,
+    String? ajuda,
+  }) => showModalBottomSheet<(T,)>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 560),
+    builder: (folha) => SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: RadioGroup<T>(
+        groupValue: atual,
+        onChanged: (valor) => Navigator.of(folha).pop((valor as T,)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(titulo, style: KentronType.titleLg),
+            ),
+            if (ajuda != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(ajuda, style: Theme.of(folha).textTheme.bodyMedium),
+              ),
+            for (final (valor, nome, exemplo) in opcoes)
+              RadioListTile<T>(
+                value: valor,
+                title: Text(nome),
+                subtitle: exemplo == null ? null : Text(exemplo),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _escolherIdioma(Locale? idioma) async {
     final controle = IdiomaScope.maybeOf(context);
     if (controle == null || _salvando) return;
     final l10n = CoreL10n.of(context);
@@ -347,310 +439,10 @@ class _AjustesPageState extends State<AjustesPage> {
       appBar: KentronAppBar(titulo: l10n.navSettings),
       body: ListView(
         children: <Widget>[
+          // O que se usa toda semana vem primeiro. **Importar** e **Backup** moram
+          // aqui, não na navegação de topo (decisão do dono, 2026-12-11).
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-            child: KentronSectionTitle(l10n.idiomaTitulo),
-          ),
-          RadioGroup<Locale?>(
-            groupValue: controle?.value,
-            onChanged: (idioma) {
-              // Enquanto grava, o toque não dispara outra troca.
-              if (!_salvando) _escolher(idioma);
-            },
-            child: Column(
-              children: <Widget>[
-                RadioListTile<Locale?>(
-                  value: null,
-                  title: Text(l10n.idiomaSistema),
-                ),
-                RadioListTile<Locale?>(
-                  value: const Locale('pt'),
-                  title: Text(l10n.idiomaPortugues),
-                ),
-                RadioListTile<Locale?>(
-                  value: const Locale('en'),
-                  title: Text(l10n.idiomaIngles),
-                ),
-                RadioListTile<Locale?>(
-                  value: const Locale('es'),
-                  title: Text(l10n.idiomaEspanhol),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-            child: KentronSectionTitle(l10n.settingsOnStage),
-          ),
-          Padding(
-            key: const Key('ajustes-letra-do-palco'),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: <Widget>[
-                Text(
-                  l10n.stageLetterSize,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                Text(
-                  l10n.stageLetterSizeHelp,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                EscolhaDaLetra(
-                  valor: _palco.letra,
-                  aoEscolher: (letra) =>
-                      _ajustarPalco(_palco.copyWith(letra: letra)),
-                ),
-                Text(
-                  l10n.settingsTurnHelp,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          SwitchListTile(
-            key: const Key('ajustes-anotacao-no-palco'),
-            title: Text(l10n.settingsNoteOnStage),
-            subtitle: Text(l10n.settingsNoteOnStageHelp),
-            value: _palco.anotacao,
-            onChanged: (ligada) =>
-                _ajustarPalco(_palco.copyWith(anotacao: ligada)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-            child: Text(
-              l10n.ajustesAcidentes,
-              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              l10n.ajustesAcidentesAjuda,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-          RadioGroup<Acidentes>(
-            groupValue: _acidentes,
-            onChanged: (valor) {
-              if (valor != null) _escolherAcidentes(valor);
-            },
-            child: Column(
-              children: <Widget>[
-                RadioListTile<Acidentes>(
-                  value: Acidentes.bemoides,
-                  title: Text(l10n.ajustesAcidentesBemois),
-                ),
-                RadioListTile<Acidentes>(
-                  value: Acidentes.sustenidos,
-                  title: Text(l10n.ajustesAcidentesSustenidos),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-            child: Text(
-              l10n.ajustesSistemaNotacao,
-              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              l10n.ajustesSistemaNotacaoAjuda,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-          RadioGroup<SistemaDeNotacao>(
-            groupValue: _sistema,
-            onChanged: (valor) {
-              if (valor != null) _escolherSistema(valor);
-            },
-            child: Column(
-              children: <Widget>[
-                for (final (sistema, exemplo) in <(SistemaDeNotacao, String)>[
-                  (SistemaDeNotacao.common, l10n.ajustesSistemaCommonExemplo),
-                  (SistemaDeNotacao.latin, l10n.ajustesSistemaLatinExemplo),
-                  (SistemaDeNotacao.german, l10n.ajustesSistemaGermanExemplo),
-                  (
-                    SistemaDeNotacao.nashville,
-                    l10n.ajustesSistemaNashvilleExemplo,
-                  ),
-                ])
-                  RadioListTile<SistemaDeNotacao>(
-                    value: sistema,
-                    title: Text(switch (sistema) {
-                      SistemaDeNotacao.common => l10n.notationCommon,
-                      SistemaDeNotacao.latin => l10n.notationLatin,
-                      SistemaDeNotacao.german => l10n.notationGerman,
-                      SistemaDeNotacao.nashville => l10n.notationNashville,
-                    }),
-                    subtitle: Text(exemplo),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-            child: Text(
-              l10n.ajustesBandaTitulo,
-              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
-            ),
-          ),
-          SwitchListTile(
-            key: const Key('ajustes-banda-aceita-atualizacao'),
-            value: _aceitaAtualizacao,
-            onChanged: _aceitarAtualizacao,
-            title: Text(l10n.ajustesBandaAceitaAtualizacao),
-            subtitle: Text(l10n.ajustesBandaAceitaAtualizacaoAjuda),
-          ),
-          SwitchListTile(
-            key: const Key('ajustes-banda-contagem-cue'),
-            value: _contagemDeCue,
-            onChanged: _alternarContagemDeCue,
-            title: Text(l10n.ajustesBandaContagemCue),
-            subtitle: Text(l10n.ajustesBandaContagemCueAjuda),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-            child: Text(
-              l10n.ajustesCompassoTitulo,
-              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
-            ),
-          ),
-          SwitchListTile(
-            key: const Key('ajustes-compasso-registrar'),
-            value: _registraCompasso,
-            onChanged: _registrarCompasso,
-            title: Text(l10n.ajustesCompassoRegistrar),
-            subtitle: Text(l10n.ajustesCompassoRegistrarAjuda),
-          ),
-          ListTile(
-            title: Text(
-              l10n.ajustesCompassoQuantas(_escolhasGuardadas),
-              key: const Key('ajustes-compasso-quantas'),
-            ),
-            trailing: TextButton(
-              key: const Key('ajustes-compasso-apagar'),
-              onPressed: _escolhasGuardadas == 0
-                  ? null
-                  : _apagarEscolhasDeCompasso,
-              child: Text(l10n.ajustesCompassoApagar),
-            ),
-          ),
-          // **Sobre** e **Privacidade**: as duas seções que o mock pede e o
-          // produto **sabe** responder. As outras do mock (sistema de notação,
-          // idioma da letra, modo de projeção, fuso) dependem de motor/tela que
-          // ainda não existem — viram opção morta se entrarem agora.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-            child: KentronSectionTitle(l10n.ajustesSobre),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: KentronCard(
-              child: Column(
-                children: <Widget>[
-                  _Linha(rotulo: l10n.ajustesVersao, valor: _versao),
-                  _Linha(rotulo: l10n.ajustesNucleo, valor: 'kentron_ffi'),
-                  _Linha(
-                    rotulo: l10n.ajustesPlataforma,
-                    valor: Platform.operatingSystem,
-                  ),
-                  _Linha(rotulo: l10n.ajustesLicenca, valor: 'Apache 2.0'),
-                  _Linha(
-                    rotulo: l10n.ajustesModelos,
-                    valor: l10n.ajustesModelosValor,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: KentronCard(
-              padding: EdgeInsets.zero,
-              child: Material(
-                type: MaterialType.transparency,
-                child: ListTile(
-                  key: const Key('ajustes-licencas'),
-                  leading: const Icon(Icons.description_outlined),
-                  title: Text(l10n.ajustesLicencas),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showLicensePage(
-                    context: context,
-                    applicationName: 'Kentron Music Hub',
-                    applicationVersion: _versao,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Só o que o aparelho mede. No web não há modelo nem memória a ler.
-          if (!kIsWeb) ...<Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-              child: KentronSectionTitle(l10n.ajustesDiagnostico),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: KentronCard(
-                child: Column(
-                  children: <Widget>[
-                    _Linha(
-                      rotulo: l10n.ajustesDiagMemoria,
-                      valor: _diagMemoria ?? '…',
-                      chaveDoValor: const Key('diag-memoria'),
-                    ),
-                    _Linha(
-                      rotulo: l10n.ajustesDiagSeparador,
-                      valor: _diagSeparador ?? '…',
-                      chaveDoValor: const Key('diag-separador'),
-                    ),
-                    _Linha(
-                      rotulo: l10n.ajustesDiagPolifonia,
-                      valor: _diagPolifonia ?? '…',
-                      chaveDoValor: const Key('diag-polifonia'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-            child: KentronSectionTitle(l10n.ajustesPrivacidade),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: KentronCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  const Icon(
-                    Icons.lock_outline,
-                    size: 18,
-                    color: KentronColors.primary,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.ajustesPrivacidadeTexto,
-                      style: KentronType.bodyMd.copyWith(
-                        color: KentronColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // **Importar** e **Backup** moram aqui, não na navegação de topo
-          // (decisão do dono, 2026-12-11).
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
             child: KentronSectionTitle(l10n.settingsAccess),
           ),
           Padding(
@@ -730,6 +522,180 @@ class _AjustesPageState extends State<AjustesPage> {
                         ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.settingsOnStage),
+          ),
+          _LinhaDeAjuste(
+            key: const Key('ajustes-letra-do-palco'),
+            icone: Icons.format_size,
+            titulo: l10n.stageLetterSize,
+            valor: _palco.letra.nome(l10n),
+            aoTocar: _abrirLetra,
+          ),
+          SwitchListTile(
+            key: const Key('ajustes-anotacao-no-palco'),
+            title: Text(l10n.settingsNoteOnStage),
+            subtitle: Text(l10n.settingsNoteOnStageHelp),
+            value: _palco.anotacao,
+            onChanged: (ligada) =>
+                _ajustarPalco(_palco.copyWith(anotacao: ligada)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.ajustesExibicao),
+          ),
+          _LinhaDeAjuste(
+            key: const Key('ajustes-notacao'),
+            icone: Icons.music_note_outlined,
+            titulo: l10n.ajustesSistemaNotacao,
+            valor: _nomeDoSistema(l10n, _sistema),
+            aoTocar: () async {
+              final escolha = await _escolher<SistemaDeNotacao>(
+                titulo: l10n.ajustesSistemaNotacao,
+                ajuda: l10n.ajustesSistemaNotacaoAjuda,
+                atual: _sistema,
+                opcoes: <(SistemaDeNotacao, String, String?)>[
+                  for (final (sistema, exemplo) in <(SistemaDeNotacao, String)>[
+                    (SistemaDeNotacao.common, l10n.ajustesSistemaCommonExemplo),
+                    (SistemaDeNotacao.latin, l10n.ajustesSistemaLatinExemplo),
+                    (SistemaDeNotacao.german, l10n.ajustesSistemaGermanExemplo),
+                    (
+                      SistemaDeNotacao.nashville,
+                      l10n.ajustesSistemaNashvilleExemplo,
+                    ),
+                  ])
+                    (sistema, _nomeDoSistema(l10n, sistema), exemplo),
+                ],
+              );
+              if (escolha != null) await _escolherSistema(escolha.$1);
+            },
+          ),
+          _LinhaDeAjuste(
+            key: const Key('ajustes-acidentes'),
+            icone: Icons.tag,
+            titulo: l10n.ajustesAcidentes,
+            valor: _nomeDosAcidentes(l10n, _acidentes),
+            aoTocar: () async {
+              final escolha = await _escolher<Acidentes>(
+                titulo: l10n.ajustesAcidentes,
+                ajuda: l10n.ajustesAcidentesAjuda,
+                atual: _acidentes,
+                opcoes: <(Acidentes, String, String?)>[
+                  for (final acidentes in Acidentes.values)
+                    (acidentes, _nomeDosAcidentes(l10n, acidentes), null),
+                ],
+              );
+              if (escolha != null) await _escolherAcidentes(escolha.$1);
+            },
+          ),
+          _LinhaDeAjuste(
+            key: const Key('ajustes-idioma'),
+            icone: Icons.translate,
+            titulo: l10n.idiomaTitulo,
+            valor: _nomeDoIdioma(l10n, controle?.value),
+            aoTocar: _salvando
+                ? null
+                : () async {
+                    final escolha = await _escolher<Locale?>(
+                      titulo: l10n.idiomaTitulo,
+                      atual: controle?.value,
+                      opcoes: <(Locale?, String, String?)>[
+                        for (final idioma in const <Locale?>[
+                          null,
+                          Locale('pt'),
+                          Locale('en'),
+                          Locale('es'),
+                        ])
+                          (idioma, _nomeDoIdioma(l10n, idioma), null),
+                      ],
+                    );
+                    if (escolha != null) await _escolherIdioma(escolha.$1);
+                  },
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.ajustesBandaTitulo),
+          ),
+          SwitchListTile(
+            key: const Key('ajustes-banda-aceita-atualizacao'),
+            value: _aceitaAtualizacao,
+            onChanged: _aceitarAtualizacao,
+            title: Text(l10n.ajustesBandaAceitaAtualizacao),
+            subtitle: Text(l10n.ajustesBandaAceitaAtualizacaoAjuda),
+          ),
+          SwitchListTile(
+            key: const Key('ajustes-banda-contagem-cue'),
+            value: _contagemDeCue,
+            onChanged: _alternarContagemDeCue,
+            title: Text(l10n.ajustesBandaContagemCue),
+            subtitle: Text(l10n.ajustesBandaContagemCueAjuda),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.ajustesCompassoTitulo),
+          ),
+          SwitchListTile(
+            key: const Key('ajustes-compasso-registrar'),
+            value: _registraCompasso,
+            onChanged: _registrarCompasso,
+            title: Text(l10n.ajustesCompassoRegistrar),
+            subtitle: Text(l10n.ajustesCompassoRegistrarAjuda),
+          ),
+          ListTile(
+            title: Text(
+              l10n.ajustesCompassoQuantas(_escolhasGuardadas),
+              key: const Key('ajustes-compasso-quantas'),
+            ),
+            trailing: TextButton(
+              key: const Key('ajustes-compasso-apagar'),
+              onPressed: _escolhasGuardadas == 0
+                  ? null
+                  : _apagarEscolhasDeCompasso,
+              child: Text(l10n.ajustesCompassoApagar),
+            ),
+          ),
+          // **Sobre** e **Privacidade**: as duas seções que o mock pede e o
+          // produto **sabe** responder. As outras do mock (sistema de notação,
+          // idioma da letra, modo de projeção, fuso) dependem de motor/tela que
+          // ainda não existem — viram opção morta se entrarem agora.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.ajustesSobre),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: KentronCard(
+              child: Column(
+                children: <Widget>[
+                  _Linha(rotulo: l10n.ajustesVersao, valor: _versao),
+                  _Linha(rotulo: l10n.ajustesNucleo, valor: 'kentron_ffi'),
+                  _Linha(
+                    rotulo: l10n.ajustesPlataforma,
+                    valor: Platform.operatingSystem,
+                  ),
+                  _Linha(rotulo: l10n.ajustesLicenca, valor: 'Apache 2.0'),
+                  _Linha(
+                    rotulo: l10n.ajustesModelos,
+                    valor: l10n.ajustesModelosValor,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: KentronCard(
+              padding: EdgeInsets.zero,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: <Widget>[
                     ListTile(
                       key: const Key('ajustes-refazer-primeiro-uso'),
                       leading: const Icon(
@@ -761,8 +727,78 @@ class _AjustesPageState extends State<AjustesPage> {
                         ),
                       ),
                     ),
+                    ListTile(
+                      key: const Key('ajustes-licencas'),
+                      leading: const Icon(Icons.description_outlined),
+                      title: Text(l10n.ajustesLicencas),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showLicensePage(
+                        context: context,
+                        applicationName: 'Kentron Music Hub',
+                        applicationVersion: _versao,
+                      ),
+                    ),
                   ],
                 ),
+              ),
+            ),
+          ),
+          // Só o que o aparelho mede. No web não há modelo nem memória a ler.
+          if (!kIsWeb) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+              child: KentronSectionTitle(l10n.ajustesDiagnostico),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: KentronCard(
+                child: Column(
+                  children: <Widget>[
+                    _Linha(
+                      rotulo: l10n.ajustesDiagMemoria,
+                      valor: _diagMemoria ?? '…',
+                      chaveDoValor: const Key('diag-memoria'),
+                    ),
+                    _Linha(
+                      rotulo: l10n.ajustesDiagSeparador,
+                      valor: _diagSeparador ?? '…',
+                      chaveDoValor: const Key('diag-separador'),
+                    ),
+                    _Linha(
+                      rotulo: l10n.ajustesDiagPolifonia,
+                      valor: _diagPolifonia ?? '…',
+                      chaveDoValor: const Key('diag-polifonia'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.ajustesPrivacidade),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: KentronCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(
+                    Icons.lock_outline,
+                    size: 18,
+                    color: KentronColors.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.ajustesPrivacidadeTexto,
+                      style: KentronType.bodyMd.copyWith(
+                        color: KentronColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -771,6 +807,53 @@ class _AjustesPageState extends State<AjustesPage> {
       ),
     );
   }
+}
+
+String _nomeDoIdioma(CoreL10n l10n, Locale? idioma) =>
+    switch (idioma?.languageCode) {
+      'pt' => l10n.idiomaPortugues,
+      'en' => l10n.idiomaIngles,
+      'es' => l10n.idiomaEspanhol,
+      _ => l10n.idiomaSistema,
+    };
+
+String _nomeDosAcidentes(CoreL10n l10n, Acidentes acidentes) =>
+    switch (acidentes) {
+      Acidentes.bemoides => l10n.ajustesAcidentesBemois,
+      Acidentes.sustenidos => l10n.ajustesAcidentesSustenidos,
+    };
+
+String _nomeDoSistema(CoreL10n l10n, SistemaDeNotacao sistema) =>
+    switch (sistema) {
+      SistemaDeNotacao.common => l10n.notationCommon,
+      SistemaDeNotacao.latin => l10n.notationLatin,
+      SistemaDeNotacao.german => l10n.notationGerman,
+      SistemaDeNotacao.nashville => l10n.notationNashville,
+    };
+
+/// Um ajuste numa linha: o nome, o que está valendo e o toque que troca.
+class _LinhaDeAjuste extends StatelessWidget {
+  const _LinhaDeAjuste({
+    super.key,
+    required this.icone,
+    required this.titulo,
+    required this.valor,
+    required this.aoTocar,
+  });
+
+  final IconData icone;
+  final String titulo;
+  final String valor;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icone, color: KentronColors.primary),
+    title: Text(titulo),
+    subtitle: Text(valor, style: KentronType.bodyMd),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: aoTocar,
+  );
 }
 
 /// A versão do app, num lugar só. Bump junto com `pubspec.yaml` (o gate de

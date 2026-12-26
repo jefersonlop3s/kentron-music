@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F2.11: Ajustes pela ordem de uso (2026-12-25)
+
+- Ajustes começa pelo que mais se usa: Importar, Backup, Pessoas e Stems na primeira tela.
+- Letra do palco, notação, acidentes e idioma ocupam uma linha cada e mostram o valor em uso; toque para trocar.
+- Apagar as escolhas de compasso guardadas agora tem “Desfazer”.
+
 ## [feat] E-016 F2.9: o evento recebido diz as músicas (2026-12-25)
 
 - Ao receber um evento, você vê cada música pelo nome e pelo tom, e se ela é nova, igual ou diferente da sua. Só as diferentes pedem escolha.

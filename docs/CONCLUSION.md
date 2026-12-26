@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.11: Ajustes pela ordem de uso (2026-12-25)
+
+- **Medido em 393×851:** Importar, Backup e Pessoas saíram de mais de 2.100 px abaixo do topo para a primeira tela.
+- **Feito:** ordem nova das seções, `_LinhaDeAjuste` com folha de escolha, `devolverEscolhasDeCompasso` para o “Desfazer”. Glossário e primeiro uso foram para “Sobre”.
+- **Continua valendo:** escolha que não grava volta ao que era e diz por quê.
+- **Prova:** `ajustes_page_test.dart`, `registro_de_compasso_test.dart` e `palco_letra_test.dart`.
+
 ## E-016 · F2.9: o evento recebido diz as músicas (2026-12-25)
 
 - **Feito:** o núcleo passou a devolver `musicas` na conferência do pacote (nome, tom do evento e estado); a tela deixou de mostrar o código da obra e a conta “6 obra(s) nova(s) · 0 igual(is)”.

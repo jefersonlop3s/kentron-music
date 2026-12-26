@@ -169,13 +169,25 @@ Future<int> contarEscolhasDeCompasso({String? raiz}) async {
 }
 
 /// Apaga o registro inteiro. Não mexe na opção (ligada continua ligada) nem nos
-/// outros arquivos; devolve quantas escolhas havia.
-Future<int> apagarEscolhasDeCompasso({String? raiz}) async {
-  if (kIsWeb) return 0;
-  final quantas = await contarEscolhasDeCompasso(raiz: raiz);
+/// outros arquivos; devolve o texto que havia, para o “Desfazer”.
+Future<String> apagarEscolhasDeCompasso({String? raiz}) async {
+  if (kIsWeb) return '';
   final arquivo = arquivoDoRegistroDeCompasso(raiz: raiz);
-  if (arquivo.existsSync()) arquivo.deleteSync();
-  return quantas;
+  if (!arquivo.existsSync()) return '';
+  final apagado = arquivo.readAsStringSync();
+  arquivo.deleteSync();
+  return apagado;
+}
+
+/// Devolve o que [apagarEscolhasDeCompasso] tirou, antes do que tiver sido
+/// guardado depois.
+Future<void> devolverEscolhasDeCompasso(String apagado, {String? raiz}) async {
+  if (kIsWeb || apagado.isEmpty) return;
+  final arquivo = arquivoDoRegistroDeCompasso(raiz: raiz);
+  final depois = arquivo.existsSync() ? arquivo.readAsStringSync() : '';
+  final emenda = apagado.endsWith('\n') ? '' : '\n';
+  arquivo.parent.createSync(recursive: true);
+  arquivo.writeAsStringSync('$apagado$emenda$depois', flush: true);
 }
 
 /// O gravador que a tela de importação usa: tira do resumo o hash do áudio e o

@@ -22,6 +22,51 @@ void main() {
     return raiz;
   }
 
+  /// Abre a linha [chave] de Ajustes, onde quer que ela esteja na lista.
+  Future<void> abrirLinha(WidgetTester tester, String chave) async {
+    final linha = find.byKey(Key(chave));
+    await tester.scrollUntilVisible(
+      linha,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(linha);
+    await tester.pumpAndSettle();
+    await tester.tap(linha);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('o que mais se usa está na primeira tela, com o valor em uso', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 851);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      KentronApp(
+        idiomas: ControleDeIdioma(const Locale('pt'), salvar: (_) async {}),
+        home: AjustesPage(raiz: raizTemporaria().path),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final nome in <String>[
+      'Importar áudio',
+      'Backup',
+      'Pessoas e formações',
+    ]) {
+      expect(find.text(nome).hitTestable(), findsOneWidget, reason: nome);
+    }
+
+    // As alternativas só aparecem quando se toca na linha.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('ajustes-idioma')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Português'), findsOneWidget);
+    expect(find.text('English'), findsNothing);
+  });
+
   testWidgets('trocar para português muda a interface na hora e grava', (
     tester,
   ) async {
@@ -41,6 +86,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);
+    await abrirLinha(tester, 'ajustes-idioma');
     expect(find.text('Follow the system'), findsOneWidget);
 
     await tester.tap(find.text('Português'));
@@ -69,6 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ajustes'), findsOneWidget);
 
+    await abrirLinha(tester, 'ajustes-idioma');
     await tester.tap(find.text('Seguir o sistema'));
     await tester.pumpAndSettle();
 
@@ -93,6 +140,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await abrirLinha(tester, 'ajustes-idioma');
     await tester.tap(find.text('Português'));
     await tester.pumpAndSettle();
 
@@ -132,8 +180,6 @@ void main() {
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 2600);
-    // A lista de Ajustes é preguiçosa: cada seção nova a alonga, e "Acesso rápido"
-    // fica no fim. A altura acompanha, senão o teste mede a rolagem, não a tela.
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final controle = ControleDeIdioma(const Locale('pt'), salvar: (_) async {});
@@ -146,7 +192,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Acesso rápido'), findsOneWidget);
+    expect(find.text('Músicas e dados'), findsOneWidget);
     expect(find.text('Importar áudio'), findsOneWidget);
     expect(find.text('Backup'), findsOneWidget);
     expect(find.text('Restaurar backup'), findsOneWidget);
@@ -170,13 +216,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Latino'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(find.text('Latino'));
-    await tester.pumpAndSettle();
+    await abrirLinha(tester, 'ajustes-notacao');
     await tester.tap(find.text('Latino'));
     await tester.pumpAndSettle();
 
@@ -217,20 +257,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester
-            .widget<RadioGroup<Acidentes>>(find.byType(RadioGroup<Acidentes>))
-            .groupValue,
-        Acidentes.sustenidos,
+        find.text('sustenidos (D#, G#, A#)'),
+        findsOneWidget,
         reason: 'leu o arquivo da raiz injetada, não o do usuário',
       );
-      expect(
-        tester
-            .widget<RadioGroup<SistemaDeNotacao>>(
-              find.byType(RadioGroup<SistemaDeNotacao>),
-            )
-            .groupValue,
-        SistemaDeNotacao.latin,
-      );
+      expect(find.text('Latino'), findsOneWidget);
       expect(
         tester
             .widget<SwitchListTile>(
@@ -248,6 +279,7 @@ void main() {
         isTrue,
       );
 
+      await abrirLinha(tester, 'ajustes-acidentes');
       await tester.tap(find.text('bemóis (Eb, Ab, Bb)'));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),

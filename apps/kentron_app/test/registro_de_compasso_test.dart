@@ -219,14 +219,18 @@ void main() {
       expect(await carregarRegistroDeCompasso(raiz: raiz.path), isFalse);
     });
 
-    test('conta e apaga: devolve quantas havia, some o arquivo, a opção '
+    test('conta e apaga: devolve o que havia, some o arquivo, a opção '
         'continua', () async {
       await salvarRegistroDeCompasso(true, raiz: raiz.path);
       await registrar(escolha: '6/8');
       await registrar(escolha: '3/4');
       expect(await contarEscolhasDeCompasso(raiz: raiz.path), 2);
 
-      expect(await apagarEscolhasDeCompasso(raiz: raiz.path), 2);
+      expect(
+        await apagarEscolhasDeCompasso(raiz: raiz.path),
+        contains(_hash),
+        reason: 'devolve o que havia, para o “Desfazer”',
+      );
 
       expect(await contarEscolhasDeCompasso(raiz: raiz.path), 0);
       expect(
@@ -234,7 +238,7 @@ void main() {
         isFalse,
       );
       expect(await carregarRegistroDeCompasso(raiz: raiz.path), isTrue);
-      expect(await apagarEscolhasDeCompasso(raiz: raiz.path), 0);
+      expect(await apagarEscolhasDeCompasso(raiz: raiz.path), isEmpty);
     });
 
     test('o arquivo mora fora da biblioteca, então o Backup não o leva', () {
@@ -341,6 +345,11 @@ void main() {
         isTrue,
         reason: 'apagar o que foi guardado não desliga a opção',
       );
+
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 escolhas guardadas'), findsOneWidget);
+      expect(await contarEscolhasDeCompasso(raiz: raiz.path), 2);
     });
   });
 }

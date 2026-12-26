@@ -101,16 +101,25 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final grande = find.byKey(const Key('letra-grande'));
+    final linha = find.byKey(const Key('ajustes-letra-do-palco'));
     await tester.scrollUntilVisible(
-      grande,
+      find.text('No palco'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('No palco'), findsOneWidget);
-    await tester.tap(grande);
     await tester.pumpAndSettle();
-    expect(find.text('Grande'), findsOneWidget);
+    expect(find.text('No palco'), findsOneWidget);
+    await tester.tap(linha);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('letra-grande')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: linha, matching: find.text('Grande')),
+      findsOneWidget,
+      reason: 'a linha diz o que está valendo',
+    );
     expect(
       (await carregarPreferenciasDoPalco(raiz: raiz)).letra,
       TamanhoDaLetra.grande,
