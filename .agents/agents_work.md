@@ -27,15 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### e006/desistir-do-pedido — E-006: desistir do pedido de entrada na banda
-- **Início**: 2026-12-26 20:02 (UTC) · **Última atualização**: 2026-12-26 20:02 (UTC)
-- **Repositórios**: app-music
-- **Branches**: `e006/desistir-do-pedido` · **Worktrees**: `.claude/worktrees/desistir-do-pedido`
-- **Demanda**: "Sim, resolva o GAP de desistir do pedido de entrada. Atualize o PENDING" (dono, 2026-12-26)
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (`pareamento_da_banda`, `banda_no_app`, `bandas_no_app`, `entrar_na_banda`, `banda_page`) e testes da banda; os ARBs de `packages/core_l10n`; `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. **Não** toca em `crates/` nem em `lib/src/rust/`.
-- **Status**: em andamento
-- **PRs**: nenhum
-
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
 - **Início**: 2026-12-26 14:08 (UTC) · **Última atualização**: 2026-12-26 19:33 (UTC)
 - **Repositórios**: app-music (`main` local em `77b76935`; branch rebased nela) · **Branches**: `opencode/adocao-cohere-asr` (worktree separado; commits `2796fa5d`, `c6900433`, `577129d5`, `123ccc9a`, `7693ce01`, `994de2f6`) · **Worktrees**: `app-music-wt-adocao-cohere-asr`
@@ -60,6 +51,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e006/desistir-do-pedido — E-006: desistir do pedido de entrada na banda
+- **Início**: 2026-12-26 20:02 (UTC) · **Última atualização**: 2026-12-26 20:14 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `e006/desistir-do-pedido` (apagada depois do merge) · **Worktrees**: nenhum
+- **Demanda**: "Sim, resolva o GAP de desistir do pedido de entrada. Atualize o PENDING" (dono, 2026-12-26)
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (`pareamento_da_banda`, `banda_no_app`, `bandas_no_app`, `entrar_na_banda`, `banda_page`) e testes da banda; os ARBs de `packages/core_l10n`; `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. **Não** toca em `crates/` nem em `lib/src/rust/`.
+- **Status**: **concluído e integrado na `main` local em `ed85fc92` (sem push).** “Cancelar pedido” na tela de entrada e na Banda; a espera da aprovação saiu da fila de operações. 1.886 testes do app e 183 medições de tela verdes. PENDING corrigido (letra colada, pico verdadeiro, chaves órfãs). Falta: dois aparelhos de verdade no Wi-Fi, no ensaio
+- **PRs**: nenhum
 
 ### e016/fase-5-acabamento — E-016, Fase 5 · Acabamento, e a F3.1 antecipada
 - **Início**: 2026-12-26 15:41 (UTC) · **Concluído**: 2026-12-26 17:08 (UTC)
