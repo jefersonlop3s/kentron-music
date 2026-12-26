@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
+import 'package:kentron_app/src/stage/licencas.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/onboarding_page.dart';
 import 'package:kentron_app/src/stage/projection_bootstrap.dart';
@@ -29,6 +30,9 @@ final GlobalKey<NavigatorState> kentronNavegadorKey =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A licença OFL das fontes empacotadas acompanha o bundle (THIRD_PARTY_NOTICES
+  // §3) e aparece na página de licenças aberta por Ajustes > Sobre.
+  registrarLicencasDoApp();
   // A ponte primeiro: `inicializarBibliotecaDir` garante a biblioteca (cria o
   // índice vazio) e isso passa pela FFI.
   await RustLib.init();

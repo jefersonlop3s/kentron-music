@@ -68,6 +68,9 @@ flutter:
     - assets/click.wav
     # Glossário musical do dono (docs/glossario-musical.md; cópia conferida em teste).
     - assets/glossario-musical.md
+    # Texto integral da SIL OFL 1.1 das fontes IBM Plex e JetBrains Mono
+    # (THIRD_PARTY_NOTICES §3): vai no bundle e é registrado no LicenseRegistry.
+    - assets/fonts/OFL.txt
     # Descritor de material (ADR-0017/ADR-0019): pesos próprios, Apache-2.0 do
     # código e licença proprietária dos pesos (models/LICENSE); bundle, sem rede.
     - assets/models/modelo_piano_preproc.onnx
