@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · Fase 5 (Acabamento) e F3.1: 7 de 7 (2026-12-26)
+
+**Status:** 🟢 entregue; falta conferir com a banda. Com elas, as 55 entregas do épico estão prontas.
+
+- **Nas 153 cenas comparáveis com 2026-12-24:** textos abaixo de 12 px, de 603 para 0; textos com contraste abaixo de 4,5:1, de 74 para 27, ainda sem conferir um a um; textos cortados, de 41 para 0; estouros, de 3 para 0. Alvos com 48 px ou mais, de 86% para 97%.
+- **F3.1:** antecipada pelo dono ([ADR-0070](adr/0070-portao-e-escopo-do-alpha-da-banda.md), emenda 2). Quem tem convite chega à câmera em 1 toque, e as quatro respostas cabem em 375×667.
+- **Defeito achado no caminho e corrigido:** o relatório contava como tocado o evento que ainda não tinha acontecido.
+- **Diferente do mock:** “O que a banda tocou” lista as músicas sem ficha de direitos, mas não oferece “Completar”, porque o app não tem essa tela ([PENDING](PENDING.md)).
+- **Limite declarado:** o uso dos stems começou a ser anotado nesta entrega. Antes disso a tela diz há quantos dias a música foi separada, e não que ela está parada.
+- **Testes:** 1.872 do app, 1.148 do Rust e 181 medições de tela. Cada entrega teve os testes conferidos por mutação: a mudança desfeita de propósito reprova.
+- **Nos aparelhos:** 11 arquivos de prova passaram no simulador de iPhone e no emulador Android. O novo, `acabamento_fase5_plataforma_test.dart`, faz o primeiro uso, libera stems, abre a cifra ao lado da lista e leva uma música parada ao próximo evento.
+- **Ponte:** só ganhou campos de saída (dia de cada execução, tempo de cada compasso, nota do baixo); nenhuma função nova recebe caminho ou texto. `auditoria_seguranca.py --entrega` sem bloqueio.
+- **Não provado:** o som do acorde e a partitura com a gravação, ouvidos por quem toca; o tablet e o notebook da banda. Fica para o ensaio.
+
 ## E-016 · Fase 4 (Estudar e importar): 6 de 6 (2026-12-26)
 
 **Status:** 🟢 entregue; falta conferir com a banda

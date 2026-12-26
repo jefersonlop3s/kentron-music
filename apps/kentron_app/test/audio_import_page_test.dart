@@ -3467,7 +3467,7 @@ void main() {
     expect(find.byType(ScorePage), findsOneWidget);
   });
 
-  testWidgets('Linha do baixo abre a lista limpa com 4 notas por linha', (
+  testWidgets('Linha do baixo abre a tela dela com as notas da análise', (
     tester,
   ) async {
     final notas = <NotaLinhaBaixo>[
@@ -3501,22 +3501,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LinhaDoBaixoPage), findsOneWidget);
-    expect(find.text('4 notas por linha'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('linha-do-baixo-linha-0')),
-      findsOneWidget,
+    final pagina = tester.widget<LinhaDoBaixoPage>(
+      find.byType(LinhaDoBaixoPage),
     );
-    expect(
-      find.byKey(const ValueKey<String>('linha-do-baixo-linha-1')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('linha-do-baixo-linha-2')),
-      findsNothing,
-    );
-    for (final nome in <String>['E2', 'F2', 'G2', 'A2', 'B2']) {
-      expect(find.text(nome), findsOneWidget);
-    }
+    expect(pagina.resumo.linhaBaixo, notas);
+    expect(pagina.caminho, '/tmp/musica.wav');
   });
 
   testWidgets('as palavras com tempo da transcrição vão para a cifra', (

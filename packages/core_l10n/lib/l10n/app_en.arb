@@ -3799,7 +3799,7 @@
   "scoreBass": "Bass",
   "scorePianoLoading": "Looking for the piano notes…",
   "scorePianoUnavailable": "The piano score could not be written for this recording.",
-  "scorePianoHint": "It works best when the piano plays alone. The first time, the device needs internet.",
+  "scorePianoHint": "The result is better when the piano plays alone. The first time, the device needs internet.",
   "scoreCheck": "{n, plural, one{1 note for you to check} other{{n} notes for you to check}}",
   "@scoreCheck": {
     "placeholders": {

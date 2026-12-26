@@ -2,7 +2,7 @@
 
 **Aberto em 2026-12-25** a pedido do dono (*"Sim, registre o plano como épico E-016, sem push."*). Repositório: `kentron-music`. A sessão de engenharia executa as entregas; o dono decide o que mudar no plano.
 
-**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 também** (8 de 8), feita antes do ensaio por decisão do dono (*"Sim, e prossiga com a próxima fase"*), e a **Fase 2** (13 de 13), pedida em seguida (*"Autorizo o push, e prossiga com a Fase 2"*). Da **Fase 3**, pedida em 2026-12-25 (*"Pode sim... Envie e comece a fase 3"*), estão entregues 8 de 9: a F3.1 espera o fim do alpha, pela resposta 10. A **Fase 4** (6 de 6), pedida em 2026-12-26 (*"Prossiga com a Fase 4"*), foi entregue no mesmo dia. A próxima é a 5.
+**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 também** (8 de 8), feita antes do ensaio por decisão do dono (*"Sim, e prossiga com a próxima fase"*), e a **Fase 2** (13 de 13), pedida em seguida (*"Autorizo o push, e prossiga com a Fase 2"*). Da **Fase 3**, pedida em 2026-12-25 (*"Pode sim... Envie e comece a fase 3"*), estão entregues as 9: a F3.1 esperava o fim do alpha, pela resposta 10, e o dono a antecipou em 2026-12-26 (*"podemos trabalhar a F3.1"*). A **Fase 4** (6 de 6), pedida em 2026-12-26 (*"Prossiga com a Fase 4"*), foi entregue no mesmo dia, e a **Fase 5** (6 de 6), pedida em seguida (*"Sim, prossiga com a Fase 5"*), também. As 55 entregas estão prontas; falta conferir com a banda, no ensaio.
 
 ## Resultado e escopo
 
@@ -164,12 +164,12 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
-| ⬜ **F5.1** Partitura | PAR-1, PAR-2, PAR-3 | `score_page.dart` | M | Todo controle com 48 px. Dois compassos por linha em pé, quatro deitado. | — |
-| ⬜ **F5.2** Linha do baixo com ritmo | BAI-1, BAI-2 | `linha_do_baixo_page.dart` | M | Cada nota no seu compasso, com a gravação tocando junto. | — |
-| ⬜ **F5.3** Dicionário e glossário | DIC-1, DIC-2, GLO-1, GLO-2 | `shapes.rs` e duas telas | P | D/F# mostra F#. Nenhum asterisco cru. | — |
-| ⬜ **F5.4** Stems e relatório de uso | STE-1, USO-1, USO-2 | `stems_page.dart`, `uso_page.dart` | M | Liberar espaço em 2 toques. O relatório diz quando cada música foi tocada. | — |
-| ⬜ **F5.5** Biblioteca em tela grande | BIB-8 | `library_page.dart` | M | Lista e música lado a lado a partir de 1000 px. | F2.1, busca |
-| ⬜ **F5.6** Cor e tamanho de texto | TRA-2, TRA-5 | `kentron_theme.dart` | P | Nenhum texto abaixo de 12 px. Dourado nunca é botão. | — |
+| ✅ **F5.1** Partitura (2026-12-26) | PAR-1, PAR-2, PAR-3 | `score_page.dart` | M | Todo controle com 48 px. Dois compassos por linha em pé, quatro deitado. | — |
+| ✅ **F5.2** Linha do baixo com ritmo (2026-12-26) | BAI-1, BAI-2 | `linha_do_baixo_page.dart` | M | Cada nota no seu compasso, com a gravação tocando junto. | — |
+| ✅ **F5.3** Dicionário e glossário (2026-12-26) | DIC-1, DIC-2, GLO-1, GLO-2 | `shapes.rs` e duas telas | P | D/F# mostra F#. Nenhum asterisco cru. | — |
+| ✅ **F5.4** Stems e relatório de uso (2026-12-26) | STE-1, USO-1, USO-2 | `stems_page.dart`, `uso_page.dart` | M | Liberar espaço em 2 toques. O relatório diz quando cada música foi tocada. | — |
+| ✅ **F5.5** Biblioteca em tela grande (2026-12-26) | BIB-8 | `library_page.dart` | M | Lista e música lado a lado a partir de 1000 px. | F2.1, busca |
+| ✅ **F5.6** Cor e tamanho de texto (2026-12-26) | TRA-2, TRA-5 | `kentron_theme.dart` | P | Nenhum texto abaixo de 12 px. Dourado nunca é botão. | — |
 
 ## Ganho esperado
 
@@ -195,6 +195,8 @@ A Fase 3 leva as duas que faltavam: o backup e a aprovação de um músico. Com 
 
 A Fase 4 leva a última: do áudio até a cifra salva são 8 toques, contados agora pelo instrumento, da Biblioteca e com a letra para depois. As sete tarefas estão no número do desenho. O Estudo passou a mostrar mais cifra do que o desenho previa. Nas 156 cenas comparáveis com 2026-12-24, os textos abaixo de 12 px foram de 603 para 49 (partitura, dicionário, glossário, Biblioteca larga e a lista de acordes do Estudo largo, todos na Fase 5), nenhum texto sai cortado e nada estoura.
 
+A Fase 5 não muda essas contagens. Nas 153 cenas comparáveis com 2026-12-24, os textos abaixo de 12 px foram de 603 para 0, os textos com contraste abaixo de 4,5:1 de 74 para 27, nenhum texto sai cortado e nada estoura. Alvos de toque com 48 px ou mais: de 86% para 97%.
+
 | Quanto da tela mostra a cifra | Hoje | Fase 0 | Fase 1 | Fase 4 | Proposta |
 |---|---|---|---|---|---|
 | Palco no celular (393×851) | 67% | 67% | **74%** | 74% | 71% |
@@ -218,7 +220,7 @@ No notebook e nos tablets a música da foto agora cabe inteira, em colunas: ante
 
 - Se o ensaio for marcado antes do fim da Fase 0, entram primeiro as entregas que o roteiro usa: F0.1, F0.2, F0.3, F0.4, F0.5 e F0.8.
 - A Fase 1 ia começar depois do ensaio. Em 2026-12-25 o dono mandou prosseguir (*"Sim, e prossiga com a próxima fase"*). O que o ensaio mostrar entra como ajuste do que já estiver pronto.
-- Nenhuma entrega espera decisão do dono. A F3.1 espera o fim do alpha.
+- Nenhuma entrega espera decisão do dono.
 
 ## Riscos abertos
 

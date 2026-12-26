@@ -1,5 +1,43 @@
 # Changelog
 
+## [feat] E-016 F5.6: Cor e tamanho de texto (2026-12-26)
+
+- Dourado é só acorde, valor musical e aviso. A opção escolhida, a área em uso no menu, a banda em uso e quem conduz ficaram verdes.
+- Nenhum texto do app tem menos de 12 px.
+
+## [feat] E-016 F5.5: Biblioteca em tela grande (2026-12-26)
+
+- Em tela de 1000 px ou mais, a música escolhida aparece ao lado da lista, com a cifra e os botões do palco, do estudo e do editor.
+- A lista mostra Tom e BPM em colunas, e o nome de cada coluna ordena. Álbum, Ano, Faixa e Tom preferido, quase sempre vazios, saíram.
+
+## [feat] E-016 F5.4: Stems e o que a banda tocou (2026-12-26)
+
+- “Stems guardados” libera em dois toques o que está parado há 60 dias, e deixa marcar várias músicas. A lista vai da maior para a menor.
+- O app passou a anotar quando os stems de uma música são ouvidos. Nada aparece como parado antes de ele acompanhar por 60 dias.
+- “Relatório de uso” virou “O que a banda tocou”: 30 dias, 3 meses ou tudo, com uma linha por música e a última data. Evento que ainda não chegou não conta.
+- “Paradas há mais tempo” leva uma música ao próximo evento com “Pôr na próxima”.
+
+## [feat] E-016 F5.3: Dicionário e glossário (2026-12-26)
+
+- O dicionário mostra um acorde por vez, com o papel de cada nota, e toca o acorde. Violão e Teclado são dois botões.
+- As notas saem com a grafia da cifra: D/F# mostra F#, e não Gb.
+- O glossário trocou os asteriscos por itálico e filtra pelas dez categorias.
+
+## [feat] E-016 F5.2: Linha do baixo com ritmo (2026-12-26)
+
+- Cada nota do baixo aparece no compasso dela, com o acorde em cima, e a gravação toca junto. Tocar num compasso leva a gravação até ele.
+- Pauta ou tablatura, a um toque.
+
+## [feat] E-016 F5.1: Partitura (2026-12-26)
+
+- Dois compassos por linha com o celular em pé, quatro deitado, e a gravação tocando embaixo.
+- Os controles da partitura têm 48 px.
+
+## [feat] E-016 F3.1: Primeiro uso por propósito (2026-12-26)
+
+- A primeira tela pergunta “Como você quer começar?”: entrar na minha banda, montar meu repertório, criar uma banda ou trazer um backup. Quem tem convite chega à câmera em um toque.
+- Como a pessoa lê os acordes é a única pergunta seguinte. A declaração de licença foi para a primeira importação.
+
 ## [feat] E-016 F4.6: Projeção e monitor (2026-12-26)
 
 - Na projeção, a letra tem o maior tamanho em que a estrofe inteira cabe, do celular ao telão. Antes eram 44 px fixos: no celular o quarto verso saía da tela.

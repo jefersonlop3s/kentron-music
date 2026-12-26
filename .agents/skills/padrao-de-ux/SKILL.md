@@ -63,7 +63,7 @@ espaço com ela e perde.
 - O nome da tela aparece sempre, em 360 px também. O nome da música aparece inteiro.
 - Nada cortado e nada rolando de lado em 360 px. Se não coube, a frase está longa ou sobra coisa na tela.
 - **Dourado** é acorde, valor musical (tom, BPM, compasso) e aviso. **Verde** é ação e escolha. Dourado nunca é
-  botão, e cor nunca é o único sinal.
+  botão, e cor nunca é o único sinal. `fontes_do_app_test.dart` reprova texto menor que 12 px e botão dourado.
 
 ## 5. As palavras são do músico
 
@@ -115,6 +115,11 @@ Use estas antes de desenhar outra; cada uma já cumpre a regra e tem teste.
 | Trazer uma música | `perguntarOrigemDaMusica`: “O que você tem em mãos?” |
 | Texto de cifra que vem de fora | `LeitorDeCifra` (`reconhecerCifra`): acorde em cima da letra ou ChordPro, nunca `parseSong` direto |
 | Botão principal embaixo | `KentronRodape` |
+| Escolher entre duas ou três opções | `EscolhaEmLinha`: 48 px, a escolhida em verde, e o nome que não cabe diminui em vez de cortar |
+| Tocar a gravação numa tela de leitura | `TocadorDaGravacao` com `PlayerEmbaixo`; no teste, `MotorDuble` |
+| O som de um acorde | `SomDoAcorde` |
+| Há quanto tempo um stem não é ouvido | `UsoDosStems`: só diz “parado” do que o app acompanhou |
+| Música ao lado da lista, na tela grande | `MusicaAoLado`, a partir de 1000 px |
 | Escolha que fica no aparelho | `lerAjuste` e `gravarAjuste` (`ajuste_local.dart`); no teste, sempre com `raiz` própria |
 | Menu ou barra embaixo | `TrocaDeAreaScope`: a pessoa escolhe em Ajustes; a tela não decide |
 | Data do último backup | `lerUltimoBackup` com `fraseDoUltimoBackup`: a mesma frase em Backup, Ajustes e Início |
