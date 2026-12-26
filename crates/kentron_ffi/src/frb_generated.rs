@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -798312140;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1236968476;
 
 // Section: executor
 
@@ -5001,6 +5001,72 @@ fn wire__crate__bridge__classificar_material_impl(
         },
     )
 }
+fn wire__crate__bridge__cohere_nano_faltando_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "cohere_nano_faltando",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_raiz = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::bridge::cohere_nano_faltando(api_raiz))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__cohere_nano_pronto_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "cohere_nano_pronto",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_raiz = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::bridge::cohere_nano_pronto(api_raiz))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__comunidade__comunidade_vista_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -7929,6 +7995,42 @@ fn wire__crate__bridge__tabela_da_agenda_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::bridge::tabela_da_agenda(api_base_dir, api_evento_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__transcrever_cohere_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "transcrever_cohere",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_raiz = <String>::sse_decode(&mut deserializer);
+            let api_audio = <String>::sse_decode(&mut deserializer);
+            let api_idioma = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok =
+                        crate::bridge::transcrever_cohere(api_raiz, api_audio, api_idioma)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -11372,6 +11474,20 @@ impl SseDecode for crate::bridge::TonalidadeResumo {
     }
 }
 
+impl SseDecode for crate::bridge::TranscricaoCohere {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_texto = <String>::sse_decode(deserializer);
+        let mut var_palavras = <Vec<crate::bridge::PalavraTempo>>::sse_decode(deserializer);
+        let mut var_avisos = <Vec<String>>::sse_decode(deserializer);
+        return crate::bridge::TranscricaoCohere {
+            texto: var_texto,
+            palavras: var_palavras,
+            avisos: var_avisos,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::TrechoAcorde {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11551,134 +11667,137 @@ fn pde_ffi_dispatcher_primary_impl(
         108 => wire__crate__bridge__cifra_com_dados_impl(port, ptr, rust_vec_len, data_len),
         109 => wire__crate__bridge__cifra_com_grade_impl(port, ptr, rust_vec_len, data_len),
         110 => wire__crate__bridge__classificar_material_impl(port, ptr, rust_vec_len, data_len),
-        111 => wire__crate__comunidade__comunidade_vista_default_impl(
+        111 => wire__crate__bridge__cohere_nano_faltando_impl(port, ptr, rust_vec_len, data_len),
+        112 => wire__crate__bridge__cohere_nano_pronto_impl(port, ptr, rust_vec_len, data_len),
+        113 => wire__crate__comunidade__comunidade_vista_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        112 => wire__crate__acervo__contar_audios_da_pasta_impl(port, ptr, rust_vec_len, data_len),
-        113 => wire__crate__bridge__dados_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        114 => wire__crate__comunidade__dados_default_impl(port, ptr, rust_vec_len, data_len),
-        115 => wire__crate__bridge__definir_campos_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        116 => wire__crate__bridge__definir_links_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        117 => wire__crate__bridge__desfazer_remocao_impl(port, ptr, rust_vec_len, data_len),
-        118 => {
+        114 => wire__crate__acervo__contar_audios_da_pasta_impl(port, ptr, rust_vec_len, data_len),
+        115 => wire__crate__bridge__dados_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        116 => wire__crate__comunidade__dados_default_impl(port, ptr, rust_vec_len, data_len),
+        117 => wire__crate__bridge__definir_campos_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        118 => wire__crate__bridge__definir_links_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        119 => wire__crate__bridge__desfazer_remocao_impl(port, ptr, rust_vec_len, data_len),
+        120 => {
             wire__crate__comunidade__desvincular_dispositivo_impl(port, ptr, rust_vec_len, data_len)
         }
-        119 => wire__crate__bridge__diagnostico_de_memoria_impl(port, ptr, rust_vec_len, data_len),
-        120 => wire__crate__bridge__dicionario_de_acordes_impl(port, ptr, rust_vec_len, data_len),
-        121 => wire__crate__bridge__editar_obra_impl(port, ptr, rust_vec_len, data_len),
-        122 => wire__crate__bridge__escrever_links_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        123 => wire__crate__comunidade__excluir_formacao_impl(port, ptr, rust_vec_len, data_len),
-        124 => wire__crate__comunidade__excluir_pessoa_impl(port, ptr, rust_vec_len, data_len),
-        125 => wire__crate__bridge__excluir_stem_impl(port, ptr, rust_vec_len, data_len),
-        126 => wire__crate__bridge__excluir_stems_impl(port, ptr, rust_vec_len, data_len),
-        127 => {
+        121 => wire__crate__bridge__diagnostico_de_memoria_impl(port, ptr, rust_vec_len, data_len),
+        122 => wire__crate__bridge__dicionario_de_acordes_impl(port, ptr, rust_vec_len, data_len),
+        123 => wire__crate__bridge__editar_obra_impl(port, ptr, rust_vec_len, data_len),
+        124 => wire__crate__bridge__escrever_links_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        125 => wire__crate__comunidade__excluir_formacao_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__crate__comunidade__excluir_pessoa_impl(port, ptr, rust_vec_len, data_len),
+        127 => wire__crate__bridge__excluir_stem_impl(port, ptr, rust_vec_len, data_len),
+        128 => wire__crate__bridge__excluir_stems_impl(port, ptr, rust_vec_len, data_len),
+        129 => {
             wire__crate__revisoes__fixar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len)
         }
-        128 => wire__crate__bridge__garantir_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        129 => wire__crate__bridge__gerar_click_impl(port, ptr, rust_vec_len, data_len),
-        130 => wire__crate__bridge__gravacao_da_versao_impl(port, ptr, rust_vec_len, data_len),
-        131 => wire__crate__acervo__importar_pasta_com_progresso_impl(
+        130 => wire__crate__bridge__garantir_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        131 => wire__crate__bridge__gerar_click_impl(port, ptr, rust_vec_len, data_len),
+        132 => wire__crate__bridge__gravacao_da_versao_impl(port, ptr, rust_vec_len, data_len),
+        133 => wire__crate__acervo__importar_pasta_com_progresso_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        132 => {
+        134 => {
             wire__crate__acervo__importar_pasta_de_audios_impl(port, ptr, rust_vec_len, data_len)
         }
-        133 => wire__crate__bridge__importar_stems_impl(port, ptr, rust_vec_len, data_len),
-        134 => wire__crate__bridge__informacoes_dos_pesos_impl(port, ptr, rust_vec_len, data_len),
-        135 => {
+        135 => wire__crate__bridge__importar_stems_impl(port, ptr, rust_vec_len, data_len),
+        136 => wire__crate__bridge__informacoes_dos_pesos_impl(port, ptr, rust_vec_len, data_len),
+        137 => {
             wire__crate__bridge__informacoes_peso_polifonico_impl(port, ptr, rust_vec_len, data_len)
         }
-        136 => wire__crate__bridge__instalar_modelo_whisper_impl(port, ptr, rust_vec_len, data_len),
-        137 => {
+        138 => wire__crate__bridge__instalar_modelo_whisper_impl(port, ptr, rust_vec_len, data_len),
+        139 => {
             wire__crate__bridge__instalar_peso_polifonico_impl(port, ptr, rust_vec_len, data_len)
         }
-        138 => wire__crate__bridge__instalar_pesos_impl(port, ptr, rust_vec_len, data_len),
-        139 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
-        140 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
-        141 => wire__crate__anotacao__ler_anotacao_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        144 => wire__crate__revisoes__ler_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
-        145 => wire__crate__bridge__links_da_obra_impl(port, ptr, rust_vec_len, data_len),
-        146 => wire__crate__bridge__links_da_obra_default_impl(port, ptr, rust_vec_len, data_len),
-        147 => wire__crate__bridge__links_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        148 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
-        149 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        150 => wire__crate__comunidade__listar_comunidade_impl(port, ptr, rust_vec_len, data_len),
-        151 => {
+        140 => wire__crate__bridge__instalar_pesos_impl(port, ptr, rust_vec_len, data_len),
+        141 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
+        142 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
+        143 => wire__crate__anotacao__ler_anotacao_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        146 => wire__crate__revisoes__ler_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
+        147 => wire__crate__bridge__links_da_obra_impl(port, ptr, rust_vec_len, data_len),
+        148 => wire__crate__bridge__links_da_obra_default_impl(port, ptr, rust_vec_len, data_len),
+        149 => wire__crate__bridge__links_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        150 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
+        151 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        152 => wire__crate__comunidade__listar_comunidade_impl(port, ptr, rust_vec_len, data_len),
+        153 => {
             wire__crate__revisoes__listar_revisoes_da_cifra_impl(port, ptr, rust_vec_len, data_len)
         }
-        152 => {
+        154 => {
             wire__crate__revisoes__manter_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len)
         }
-        153 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
-        154 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
-        155 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
-        156 => wire__crate__bridge__mixar_stems_impl(port, ptr, rust_vec_len, data_len),
-        157 => wire__crate__bridge__modelos_whisper_impl(port, ptr, rust_vec_len, data_len),
-        159 => wire__crate__bridge__notacao_da_analise_impl(port, ptr, rust_vec_len, data_len),
-        160 => wire__crate__bridge__notacao_polifonica_da_analise_impl(
+        155 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
+        156 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
+        157 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
+        158 => wire__crate__bridge__mixar_stems_impl(port, ptr, rust_vec_len, data_len),
+        159 => wire__crate__bridge__modelos_whisper_impl(port, ptr, rust_vec_len, data_len),
+        161 => wire__crate__bridge__notacao_da_analise_impl(port, ptr, rust_vec_len, data_len),
+        162 => wire__crate__bridge__notacao_polifonica_da_analise_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        161 => {
+        163 => {
             wire__crate__acervo__parar_importacao_da_pasta_impl(port, ptr, rust_vec_len, data_len)
         }
-        162 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        163 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        164 => wire__crate__acervo__pasta_padrao_do_acervo_impl(port, ptr, rust_vec_len, data_len),
-        165 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        166 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        167 => wire__crate__bridge__previa_de_compasso_impl(port, ptr, rust_vec_len, data_len),
-        168 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        169 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        170 => {
+        164 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        165 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        166 => wire__crate__acervo__pasta_padrao_do_acervo_impl(port, ptr, rust_vec_len, data_len),
+        167 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        168 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        169 => wire__crate__bridge__previa_de_compasso_impl(port, ptr, rust_vec_len, data_len),
+        170 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        171 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        172 => {
             wire__crate__revisoes__receber_cifra_da_banda_impl(port, ptr, rust_vec_len, data_len)
         }
-        171 => wire__crate__bridge__reconhecer_cifra_impl(port, ptr, rust_vec_len, data_len),
-        172 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        173 => wire__crate__bridge__relocalizar_gravacao_impl(port, ptr, rust_vec_len, data_len),
-        174 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        175 => wire__crate__bridge__remover_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        176 => wire__crate__bridge__renomear_obra_impl(port, ptr, rust_vec_len, data_len),
-        177 => wire__crate__bridge__repetir_evento_impl(port, ptr, rust_vec_len, data_len),
-        178 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
-        179 => {
+        173 => wire__crate__bridge__reconhecer_cifra_impl(port, ptr, rust_vec_len, data_len),
+        174 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        175 => wire__crate__bridge__relocalizar_gravacao_impl(port, ptr, rust_vec_len, data_len),
+        176 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        177 => wire__crate__bridge__remover_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        178 => wire__crate__bridge__renomear_obra_impl(port, ptr, rust_vec_len, data_len),
+        179 => wire__crate__bridge__repetir_evento_impl(port, ptr, rust_vec_len, data_len),
+        180 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
+        181 => {
             wire__crate__anotacao__salvar_anotacao_da_obra_impl(port, ptr, rust_vec_len, data_len)
         }
-        180 => wire__crate__bridge__salvar_cifra_da_analise_impl(port, ptr, rust_vec_len, data_len),
-        181 => wire__crate__bridge__salvar_cifra_texto_impl(port, ptr, rust_vec_len, data_len),
-        182 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        183 => wire__crate__comunidade__salvar_formacao_impl(port, ptr, rust_vec_len, data_len),
-        184 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
+        182 => wire__crate__bridge__salvar_cifra_da_analise_impl(port, ptr, rust_vec_len, data_len),
+        183 => wire__crate__bridge__salvar_cifra_texto_impl(port, ptr, rust_vec_len, data_len),
+        184 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        185 => wire__crate__comunidade__salvar_formacao_impl(port, ptr, rust_vec_len, data_len),
+        186 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        185 => wire__crate__bridge__salvar_musicxml_na_biblioteca_impl(
+        187 => wire__crate__bridge__salvar_musicxml_na_biblioteca_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        186 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        187 => wire__crate__comunidade__salvar_pessoa_impl(port, ptr, rust_vec_len, data_len),
-        188 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        189 => {
+        188 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        189 => wire__crate__comunidade__salvar_pessoa_impl(port, ptr, rust_vec_len, data_len),
+        190 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        191 => {
             wire__crate__bridge__separar_stems_com_progresso_impl(port, ptr, rust_vec_len, data_len)
         }
-        190 => wire__crate__bridge__tabela_da_agenda_impl(port, ptr, rust_vec_len, data_len),
-        191 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
-        192 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
-        193 => wire__crate__revisoes__usar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
-        194 => {
+        192 => wire__crate__bridge__tabela_da_agenda_impl(port, ptr, rust_vec_len, data_len),
+        193 => wire__crate__bridge__transcrever_cohere_impl(port, ptr, rust_vec_len, data_len),
+        194 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        195 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
+        196 => wire__crate__revisoes__usar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
+        197 => {
             wire__crate__comunidade__vincular_dispositivo_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -11783,9 +11902,9 @@ fn pde_ffi_dispatcher_sync_impl(
         82 => wire__crate__banda__SessaoDeVoto_responder_impl(ptr, rust_vec_len, data_len),
         83 => wire__crate__banda__SessaoDeVoto_selar_controle_impl(ptr, rust_vec_len, data_len),
         84 => wire__crate__banda__SessaoDeVoto_selar_voto_impl(ptr, rust_vec_len, data_len),
-        142 => wire__crate__banda__ler_controle_impl(ptr, rust_vec_len, data_len),
-        143 => wire__crate__banda__ler_convite_impl(ptr, rust_vec_len, data_len),
-        158 => wire__crate__banda__montar_comando_impl(ptr, rust_vec_len, data_len),
+        144 => wire__crate__banda__ler_controle_impl(ptr, rust_vec_len, data_len),
+        145 => wire__crate__banda__ler_convite_impl(ptr, rust_vec_len, data_len),
+        160 => wire__crate__banda__montar_comando_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -14419,6 +14538,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::TonalidadeResumo>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::TranscricaoCohere {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.texto.into_into_dart().into_dart(),
+            self.palavras.into_into_dart().into_dart(),
+            self.avisos.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::TranscricaoCohere
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::TranscricaoCohere>
+    for crate::bridge::TranscricaoCohere
+{
+    fn into_into_dart(self) -> crate::bridge::TranscricaoCohere {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::TrechoAcorde {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -16924,6 +17065,15 @@ impl SseEncode for crate::bridge::TonalidadeResumo {
         <f32>::sse_encode(self.correlacao, serializer);
         <f32>::sse_encode(self.margem, serializer);
         <bool>::sse_encode(self.fragil, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::TranscricaoCohere {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.texto, serializer);
+        <Vec<crate::bridge::PalavraTempo>>::sse_encode(self.palavras, serializer);
+        <Vec<String>>::sse_encode(self.avisos, serializer);
     }
 }
 

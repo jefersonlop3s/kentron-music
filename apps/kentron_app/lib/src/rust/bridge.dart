@@ -4,12 +4,14 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -818,6 +820,31 @@ Future<ModeloWhisper> instalarModeloWhisper({
   raiz: raiz,
   id: id,
   arquivo: arquivo,
+);
+
+/// Arquivos do conjunto que faltam em `<raiz>/cohere/nano`.
+Future<List<String>> cohereNanoFaltando({required String raiz}) =>
+    RustLib.instance.api.crateBridgeCohereNanoFaltando(raiz: raiz);
+
+/// `true` quando todos os arquivos do conjunto Cohere Nano estão presentes.
+Future<bool> cohereNanoPronto({required String raiz}) =>
+    RustLib.instance.api.crateBridgeCohereNanoPronto(raiz: raiz);
+
+/// Transcreve um arquivo de áudio com o **Cohere Transcribe 2.0 Nano** local
+/// (ONNX int8 em `ort`), devolvendo texto, palavras com início/fim e avisos.
+///
+/// # Errors
+///
+/// Devolve erro quando o idioma não é pt/en/es, o áudio não abre, falta
+/// arquivo do conjunto em `<raiz>/cohere/nano` ou a inferência/alinhamento falha.
+Future<TranscricaoCohere> transcreverCohere({
+  required String raiz,
+  required String audio,
+  required String idioma,
+}) => RustLib.instance.api.crateBridgeTranscreverCohere(
+  raiz: raiz,
+  audio: audio,
+  idioma: idioma,
 );
 
 /// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
@@ -4713,6 +4740,31 @@ class TonalidadeResumo {
           correlacao == other.correlacao &&
           margem == other.margem &&
           fragil == other.fragil;
+}
+
+/// Resultado da transcrição Cohere Nano (texto + palavras com tempo + avisos).
+class TranscricaoCohere {
+  final String texto;
+  final List<PalavraTempo> palavras;
+  final List<String> avisos;
+
+  const TranscricaoCohere({
+    required this.texto,
+    required this.palavras,
+    required this.avisos,
+  });
+
+  @override
+  int get hashCode => texto.hashCode ^ palavras.hashCode ^ avisos.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TranscricaoCohere &&
+          runtimeType == other.runtimeType &&
+          texto == other.texto &&
+          palavras == other.palavras &&
+          avisos == other.avisos;
 }
 
 /// Um trecho de acorde e a evidência da terça.

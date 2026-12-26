@@ -177,11 +177,19 @@ sem avisos; contagem de palavras = contagem do texto em todas as faixas):
   cabeça de alinhamento; Whisper turbo (CPU) era 574 MB / 7,6 s-por-faixa /
   0,95 GB de RSS, mas com números piores.
 
-**Ainda fora:** integração FFI/`PalavraTempo` e UI (bloqueadas enquanto a
-`e016/fase-5-acabamento` estiver editando `apps/kentron_app/lib/src/stage/` e
-`crates/kentron_ffi/src/`), **origem de download** dos artefatos derivados
-(encoder com timestamps + cabeça de alinhamento exportados por nós ainda não
-têm URL pública/oficial — decisão do dono: publicar ou aceitar a via de dois
-encoders comunitários), `MANIFEST`, mobile/Android/iOS, gate
+**FFI (feito depois que a `e016/fase-5-acabamento` liberou os paths):**
+`crates/kentron_ffi/src/bridge.rs` expõe `cohere_nano_pronto`,
+`cohere_nano_faltando` e `transcrever_cohere(raiz, audio, idioma)` →
+`TranscricaoCohere { texto, palavras: Vec<PalavraTempo>, avisos }`, lendo de
+`<raiz>/cohere/nano` (sete arquivos obrigatórios; erro lista o que falta);
+bindings FRB regenerados e `apps/kentron_app/lib/src/stage/transcricao_cohere.dart`
+embrulha `transcreverComCohere` (pt/en/es). Dois testes novos na ponte (idioma
+fora de pt/en/es; pasta vazia + áudio inexistente), 331 testes da ponte verdes
+e clippy/fmt limpos.
+
+**Ainda fora:** UI que escolha o modelo e **origem de download** dos artefatos
+derivados (encoder com timestamps + cabeça de alinhamento exportados por nós
+ainda não têm URL pública/oficial — decisão do dono: publicar ou aceitar a via
+de dois encoders comunitários), `MANIFEST`, mobile/Android/iOS, gate
 vocal/instrumental e **acurácia de timestamp contra gabarito anotado**. Whisper
 segue como padrão/fallback; nada integrado à `main`.

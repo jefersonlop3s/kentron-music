@@ -3833,6 +3833,109 @@ pub fn instalar_modelo_whisper(
     Ok(descrever_modelo(modelo, &raiz))
 }
 
+// ── Cohere Transcribe 2.0 Nano (ASR experimental, ADR-0072) ──────────────
+//
+// O motor `mir_engine::cohere` roda encoder/decoder/alinhamento ONNX int8 via
+// `ort` (sem Python, sem `whisper-cli`). Os pesos ficam fora do repo, na pasta
+// de dados do app (`<raiz>/cohere/nano`). **A origem de download dos artefatos
+// derivados ainda está em decisão do dono (ADR-0072);** esta ponte só adapta e
+// falha alto quando falta arquivo, sem inventar URL nem hash.
+
+/// Resultado da transcrição Cohere Nano (texto + palavras com tempo + avisos).
+#[derive(Debug, Clone)]
+pub struct TranscricaoCohere {
+    pub texto: String,
+    pub palavras: Vec<PalavraTempo>,
+    pub avisos: Vec<String>,
+}
+
+/// Arquivos que o conjunto ONNX int8 do Cohere Nano exige na pasta.
+const ARQUIVOS_COHERE_NANO: [&str; 7] = [
+    "encoder_model_int8.onnx",
+    "encoder_model_int8.onnx_data",
+    "decoder_model_merged_int8.onnx",
+    "decoder_model_merged_int8.onnx_data",
+    "alignment_head.onnx",
+    "tokenizer.json",
+    "alignment_tokenizer/tokenizer.json",
+];
+
+/// Pasta canônica do modelo Cohere Nano dentro da pasta de dados do app.
+fn pasta_do_modelo_cohere(raiz: &str) -> std::path::PathBuf {
+    std::path::Path::new(raiz).join("cohere").join("nano")
+}
+
+/// Arquivos do conjunto que faltam em `<raiz>/cohere/nano`.
+#[must_use]
+pub fn cohere_nano_faltando(raiz: String) -> Vec<String> {
+    let pasta = pasta_do_modelo_cohere(&raiz);
+    ARQUIVOS_COHERE_NANO
+        .iter()
+        .filter(|arquivo| !pasta.join(arquivo).is_file())
+        .map(|arquivo| (*arquivo).to_owned())
+        .collect()
+}
+
+/// `true` quando todos os arquivos do conjunto Cohere Nano estão presentes.
+#[must_use]
+pub fn cohere_nano_pronto(raiz: String) -> bool {
+    cohere_nano_faltando(raiz).is_empty()
+}
+
+fn idioma_cohere(idioma: &str) -> Result<mir_engine::cohere::Idioma, String> {
+    match idioma.trim().to_lowercase().as_str() {
+        "pt" => Ok(mir_engine::cohere::Idioma::Pt),
+        "en" => Ok(mir_engine::cohere::Idioma::En),
+        "es" => Ok(mir_engine::cohere::Idioma::Es),
+        outro => Err(format!(
+            "idioma do Cohere não suportado: {outro:?} (use pt, en ou es)"
+        )),
+    }
+}
+
+/// Transcreve um arquivo de áudio com o **Cohere Transcribe 2.0 Nano** local
+/// (ONNX int8 em `ort`), devolvendo texto, palavras com início/fim e avisos.
+///
+/// # Errors
+///
+/// Devolve erro quando o idioma não é pt/en/es, o áudio não abre, falta
+/// arquivo do conjunto em `<raiz>/cohere/nano` ou a inferência/alinhamento falha.
+pub fn transcrever_cohere(
+    raiz: String,
+    audio: String,
+    idioma: String,
+) -> Result<TranscricaoCohere, String> {
+    let idioma = idioma_cohere(&idioma)?;
+    let caminho_audio = std::path::Path::new(audio.trim());
+    if !caminho_audio.is_file() {
+        return Err(format!("áudio não encontrado: {}", caminho_audio.display()));
+    }
+    let faltando = cohere_nano_faltando(raiz.clone());
+    if !faltando.is_empty() {
+        return Err(format!(
+            "modelo Cohere Nano incompleto em {}: faltam {}",
+            pasta_do_modelo_cohere(&raiz).display(),
+            faltando.join(", ")
+        ));
+    }
+    let leitura = mir_engine::decode::abrir(caminho_audio)?;
+    let mut motor = mir_engine::cohere::CohereNano::carregar(&pasta_do_modelo_cohere(&raiz))?;
+    let resultado = motor.transcrever(&leitura, idioma)?;
+    Ok(TranscricaoCohere {
+        texto: resultado.texto,
+        palavras: resultado
+            .palavras
+            .into_iter()
+            .map(|p| PalavraTempo {
+                texto: p.texto,
+                inicio_s: p.inicio_s,
+                fim_s: p.fim_s,
+            })
+            .collect(),
+        avisos: resultado.avisos,
+    })
+}
+
 /// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
 /// devolvendo o caminho — o click toca em sincronia com os stems (E-005 F3.3).
 ///
@@ -5998,6 +6101,41 @@ pub fn escrever_links_do_audio(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cohere_aceita_so_pt_en_es_e_erra_alto_fora_deles() {
+        assert_eq!(
+            idioma_cohere("pt").expect("pt"),
+            mir_engine::cohere::Idioma::Pt
+        );
+        assert_eq!(
+            idioma_cohere("EN").expect("en"),
+            mir_engine::cohere::Idioma::En
+        );
+        assert_eq!(
+            idioma_cohere(" es ").expect("es"),
+            mir_engine::cohere::Idioma::Es
+        );
+        let erro = idioma_cohere("fr").expect_err("francês não é oferecido no app");
+        assert!(erro.contains("fr"), "o erro nomeia o idioma: {erro}");
+    }
+
+    #[test]
+    fn cohere_lista_todos_os_arquivos_quando_a_pasta_esta_vazia() {
+        let raiz =
+            std::env::temp_dir().join(format!("kentron-cohere-ausente-{}", std::process::id()));
+        let raiz_txt = raiz.to_string_lossy().into_owned();
+        let faltando = cohere_nano_faltando(raiz_txt.clone());
+        assert_eq!(faltando.len(), ARQUIVOS_COHERE_NANO.len());
+        assert!(!cohere_nano_pronto(raiz_txt.clone()));
+        let erro = transcrever_cohere(
+            raiz_txt,
+            raiz.join("nao.wav").to_string_lossy().into_owned(),
+            "pt".to_owned(),
+        )
+        .expect_err("áudio inexistente");
+        assert!(erro.contains("áudio não encontrado"), "{erro}");
+    }
 
     #[test]
     fn blocks_publication_of_private_scope_lyrics() {

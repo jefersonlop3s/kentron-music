@@ -11,10 +11,14 @@ import 'anotacao.dart';
 import 'banda.dart';
 import 'bridge.dart';
 import 'comunidade.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
+
 import 'revisoes.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -915,6 +919,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TonalidadeResumo dco_decode_tonalidade_resumo(dynamic raw);
+
+  @protected
+  TranscricaoCohere dco_decode_transcricao_cohere(dynamic raw);
 
   @protected
   TrechoAcorde dco_decode_trecho_acorde(dynamic raw);
@@ -1963,6 +1970,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TonalidadeResumo sse_decode_tonalidade_resumo(SseDeserializer deserializer);
+
+  @protected
+  TranscricaoCohere sse_decode_transcricao_cohere(SseDeserializer deserializer);
 
   @protected
   TrechoAcorde sse_decode_trecho_acorde(SseDeserializer deserializer);
@@ -3303,6 +3313,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tonalidade_resumo(
     TonalidadeResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_transcricao_cohere(
+    TranscricaoCohere self,
     SseSerializer serializer,
   );
 
