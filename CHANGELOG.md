@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F4.6: Projeção e monitor (2026-12-26)
+
+- Na projeção, a letra tem o maior tamanho em que a estrofe inteira cabe, do celular ao telão. Antes eram 44 px fixos: no celular o quarto verso saía da tela.
+- Quem opera lê no rodapé a seção de agora e a que vem. Quem assiste vê só a letra.
+- O monitor mostra “Agora na tela” e “Depois” um embaixo do outro, com “Próxima: Refrão” ao alcance do polegar.
+- “Live lower-third” virou “Faixa para transmissão”.
+
 ## [feat] E-016 F4.5: Trazer pasta, planilha e áudios (2026-12-26)
 
 - Importar pasta diz o nome da pasta e quantos áudios há nela, e conta enquanto traz: “18 de 42 · Rio de Quinta”. “Parar” mantém o que já entrou.

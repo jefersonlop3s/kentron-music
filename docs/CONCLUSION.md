@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F4.6: Projeção e monitor (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Letra:** o tamanho sai da medida do texto na área livre, e não passa de 12% do lado menor da tela. Se até 15% a menos deixa cada verso numa linha só, fica esse tamanho.
+- **Estrofe longa:** continua se dividindo, só que apenas quando não cabe nem na menor letra legível de longe, e em páginas parecidas. Antes, toda estrofe com mais de seis linhas se dividia.
+- **Letra do aparelho:** não aumenta a projeção: ela já é a maior que cabe. Os textos de quem opera aumentam até 130%.
+- **Defeito achado no caminho:** o texto na tela herdava um espaço entre letras que a medida não via, e a estrofe passava da borda. O estilo agora diz tudo.
+- **Testes:** oito tamanhos de tela, de 320×568 a 1920×1080, com quatro e com oito versos e a fonte de verdade. Doze mudanças desfeitas de propósito, doze reprovações.
+- **Fora desta entrega:** “Apagar tela” e “Tirar letra”, do mock, continuam fora: a projeção ainda não recebe comando de outro aparelho (F0.10).
+
 ## E-016 · F4.5: Trazer pasta, planilha e áudios (2026-12-26)
 
 **Status:** 🟢 entregue

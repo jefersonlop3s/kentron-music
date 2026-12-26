@@ -1944,15 +1944,11 @@
   "fohProjectionLive": "Live projection · OBS & screen",
   "fohMonitor": "Projection monitor",
   "fohMonitorOpenLyrics": "Projection monitor · OpenLyrics v0.9",
-  "fohStageReturn": "Stage return",
-  "fohMonitorSessao": "Stage state",
   "fohTelemetryTitle": "FOH telemetry",
   "fohTelemetryLufsAbstain": "abstains",
   "fohTelemetryMute": "Mute",
   "fohTelemetryScene": "Scene",
   "fohMonitorSemSessao": "No stage session",
-  "monitorSoNestaTela": "The arrows change only this screen, not the main screen.",
-  "@monitorSoNestaTela": {"description": "Monitor de projeção: as setas de seção não mandam no telão"},
   "monitorSecaoSemLetra": "This section has no lyrics.",
   "@monitorSecaoSemLetra": {"description": "Monitor de projeção: a seção atual não tem texto (introdução, solo)"},
   "fohStageLines": "Stage line monitoring",
@@ -1960,7 +1956,6 @@
   "fohClearLyrics": "Clear lyrics",
   "fohBlackout": "Black slide (blackout)",
   "fohMainScreenDetail": "Section lyrics",
-  "fohLowerThirdDetail": "2 lines · broadcast",
   "fohMainScreen": "Main screen",
   "fohLiveLowerThird": "Live lower-third",
   "fohSceneLowerFull": "Scene: lower full",
@@ -3910,5 +3905,20 @@
   "planilhaCampoDuracao": "Length",
   "planilhaCampoNotas": "Notes",
   "planilhaCampoNotasDaVersao": "Version notes",
-  "planilhaCampoLinks": "Links to listen"
+  "planilhaCampoLinks": "Links to listen",
+  "projecaoDepois": "Next",
+  "monitorAgora": "On screen now",
+  "monitorProxima": "Next: {secao}",
+  "@monitorProxima": {
+    "placeholders": {
+      "secao": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorUltimaSecao": "This is the last section",
+  "monitorFaixa": "Broadcast caption",
+  "monitorFaixaDetalhe": "The first two lines",
+  "monitorRetorno": "Stage return",
+  "monitorSoNestaTela": "The buttons change this screen only, not the main screen."
 }

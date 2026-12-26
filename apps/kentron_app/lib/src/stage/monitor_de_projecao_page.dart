@@ -7,14 +7,13 @@ import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// **Monitor de projeção** (E-006 F4.1): mostra, no app, o que cada saída do
-/// palco está exibindo — telão principal, lower-third e stage return — lendo o
-/// estado da sessão de palco (música, pausa e contagem) e a seção corrente.
+/// **Monitor de projeção** (E-006 F4.1; E-016 F4.6): o que está em cada saída do
+/// palco, com a seção de **agora** e a de **depois** uma embaixo da outra, lendo a
+/// cifra e o estado da sessão (pausa e contagem).
 ///
-/// Não abre socket nem fala com o OBS: é o monitor local do operador, que
-/// recebe a cifra já lida pelo núcleo e a [SessaoDePalco] do leitor. As saídas
-/// são **abstrações de tela** (o mesmo conteúdo que a projeção manual mostra),
-/// sem inventar letra: seção sem texto diz que não tem letra.
+/// Não abre socket nem fala com o OBS: é o monitor local de quem opera, que
+/// recebe a cifra já lida pelo núcleo e a [SessaoDePalco] do leitor. Seção sem
+/// texto diz que não tem letra.
 ///
 /// Nada aqui manda no telão, então nada aqui parece mandar (E-016 F0.10).
 /// Apagar a tela e tirar a letra voltam quando a projeção receber o comando.
@@ -101,83 +100,102 @@ class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage>
     final l10n = CoreL10n.of(context);
     final total = widget.song.sections.length;
     final linhas = _linhasDaSecao(_secao);
-    final nomeSecao = _nomeDaSecao(_secao);
+    final temProxima = _secao + 1 < total;
+    final apagado = KentronType.bodyMd.copyWith(
+      color: KentronColors.onSurfaceVariant,
+    );
+    final agoraEDepois = <Widget>[
+      _SaidaDeMonitor(
+        key: const Key('monitor-telao'),
+        titulo: l10n.monitorAgora,
+        detalhe:
+            '${_nomeDaSecao(_secao)}${total > 0 ? ' · ${_secao + 1} / $total' : ''}',
+        chaveDoDetalhe: const Key('monitor-secao'),
+        linhas: linhas,
+        agora: true,
+      ),
+      _SaidaDeMonitor(
+        key: const Key('monitor-depois'),
+        titulo: l10n.projecaoDepois,
+        detalhe: temProxima
+            ? _nomeDaSecao(_secao + 1)
+            : l10n.monitorUltimaSecao,
+        linhas: temProxima
+            ? _linhasDaSecao(_secao + 1)
+            : const <String>[],
+        acabou: !temProxima,
+      ),
+    ];
+    final saidas = <Widget>[
+      _SaidaDeMonitor(
+        key: const Key('monitor-lower-third'),
+        titulo: l10n.monitorFaixa,
+        detalhe: l10n.monitorFaixaDetalhe,
+        linhas: linhas.take(2).toList(growable: false),
+      ),
+      _SaidaDeMonitor(
+        key: const Key('monitor-stage-return'),
+        titulo: l10n.monitorRetorno,
+        detalhe: _estadoDaSessao(l10n),
+        chaveDoDetalhe: const Key('monitor-sessao'),
+        linhas: linhas,
+      ),
+    ];
     return Scaffold(
-      appBar: AppBar(title: NomeDaTela(l10n.fohMonitor)),
+      appBar: AppBar(
+        title: NomeDaTela(
+          widget.song.title.isEmpty ? l10n.fohMonitor : widget.song.title,
+          detalhe: widget.song.title.isEmpty ? null : l10n.fohMonitor,
+        ),
+      ),
+      bottomNavigationBar: KentronRodape(
+        child: Row(
+          children: <Widget>[
+            IconButton.outlined(
+              key: const Key('monitor-secao-anterior'),
+              tooltip: l10n.stageProjectPrevious,
+              onPressed: _secao > 0 ? _anterior : null,
+              icon: const Icon(Icons.chevron_left),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton(
+                key: const Key('monitor-secao-proxima'),
+                onPressed: temProxima ? _proxima : null,
+                child: Text(
+                  temProxima
+                      ? l10n.monitorProxima(_nomeDaSecao(_secao + 1))
+                      : l10n.monitorUltimaSecao,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          KentronCard(
-            child: Column(
+          Text(
+            l10n.monitorSoNestaTela,
+            key: const Key('monitor-so-nesta-tela'),
+            style: apagado,
+          ),
+          const SizedBox(height: 12),
+          if (MediaQuery.sizeOf(context).width >= 840)
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  widget.song.title.isEmpty ? l10n.docChordChart : widget.song.title,
-                  style: KentronType.headlineSm,
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: <Widget>[
-                    IconButton(
-                      key: const Key('monitor-secao-anterior'),
-                      tooltip: l10n.stageProjectPrevious,
-                      onPressed: _secao > 0 ? _anterior : null,
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '$nomeSecao${total > 0 ? ' · ${_secao + 1} / $total' : ''}',
-                        key: const Key('monitor-secao'),
-                        style: KentronType.titleMd,
-                      ),
-                    ),
-                    IconButton(
-                      key: const Key('monitor-secao-proxima'),
-                      tooltip: l10n.stageProjectNext,
-                      onPressed: _secao + 1 < total ? _proxima : null,
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.monitorSoNestaTela,
-                  key: const Key('monitor-so-nesta-tela'),
-                  style: KentronType.bodyMd.copyWith(
-                    color: KentronColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${l10n.fohMonitorSessao}: ${_estadoDaSessao(l10n)}',
-                  key: const Key('monitor-sessao'),
-                  style: KentronType.labelSm,
-                ),
+                for (final (i, coluna) in <List<Widget>>[
+                  agoraEDepois,
+                  saidas,
+                ].indexed) ...<Widget>[
+                  if (i > 0) const SizedBox(width: 12),
+                  Expanded(child: _empilhar(coluna)),
+                ],
               ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          _SaidaDeMonitor(
-            key: const Key('monitor-telao'),
-            titulo: l10n.fohMainScreen,
-            detalhe: l10n.fohMainScreenDetail,
-            linhas: linhas,
-            grande: true,
-          ),
-          const SizedBox(height: 12),
-          _SaidaDeMonitor(
-            key: const Key('monitor-lower-third'),
-            titulo: l10n.fohLiveLowerThird,
-            detalhe: l10n.fohLowerThirdDetail,
-            linhas: linhas.take(2).toList(growable: false),
-          ),
-          const SizedBox(height: 12),
-          _SaidaDeMonitor(
-            key: const Key('monitor-stage-return'),
-            titulo: l10n.fohStageReturn,
-            detalhe: _estadoDaSessao(l10n),
-            linhas: linhas,
-          ),
+            )
+          else
+            _empilhar(<Widget>[...agoraEDepois, ...saidas]),
           if (widget.fohTelemetria case final medida?
               when medida.linhas.isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),
@@ -193,19 +211,38 @@ class _MonitorDeProjecaoPageState extends State<MonitorDeProjecaoPage>
   }
 }
 
+Widget _empilhar(List<Widget> cartoes) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: <Widget>[
+    for (final (i, cartao) in cartoes.indexed)
+      Padding(
+        padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+        child: cartao,
+      ),
+  ],
+);
+
 class _SaidaDeMonitor extends StatelessWidget {
   const _SaidaDeMonitor({
     super.key,
     required this.titulo,
     required this.detalhe,
     required this.linhas,
-    this.grande = false,
+    this.agora = false,
+    this.chaveDoDetalhe,
+    this.acabou = false,
   });
 
   final String titulo;
   final String detalhe;
   final List<String> linhas;
-  final bool grande;
+
+  /// O que está na tela: letra maior, sobre preto como no telão.
+  final bool agora;
+  final Key? chaveDoDetalhe;
+
+  /// Não há seção depois desta: o detalhe já diz.
+  final bool acabou;
 
   @override
   Widget build(BuildContext context) {
@@ -223,29 +260,43 @@ class _SaidaDeMonitor extends StatelessWidget {
               runSpacing: 4,
               children: <Widget>[
                 Text(titulo, style: KentronType.titleMd),
-                Text(detalhe, style: KentronType.labelSm),
+                Text(
+                  detalhe,
+                  key: chaveDoDetalhe,
+                  style: KentronType.bodyMd.copyWith(
+                    color: KentronColors.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          if (linhas.isEmpty)
+          if (!acabou) const SizedBox(height: 8),
+          if (linhas.isEmpty && !acabou)
             Text(
               l10n.monitorSecaoSemLetra,
               style: KentronType.bodyMd.copyWith(
                 color: KentronColors.onSurfaceVariant,
               ),
             )
-          else
-            for (final linha in linhas)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  linha,
-                  style: grande
-                      ? KentronType.headlineSm
-                      : KentronType.bodyMd,
-                ),
+          else if (linhas.isNotEmpty)
+            Container(
+              width: double.infinity,
+              padding: agora ? const EdgeInsets.all(12) : EdgeInsets.zero,
+              color: agora ? Colors.black : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (final linha in linhas)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        linha,
+                        style: agora ? KentronType.titleLg : KentronType.bodyLg,
+                      ),
+                    ),
+                ],
               ),
+            ),
         ],
       ),
     );

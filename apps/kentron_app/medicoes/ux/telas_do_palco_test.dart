@@ -187,6 +187,8 @@ void main() {
     ('mac', macbook),
     ('cel-deitado', const Size(851, 393)),
     ('cel', redmi),
+    ('i8', iphone8),
+    ('telao', const Size(1920, 1080)),
   ]) {
     for (final (tela, abrir) in <(String, Widget Function(SongDetail))>[
       ('projecao', (d) => ProjectionPage(song: d)),

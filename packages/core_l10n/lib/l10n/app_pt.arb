@@ -605,21 +605,17 @@
   "fohProjectionLive": "Projeção ao vivo · OBS & telão",
   "fohMonitor": "Monitor de projeção",
   "fohMonitorOpenLyrics": "Monitor de projeção · OpenLyrics v0.9",
-  "fohStageReturn": "Retorno de palco",
-  "fohMonitorSessao": "Estado do palco",
   "fohTelemetryTitle": "Telemetria FOH",
   "fohTelemetryLufsAbstain": "abstém-se",
   "fohTelemetryMute": "Mudo",
   "fohTelemetryScene": "Cena",
   "fohMonitorSemSessao": "Sem sessão de palco",
-  "monitorSoNestaTela": "As setas mudam só esta tela, não o telão.",
   "monitorSecaoSemLetra": "Esta seção não tem letra.",
   "fohStageLines": "Monitoramento de linhas de palco",
   "fohLyricsFormat": "Formato de letra",
   "fohClearLyrics": "Limpar letra (clear)",
   "fohBlackout": "Slide preto (blackout)",
   "fohMainScreenDetail": "Letra da seção",
-  "fohLowerThirdDetail": "2 linhas · broadcast",
   "fohMainScreen": "Telão principal",
   "fohLiveLowerThird": "Live lower-third",
   "fohSceneLowerFull": "Cena: lower full",
@@ -1893,5 +1889,20 @@
   "planilhaCampoDuracao": "Duração",
   "planilhaCampoNotas": "Observações",
   "planilhaCampoNotasDaVersao": "Observações da versão",
-  "planilhaCampoLinks": "Links para ouvir"
+  "planilhaCampoLinks": "Links para ouvir",
+  "projecaoDepois": "Depois",
+  "monitorAgora": "Agora na tela",
+  "monitorProxima": "Próxima: {secao}",
+  "@monitorProxima": {
+    "placeholders": {
+      "secao": {
+        "type": "String"
+      }
+    }
+  },
+  "monitorUltimaSecao": "É a última seção",
+  "monitorFaixa": "Faixa para transmissão",
+  "monitorFaixaDetalhe": "As duas primeiras linhas",
+  "monitorRetorno": "Retorno do palco",
+  "monitorSoNestaTela": "Os botões mudam só esta tela, não o telão."
 }

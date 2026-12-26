@@ -85,6 +85,64 @@ void main() {
     expect(noRetorno('Synced'), findsOneWidget);
   });
 
+  testWidgets('agora e depois, um embaixo do outro', (tester) async {
+    await tester.pumpWidget(_app(const MonitorDeProjecaoPage(song: _cifra)));
+    await tester.pumpAndSettle();
+    final agora = find.byKey(const Key('monitor-telao'));
+    final depois = find.byKey(const Key('monitor-depois'));
+    Finder em(Finder onde, String texto) =>
+        find.descendant(of: onde, matching: find.text(texto));
+
+    expect(em(agora, 'On screen now'), findsOneWidget);
+    expect(em(agora, 'Santo, santo'), findsOneWidget);
+    expect(em(depois, 'Next'), findsOneWidget);
+    expect(em(depois, 'Chorus'), findsOneWidget);
+    expect(em(depois, 'Aleluia, aleluia'), findsOneWidget);
+    expect(find.text('Next: Chorus'), findsOneWidget);
+    expect(tester.getRect(depois).top, greaterThan(tester.getRect(agora).top));
+
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const Key('monitor-secao-proxima')));
+      await tester.pumpAndSettle();
+    }
+    expect(em(depois, 'This is the last section'), findsOneWidget);
+    expect(em(depois, 'This section has no lyrics.'), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('monitor-secao-proxima')))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('os nomes são os da banda, não os da emissora', (tester) async {
+    await tester.pumpWidget(
+      _app(const MonitorDeProjecaoPage(song: _cifra), idioma: 'pt'),
+    );
+    await tester.pumpAndSettle();
+    final textos = <String>[
+      for (final t in tester.widgetList<Text>(
+        find.byType(Text, skipOffstage: false),
+      ))
+        t.data ?? '',
+    ];
+    for (final nome in <String>[
+      'Agora na tela',
+      'Depois',
+      'Faixa para transmissão',
+      'Retorno do palco',
+    ]) {
+      expect(textos, contains(nome));
+    }
+    for (final termo in <String>['lower', 'broadcast', 'live', 'telemetr']) {
+      expect(
+        textos.where((t) => t.toLowerCase().contains(termo)),
+        isEmpty,
+        reason: termo,
+      );
+    }
+  });
+
   testWidgets('nada na tela parece mandar no telão', (tester) async {
     await tester.pumpWidget(_app(const MonitorDeProjecaoPage(song: _cifra)));
     await tester.pumpAndSettle();

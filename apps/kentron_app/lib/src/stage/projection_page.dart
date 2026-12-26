@@ -2,18 +2,15 @@ import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/ajuste_da_estrofe.dart';
 import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tokens do DESIGN.md usados na projeção.
 const _slateInk = Color(0xFF0B0F14);
 const _paperWhite = Color(0xFFF2F5F7);
-const _vibrantGold = Color(0xFFE0B341);
-
-/// Número máximo de linhas de letra visíveis por página de projeção.
-/// Acima disso, a seção é dividida em sub-páginas.
-const _linhasPorPagina = 6;
 
 /// Sem toque nem cursor por este tempo, só a letra fica na tela (E-016 F2.10).
 const kTempoDosControles = Duration(seconds: 3);
@@ -22,14 +19,23 @@ const kTempoDosControles = Duration(seconds: 3);
 /// traz de volta, sem virar a letra na frente de quem assiste.
 const _faixaDosControles = 72.0;
 
+/// O vão entre a borda de cima e a letra. Onde a margem do lado não comporta o
+/// botão de fechar, a letra começa embaixo dele.
+const _respiro = 24.0;
+const _respiroComFechar = 56.0;
+
 /// Projeção manual: uma seção por vez, letra grande, sem acorde.
 ///
 /// "Manual" é literal: o operador avança e volta. Não há rolagem automática
 /// nem cronômetro — quem projeta decide o ritmo. A letra é o que a congregação
 /// lê; o acorde fica no Modo Palco, com a banda.
 ///
-/// Seções com mais de [_linhasPorPagina] linhas são automaticamente divididas
-/// em sub-páginas para caber na tela sem scroll.
+/// A letra tem o maior tamanho em que a estrofe **inteira** cabe na tela
+/// ([ajustarEstrofe], E-016 F4.6). Só a estrofe que não cabe nem na menor letra
+/// legível se divide em páginas.
+///
+/// Quem opera vê o nome da seção de agora e o da que vem, no rodapé: quem
+/// assiste só precisa da letra.
 ///
 /// O avanço tem três caminhos: toque na metade direita/esquerda da tela,
 /// setas do teclado e os botões do rodapé. Todos chamam o mesmo par de métodos,
@@ -64,6 +70,28 @@ class _ProjectionPageState extends State<ProjectionPage>
   late int _indice = _limitarSecao(widget.initialSection);
   late int _subPagina = widget.initialSubPage;
 
+  /// A área da letra e o lado menor da tela, como o último desenho os achou: a
+  /// divisão em páginas depende deles.
+  Size _area = Size.zero;
+  double _ladoMenor = 0;
+  final Map<int, EstrofeAjustada> _ajustes = <int, EstrofeAjustada>{};
+
+  void _medir(Size area, double ladoMenor) {
+    if (area == _area && ladoMenor == _ladoMenor) return;
+    _area = area;
+    _ladoMenor = ladoMenor;
+    _ajustes.clear();
+  }
+
+  EstrofeAjustada _estrofe(int secao) => _ajustes[secao] ??= ajustarEstrofe(
+    <String>[
+      for (final linha in widget.song.sections[secao].lines)
+        if (linha.text.trim().isNotEmpty) linha.text.trim(),
+    ],
+    _area,
+    ladoMenor: _ladoMenor,
+  );
+
   bool _controles = true;
   Timer? _esconder;
 
@@ -97,39 +125,26 @@ class _ProjectionPageState extends State<ProjectionPage>
     return indice.clamp(0, total - 1);
   }
 
-  /// Número de sub-páginas na seção atual.
-  int get _totalSubPaginas {
-    final linhas = _linhasDaSecaoAtual;
-    if (linhas <= _linhasPorPagina) return 1;
-    return (linhas + _linhasPorPagina - 1) ~/ _linhasPorPagina;
-  }
+  int get _paginas => _estrofe(_indice).paginas.length;
 
-  /// Linhas de letra (não vazias) da seção atual.
-  int get _linhasDaSecaoAtual {
-    final secao = widget.song.sections[_indice];
-    return secao.lines.where((l) => l.text.isNotEmpty).length;
-  }
-
-  bool get _temAnterior =>
-      _indice > 0 || (_subPagina > 0 && _totalSubPaginas > 1);
+  bool get _temAnterior => _indice > 0 || _subPagina > 0;
 
   bool get _temProxima =>
-      _indice < widget.song.sections.length - 1 ||
-      (_subPagina < _totalSubPaginas - 1 && _totalSubPaginas > 1);
+      _indice < widget.song.sections.length - 1 || _subPagina < _paginas - 1;
 
   void _anterior() {
-    if (_subPagina > 0 && _totalSubPaginas > 1) {
+    if (_subPagina > 0) {
       setState(() => _subPagina -= 1);
     } else if (_indice > 0) {
       setState(() {
         _indice -= 1;
-        _subPagina = _totalSubPaginas - 1;
+        _subPagina = _paginas - 1;
       });
     }
   }
 
   void _proxima() {
-    if (_subPagina < _totalSubPaginas - 1 && _totalSubPaginas > 1) {
+    if (_subPagina < _paginas - 1) {
       setState(() => _subPagina += 1);
     } else if (_indice < widget.song.sections.length - 1) {
       setState(() {
@@ -137,6 +152,11 @@ class _ProjectionPageState extends State<ProjectionPage>
         _subPagina = 0;
       });
     }
+  }
+
+  String _nomeDaSecao(int indice) {
+    final nome = widget.song.sections[indice].name?.trim() ?? '';
+    return nome.isEmpty ? '${indice + 1}' : nome;
   }
 
   void _tocar(Offset posicao, Size tela, {required bool escondidos}) {
@@ -182,7 +202,6 @@ class _ProjectionPageState extends State<ProjectionPage>
         ),
       );
     }
-    final secao = secoes[_indice];
     final visiveis = _controles || MediaQuery.accessibleNavigationOf(context);
     return Scaffold(
       backgroundColor: _slateInk,
@@ -210,47 +229,51 @@ class _ProjectionPageState extends State<ProjectionPage>
               child: SafeArea(
                 child: Stack(
                   children: <Widget>[
-                    Column(
-                      children: <Widget>[
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 48,
-                              vertical: 32,
-                            ),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: _ConteudoDaSecao(
-                                secao: secao,
-                                subPagina: _subPagina,
-                                linhasPorPagina: _linhasPorPagina,
+                    LayoutBuilder(
+                      builder: (context, limites) {
+                        final tela = limites.biggest;
+                        final margem = tela.width * 0.05;
+                        final topo = podeSair && margem < _respiroComFechar
+                            ? _respiroComFechar
+                            : _respiro;
+                        _medir(
+                          Size(
+                            tela.width - 2 * margem,
+                            tela.height - _faixaDosControles - topo,
+                          ),
+                          tela.shortestSide,
+                        );
+                        // A tela girou e a estrofe passou a caber em menos páginas.
+                        _subPagina = _subPagina.clamp(0, _paginas - 1);
+                        return Column(
+                          children: <Widget>[
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  margem,
+                                  topo,
+                                  margem,
+                                  0,
+                                ),
+                                child: Center(
+                                  child: _Letra(
+                                    linhas: _estrofe(_indice)
+                                        .paginas[_subPagina],
+                                    tamanho: _estrofe(_indice).tamanho,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        _SomeSozinho(
-                          visivel: visiveis,
-                          child: _Rodape(
-                            l10n: l10n,
-                            indice: _indice,
-                            total: secoes.length,
-                            subPagina: _totalSubPaginas > 1 ? _subPagina : null,
-                            totalSubPaginas: _totalSubPaginas > 1
-                                ? _totalSubPaginas
-                                : null,
-                            temAnterior: _temAnterior,
-                            temProxima: _temProxima,
-                            onAnterior: () {
-                              _anterior();
-                              _mostrarControles();
-                            },
-                            onProxima: () {
-                              _proxima();
-                              _mostrarControles();
-                            },
-                          ),
-                        ),
-                      ],
+                            SizedBox(
+                              height: _faixaDosControles,
+                              child: _SomeSozinho(
+                                visivel: visiveis,
+                                child: _rodape(l10n),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     if (podeSair)
                       Positioned(
@@ -268,6 +291,35 @@ class _ProjectionPageState extends State<ProjectionPage>
           ),
         ),
       ),
+    );
+  }
+
+  Widget _rodape(CoreL10n l10n) {
+    final total = widget.song.sections.length;
+    final posicao = '${_indice + 1} / $total';
+    return _Rodape(
+      l10n: l10n,
+      nome: _nomeDaSecao(_indice),
+      posicao: _paginas > 1
+          ? '$posicao · ${_subPagina + 1} / $_paginas'
+          : posicao,
+      depois: _subPagina < _paginas - 1
+          ? _nomeDaSecao(_indice)
+          : _indice < total - 1
+          ? _nomeDaSecao(_indice + 1)
+          : null,
+      onAnterior: _temAnterior
+          ? () {
+              _anterior();
+              _mostrarControles();
+            }
+          : null,
+      onProxima: _temProxima
+          ? () {
+              _proxima();
+              _mostrarControles();
+            }
+          : null,
     );
   }
 }
@@ -290,125 +342,107 @@ class _SomeSozinho extends StatelessWidget {
   );
 }
 
-/// O que a congregação lê: nome da seção e letra, sem acorde.
-///
-/// Quando a seção tem mais de [linhasPorPagina] linhas, só as linhas da
-/// [subPagina] atual são exibidas. A paginação é automática e transparente
-/// para o operador — ele só vê "avançar" e "voltar".
-class _ConteudoDaSecao extends StatelessWidget {
-  const _ConteudoDaSecao({
-    required this.secao,
-    required this.subPagina,
-    required this.linhasPorPagina,
-  });
+/// O que a congregação lê: só a letra, sem acorde nem nome de seção.
+class _Letra extends StatelessWidget {
+  const _Letra({required this.linhas, required this.tamanho});
 
-  final SongSection secao;
-  final int subPagina;
-  final int linhasPorPagina;
+  final List<String> linhas;
+  final double tamanho;
 
   @override
-  Widget build(BuildContext context) {
-    final nome = secao.name;
-    final linhas = secao.lines
-        .where((l) => l.text.isNotEmpty)
-        .toList(growable: false);
-    final inicio = subPagina * linhasPorPagina;
-    final linhasDaPagina = linhas.skip(inicio).take(linhasPorPagina);
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          if (nome != null && nome.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: Text(
-                nome,
-                style: const TextStyle(
-                  color: _vibrantGold,
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-          for (final linha in linhasDaPagina)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                linha.text,
-                style: const TextStyle(
-                  color: _paperWhite,
-                  fontSize: 44,
-                  height: 1.25,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    key: const Key('projecao-letra'),
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      for (final (i, linha) in linhas.indexed)
+        Padding(
+          padding: EdgeInsets.only(top: i == 0 ? 0 : kEntreVersos * tamanho),
+          child: Text(
+            linha,
+            // A letra já é a maior que cabe: a do aparelho não a aumenta.
+            textScaler: TextScaler.noScaling,
+            style: estiloDaProjecao(tamanho).copyWith(color: _paperWhite),
+          ),
+        ),
+    ],
+  );
 }
 
-/// Rodapé discreto: posição, sub-página (quando aplicável) e avanço.
-/// Alvos de 48 px, como manda o DESIGN.md.
+/// O que só quem opera lê: a seção de agora à esquerda, a que vem à direita.
 class _Rodape extends StatelessWidget {
   const _Rodape({
     required this.l10n,
-    required this.indice,
-    required this.total,
-    this.subPagina,
-    this.totalSubPaginas,
-    required this.temAnterior,
-    required this.temProxima,
+    required this.nome,
+    required this.posicao,
+    required this.depois,
     required this.onAnterior,
     required this.onProxima,
   });
 
   final CoreL10n l10n;
-  final int indice;
-  final int total;
-  final int? subPagina;
-  final int? totalSubPaginas;
-  final bool temAnterior;
-  final bool temProxima;
-  final VoidCallback onAnterior;
-  final VoidCallback onProxima;
+  final String nome;
+  final String posicao;
+
+  /// O nome da próxima; `null` na última.
+  final String? depois;
+  final VoidCallback? onAnterior;
+  final VoidCallback? onProxima;
 
   @override
   Widget build(BuildContext context) {
-    final posicao = subPagina != null
-        ? '${indice + 1} / $total · ${subPagina! + 1} / $totalSubPaginas'
-        : '${indice + 1} / $total';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          IconButton(
-            tooltip: l10n.stageProjectPrevious,
-            onPressed: temAnterior ? onAnterior : null,
-            icon: const Icon(Icons.chevron_left),
-            color: _paperWhite,
-            iconSize: 32,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              posicao,
-              style: const TextStyle(color: _paperWhite, fontSize: 16),
+    final forte = KentronType.bodyLg.copyWith(
+      color: _paperWhite,
+      fontWeight: FontWeight.w600,
+    );
+    final fraco = KentronType.bodyMd.copyWith(color: _paperWhite);
+    Text linha(String texto, TextStyle estilo) =>
+        Text(texto, maxLines: 1, overflow: TextOverflow.ellipsis, style: estilo);
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: <Widget>[
+            IconButton(
+              tooltip: l10n.stageProjectPrevious,
+              onPressed: onAnterior,
+              icon: const Icon(Icons.chevron_left),
+              color: _paperWhite,
+              iconSize: 32,
             ),
-          ),
-          IconButton(
-            tooltip: l10n.stageProjectNext,
-            onPressed: temProxima ? onProxima : null,
-            icon: const Icon(Icons.chevron_right),
-            color: _paperWhite,
-            iconSize: 32,
-          ),
-        ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[linha(nome, forte), linha(posicao, fraco)],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                key: const Key('projecao-depois'),
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  if (depois case final proxima?) ...<Widget>[
+                    linha(l10n.projecaoDepois, fraco),
+                    linha(proxima, forte),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: l10n.stageProjectNext,
+              onPressed: onProxima,
+              icon: const Icon(Icons.chevron_right),
+              color: _paperWhite,
+              iconSize: 32,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -33,7 +33,7 @@ const _cifra = SongDetail(
   core: 'falso 0.0.0',
 );
 
-/// Cifra com seção longa (10 linhas) que exige paginação.
+/// Cifra com seção longa (20 linhas), que nem na menor letra cabe em 800×600.
 const _cifraLonga = SongDetail(
   title: 'Longa',
   key: 'C',
@@ -51,6 +51,16 @@ const _cifraLonga = SongDetail(
         SongLine(text: 'Linha 08', chords: <ChordMark>[]),
         SongLine(text: 'Linha 09', chords: <ChordMark>[]),
         SongLine(text: 'Linha 10', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 11', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 12', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 13', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 14', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 15', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 16', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 17', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 18', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 19', chords: <ChordMark>[]),
+        SongLine(text: 'Linha 20', chords: <ChordMark>[]),
       ],
     ),
     SongSection(
@@ -263,9 +273,9 @@ void main() {
     await tester.pumpWidget(_montar(const ProjectionPage(song: _cifraLonga)));
 
     expect(find.text('Linha 01'), findsOneWidget);
-    expect(find.text('Linha 06'), findsOneWidget);
-    expect(find.text('Linha 07'), findsNothing);
-    expect(find.text('Linha 10'), findsNothing);
+    expect(find.text('Linha 10'), findsOneWidget);
+    expect(find.text('Linha 11'), findsNothing);
+    expect(find.text('Linha 20'), findsNothing);
     expect(find.text('1 / 2 · 1 / 2'), findsOneWidget);
   });
 
@@ -275,8 +285,8 @@ void main() {
     await tester.tap(find.byTooltip('Next section'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Linha 07'), findsOneWidget);
-    expect(find.text('Linha 10'), findsOneWidget);
+    expect(find.text('Linha 11'), findsOneWidget);
+    expect(find.text('Linha 20'), findsOneWidget);
     expect(find.text('Linha 01'), findsNothing);
     expect(find.text('1 / 2 · 2 / 2'), findsOneWidget);
   });
@@ -317,7 +327,7 @@ void main() {
     await tester.tap(find.byTooltip('Previous section'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Linha 07'), findsOneWidget);
+    expect(find.text('Linha 11'), findsOneWidget);
     expect(find.text('1 / 2 · 2 / 2'), findsOneWidget);
   });
 
@@ -372,5 +382,63 @@ void main() {
     expect(find.text('Coração alegre canta'), findsOneWidget);
     expect(find.text('Alegría del Señor'), findsOneWidget);
     expect(find.text('Seine Güte währet ewiglich'), findsOneWidget);
+  });
+
+  // ── A estrofe inteira cabe (E-016 F4.6) ───────────────────────────────
+
+  testWidgets('quem opera lê a seção de agora e a que vem', (tester) async {
+    await tester.pumpWidget(_montar(const ProjectionPage(song: _cifraLonga)));
+    Finder depois(String texto) => find.descendant(
+      of: find.byKey(const Key('projecao-depois')),
+      matching: find.text(texto),
+    );
+    expect(depois('Next'), findsOneWidget);
+    expect(depois('Verse'), findsOneWidget, reason: 'a estrofe continua');
+
+    await tester.tap(find.byTooltip('Next section'));
+    await tester.pumpAndSettle();
+    expect(depois('Chorus'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Next section'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chorus'), findsOneWidget);
+    expect(depois('Next'), findsNothing, reason: 'é a última');
+  });
+
+  testWidgets('quem assiste vê só a letra', (tester) async {
+    await tester.pumpWidget(_montar(const ProjectionPage(song: _cifra)));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Verse'),
+          matching: find.byType(AnimatedOpacity),
+        ),
+        matching: find.text('Verse'),
+      ),
+      findsOneWidget,
+      reason: 'o nome da seção some junto com os botões',
+    );
+    expect(opacidade(tester), 0);
+  });
+
+  testWidgets('girar a tela no meio de uma estrofe dividida não quebra', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 600);
+    await tester.pumpWidget(_montar(const ProjectionPage(song: _cifraLonga)));
+    await tester.tap(find.byTooltip('Next section'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2 · 2 / 2'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(600, 1100);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Linha 01'), findsOneWidget);
+    expect(find.text('Linha 20'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
   });
 }
