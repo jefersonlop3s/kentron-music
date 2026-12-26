@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
+- **Início**: 2026-12-26 14:08 (UTC) · **Última atualização**: 2026-12-26 14:08 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/adocao-cohere-asr` (worktree separado) · **Worktrees**: `app-music-wt-adocao-cohere-asr`
+- **Demanda**: dono (2026-12-26): *"ADR aceita. Tudo deve ser realizado em branch apartada."* Implementar a ADR-0072 (`docs/adr/0072-cohere-transcribe-como-asr-do-produto.md`): Cohere Transcribe 2.0 Nano (450M) como transcritor padrão, runtime ONNX int8 em `ort`, contrato `PalavraTempo`, Whisper como fallback até os portões, pesos por download/hash no `MANIFEST`; 2B opcional no desktop depois.
+- **Paths sob edição**: `docs/adr/0072-cohere-transcribe-como-asr-do-produto.md` (status Aceita), `docs/adr/ADR-INDEX.md`, `models/MANIFEST.toml`, `crates/mir_engine/src/`, `crates/kentron_ffi/src/`, testes desses crates e `scripts/`/`tools/` do experimento. **Não tocar** enquanto `e016/fase-4-estudar` estiver ativo em `apps/kentron_app/lib/src/stage/`, testes/medições de UX, cinco ARBs, `docs/epics/E-016` ou registros centrais (`PENDING`/`CONCLUSION`/`CHANGELOG`); UI da transcrição só depois de liberar. Sem alterar `models/MANIFEST.toml` sem medição/hash conferidos.
+- **Status**: em andamento — registrar o aceite da ADR-0072 na branch e executar a fatia (a): validar ONNX int8 do Nano, paridade nas 5 faixas e timestamps por palavra; depois runtime/FFI/download/UI/mobile conforme portões.
+- **PRs**: nenhum
+
 ### e016/fase-4-estudar — E-016, Fase 4 · Estudar e importar: seis entregas
 - **Início**: 2026-12-26 13:58 (UTC) · **Última atualização**: 2026-12-26 13:58 (UTC)
 - **Repositórios**: app-music
