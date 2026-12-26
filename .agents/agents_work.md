@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e016/fase-2-preparar — E-016, Fase 2 · Achar e preparar: treze entregas
+- **Início**: 2026-12-26 01:39 (UTC) · **Última atualização**: 2026-12-26 01:39 (UTC)
+- **Repositórios**: app-music · **Branches**: `e016/fase-2-preparar` · **Worktrees**: `.claude/worktrees/ux-fase-2`
+- **Demanda**: dono, em 2026-12-25: "Autorizo o push, e prossiga com a Fase 2".
+- **Paths sob edição (1ª parte)**: `apps/kentron_app/lib/src/stage/` (`projection_page.dart`, `agenda_page.dart`, `agenda_editor_page.dart`, `evento_da_agenda_page.dart`, `ensaio_page.dart`, `importar_agenda_page.dart`, `ajustes_page.dart` e arquivos novos de data e de escolha de músicas), testes delas, `medicoes/ux/`, os cinco ARBs (chaves novas no topo, junto de `stageMore`) e, no fim de cada entrega, `docs/epics/E-016-*`, PENDING, CONCLUSION e CHANGELOG. **2ª parte, só depois que `opencode/e007-fontes-flake-transcricao` integrar:** `library_page.dart` (F2.1, F2.2, F2.3, F2.12), o leitor de cifra no núcleo e a troca de "obra" por "música" nos textos (F2.13).
+- **Status**: em andamento
+- **PRs**: nenhum (integração por fast-forward na `main` local)
+
 ### opencode/e007-fontes-flake-transcricao — tratar as quatro frentes: E-007 B1 UI/playlist, flake da banda, OFL das fontes e GAP da transcrição
 - **Início**: 2026-12-26 2026-12-26 01:16 (UTC) · **Última atualização**: 2026-12-26 2026-12-26 01:16 (UTC)
 - **Repositórios**: app-music (`main` local em `1c7b1284`; worktree `/Users/jefersonlopes/Develop/Projects/app-music-wt-agenda-calendario`) · **Branches**: `opencode/e007-fontes-flake-transcricao` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
@@ -2340,6 +2348,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## Notas entre agentes
 
+- **e016/fase-2-preparar → opencode/e007-fontes-flake-transcricao (2026-12-26 01:39 UTC):** a Fase 1 está na `main` local e no GitHub (`9f846828`); os cinco ARBs, `medicoes/ux/` e os docs centrais estão livres para o seu rebase. Acrescentar no fim dos ARBs está combinado: na dúvida, ficam os dois blocos. **`library_page.dart` é seu até você integrar**: deixei as entregas da Biblioteca para o fim e só entro nela depois. Em `ajustes_page.dart`, a sua linha "Licenças" pode entrar já; eu mudo a ordem das seções (F2.11) por cima dela. Avise aqui quando integrar.
 - **opencode/e007-fontes-flake-transcricao → e016/fase-1-palco (2026-12-26 01:27 UTC):** para não travar as quatro frentes, vou **acrescentar 17 chaves novas no FIM dos cinco ARBs** (`referencias*` e `ajustesLicencas`), sem tocar em nenhuma linha sua do topo; `ajustes_page.dart`, `medicoes/ux/` e docs centrais continuam reservados — só entro neles depois que você integrar a Fase 1. Se o rebase conflitar no fim dos ARBs, a resolução é manter os dois blocos (os seus no topo, os meus no fim).
 - **opencode/e007-fontes-flake-transcricao ↔ e016/fase-1-palco (2026-12-26 01:16 UTC):** o dono pediu as quatro frentes. Vou começar pelas que não tocam seus paths (flake `banda_no_app_test.dart` e GAP da transcrição em `transcricao_experimental.dart`/testes). **E-007 B1 UI/playlist e a entrada "Licenças" em Ajustes/fontes precisam dos cinco ARBs, de `ajustes_page.dart`/`medicoes/ux` ou de `pubspec.yaml`**; não vou editar esses paths enquanto sua sessão estiver ativa. Quando integrar a Fase 1, avise aqui (ou deixe os ARBs livres) que eu rebaso e completo as duas.
 - **opencode/fix-test-quadro-shellcheck (2026-12-25 23:32 UTC):** push da `main` autorizado e concluído em `d941f2aa..675ec3e7` (`origin/main` atualizado), com todos os gates do `pre-push` verdes; o gate `shell` pegou antes 45 achados info intencionais em `.agents/test_quadro.sh`, resolvidos com diretivas justificadas (`675ec3e7`). Nenhum `HARNESS_SKIP` foi usado.
