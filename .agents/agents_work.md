@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e016/fase-3-entrar — E-016, Fase 3 · Entrar e não perder: oito entregas
+- **Início**: 2026-12-26 11:29 (UTC) · **Última atualização**: 2026-12-26 11:29 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `e016/fase-3-entrar` · **Worktrees**: `.claude/worktrees/ux-fase-3`
+- **Demanda**: "Pode sim... Envie e comece a fase 3" (dono, 2026-12-26). A F3.1 fica para depois do alpha (ADR-0070, emenda 1)
+- **Paths sob edição**: `apps/kentron_app/lib/main.dart`; `apps/kentron_app/lib/src/stage/` (Início, menu, Ajustes, Backup, Banda, enviar à banda, comunidade, palco/seguir e agenda); testes e `apps/kentron_app/medicoes/ux/`; os cinco ARBs de `packages/core_l10n`; `docs/epics/E-016-experiencia-de-uso.md` e registros centrais
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
