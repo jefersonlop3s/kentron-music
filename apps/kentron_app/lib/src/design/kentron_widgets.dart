@@ -462,7 +462,6 @@ class KentronMetric extends StatelessWidget {
         Text(
           rotulo,
           style: KentronType.labelSm.copyWith(
-            fontSize: 10,
             letterSpacing: 0.8,
             color: KentronColors.outline,
           ),
@@ -476,7 +475,7 @@ class KentronMetric extends StatelessWidget {
         ),
         if (detalhe != null) ...<Widget>[
           const SizedBox(height: 2),
-          Text(detalhe!, style: KentronType.labelSm.copyWith(fontSize: 10)),
+          Text(detalhe!, style: KentronType.labelSm),
         ],
       ],
     );

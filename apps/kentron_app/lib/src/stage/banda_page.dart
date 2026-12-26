@@ -602,7 +602,7 @@ class _ListaDeGrupos extends StatelessWidget {
                         ? Icons.groups_outlined
                         : Icons.queue_music_outlined,
                     color: g.ativa
-                        ? KentronColors.secondary
+                        ? KentronColors.primary
                         : KentronColors.outline,
                   ),
                   title: Text(g.nome, style: KentronType.titleMd),
@@ -626,7 +626,7 @@ class _ListaDeGrupos extends StatelessWidget {
                   trailing: g.ativa
                       ? const Icon(
                           Icons.check_circle,
-                          color: KentronColors.secondary,
+                          color: KentronColors.primary,
                         )
                       : null,
                   onTap: g.ativa
@@ -902,7 +902,7 @@ class _LinhaDoMembro extends StatelessWidget {
         Text(
           '$nome: $explica',
           style: KentronType.bodyMd.copyWith(
-            color: ativo ? KentronColors.secondary : null,
+            color: ativo ? KentronColors.primary : null,
           ),
         ),
     ];
@@ -910,7 +910,7 @@ class _LinhaDoMembro extends StatelessWidget {
       key: Key('banda-membro-${membro.chave}'),
       leading: Icon(
         membro.ehHost ? Icons.hub_outlined : Icons.person_outline,
-        color: conduz ? KentronColors.secondary : KentronColors.outline,
+        color: conduz ? KentronColors.primary : KentronColors.outline,
       ),
       title: Text.rich(
         TextSpan(

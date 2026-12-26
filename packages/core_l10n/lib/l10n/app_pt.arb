@@ -664,12 +664,8 @@
   "obraCampoTomPreferido": "Tom preferido",
   "libraryColTitle": "Música",
   "libraryColArtist": "Artista",
-  "libraryColAlbum": "Álbum/Gravação",
-  "libraryColTrack": "Faixa",
-  "libraryColYear": "Ano",
   "libraryColBpm": "BPM",
   "libraryColKey": "Tom",
-  "libraryColPreferredKey": "Tom pref.",
   "libraryColActions": "Ações",
   "cifraSalvaNaObra": "Cifra salva",
   "stemsCincoTitulo": "Os cinco stems",
@@ -2066,5 +2062,7 @@
   "usoPorNaProxima": "Pôr na próxima",
   "usoPorFalhou": "Não deu para abrir o próximo evento.",
   "usoCompartilhar": "Compartilhar",
-  "usoSemFichaExplica": "O app não sabe se a letra delas é livre para mostrar em público ou publicar."
+  "usoSemFichaExplica": "O app não sabe se a letra delas é livre para mostrar em público ou publicar.",
+  "bibliotecaEstudar": "Estudar com a gravação",
+  "bibliotecaSemCifra": "Esta música ainda não tem cifra."
 }

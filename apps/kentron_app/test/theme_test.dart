@@ -27,6 +27,18 @@ void main() {
     expect(tema.colorScheme.error, KentronColors.error);
     expect(tema.colorScheme.onSurfaceVariant, KentronColors.onSurfaceVariant);
 
+    // Dourado é acorde, valor musical e aviso; escolha e ação são verdes
+    // (E-016 F5.6). O Material pinta com este par a opção escolhida, o botão
+    // tonal e a área em uso no menu.
+    expect(tema.colorScheme.secondary, KentronColors.secondary);
+    expect(tema.colorScheme.secondaryContainer, KentronColors.primaryContainer);
+    expect(
+      tema.colorScheme.onSecondaryContainer,
+      KentronColors.onPrimaryContainer,
+    );
+    // Nenhuma etiqueta do Material abaixo de 12 px.
+    expect(tema.textTheme.labelSmall?.fontSize, 12);
+
     // A tipografia empacotada é a do brief — IBM Plex Sans como família base.
     expect(KentronType.sans, 'IBMPlexSans');
     expect(tema.textTheme.bodyMedium?.fontFamily, 'IBMPlexSans');

@@ -166,8 +166,11 @@ abstract final class KentronTheme {
       onPrimaryContainer: KentronColors.onPrimaryContainer,
       secondary: KentronColors.secondary,
       onSecondary: KentronColors.onSecondary,
-      secondaryContainer: KentronColors.secondaryContainer,
-      onSecondaryContainer: KentronColors.onSecondaryContainer,
+      // O Material pinta com este par a opção escolhida, o botão tonal e a área
+      // em uso no menu. Escolha e ação são verdes; dourado é acorde, valor
+      // musical e aviso (E-016 F5.6).
+      secondaryContainer: KentronColors.primaryContainer,
+      onSecondaryContainer: KentronColors.onPrimaryContainer,
       tertiary: KentronColors.primary,
       error: KentronColors.error,
       onError: KentronColors.onError,
@@ -184,6 +187,8 @@ abstract final class KentronTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: KentronColors.surface,
       fontFamily: KentronType.sans,
+      // O Material usa 11 px em etiqueta; aqui o mínimo é 12.
+      textTheme: const TextTheme(labelSmall: TextStyle(fontSize: 12)),
       dividerColor: KentronColors.borderSubtle,
       // O trilho do Material vem dourado, e dourado é acorde e valor musical.
       progressIndicatorTheme: const ProgressIndicatorThemeData(
@@ -220,7 +225,7 @@ abstract final class KentronTheme {
         filled: true,
         fillColor: KentronColors.surfaceContainer,
         hintStyle: KentronType.bodyMd.copyWith(
-          color: KentronColors.onSurfaceVariant.withValues(alpha: 0.6),
+          color: KentronColors.onSurfaceVariant.withValues(alpha: 0.75),
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),

@@ -2057,12 +2057,8 @@
   "obraCampoTomPreferido": "Preferred key",
   "libraryColTitle": "Song",
   "libraryColArtist": "Artist",
-  "libraryColAlbum": "Album/Recording",
-  "libraryColTrack": "Track",
-  "libraryColYear": "Year",
   "libraryColBpm": "BPM",
   "libraryColKey": "Key",
-  "libraryColPreferredKey": "Pref. key",
   "libraryColActions": "Actions",
   "cifraSalvaNaObra": "Chart saved",
   "stemsCincoTitulo": "The five stems",
@@ -3998,5 +3994,7 @@
   "usoPorNaProxima": "Add to the next one",
   "usoPorFalhou": "Couldn't open the next event.",
   "usoCompartilhar": "Share",
-  "usoSemFichaExplica": "The app doesn't know whether their lyrics are free to show in public or publish."
+  "usoSemFichaExplica": "The app doesn't know whether their lyrics are free to show in public or publish.",
+  "bibliotecaEstudar": "Practice with the recording",
+  "bibliotecaSemCifra": "This song has no chord sheet yet."
 }

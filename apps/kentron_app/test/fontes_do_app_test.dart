@@ -45,6 +45,31 @@ void main() {
     expect(achados, isEmpty);
   });
 
+  test('nenhum texto abaixo de 12 px, nenhum botão dourado', () {
+    final pequeno = RegExp(r'fontSize:\s*(\d+(?:\.\d+)?)');
+    final dourado = RegExp(
+      r'(?:background|foreground|selected|indicator|active|fill)Color:'
+      r'\s*(?:KentronColors|cores|esquema)\.(?:onS|s)econdary',
+    );
+    final achados = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      // A prévia navegável é o mock da web, não uma tela do app.
+      if (f is! File ||
+          !f.path.endsWith('.dart') ||
+          f.path.startsWith('lib/src/preview/')) {
+        continue;
+      }
+      final codigo = f.readAsStringSync();
+      for (final m in pequeno.allMatches(codigo)) {
+        if (double.parse(m[1]!) < 12) achados.add('${f.path}: ${m[0]}');
+      }
+      for (final m in dourado.allMatches(codigo)) {
+        achados.add('${f.path}: ${m[0]}');
+      }
+    }
+    expect(achados, isEmpty);
+  });
+
   test('as fontes que o código usa vão dentro do app', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     for (final familia in <String>[

@@ -145,15 +145,21 @@ void main() {
       expect(find.text('Página 2 de 3'), findsOneWidget);
     });
 
-    testWidgets('tela larga: a tabela mostra só a página', (tester) async {
+    // Na tela grande, a música aberta ao lado repete o nome.
+    Finder naLista(String nome) => find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text(nome),
+    );
+
+    testWidgets('tela larga: a lista mostra só a página', (tester) async {
       await montar(tester, 60, tamanho: const Size(1400, 4000));
       expect(find.text('Página 1 de 3'), findsOneWidget);
-      expect(find.text('Obra 000'), findsOneWidget);
-      expect(find.text('Obra 025'), findsNothing);
+      expect(naLista('Obra 000'), findsOneWidget);
+      expect(naLista('Obra 025'), findsNothing);
       await tester.tap(find.byKey(const Key('biblioteca-pagina-proxima')));
       await tester.pumpAndSettle();
-      expect(find.text('Obra 025'), findsOneWidget);
-      expect(find.text('Obra 000'), findsNothing);
+      expect(naLista('Obra 025'), findsOneWidget);
+      expect(naLista('Obra 000'), findsNothing);
     });
 
     for (final (tela, tamanho) in const <(String, Size)>[
@@ -176,14 +182,14 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(proxima);
         await tester.pumpAndSettle();
-        expect(find.text('Obra 025').hitTestable(), findsOneWidget);
+        expect(naLista('Obra 025').hitTestable(), findsOneWidget);
 
         await tester.scrollUntilVisible(anterior, 400, scrollable: lista);
         await tester.ensureVisible(anterior);
         await tester.pumpAndSettle();
         await tester.tap(anterior);
         await tester.pumpAndSettle();
-        expect(find.text('Obra 000').hitTestable(), findsOneWidget);
+        expect(naLista('Obra 000').hitTestable(), findsOneWidget);
       });
     }
 

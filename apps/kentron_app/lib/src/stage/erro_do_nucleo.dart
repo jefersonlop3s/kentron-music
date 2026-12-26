@@ -75,7 +75,7 @@ class AreaDeErro extends StatelessWidget {
                   Text(
                     detalheTecnico!,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontFamily: KentronType.mono,
                     ),
                     textAlign: TextAlign.center,

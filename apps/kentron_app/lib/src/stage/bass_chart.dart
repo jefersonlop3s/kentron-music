@@ -161,7 +161,7 @@ class _PautaDoBaixo extends CustomPainter {
           text: deslocamento > 0 ? '8vb' : '8va',
           style: TextStyle(
             color: tinta,
-            fontSize: 10,
+            fontSize: 12,
             fontFamily: KentronType.mono,
           ),
         ),
@@ -197,7 +197,7 @@ class _PautaDoBaixo extends CustomPainter {
             text: trecho.nota,
             style: const TextStyle(
               fontFamily: KentronType.mono,
-              fontSize: 9,
+              fontSize: 12,
               color: Colors.black87,
             ),
           ),

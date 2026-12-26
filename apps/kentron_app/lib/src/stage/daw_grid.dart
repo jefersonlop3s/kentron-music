@@ -222,7 +222,7 @@ class _GradePintada extends CustomPainter {
                 style: TextStyle(
                   color: tinta.withValues(alpha: 0.7),
                   fontFamily: KentronType.mono,
-                  fontSize: 9,
+                  fontSize: 12,
                 ),
               ),
               textDirection: TextDirection.ltr,

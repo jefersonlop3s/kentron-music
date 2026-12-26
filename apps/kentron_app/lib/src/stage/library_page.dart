@@ -27,6 +27,7 @@ import 'package:kentron_app/src/stage/importar_export_page.dart';
 import 'package:kentron_app/src/stage/importar_pasta_page.dart';
 import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
+import 'package:kentron_app/src/stage/musica_ao_lado.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/referencias_por_link_page.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
@@ -113,6 +114,7 @@ class LibraryPage extends StatefulWidget {
     this.gerarCifraDaGravacao = gerarCifraDaGravacaoDaObra,
     this.abrirEditor = abrirEditorDaCifra,
     this.carregarCifra = carregarDaBiblioteca,
+    this.lerCifra = lerDoNucleo,
     this.lerAnotacao = lerAnotacaoDaObra,
     this.carregarAgenda = listarAgenda,
     this.remover = removerDaBiblioteca,
@@ -169,6 +171,9 @@ class LibraryPage extends StatefulWidget {
   /// (E-007 A2); injetável no teste.
   final Future<String> Function({required String baseDir, required String id})
   carregarCifra;
+
+  /// Lê a cifra que aparece ao lado da lista, na tela grande.
+  final Future<SongDetail> Function(String texto) lerCifra;
 
   /// Lê a anotação pessoal da obra (ADR-0060): decide se a remoção avisa que ela
   /// vai junto. Injetável no teste.
@@ -238,6 +243,13 @@ class _LibraryPageState extends State<LibraryPage> {
   bool _carregando = true;
   String? _erro;
 
+  /// A música aberta ao lado da lista, na tela grande.
+  String? _escolhida;
+  int _leituras = 0;
+
+  /// A partir daqui cabem a lista e a música lado a lado (E-016 F5.5).
+  bool get _ladoALado => MediaQuery.sizeOf(context).width >= 1000;
+
   @override
   void initState() {
     super.initState();
@@ -266,6 +278,7 @@ class _LibraryPageState extends State<LibraryPage> {
       setState(() {
         _todas = ordenarObras(musicas, _ordem);
         _refazerLista(voltarAoInicio: false);
+        _leituras++;
         _carregando = false;
       });
     } on Object catch (e) {
@@ -884,12 +897,12 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  void _abrirModoPalco(int indice) {
+  Future<void> _abrirModoPalco(int indice) async {
     if (indice >= _musicas.length) return;
     // A busca serve para achar; virar de música segue pela lista do filtro.
     final lista = filtrarObras(_todas, _filtro);
     final id = _musicas[indice].id;
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SongReaderPage(
           input: '',
@@ -899,6 +912,8 @@ class _LibraryPageState extends State<LibraryPage> {
         ),
       ),
     );
+    // A cifra pode ter mudado lá dentro: a que está ao lado da lista se relê.
+    if (mounted) setState(() => _leituras++);
   }
 
   @override
@@ -974,12 +989,54 @@ class _LibraryPageState extends State<LibraryPage> {
         ],
       );
     }
-    return Column(
+    final lista = Column(
       children: <Widget>[
         _cabecalho(l10n),
         Expanded(child: _lista(l10n)),
       ],
     );
+    if (!_ladoALado) return lista;
+    final indice = _indiceAoLado;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SizedBox(
+          width: (MediaQuery.sizeOf(context).width * 0.42).clamp(440, 560),
+          child: lista,
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: indice == null
+              ? const SizedBox.shrink()
+              : MusicaAoLado(
+                  key: const Key('biblioteca-lado'),
+                  musica: _musicas[indice],
+                  versao: _leituras,
+                  raiz: widget.raiz,
+                  menu: _menuDaObra(indice, l10n),
+                  carregar: (id) async => widget.lerCifra(
+                    await widget.carregarCifra(
+                      baseDir: bibliotecaDir(),
+                      id: id,
+                    ),
+                  ),
+                  aoAbrirNoPalco: () => _acaoDaObra(indice, 'palco'),
+                  aoEstudar: () => _acaoDaObra(indice, 'estudo'),
+                  aoEditar: () => _acaoDaObra(indice, 'editar'),
+                  aoGerarCifra: () => _acaoDaObra(indice, 'cifra'),
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// A escolhida ou, se ela saiu da lista, a primeira da página.
+  int? get _indiceAoLado {
+    if (_musicas.isEmpty) return null;
+    final indice = _musicas.indexWhere((musica) => musica.id == _escolhida);
+    if (indice >= 0) return indice;
+    final pagina = paginaValida(_pagina, _musicas.length);
+    return faixaDaPagina(pagina, _musicas.length).inicio;
   }
 
   /// O que fica sempre à vista: a busca, os filtros com o que está valendo e a
@@ -1026,11 +1083,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 key: const Key('biblioteca-ordenar'),
                 tooltip: l10n.bibliotecaOrdenar,
                 initialValue: _ordem,
-                onSelected: (valor) => setState(() {
-                  _ordem = valor;
-                  _todas = ordenarObras(_todas, valor);
-                  _refazerLista();
-                }),
+                onSelected: _ordenarPor,
                 itemBuilder: (context) => <PopupMenuEntry<OrdemDaBiblioteca>>[
                   for (final o in OrdemDaBiblioteca.values)
                     PopupMenuItem<OrdemDaBiblioteca>(
@@ -1064,6 +1117,12 @@ class _LibraryPageState extends State<LibraryPage> {
       ),
     );
   }
+
+  void _ordenarPor(OrdemDaBiblioteca valor) => setState(() {
+    _ordem = valor;
+    _todas = ordenarObras(_todas, valor);
+    _refazerLista();
+  });
 
   Widget _lista(CoreL10n l10n) {
     if (_musicas.isEmpty) {
@@ -1106,93 +1165,100 @@ class _LibraryPageState extends State<LibraryPage> {
       total: totalDePaginas(_musicas.length),
       aoMudar: (nova) => setState(() => _pagina = nova),
     );
-    if (MediaQuery.sizeOf(context).width < 720) {
-      return RefreshIndicator(
-        onRefresh: _recarregar,
-        child: ListView.builder(
-          // Outra página, ou outra busca, é outra lista: abre no topo.
-          key: ValueKey<(int, String)>((pagina, _busca.text)),
-          itemCount: faixa.fim - faixa.inicio + 1,
-          itemBuilder: (context, posicao) {
-            if (posicao == faixa.fim - faixa.inicio) return rodape;
-            return _obraCompacta(context, faixa.inicio + posicao, l10n);
-          },
-        ),
-      );
-    }
-    // **Tabela sem bordas** (decisão do dono, 2026-12-02): uma linha por obra,
-    // colunas legíveis — o badge "áudio" que ficava **na frente do título** saiu;
-    // o estado de gravação virou o ícone da primeira coluna.
-    final tabela = Table(
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      // **Tudo proporcional**: a tabela cabe na largura que houver e o texto
-      // trunca em vez de sair pela borda (medido na primeira versão de 2026-12-02:
-      // as colunas da direita ficavam fora da janela).
-      columnWidths: const <int, TableColumnWidth>{
-        0: FlexColumnWidth(0.42),
-        1: FlexColumnWidth(2.1),
-        2: FlexColumnWidth(1.3),
-        3: FlexColumnWidth(1.3),
-        4: FlexColumnWidth(0.46),
-        5: FlexColumnWidth(0.46),
-        6: FlexColumnWidth(0.52),
-        7: FlexColumnWidth(0.62),
-        8: FlexColumnWidth(0.78),
-        9: FlexColumnWidth(0.5),
-      },
-      children: <TableRow>[
-        TableRow(
-          children: <Widget>[
-            const SizedBox.shrink(),
-            _CelulaDeCabecalho(l10n.libraryColTitle),
-            _CelulaDeCabecalho(l10n.libraryColArtist),
-            _CelulaDeCabecalho(l10n.libraryColAlbum),
-            _CelulaDeCabecalho(
-              l10n.libraryColTrack,
-              alinhamento: TextAlign.center,
-            ),
-            _CelulaDeCabecalho(
-              l10n.libraryColYear,
-              alinhamento: TextAlign.center,
-            ),
-            _CelulaDeCabecalho(
-              l10n.libraryColBpm,
-              alinhamento: TextAlign.center,
-            ),
-            _CelulaDeCabecalho(
-              l10n.libraryColKey,
-              alinhamento: TextAlign.center,
-            ),
-            _CelulaDeCabecalho(
-              l10n.libraryColPreferredKey,
-              alinhamento: TextAlign.center,
-            ),
-            _CelulaDeCabecalho(
-              l10n.libraryColActions,
-              alinhamento: TextAlign.center,
-            ),
-          ],
-        ),
-        for (var indice = faixa.inicio; indice < faixa.fim; indice++)
-          _linhaDaBiblioteca(context, indice, l10n),
+    final comColunas = MediaQuery.sizeOf(context).width >= 720;
+    final lista = RefreshIndicator(
+      onRefresh: _recarregar,
+      child: ListView.builder(
+        // Outra página, ou outra busca, é outra lista: abre no topo.
+        key: ValueKey<(int, String)>((pagina, _busca.text)),
+        itemCount: faixa.fim - faixa.inicio + 1,
+        itemBuilder: (context, posicao) {
+          if (posicao == faixa.fim - faixa.inicio) return rodape;
+          return _obraNaLista(
+            faixa.inicio + posicao,
+            l10n,
+            comColunas: comColunas,
+          );
+        },
+      ),
+    );
+    if (!comColunas) return lista;
+    return Column(
+      children: <Widget>[
+        _colunas(l10n),
+        const Divider(height: 1),
+        Expanded(child: lista),
       ],
     );
+  }
 
-    // Em tela estreita a tabela **rola na horizontal** em vez de espremer as
-    // colunas; no desktop ela ocupa a largura toda.
-    final conteudo = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: tabela,
-    );
+  /// O nome de cada coluna, que também ordena por ela.
+  Widget _colunas(CoreL10n l10n) {
+    Widget coluna(OrdemDaBiblioteca ordem, String nome, {double? largura}) {
+      final emUso = _ordem == ordem;
+      final botao = Semantics(
+        selected: emUso,
+        child: TextButton(
+          key: Key('biblioteca-coluna-${ordem.name}'),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            foregroundColor: emUso
+                ? KentronColors.primary
+                : KentronColors.onSurfaceVariant,
+          ),
+          onPressed: () => _ordenarPor(ordem),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(nome),
+              if (emUso) const Icon(Icons.arrow_drop_down, size: 18),
+            ],
+          ),
+        ),
+      );
+      return largura == null
+          ? botao
+          : SizedBox(
+              width: largura,
+              child: FittedBox(fit: BoxFit.scaleDown, child: botao),
+            );
+    }
 
-    return RefreshIndicator(
-      onRefresh: _recarregar,
-      child: ListView(
-        key: ValueKey<(int, String)>((pagina, _busca.text)),
-        children: <Widget>[conteudo, rodape],
+    return Padding(
+      padding: EdgeInsets.only(left: 12, right: _ladoALado ? 52 : 100),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: <Widget>[
+                  coluna(OrdemDaBiblioteca.musica, l10n.libraryColTitle),
+                  coluna(OrdemDaBiblioteca.artista, l10n.libraryColArtist),
+                ],
+              ),
+            ),
+          ),
+          coluna(
+            OrdemDaBiblioteca.tom,
+            l10n.libraryColKey,
+            largura: _larguraDaColuna,
+          ),
+          coluna(
+            OrdemDaBiblioteca.andamento,
+            l10n.libraryColBpm,
+            largura: _larguraDaColuna,
+          ),
+        ],
       ),
     );
   }
+
+  /// Cresce com a letra do aparelho: “C#m” e “128” continuam inteiros.
+  double get _larguraDaColuna =>
+      MediaQuery.textScalerOf(context).scale(58).clamp(58, 100);
 
   /// Abre o diálogo dos filtros e aplica o que o músico confirmar.
   Future<void> _abrirFiltros() async {
@@ -1212,8 +1278,13 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   /// Abre a obra: com gravação e sem cifra, vai ao Estudo; senão, ao Palco.
+  /// Na tela grande ela aparece ao lado da lista.
   void _abrirObra(int indice) {
     final musica = _musicas[indice];
+    if (_ladoALado) {
+      setState(() => _escolhida = musica.id);
+      return;
+    }
     if (musica.sections == 0 && musica.temGravacao) {
       _abrirEstudo(musica);
     } else {
@@ -1247,7 +1318,7 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  /// O menu de ações da obra — o mesmo na tabela (desktop) e no cartão (celular).
+  /// O menu de ações da obra — o mesmo na lista e na música ao lado dela.
   PopupMenuButton<String> _menuDaObra(int indice, CoreL10n l10n) {
     final musica = _musicas[indice];
     return PopupMenuButton<String>(
@@ -1352,21 +1423,40 @@ class _LibraryPageState extends State<LibraryPage> {
     disabledColor: KentronColors.borderSubtle,
   );
 
-  /// No celular (largura < 720), a tabela não cabe: cada obra vira duas linhas,
-  /// o nome e o que se procura nela. Nada é cortado (E-016 F2.2).
-  Widget _obraCompacta(BuildContext context, int indice, CoreL10n l10n) {
+  /// Uma música na lista: o nome e, embaixo, o que se procura nela. Nada é
+  /// cortado (E-016 F2.2). Com espaço, o tom e o BPM vão para colunas próprias
+  /// ([comColunas], F5.5) e só entram as que têm o que mostrar.
+  Widget _obraNaLista(int indice, CoreL10n l10n, {required bool comColunas}) {
     final musica = _musicas[indice];
     final avisos = _avisosDa(musica, l10n);
+    final bpm = musica.bpm?.round().toString();
     final detalhes = <String>[
       ?musica.artist ?? musica.interprete,
-      ?musica.key,
-      if (musica.bpm != null) '${musica.bpm!.round()} BPM',
+      if (!comColunas) ...<String>[
+        ?musica.key,
+        if (bpm != null) '$bpm BPM',
+      ],
       ?musica.time,
     ].where((parte) => parte.trim().isNotEmpty).join(' · ');
+
+    Widget valor(String? texto, Color cor) => SizedBox(
+      width: _larguraDaColuna,
+      child: Text(
+        texto ?? '',
+        textAlign: TextAlign.center,
+        style: KentronType.labelMd.copyWith(color: cor),
+      ),
+    );
+
+    final ouvir = _botaoDeOuvir(musica, l10n);
     return ListTile(
-      contentPadding: const EdgeInsets.only(left: 4, right: 4),
+      key: Key('biblioteca-musica-${musica.id}'),
+      contentPadding: EdgeInsets.only(left: comColunas ? 16 : 4, right: 4),
       horizontalTitleGap: 4,
-      leading: _botaoDeOuvir(musica, l10n),
+      selected: _ladoALado && indice == _indiceAoLado,
+      selectedColor: KentronColors.textPrimary,
+      selectedTileColor: KentronColors.primaryContainer.withValues(alpha: 0.35),
+      leading: comColunas ? null : ouvir,
       title: Text(nomeDaMusica(musica)),
       subtitle: avisos.isEmpty && detalhes.isEmpty
           ? null
@@ -1382,68 +1472,19 @@ class _LibraryPageState extends State<LibraryPage> {
                 ],
               ),
             ),
-      trailing: _menuDaObra(indice, l10n),
+      trailing: comColunas
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                valor(musica.key, KentronColors.secondary),
+                valor(bpm, KentronColors.onSurface),
+                ouvir,
+                // Com a música ao lado, o menu está lá.
+                if (!_ladoALado) _menuDaObra(indice, l10n),
+              ],
+            )
+          : _menuDaObra(indice, l10n),
       onTap: () => _abrirObra(indice),
-    );
-  }
-
-  /// Uma linha da tabela da biblioteca: uma obra, sem bordas.
-  ///
-  /// É `TableRow`, não `Widget`: o `Table` só aceita linhas de verdade — um widget
-  /// não pode devolver uma.
-  TableRow _linhaDaBiblioteca(BuildContext context, int indice, CoreL10n l10n) {
-    final musica = _musicas[indice];
-    final cores = Theme.of(context).colorScheme;
-    final estilo = Theme.of(context).textTheme;
-    final avisos = _avisosDa(musica, l10n);
-
-    Widget celula(String? valor, {TextAlign alinhamento = TextAlign.start}) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          child: Text(
-            (valor == null || valor.trim().isEmpty) ? '—' : valor,
-            textAlign: alinhamento,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: estilo.bodyMedium,
-          ),
-        );
-
-    return TableRow(
-      decoration: BoxDecoration(
-        color: indice.isEven ? cores.surfaceContainerLow : null,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      children: <Widget>[
-        _botaoDeOuvir(musica, l10n),
-        InkWell(
-          onTap: () => _abrirObra(indice),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              celula(nomeDaMusica(musica)),
-              if (avisos.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-                  child: Text(
-                    avisos,
-                    style: estilo.bodySmall?.copyWith(
-                      color: KentronColors.secondary,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        celula(musica.artist ?? musica.interprete),
-        celula(musica.album),
-        celula(musica.faixa?.toString(), alinhamento: TextAlign.center),
-        celula(musica.ano?.toString(), alinhamento: TextAlign.center),
-        celula(musica.bpm?.round().toString(), alinhamento: TextAlign.center),
-        celula(musica.key, alinhamento: TextAlign.center),
-        celula(musica.tomPreferido, alinhamento: TextAlign.center),
-        Center(child: _menuDaObra(indice, l10n)),
-      ],
     );
   }
 }
@@ -1453,29 +1494,6 @@ Future<String> carregarCifraDaBiblioteca({
   required String baseDir,
   required String id,
 }) => carregarDaBiblioteca(baseDir: baseDir, id: id);
-
-/// O cabeçalho de uma coluna: texto menor, sem borda.
-class _CelulaDeCabecalho extends StatelessWidget {
-  const _CelulaDeCabecalho(this.texto, {this.alinhamento = TextAlign.start});
-
-  final String texto;
-  final TextAlign alinhamento;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-    child: Text(
-      texto,
-      textAlign: alinhamento,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
-}
 
 /// O diálogo dos filtros: tom e compasso saem **da própria biblioteca**; o BPM é
 /// uma faixa (campo vazio = sem limite; vírgula decimal aceita). É um widget com
