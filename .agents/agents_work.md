@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### e016/prova-em-aparelho — testes de aparelho e quinze minutos de tela acesa (F0.2)
-- **Início**: 2026-12-25 23:40 (UTC) · **Última atualização**: 2026-12-25 23:40 (UTC)
-- **Repositórios**: app-music (checkout principal, só para compilar e rodar) · **Branches**: nenhuma · **Worktrees**: nenhum
-- **Demanda**: dono (2026-12-25): *"Sim, rode no emulador Android e no simulador de iPhone"*
-- **Paths sob edição**: `apps/kentron_app/integration_test/` (arquivos temporários, não commitados)
-- **Aparelhos em uso**: emulador `kentron` (`emulator-5554`) e simulador iPhone 18 Pro (`39FCCD17`). **Não desligar os aparelhos nem compilar o app no checkout principal enquanto esta entrada estiver aqui.**
-- **Status**: em andamento · **PRs**: nenhum
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -51,6 +43,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e016/prova-em-aparelho — testes de aparelho e quinze minutos de tela acesa (F0.2)
+- **Início**: 2026-12-25 23:40 (UTC) · **Última atualização**: 2026-12-26 00:07 (UTC)
+- **Repositórios**: app-music (`main` local em `d0dd025a`, sem push) · **Branches**: `e016/prova-em-aparelho` (integrada por ff; apagada) · **Worktrees**: nenhum
+- **Demanda**: dono (2026-12-25): *"Sim, rode no emulador Android e no simulador de iPhone"*
+- **Status**: 🟢 entregue. 27 testes de aparelho no Android e 28 no iOS, todos passando; quinze minutos sem toque nos dois. Fase 0 do E-016 com 13 de 13. Aberto: conferir nos aparelhos da banda, no ensaio.
+- **Aparelhos**: emulador `kentron` e simulador iPhone 18 Pro **desligados e livres**; a configuração de tela do emulador foi restaurada. · **PRs**: nenhum
 
 ### opencode/fix-test-quadro-shellcheck — destravar o push: shellcheck em .agents/test_quadro.sh
 - **Início**: 2026-12-25 2026-12-25 23:24 (UTC) · **Última atualização**: 2026-12-25 23:32 (UTC) · **Branches**: `opencode/fix-test-quadro-shellcheck` (nova, a partir de `main`) · **Worktrees**: `app-music-wt-agenda-calendario`
