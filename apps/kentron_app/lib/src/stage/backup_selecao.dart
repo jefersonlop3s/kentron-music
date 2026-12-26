@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 
 /// As categorias que o catálogo do núcleo usa (ADR-0034).
@@ -20,6 +21,30 @@ const List<String> categoriasDoBackup = <String>[
   categoriaStem,
   categoriaAudio,
 ];
+
+/// As três partes que a pessoa liga e desliga na tela de Backup.
+enum ParteDoBackup {
+  leve(<String>{categoriaTexto, categoriaAgenda, categoriaPessoas}),
+  gravacoes(<String>{categoriaAudio}),
+  stems(<String>{categoriaStem});
+
+  const ParteDoBackup(this.categorias);
+  final Set<String> categorias;
+
+  List<ItemDeBackupVisto> de(List<ItemDeBackupVisto> itens) => itens
+      .where((item) => categorias.contains(item.categoria))
+      .toList(growable: false);
+}
+
+String rotuloDaCategoria(CoreL10n l10n, String categoria) =>
+    switch (categoria) {
+      categoriaTexto => l10n.backupCategoriaTexto,
+      categoriaAgenda => l10n.backupCategoriaAgenda,
+      categoriaPessoas => l10n.backupCategoriaPessoas,
+      categoriaStem => l10n.backupCategoriaStem,
+      categoriaAudio => l10n.backupCategoriaAudio,
+      _ => categoria,
+    };
 
 /// O padrão da ADR-0034: **texto, agenda e pessoas marcados**, stems e áudio (o peso)
 /// desmarcados. O usuário decide o que pesa; o que é leve não se perde por

@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F3.8: Backup em um botão (2026-12-26)
+
+- O Backup abre com o botão “Fazer backup agora”, o que vai entrar e o tamanho. Cifras, gravações e stems entram ou saem com uma chave cada; escolher música por música é opcional.
+- Backup, Ajustes e Início dizem quando foi o último backup e se ele só existe neste aparelho.
+- “Salvar cópia” passa a se chamar “Levar para fora”.
+
 ## [feat] E-016 F3.9: Menu ou barra, à escolha (2026-12-26)
 
 - No celular, dá para trocar o menu por uma barra embaixo, sempre à vista. Fica em Ajustes, “Trocar de área”, e vale para o aparelho.

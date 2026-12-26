@@ -204,13 +204,7 @@ void main() {
         ),
         t.value,
         antes: (tester) async {
-          final botao = find.widgetWithText(FilledButton, 'Backup');
-          await tester.scrollUntilVisible(
-            botao,
-            200,
-            scrollable: find.byType(Scrollable).first,
-          );
-          await tocar(tester, botao);
+          await tocar(tester, find.byKey(const Key('backup-fazer')));
         },
       );
     }

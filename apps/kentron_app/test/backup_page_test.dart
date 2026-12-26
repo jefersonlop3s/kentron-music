@@ -11,8 +11,6 @@ import 'package:kentron_app/src/stage/backup_arquivo.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'apoio_de_erro.dart';
-
 ItemDeBackupVisto _item(
   String categoria,
   String caminho,
@@ -141,8 +139,8 @@ void main() {
       required List<String> substituir,
     })?
     aplicar,
-    Future<bool> Function({required String baseDir, required String caminho})?
-    excluir,
+    Widget Function()? abrirStems,
+    DateTime Function()? relogio,
     Future<String?> Function()? escolherArquivo,
     SalvarCopiaDeBackup? salvarCopia,
     bool focarRestaurar = false,
@@ -178,10 +176,8 @@ void main() {
                 List<String>? selecionar,
                 required List<String> substituir,
               }) async => _resultado(),
-          excluir:
-              excluir ??
-              ({required String baseDir, required String caminho}) async =>
-                  true,
+          abrirStems: abrirStems ?? () => const SizedBox.shrink(),
+          relogio: relogio ?? DateTime.now,
           escolherArquivo: escolherArquivo ?? () async => null,
           salvarCopia:
               salvarCopia ??
@@ -195,6 +191,91 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  String resumo(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('backup-resumo'))).data!;
+
+  String ultimo(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('backup-ultimo'))).data!;
+
+  SwitchListTile chave(WidgetTester tester, String parte) =>
+      tester.widget<SwitchListTile>(find.byKey(Key('backup-parte-$parte')));
+
+  Future<void> abrirItens(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('backup-item-por-item')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('313 músicas: botão e tamanho à vista, sem rolar', (
+    tester,
+  ) async {
+    await montar(
+      tester,
+      tamanho: const Size(375, 667),
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        for (var i = 0; i < 313; i++) _item('texto', 'obra-$i', 1024),
+        _item('agenda', 'setlists/culto.json', 1024),
+      ],
+    );
+    expect(
+      find.byKey(const Key('backup-fazer')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(resumo(tester), '313 músicas · 1 evento · 314 KB');
+    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.textContaining('não tem senha'), findsOneWidget);
+  });
+
+  testWidgets('música por música: a chave diz quantas entram', (tester) async {
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+        _item('texto', 'obra-b', 100),
+      ],
+    );
+    await abrirItens(tester);
+    await tester.tap(find.byKey(const Key('backup-item-obra-a')));
+    await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('1 de 2 · 200 B'), findsOneWidget);
+    expect(resumo(tester), '1 música · Nenhum evento · 100 B');
+  });
+
+  testWidgets('diz quando foi o último e se ele saiu do aparelho', (
+    tester,
+  ) async {
+    File('${temp.path}/backup-2026-12-01-080000.zip').writeAsStringSync('a');
+    File('${temp.path}/backup-2026-12-23-203000.zip').writeAsStringSync('b');
+    await montar(
+      tester,
+      relogio: () => DateTime(2026, 12, 26, 9),
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      salvarCopia: ({required String arquivo, required String nome}) async =>
+          (caminho: '/fora/$nome'),
+    );
+    expect(ultimo(tester), 'Último backup há 3 dias, só neste aparelho');
+    expect(find.textContaining('Quarta-feira, 23 de dezembro'), findsOneWidget);
+
+    // Levar um antigo não muda o que se diz do último.
+    await tester.tap(
+      find.byKey(const Key('backup-salvar-backup-2026-12-01-080000.zip')),
+    );
+    await tester.pumpAndSettle();
+    expect(ultimo(tester), 'Último backup há 3 dias, só neste aparelho');
+
+    await tester.tap(find.byKey(const Key('backup-fazer')));
+    await tester.pumpAndSettle();
+    // O dublê não grava o arquivo; o último em disco continua o do dia 23.
+    await tester.tap(
+      find.byKey(const Key('backup-salvar-backup-2026-12-23-203000.zip')),
+    );
+    await tester.pumpAndSettle();
+    expect(ultimo(tester), 'Último backup há 3 dias');
+  });
+
   testWidgets('o padrão marca texto e agenda; stems e áudio ficam de fora', (
     tester,
   ) async {
@@ -207,9 +288,10 @@ void main() {
       ],
     );
 
-    expect(find.text('Músicas e cifras'), findsOneWidget);
-    expect(find.text('Stems'), findsOneWidget);
-    expect(find.text('Total estimado: 300 B'), findsOneWidget);
+    expect(resumo(tester), '1 música · 1 evento · 300 B');
+    expect(chave(tester, 'leve').value, isTrue);
+    expect(chave(tester, 'stems').value, isFalse);
+    expect(find.byKey(const Key('backup-parte-gravacoes')), findsNothing);
   });
 
   testWidgets('mostra título e artista no lugar de id e hash', (tester) async {
@@ -232,6 +314,7 @@ void main() {
       ],
     );
 
+    await abrirItens(tester);
     expect(find.text('Faz Chover — Fernandinho'), findsNWidgets(2));
     expect(find.text('Faz Chover (Ao Vivo) — Fernandinho'), findsOneWidget);
     expect(find.text('stems/h1'), findsNothing);
@@ -247,9 +330,9 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('stems/h1'));
+    await tester.tap(find.byKey(const Key('backup-parte-stems')));
     await tester.pumpAndSettle();
-    expect(find.text('Total estimado: 3 KB'), findsOneWidget);
+    expect(resumo(tester), '1 música · Nenhum evento · 3 KB');
   });
 
   testWidgets('sem nada marcado o botão de backup fica desabilitado', (
@@ -263,11 +346,11 @@ void main() {
     );
 
     FilledButton botao() => tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Backup'),
+      find.byKey(const Key('backup-fazer')),
     );
     expect(botao().onPressed, isNotNull);
 
-    await tester.tap(find.text('obra-a'));
+    await tester.tap(find.byKey(const Key('backup-parte-leve')));
     await tester.pumpAndSettle();
     expect(botao().onPressed, isNull);
   });
@@ -296,7 +379,7 @@ void main() {
           },
     );
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Backup'));
+    await tester.tap(find.byKey(const Key('backup-fazer')));
     await tester.pumpAndSettle();
 
     expect(enviados, isNotNull);
@@ -313,7 +396,7 @@ void main() {
         ],
         salvarCopia: salvar,
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Backup'));
+      await tester.tap(find.byKey(const Key('backup-fazer')));
       await tester.pumpAndSettle();
     }
 
@@ -412,16 +495,18 @@ void main() {
             ],
           ),
     );
+    await abrirItens(tester);
     expect(find.text('Pessoas, contatos e formações'), findsOneWidget);
     expect(
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
       isTrue,
     );
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('backup-escolher-arquivo')));
     await tester.pumpAndSettle();
     expect(find.text('comunidade.json'), findsNothing);
-    // O grupo e o conflito.
-    expect(find.text('Pessoas, contatos e formações'), findsNWidgets(2));
+    expect(find.text('Pessoas, contatos e formações'), findsOneWidget);
   });
 
   testWidgets('o conflito pergunta e a escolha chega ao núcleo', (
@@ -479,7 +564,7 @@ void main() {
     expect(find.text('2 novos · 1 iguais · 1 conflitos'), findsOneWidget);
     expect(find.text('Manter local'), findsOneWidget);
 
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.byType(SwitchListTile).last);
     await tester.pumpAndSettle();
     expect(find.text('Substituir pela versão do backup'), findsOneWidget);
 
@@ -660,109 +745,34 @@ void main() {
     expect(zip.existsSync(), isTrue);
   });
 
-  testWidgets('a lixeira aparece só nos stems, não em obras nem no áudio', (
+  testWidgets('“Ver e apagar” leva aos stems, e a volta relê a lista', (
     tester,
   ) async {
+    var stems = <ItemDeBackupVisto>[_item('stem', 'stems/h1', 3_000)];
     await montar(
       tester,
       selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
         _item('texto', 'obra-a', 100),
-        _item('audio', 'audio/h1/mix.mp3', 500),
-        _item('stem', 'stems/h1', 3_000, nome: 'Faz Chover — Fernandinho'),
+        _item('texto', 'obra-b', 100),
+        ...stems,
       ],
+      abrirStems: () => const Scaffold(body: Text('os stems')),
     );
+    // Uma escolha feita antes não se perde na volta.
+    await tester.tap(find.byKey(const Key('backup-parte-leve')));
+    await tester.tap(find.byKey(const Key('backup-parte-stems')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('backup-ver-stems')));
+    await tester.pumpAndSettle();
+    expect(find.text('os stems'), findsOneWidget);
 
-    expect(find.byKey(const Key('backup-excluir-stems/h1')), findsOneWidget);
-    expect(find.byKey(const Key('backup-excluir-obra-a')), findsNothing);
-    expect(
-      find.byKey(const Key('backup-excluir-audio/h1/mix.mp3')),
-      findsNothing,
-    );
+    stems = <ItemDeBackupVisto>[];
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('backup-parte-stems')), findsNothing);
+    expect(resumo(tester), 'Nenhuma música · Nenhum evento · 0 B');
   });
 
-  testWidgets('a lixeira confirma, exclui o stem e atualiza lista e total', (
-    tester,
-  ) async {
-    final chamadas = <Map<String, String>>[];
-    await montar(
-      tester,
-      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
-        _item('texto', 'obra-a', 100),
-        _item('stem', 'stems/h1', 3_000, nome: 'Faz Chover — Fernandinho'),
-      ],
-      excluir: ({required String baseDir, required String caminho}) async {
-        chamadas.add(<String, String>{'baseDir': baseDir, 'caminho': caminho});
-        return true;
-      },
-    );
-
-    // Marcar o stem antes prova que ele também sai da seleção do backup.
-    await tester.tap(find.text('Faz Chover — Fernandinho'));
-    await tester.pumpAndSettle();
-    expect(find.text('Total estimado: 3 KB'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('backup-excluir-stems/h1')));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Excluir os stems de Faz Chover — Fernandinho?'),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byKey(const Key('backup-confirmar-excluir')));
-    await tester.pumpAndSettle();
-
-    expect(chamadas, <Map<String, String>>[
-      <String, String>{'baseDir': temp.path, 'caminho': 'stems/h1'},
-    ]);
-    expect(find.text('Faz Chover — Fernandinho'), findsNothing);
-    expect(find.text('Total estimado: 100 B'), findsOneWidget);
-    expect(find.textContaining('Stems excluídos:'), findsOneWidget);
-  });
-
-  testWidgets('cancelar a lixeira não chama o núcleo', (tester) async {
-    var chamadas = 0;
-    await montar(
-      tester,
-      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
-        _item('stem', 'stems/h1', 3_000, nome: 'Faz Chover — Fernandinho'),
-      ],
-      excluir: ({required String baseDir, required String caminho}) async {
-        chamadas++;
-        return true;
-      },
-    );
-
-    await tester.tap(find.byKey(const Key('backup-excluir-stems/h1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
-    await tester.pumpAndSettle();
-
-    expect(chamadas, 0);
-    expect(find.text('Faz Chover — Fernandinho'), findsOneWidget);
-  });
-
-  testWidgets('falha ao excluir mantém o stem e mostra o erro', (tester) async {
-    await montar(
-      tester,
-      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
-        _item('stem', 'stems/h1', 3_000, nome: 'Faz Chover — Fernandinho'),
-      ],
-      excluir: ({required String baseDir, required String caminho}) async =>
-          throw Exception('sem permissão'),
-    );
-
-    await tester.tap(find.byKey(const Key('backup-excluir-stems/h1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('backup-confirmar-excluir')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Faz Chover — Fernandinho'), findsOneWidget);
-    expect(
-      find.textContaining('Não foi possível excluir os stems.'),
-      findsOneWidget,
-    );
-    await esperarDetalheDoErro(tester, 'sem permissão');
-  });
   testWidgets('escolher arquivo local confere e restaura só o que veio dele', (
     tester,
   ) async {
@@ -868,7 +878,7 @@ void main() {
     expect(find.text('2 novos · 0 iguais · 1 conflitos'), findsOneWidget);
 
     // Marca o conflito da obra e desmarca a agenda.
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.byType(SwitchListTile).last);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const Key('backup-restaurar-item-agenda:culto')),
@@ -952,7 +962,7 @@ void main() {
     final yRestaurar = tester.getTopLeft(
       find.byKey(const Key('backup-escolher-arquivo')),
     ).dy;
-    final yIncluir = tester.getTopLeft(find.text('Incluir no backup')).dy;
+    final yIncluir = tester.getTopLeft(find.byKey(const Key('backup-agora'))).dy;
     expect(yRestaurar, lessThan(yIncluir));
   });
   testWidgets('a lista de backups mostra o caminho completo do arquivo', (

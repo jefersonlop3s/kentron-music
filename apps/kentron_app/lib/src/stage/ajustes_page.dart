@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
 import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart' show raizDoApp;
 import 'package:kentron_app/src/stage/comunidade_page.dart';
 import 'package:kentron_app/src/stage/glossario_page.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
@@ -22,6 +23,7 @@ import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
 import 'package:kentron_app/src/stage/stems_page.dart';
 import 'package:kentron_app/src/stage/troca_de_area.dart';
+import 'package:kentron_app/src/stage/ultimo_backup.dart';
 import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
@@ -484,12 +486,25 @@ class _AjustesPageState extends State<AjustesPage> {
                         color: KentronColors.primary,
                       ),
                       title: Text(l10n.navBackup),
-                      trailing: const Icon(Icons.chevron_right, size: 18),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const BackupPage(),
+                      subtitle: Text(
+                        fraseDoUltimoBackup(
+                          l10n,
+                          lerUltimoBackup(
+                            '${widget.raiz ?? raizDoApp()}/backups',
+                          ),
+                          DateTime.now(),
                         ),
+                        key: const Key('ajustes-ultimo-backup'),
                       ),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const BackupPage(),
+                          ),
+                        );
+                        if (mounted) setState(() {});
+                      },
                     ),
                     ListTile(
                       key: const Key('ajustes-restaurar-backup'),

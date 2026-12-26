@@ -8,7 +8,11 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/backup_arquivo.dart';
 import 'package:kentron_app/src/stage/backup_selecao.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/itens_do_backup_page.dart';
+import 'package:kentron_app/src/stage/stems_page.dart';
+import 'package:kentron_app/src/stage/ultimo_backup.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A tela de **Backup** e **Restaurar** (ADR-0034).
@@ -29,12 +33,13 @@ class BackupPage extends StatefulWidget {
     this.criar = backupCriar,
     this.conferir = backupConferir,
     this.aplicar = backupAplicar,
-    this.excluir = excluirStem,
+    this.abrirStems = StemsPage.new,
     this.escolherArquivo = escolherArquivoDeBackupPadrao,
     this.salvarCopia = salvarCopiaDeBackupPadrao,
     this.dirDaBiblioteca,
     this.pastaDeBackups,
     this.focarRestaurar = false,
+    this.relogio = DateTime.now,
   });
 
   /// As quatro operações do núcleo — injetáveis para o teste da tela ser
@@ -60,12 +65,8 @@ class BackupPage extends StatefulWidget {
   })
   aplicar;
 
-  /// Apaga um stem guardado pelo caminho relativo do catálogo (`stems/<hash>`).
-  final Future<bool> Function({
-    required String baseDir,
-    required String caminho,
-  })
-  excluir;
+  /// “Ver e apagar”: a tela dos stems guardados.
+  final Widget Function() abrirStems;
 
   /// Escolha de um `.zip` local (Downloads, Drive, outro aparelho).
   final EscolherArquivoDeBackup escolherArquivo;
@@ -80,6 +81,9 @@ class BackupPage extends StatefulWidget {
   /// Abre a tela já na seção **Restaurar** (entrada própria em Ajustes): a
   /// lista de obras de backup fica abaixo, em vez de esconder a restauração.
   final bool focarRestaurar;
+
+  /// A hora de agora: dela sai “há 3 dias”.
+  final DateTime Function() relogio;
 
   @override
   State<BackupPage> createState() => _BackupPageState();
@@ -98,7 +102,7 @@ class _BackupPageState extends State<BackupPage> {
   DestinoDaCopia? _destinoDoGerado;
   bool _salvando = false;
   final GlobalKey _chaveGerado = GlobalKey();
-  final Set<String> _excluindo = <String>{};
+  UltimoBackup? _ultimo;
 
   List<File> _arquivos = <File>[];
   String? _arquivoEscolhido;
@@ -111,7 +115,7 @@ class _BackupPageState extends State<BackupPage> {
   final GlobalKey _chavePrevia = GlobalKey();
 
   String get _pastaDeBackups =>
-      widget.pastaDeBackups ?? '${raizDoApp()}/backups';
+      widget.pastaDeBackups ?? pastaDeBackupsDe(_dirDaBiblioteca);
 
   String get _dirDaBiblioteca => widget.dirDaBiblioteca ?? bibliotecaDir();
 
@@ -145,10 +149,12 @@ class _BackupPageState extends State<BackupPage> {
     if (!mounted) return;
     setState(() {
       _carregando = false;
+      // Reler não desfaz a escolha: o padrão vale só para o que é novo.
+      final conhecidos = <String>{for (final i in _itens) i.caminho};
       _itens = itens;
       _marcados
-        ..clear()
-        ..addAll(selecaoPadrao(itens));
+        ..retainAll(<String>{for (final i in itens) i.caminho})
+        ..addAll(selecaoPadrao(itens).difference(conhecidos));
     });
     await _listarArquivos();
   }
@@ -165,7 +171,10 @@ class _BackupPageState extends State<BackupPage> {
     }
     arquivos.sort((a, b) => b.path.compareTo(a.path));
     if (!mounted) return;
-    setState(() => _arquivos = arquivos);
+    setState(() {
+      _arquivos = arquivos;
+      _ultimo = lerUltimoBackup(_pastaDeBackups);
+    });
   }
 
   Future<void> _gerar() async {
@@ -173,7 +182,7 @@ class _BackupPageState extends State<BackupPage> {
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     setState(() => _gerando = true);
-    final destino = '$_pastaDeBackups/${nomeDoBackup(DateTime.now())}';
+    final destino = '$_pastaDeBackups/${nomeDoBackup(widget.relogio())}';
     try {
       Directory(_pastaDeBackups).createSync(recursive: true);
       await widget.criar(
@@ -365,7 +374,12 @@ class _BackupPageState extends State<BackupPage> {
         arquivo: arquivo.path,
         nome: nome,
       );
-      if (!mounted || destino == null) return;
+      if (destino == null) return;
+      if (arquivo.path.startsWith(_pastaDeBackups)) {
+        anotarCopiaFora(_pastaDeBackups, arquivo.path);
+      }
+      if (!mounted) return;
+      setState(() => _ultimo = lerUltimoBackup(_pastaDeBackups));
       if (arquivo.path == _gerado?.path) {
         setState(() => _destinoDoGerado = destino);
       } else {
@@ -461,26 +475,12 @@ class _BackupPageState extends State<BackupPage> {
     return Scaffold(
       appBar: KentronAppBar(
         titulo: widget.focarRestaurar ? l10n.backupRestaurar : l10n.navBackup,
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.backupConferir,
-            icon: const Icon(Icons.refresh),
-            onPressed: _carregando ? null : _carregar,
-          ),
-        ],
       ),
       body: _carregando
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: <Widget>[
-                Text(
-                  l10n.backupExplicacao,
-                  style: KentronType.bodyMd.copyWith(
-                    color: KentronColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
                 if (widget.focarRestaurar) ...<Widget>[
                   ..._secaoRestaurar(l10n),
                   const SizedBox(height: 28),
@@ -506,17 +506,161 @@ class _BackupPageState extends State<BackupPage> {
       ];
     }
     return <Widget>[
-      KentronSectionTitle(l10n.backupIncluir),
-      if (_itens.isEmpty)
-        KentronCard(
-          child: Text(l10n.backupSemItens, style: KentronType.bodyMd),
-        )
-      else
-        ..._grupos(l10n),
-      const SizedBox(height: 16),
-      _rodapeDoBackup(l10n),
+      _cartaoDeFazer(l10n),
       if (_gerado case final gerado?) _cartaoDoGerado(l10n, gerado),
+      if (_itens.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 24),
+        KentronSectionTitle(l10n.backupIncluir),
+        const SizedBox(height: 4),
+        _cartaoDasPartes(l10n),
+        const SizedBox(height: 12),
+        Text(
+          l10n.backupSemSenha,
+          style: KentronType.bodyMd.copyWith(
+            color: KentronColors.onSurfaceVariant,
+          ),
+        ),
+      ],
     ];
+  }
+
+  /// O que a pessoa veio fazer: quando foi o último, o que vai entrar, quanto
+  /// pesa e o botão.
+  Widget _cartaoDeFazer(CoreL10n l10n) {
+    int marcadosDe(String categoria) => _itens
+        .where((i) => i.categoria == categoria && _marcados.contains(i.caminho))
+        .length;
+    return KentronCard(
+      key: const Key('backup-agora'),
+      destaque: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            fraseDoUltimoBackup(l10n, _ultimo, widget.relogio()),
+            key: const Key('backup-ultimo'),
+            style: KentronType.titleMd,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _itens.isEmpty
+                ? l10n.backupSemItens
+                : <String>[
+                    l10n.setlistSongCount(marcadosDe(categoriaTexto)),
+                    l10n.homeAgendaSummary(marcadosDe(categoriaAgenda)),
+                    formatarBytes(totalMarcado(_itens, _marcados)),
+                  ].join(' · '),
+            key: const Key('backup-resumo'),
+            style: KentronType.bodyMd.copyWith(
+              color: KentronColors.onSurfaceVariant,
+            ),
+          ),
+          if (_itens.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              key: const Key('backup-fazer'),
+              onPressed: _gerando || _marcados.isEmpty ? null : _gerar,
+              icon: const Icon(Icons.save_alt, size: 18),
+              label: Text(_gerando ? l10n.backupGerando : l10n.backupGerar),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _cartaoDasPartes(CoreL10n l10n) => KentronCard(
+    padding: EdgeInsets.zero,
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          for (final parte in ParteDoBackup.values)
+            if (parte.de(_itens) case final itens when itens.isNotEmpty)
+              _chaveDaParte(l10n, parte, itens),
+          ListTile(
+            key: const Key('backup-item-por-item'),
+            title: Text(l10n.backupItemPorItem),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      ItensDoBackupPage(itens: _itens, marcados: _marcados),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// Uma parte inteira, ligada ou desligada. Ligada só em parte (depois do item
+  /// por item), diz quantos entram.
+  Widget _chaveDaParte(
+    CoreL10n l10n,
+    ParteDoBackup parte,
+    List<ItemDeBackupVisto> itens,
+  ) {
+    final caminhos = <String>{for (final i in itens) i.caminho};
+    final dentro = caminhos.where(_marcados.contains).length;
+    final peso = formatarBytes(
+      itens.fold(BigInt.zero, (soma, i) => soma + i.bytes),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SwitchListTile(
+          key: Key('backup-parte-${parte.name}'),
+          title: Text(switch (parte) {
+            ParteDoBackup.leve => l10n.backupParteLeve,
+            ParteDoBackup.gravacoes => l10n.backupParteGravacoes,
+            ParteDoBackup.stems => l10n.backupCategoriaStem,
+          }),
+          subtitle: Text(
+            dentro == 0 || dentro == itens.length
+                ? peso
+                : '${l10n.backupPorParte(dentro, itens.length)} · $peso',
+          ),
+          value: dentro > 0,
+          onChanged: (entra) => setState(
+            () => entra
+                ? _marcados.addAll(caminhos)
+                : _marcados.removeAll(caminhos),
+          ),
+        ),
+        if (parte == ParteDoBackup.stems)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 4),
+            child: TextButton(
+              key: const Key('backup-ver-stems'),
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => widget.abrirStems()),
+                );
+                if (mounted) await _carregar();
+              },
+              child: Text(l10n.backupVerEApagar),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// “Hoje, 14:30”. Backup com outro nome fica com o nome que tem.
+  String _quandoFoi(CoreL10n l10n, File arquivo) {
+    final nome = arquivo.path.split(Platform.pathSeparator).last;
+    final quando = dataDoNome(nome);
+    if (quando == null) return nome;
+    final agora = widget.relogio();
+    final dia =
+        diaPerto(l10n, quando, agora) ??
+        diaPorExtenso(context, quando, hoje: agora);
+    final hora = TimeOfDay.fromDateTime(quando).format(context);
+    return '$dia, $hora';
   }
 
   List<Widget> _secaoRestaurar(CoreL10n l10n) {
@@ -588,10 +732,8 @@ class _BackupPageState extends State<BackupPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Text(
-                                    arquivo.path
-                                        .split(Platform.pathSeparator)
-                                        .last,
-                                    style: KentronType.notationMd,
+                                    _quandoFoi(l10n, arquivo),
+                                    style: KentronType.labelMd,
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -631,17 +773,12 @@ class _BackupPageState extends State<BackupPage> {
                                     ),
                                   ),
                                 )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
+                              : Wrap(
+                                  alignment: WrapAlignment.end,
                                   children: <Widget>[
-                                    IconButton(
+                                    TextButton(
                                       key: Key(
                                         'backup-salvar-${arquivo.path.split(Platform.pathSeparator).last}',
-                                      ),
-                                      tooltip: l10n.backupSalvarCopia,
-                                      icon: const Icon(
-                                        Icons.save_alt_outlined,
-                                        size: 20,
                                       ),
                                       onPressed:
                                           _conferindo ||
@@ -649,6 +786,7 @@ class _BackupPageState extends State<BackupPage> {
                                               _salvando
                                           ? null
                                           : () => _salvarCopia(arquivo),
+                                      child: Text(l10n.backupSalvarCopia),
                                     ),
                                     TextButton(
                                       onPressed: _conferindo || _aplicando
@@ -673,156 +811,6 @@ class _BackupPageState extends State<BackupPage> {
         ),
       if (_previa != null) ..._cartaoDaPrevia(l10n),
     ];
-  }
-
-  List<Widget> _grupos(CoreL10n l10n) {
-    final widgets = <Widget>[];
-    for (final categoria in categoriasDoBackup) {
-      final itens = _itens
-          .where((item) => item.categoria == categoria)
-          .toList();
-      if (itens.isEmpty) continue;
-      final total = itens.fold(BigInt.zero, (soma, i) => soma + i.bytes);
-      widgets.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 4),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  _rotuloDaCategoria(l10n, categoria),
-                  style: KentronType.labelMd,
-                ),
-              ),
-              Text(
-                formatarBytes(total),
-                style: KentronType.labelSm.copyWith(
-                  color: KentronColors.outline,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-      widgets.add(
-        KentronCard(
-          padding: EdgeInsets.zero,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(
-              children: <Widget>[
-                for (final item in itens)
-                  CheckboxListTile(
-                    dense: true,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _marcados.contains(item.caminho),
-                    onChanged: (marcado) {
-                      setState(() {
-                        if (marcado ?? false) {
-                          _marcados.add(item.caminho);
-                        } else {
-                          _marcados.remove(item.caminho);
-                        }
-                      });
-                    },
-                    title: Text(item.nome, style: KentronType.bodyMd),
-                    subtitle: Text(
-                      _excluindo.contains(item.caminho)
-                          ? l10n.stemsGerenciarExcluindo
-                          : formatarBytes(item.bytes),
-                    ),
-                    // A lixeira mora só nos stems: são grandes e podem ser
-                    // refeitos; obras e áudio original não se apagam daqui.
-                    secondary: item.categoria != categoriaStem
-                        ? null
-                        : _excluindo.contains(item.caminho)
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : IconButton(
-                            key: Key('backup-excluir-${item.caminho}'),
-                            tooltip: l10n.stemsExcluir,
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => _excluirStem(item),
-                          ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    return widgets;
-  }
-
-  /// Apaga um stem guardado diretamente da seção de Stems, com confirmação.
-  /// Só o cache daquela gravação sai; a mix, a análise e a cifra continuam.
-  Future<void> _excluirStem(ItemDeBackupVisto item) async {
-    if (_excluindo.contains(item.caminho) || _gerando || _aplicando) return;
-    final l10n = CoreL10n.of(context);
-    final mensageiro = ScaffoldMessenger.of(context);
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.stemsGerenciarExcluirTitulo(item.nome)),
-        content: Text(l10n.stemsGerenciarExcluirMensagem),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.comumCancelar),
-          ),
-          FilledButton(
-            key: const Key('backup-confirmar-excluir'),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.comumExcluir),
-          ),
-        ],
-      ),
-    );
-    if (confirmou != true || !mounted) return;
-    setState(() => _excluindo.add(item.caminho));
-    try {
-      await widget.excluir(baseDir: _dirDaBiblioteca, caminho: item.caminho);
-      if (!mounted) return;
-      setState(() {
-        _excluindo.remove(item.caminho);
-        _itens = _itens
-            .where((outro) => outro.caminho != item.caminho)
-            .toList();
-        _marcados.remove(item.caminho);
-      });
-      mensageiro.showSnackBar(
-        SnackBar(content: Text(l10n.stemsGerenciarExcluido(item.nome))),
-      );
-    } on Object catch (erro) {
-      if (!mounted) return;
-      setState(() => _excluindo.remove(item.caminho));
-      avisarErro(mensageiro, l10n.stemsGerenciarExcluirFalhou, erro);
-    }
-  }
-
-  Widget _rodapeDoBackup(CoreL10n l10n) {
-    final total = totalMarcado(_itens, _marcados);
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            l10n.backupTotal(formatarBytes(total)),
-            style: KentronType.notationMd.copyWith(
-              color: KentronColors.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        FilledButton.icon(
-          onPressed: _gerando || _marcados.isEmpty ? null : _gerar,
-          icon: const Icon(Icons.save_alt, size: 18),
-          label: Text(_gerando ? l10n.backupGerando : l10n.backupGerar),
-        ),
-      ],
-    );
   }
 
   List<Widget> _cartaoDaPrevia(CoreL10n l10n) {
@@ -891,7 +879,7 @@ class _BackupPageState extends State<BackupPage> {
                         },
                         title: Text(item.nome, style: KentronType.bodyMd),
                         subtitle: Text(
-                          '${_rotuloDaCategoria(l10n, item.categoria)} · ${formatarBytes(item.bytes)}',
+                          '${rotuloDaCategoria(l10n, item.categoria)} · ${formatarBytes(item.bytes)}',
                           style: KentronType.labelSm.copyWith(
                             color: KentronColors.outline,
                           ),
@@ -992,14 +980,4 @@ class _BackupPageState extends State<BackupPage> {
     ];
     return widgets;
   }
-
-  String _rotuloDaCategoria(CoreL10n l10n, String categoria) =>
-      switch (categoria) {
-        categoriaTexto => l10n.backupCategoriaTexto,
-        categoriaAgenda => l10n.backupCategoriaAgenda,
-        categoriaPessoas => l10n.backupCategoriaPessoas,
-        categoriaStem => l10n.backupCategoriaStem,
-        categoriaAudio => l10n.backupCategoriaAudio,
-        _ => categoria,
-      };
 }

@@ -139,7 +139,7 @@ void main() {
     await abrirPeloMenu(mao, 'Ajustes');
     await mao.rolaAte(find.text('Backup'));
     await mao.toca(find.text('Backup'));
-    expect(await mao.rolaAte(find.byType(FilledButton)), isTrue);
+    expect(await mao.rolaAte(find.byKey(const Key('backup-fazer'))), isTrue);
     mao.toques++; // criar o backup
   });
 

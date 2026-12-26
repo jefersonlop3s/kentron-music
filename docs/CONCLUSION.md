@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F3.8: Backup em um botão (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Medido:** fazer um backup custa 4 toques e nenhuma rolagem com 313 músicas (eram 51 ações). A página saiu de 71.899 px de rolagem para zero no celular de 393×851.
+- **Último backup:** a data sai do nome do arquivo na pasta de backups. Se uma cópia do mais novo foi levada para fora, o app anota isso na mesma pasta; sem a anotação, a frase termina em “só neste aparelho”.
+- **Lixeira dos stems:** saiu da lista do backup. “Ver e apagar” leva à tela Stems guardados, que já confirmava antes de excluir; ao voltar, a escolha feita continua.
+- **Sem senha:** a tela diz que quem tiver uma cópia lê cifras, agenda e contatos. Cifrar o arquivo não faz parte desta entrega.
+- **Testes:** `backup_page_test.dart` e `ultimo_backup_test.dart`.
+
 ## E-016 · F3.9: Menu ou barra, à escolha (2026-12-26)
 
 **Status:** 🟢 entregue

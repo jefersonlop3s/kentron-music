@@ -990,7 +990,7 @@ Plano no [épico E-016](epics/E-016-experiencia-de-uso.md), aberto a pedido do d
 - [ ] **Fase 0 · Confiança: entregue (13 de 13); falta conferir no ensaio, nos aparelhos da banda.** Os 5 achados críticos estão fechados, com testes de aparelho no emulador Android e no simulador iOS ([conclusão](CONCLUSION.md)). No ensaio: deixar o Palco quinze minutos sem toque em cada aparelho e, ao sair, ver a tela apagar no tempo dele; conferir a folha “Salvar em…” do backup. Seguem abertos: no Linux a tela ainda apaga, e no Windows a tela acesa só passou pela análise do código.
 - [ ] **Fase 1 · Palco: entregue (8 de 8); falta conferir com a banda.** No ensaio: três a cinco pessoas repetem as tarefas delas; virar com pedal de verdade; sentir a vibração; ver a lista de quem acompanha mudar quando um aparelho sai do Wi-Fi. A F1.7 cobriu parte dos deltas (b) da Banda e (a) da Workstation; o resto segue na E-006.
 - [ ] **Fase 2 · Achar e preparar: entregue (13 de 13); falta conferir com a banda.** No ensaio: a banda monta um evento de verdade e cola uma cifra copiada do site que ela usa.
-- [ ] **Fase 3 · Entrar e não perder: 1 de 9 entregas prontas.**
+- [ ] **Fase 3 · Entrar e não perder: 2 de 9 entregas prontas.**
 - [ ] **Fase 4 · Estudar e importar: 6 entregas, não iniciada.**
 - [ ] **Fase 5 · Acabamento: 6 entregas, não iniciada.**
 - [ ] **GAP de produto — música que só está em evento passado não pode ser removida (achado em 2026-12-25).** `remover_da_biblioteca` recusa enquanto qualquer evento citar a música, porque a agenda não abre com música ausente. Quem usa a agenda toda semana teria de editar cada culto antigo. Caminho a decidir: o evento passado guardar o nome e o tom da música e deixar de depender dela.

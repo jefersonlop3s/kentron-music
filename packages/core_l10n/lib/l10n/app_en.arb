@@ -76,6 +76,60 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "backupNenhum": "No backup yet",
+  "@backupNenhum": {
+    "description": "Shown on Backup, Home and Settings when no backup was ever made."
+  },
+  "backupUltimo": "{dias, plural, =0{Last backup today} =1{Last backup yesterday} other{Last backup {dias} days ago}}",
+  "@backupUltimo": {
+    "description": "How long ago the last backup was made.",
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "backupUltimoSoAqui": "{ultimo}, on this device only",
+  "@backupUltimoSoAqui": {
+    "description": "The last-backup sentence when no copy has left the device. ultimo is backupUltimo.",
+    "placeholders": {
+      "ultimo": {
+        "type": "String"
+      }
+    }
+  },
+  "backupParteLeve": "Charts, calendar and people",
+  "@backupParteLeve": {
+    "description": "Backup switch: the light part (charts, events, contacts)."
+  },
+  "backupParteGravacoes": "Recordings",
+  "@backupParteGravacoes": {
+    "description": "Backup switch: original audio."
+  },
+  "backupPorParte": "{dentro} of {total}",
+  "@backupPorParte": {
+    "description": "How many items of a part go into the backup.",
+    "placeholders": {
+      "dentro": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "backupVerEApagar": "View and delete",
+  "@backupVerEApagar": {
+    "description": "Button under the stems switch: opens the saved stems screen."
+  },
+  "backupItemPorItem": "Choose song by song",
+  "@backupItemPorItem": {
+    "description": "Row and screen title: pick backup items one by one."
+  },
+  "backupSemSenha": "The file has no password: anyone with a copy can read the charts, the calendar and the contacts. Keep it somewhere of your own.",
+  "@backupSemSenha": {
+    "description": "Says plainly that the backup file is not encrypted."
+  },
   "settingsAreas": "Switching areas",
   "@settingsAreas": {
     "description": "Settings row and sheet title: how to move between Home, Library, Calendar, Band and Settings on a phone."
@@ -2240,21 +2294,12 @@
   "ordemEnsaio": "Rehearsal: artist · key · tempo · meter",
   "navBackup": "Backup",
   "navRestaurarBackup": "Restore backup",
-  "backupExplicacao": "Choose what goes into the file. Songs, schedule and people are light; stems and original audio are heavy.",
-  "backupIncluir": "Include in backup",
+  "backupIncluir": "What goes in",
   "backupCategoriaTexto": "Songs and charts",
   "backupCategoriaAgenda": "Schedule",
   "backupCategoriaStem": "Stems",
   "backupCategoriaAudio": "Original audio",
-  "backupTotal": "Estimated total: {tamanho}",
-  "@backupTotal": {
-    "placeholders": {
-      "tamanho": {
-        "type": "String"
-      }
-    }
-  },
-  "backupGerar": "Backup",
+  "backupGerar": "Back up now",
   "backupGerando": "Creating…",
   "backupCategoriaPessoas": "People, contacts and lineups",
   "@backupCategoriaPessoas": {
@@ -2293,10 +2338,10 @@
   "backupRestaurar": "Restore",
   "backupRestaurarAjuda": "Pick a backup created on this device, or browse for a .zip file saved on the device.",
   "backupSemArquivos": "No backups created on this device yet.",
-  "backupEscolherArquivo": "Choose file on device",
+  "backupEscolherArquivo": "Restore from a file",
   "backupRestaurarSelecao": "What to restore from this backup",
   "backupRestaurarSemSelecao": "Select at least one item to restore.",
-  "backupSalvarCopia": "Save a copy",
+  "backupSalvarCopia": "Copy elsewhere",
   "backupSalvarCopiaFalhou": "Could not save a copy of the backup.",
   "backupConferir": "Check",
   "backupConferindo": "Checking…",

@@ -7,12 +7,14 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/evento_na_lista.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
+import 'package:kentron_app/src/stage/ultimo_backup.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Abre a Biblioteca a partir da Início. Função de topo para os testes
@@ -24,6 +26,9 @@ Widget abrirAgendaPadrao() => const AgendaPage();
 
 /// Abre a Importação a partir da Início.
 Widget abrirImportacaoPadrao() => const AudioImportPage();
+
+/// Abre o Backup a partir da Início.
+Widget abrirBackupPadrao() => const BackupPage();
 
 /// A tela inicial: a saudação e a ação de importar **sempre**; quando já há
 /// acervo, os widgets da **biblioteca** (obras e quantas) e da **agenda**
@@ -42,6 +47,7 @@ class HomePage extends StatefulWidget {
     this.abrirBiblioteca = abrirBibliotecaPadrao,
     this.abrirAgenda = abrirAgendaPadrao,
     this.abrirImportar = abrirImportacaoPadrao,
+    this.abrirBackup = abrirBackupPadrao,
     this.abrirSetlist = abrirSetlistNoPalco,
     this.relogio = agora,
   });
@@ -57,6 +63,7 @@ class HomePage extends StatefulWidget {
   final Widget Function() abrirBiblioteca;
   final Widget Function() abrirAgenda;
   final Widget Function() abrirImportar;
+  final Widget Function() abrirBackup;
 
   /// Abre as músicas do próximo evento no Palco.
   final AbrirSetlist abrirSetlist;
@@ -268,6 +275,25 @@ class _HomePageState extends State<HomePage> {
                     ...daAgenda,
                     ...daBiblioteca,
                   ] else ...<Widget>[...daBiblioteca, ...daAgenda],
+                  if (temDados)
+                    ListTile(
+                      key: const Key('home-backup'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.settings_backup_restore),
+                      title: Text(
+                        fraseDoUltimoBackup(
+                          l10n,
+                          lerUltimoBackup(
+                            pastaDeBackupsDe(
+                              widget.diretorioBase ?? bibliotecaDir(),
+                            ),
+                          ),
+                          widget.relogio(),
+                        ),
+                      ),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => _abrir(widget.abrirBackup),
+                    ),
                 ],
               ),
             ),
