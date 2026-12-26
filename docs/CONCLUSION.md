@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · Fase 2 (Achar e preparar) fechada (2026-12-25)
+
+**Status:** 🟢 13 de 13 entregas; falta conferir com a banda, no ensaio
+
+- **Tarefas, contadas no app em 393×851 com 313 músicas inventadas:** achar uma música no meio da lista foi de 42 para 3 ações; ensaio avulso com cinco músicas, de 47 para 9; montar evento com seis músicas, de 36 para 18. São os números do desenho.
+- **Sem ganho:** o backup leva 51 ações (eram 54). Quase tudo é rolagem da lista dele, que é da F3.8.
+- **Nas 167 cenas comparáveis com 2026-12-24:** textos cortados, de 41 para 1; estouros, de 3 para 0; botões sem nome, de 19 para 4 (os quatro no editor de cifra, da Fase 4); textos abaixo de 12 px, de 668 para 391 (325 deles no editor de cifra e na importação de áudio, da Fase 4). O contraste baixo foi de 118 para 124: os seis novos são botões desligados, que a WCAG dispensa.
+- **Defeitos provados na auditoria:** BACKUP-PESSOAS, COL-1, EDE-1, ENS-1, ESTUDO-CIFRA e NAV-2 não acontecem mais.
+- **Nos aparelhos:** `preparar_fase2_plataforma_test.dart` (novo) e mais dez arquivos de `integration_test/` passaram no emulador Android `kentron` e no simulador iPhone 18 Pro (iOS 27.2), com o núcleo real.
+- **A prova achou um defeito:** ao colar uma segunda cifra logo depois da primeira, o aviso de que a música entrou cobria o Salvar da tela de colar. Corrigido em `library_page.dart`, com caso novo em `oferta_ao_salvar_test.dart`.
+- **Não provado:** a banda montando um evento de verdade; cifra copiada dos sites que ela usa (os textos dos testes são inventados); celulares físicos.
+
 ## E-016 · F2.13: Uma palavra para cada coisa (2026-12-25)
 
 - **Gate:** `palavras_do_musico_test.dart` lê os cinco arquivos de texto e reprova “obra”, “Modo Palco” e “grupo” fora da lista de direito autoral. Na primeira rodada pegou dois textos que a busca à mão deixou passar.

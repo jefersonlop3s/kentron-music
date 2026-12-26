@@ -2,7 +2,7 @@
 
 **Aberto em 2026-12-25** a pedido do dono (*"Sim, registre o plano como épico E-016, sem push."*). Repositório: `kentron-music`. A sessão de engenharia executa as entregas; o dono decide o que mudar no plano.
 
-**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 também** (8 de 8), feita antes do ensaio por decisão do dono (*"Sim, e prossiga com a próxima fase"*). As próximas são a 2 e a 3.
+**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 também** (8 de 8), feita antes do ensaio por decisão do dono (*"Sim, e prossiga com a próxima fase"*), e a **Fase 2** (13 de 13), pedida em seguida (*"Autorizo o push, e prossiga com a Fase 2"*). A próxima é a 3.
 
 ## Resultado e escopo
 
@@ -173,21 +173,23 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 
 ## Ganho esperado
 
-“Hoje” foi contado no app em execução, num celular de 393×851 com 313 músicas inventadas. “Proposta” foi contada nos mocks, então é projeção até a fase ser medida no app. “Fase 0” e “Fase 1” foram medidas em 2026-12-25 com o mesmo instrumento. Uma ação é um toque, uma rolagem ou uma palavra digitada.
+“Hoje” foi contado no app em execução, num celular de 393×851 com 313 músicas inventadas. “Proposta” foi contada nos mocks, então é projeção até a fase ser medida no app. “Fase 0”, “Fase 1” e “Fase 2” foram medidas em 2026-12-25 com o mesmo instrumento. Uma ação é um toque, uma rolagem ou uma palavra digitada.
 
-| Tarefa | Ações hoje | Fase 0 | Fase 1 | Proposta |
-|---|---|---|---|---|
-| Achar uma música no meio da lista | 42 | 25 | 25 | 3 |
-| Fazer um backup | 54 | 54 | 55 | 4 |
-| Ensaio avulso com 5 músicas | 47 | 47 | 47 | 9 |
-| Montar evento com 6 músicas | 36 | 36 | 36 | 18 |
-| Áudio até a cifra salva | 16 | não recontada | não recontada | 8 |
-| Abrir o próximo evento seguindo a banda | 6 | 6 | **2** | 2 |
-| Aprovar um músico | 4 | 3 | 3 | 2 |
+| Tarefa | Ações hoje | Fase 0 | Fase 1 | Fase 2 | Proposta |
+|---|---|---|---|---|---|
+| Achar uma música no meio da lista | 42 | 25 | 25 | **3** | 3 |
+| Fazer um backup | 54 | 54 | 55 | 51 | 4 |
+| Ensaio avulso com 5 músicas | 47 | 47 | 47 | **9** | 9 |
+| Montar evento com 6 músicas | 36 | 36 | 36 | **18** | 18 |
+| Áudio até a cifra salva | 16 | não recontada | não recontada | não recontada | 8 |
+| Abrir o próximo evento seguindo a banda | 6 | 6 | **2** | 2 | 2 |
+| Aprovar um músico | 4 | 3 | 3 | 3 | 2 |
 
 A Fase 0 trata de confiança, não de atalho: as tarefas longas caem nas Fases 2 e 3. “Áudio até a cifra” é contada à mão no fluxo e fica para a fase que mexe nela (F4).
 
 A Fase 1 mexe no Palco, e por isso só uma tarefa cai. “Abrir o próximo evento seguindo a banda” passou a ser contada a partir do Início. O backup ganhou uma rolagem, porque a tela de Ajustes cresceu com a seção “No palco”; a F3.8 o leva a 4 ações.
+
+A Fase 2 leva três tarefas ao número do desenho: achar uma música, ensaio avulso e montar evento. As 51 ações do backup são quase todas a rolagem da lista da própria tela; a F3.8 cuida dela. Nas 167 cenas comparáveis com 2026-12-24, os textos cortados foram de 41 para 1, os estouros de 3 para 0, os botões sem nome de 19 para 4 e os textos abaixo de 12 px de 668 para 391 (325 deles no editor de cifra e na importação de áudio, que são da Fase 4). A altura da cifra no Palco e no Estudo não mudou.
 
 | Quanto da tela mostra a cifra | Hoje | Fase 0 | Fase 1 | Proposta |
 |---|---|---|---|---|

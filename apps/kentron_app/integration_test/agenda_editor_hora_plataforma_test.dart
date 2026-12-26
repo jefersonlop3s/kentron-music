@@ -70,6 +70,26 @@ Future<void> _topo(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Com o teclado aberto, a tela do iPhone só monta o campo quando a lista rola.
+Future<void> _escreverHora(
+  WidgetTester tester,
+  String chave,
+  String hora,
+) async {
+  final campo = find.byKey(Key(chave));
+  await tester.scrollUntilVisible(
+    campo,
+    80,
+    scrollable: find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.enterText(campo, hora);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async => RustLib.init());
@@ -111,33 +131,24 @@ void main() {
     await tester.pumpAndSettle();
 
     // 1) Hora inválida recusada na tela, sem gravar arquivo.
-    await tester.enterText(
-      find.byKey(const Key('agenda-hora-inicio')),
-      '25:00',
-    );
-    await tester.enterText(find.byKey(const Key('agenda-hora-fim')), '21:00');
+    await _escreverHora(tester, 'agenda-hora-inicio', '25:00');
+    await _escreverHora(tester, 'agenda-hora-fim', '21:00');
     await _salvar(tester);
     expect(find.text('Horário inválido — use HH:MM.'), findsOneWidget);
     expect(await listarAgenda(baseDir: temp.path), isEmpty);
     await _topo(tester);
 
     // 2) Fim não posterior ao início também é recusado.
-    await tester.enterText(
-      find.byKey(const Key('agenda-hora-inicio')),
-      '21:00',
-    );
-    await tester.enterText(find.byKey(const Key('agenda-hora-fim')), '21:00');
+    await _escreverHora(tester, 'agenda-hora-inicio', '21:00');
+    await _escreverHora(tester, 'agenda-hora-fim', '21:00');
     await _salvar(tester);
     expect(find.text('O fim precisa ser depois do início.'), findsOneWidget);
     expect(await listarAgenda(baseDir: temp.path), isEmpty);
     await _topo(tester);
 
     // 3) Horários válidos digitados: grava pelo núcleo real e volta à agenda.
-    await tester.enterText(
-      find.byKey(const Key('agenda-hora-inicio')),
-      '19:30',
-    );
-    await tester.enterText(find.byKey(const Key('agenda-hora-fim')), '21:00');
+    await _escreverHora(tester, 'agenda-hora-inicio', '19:30');
+    await _escreverHora(tester, 'agenda-hora-fim', '21:00');
     await _salvar(tester);
     expect(find.byKey(const Key('abrir-editor-teste')), findsOneWidget);
 

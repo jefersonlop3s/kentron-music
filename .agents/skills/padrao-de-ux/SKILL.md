@@ -68,6 +68,7 @@ espaço com ela e perde.
 ## 5. As palavras são do músico
 
 - **“Música”** é a peça, **“cifra”** é o texto com acordes. “Obra” só em direito autoral.
+  “Palco”, nunca “Modo Palco”; “banda”, nunca “grupo”. `palavras_do_musico_test.dart` reprova as antigas.
 - **“Aparelho principal”** e **“Reserva”** são papéis do aparelho. **“Líder”** é função da pessoa. Âncora,
   sucessor, ponte, núcleo e nome de modelo ficam no código e nas ADRs.
 - Data por extenso no idioma da pessoa (“domingo, 27 de dezembro”), nunca 2026-12-27.
@@ -107,6 +108,13 @@ Use estas antes de desenhar outra; cada uma já cumpre a regra e tem teste.
 | Falha no meio da tela ou no rodapé | `FraseDeErro` e `avisarErro`: a frase, e o texto técnico em “Ver detalhe”. Com um diálogo aberto, a falha vai **dentro** dele: o rodapé fica atrás |
 | Recusa que a pessoa resolve | `fraseDoNucleo`: diz o que fazer; recusa nova entra ali e em `bridge_test.dart` |
 | Arquivo que a pessoa escolheu | `nomeDoArquivo`: só o nome, nunca o caminho |
+| Data para ler | `dataPorExtenso`, `diaEMes` e `diaDaSemana` (`core_l10n`); a de um evento, `dataDoEventoPorExtenso` |
+| Evento numa lista | `EventoNaLista`; o próximo, em destaque, `CartaoDoProximoEvento` |
+| Achar música | `CampoDeBusca` com `buscarMusicas` (sem acento, por nome e artista); o nome vem de `nomeDaMusica` |
+| Marcar várias músicas | `ListaParaMarcar`, ou a tela pronta `EscolherMusicasPage`: a ordem do toque é a ordem do evento |
+| Trazer uma música | `perguntarOrigemDaMusica`: “O que você tem em mãos?” |
+| Texto de cifra que vem de fora | `LeitorDeCifra` (`reconhecerCifra`): acorde em cima da letra ou ChordPro, nunca `parseSong` direto |
+| Botão principal embaixo | `KentronRodape` |
 
 ## Como conferir
 

@@ -84,10 +84,6 @@ void main() {
   });
 
   cena('ENS-1: o ensaio perde capotraste e BPM do evento', (tester) async {
-    late List<EventoAgenda> eventos;
-    await tester.runAsync(
-      () async => eventos = await listarAgenda(baseDir: acervo),
-    );
     var recebeu = '';
     await montar(
       tester,
@@ -100,25 +96,24 @@ void main() {
       ),
       tamanho: redmi,
     );
-    final ensaiar = find
-        .byIcon(Icons.play_circle_outline)
-        .at(eventos.indexWhere((e) => e.id == culto));
-    await tester.ensureVisible(ensaiar);
-    await tocar(tester, ensaiar);
+    // Desde a F2.8 só o próximo evento aparece; o culto vem depois dele.
+    await tocar(tester, find.byKey(const Key('ensaio-ver-todos')));
+    await tocar(tester, find.byKey(Key('ensaio-evento-$culto')));
     _anotar('ENS-1', acontece: recebeu != 'capo 2 e BPM 92', visto: recebeu);
   });
 
   cena('COL-1: acorde em cima da letra vira letra', (tester) async {
     late SongDetail lida;
     await tester.runAsync(() async {
-      lida = await readSong(
-        input:
+      final colada = await reconhecerCifra(
+        texto:
             'Rua da Estação\n\n'
             'G                         D/F#\n'
             'Eu deixei a janela aberta pra ouvir o trem passar\n'
             'Em                       C\n'
             'Cada vagão leva um pedaço do que eu não soube falar\n',
       );
+      lida = await readSong(input: colada.chordpro);
     });
     final acordes = lida.sections
         .expand((s) => s.lines)
