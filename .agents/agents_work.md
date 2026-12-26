@@ -36,14 +36,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: em andamento
 - **PRs**: nenhum
 
-### claude/friendly-planck-7reo1r — teste de música para partitura por stems
-- **Início**: 2026-12-26 15:23 (UTC) · **Última atualização**: 2026-12-26 15:40 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
-- **Demanda**: dono: continuidade de "riffs e partitura" (teste em música real antes das ADRs).
-- **Paths sob edição**: `crates/mir_engine/examples/partitura_stems.rs`, `docs/insights/2026-12-26-teste-partitura-por-stems.md`, `docs/PENDING.md` (1 linha sob o item R4)
-- **Status**: aguardando decisão do dono — 3 commits locais na branch, fora da `main` (sem push); falta conferência de ouvido
-- **PRs**: nenhum
-
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
 - **Início**: 2026-12-26 14:08 (UTC) · **Última atualização**: 2026-12-26 14:58 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/adocao-cohere-asr` (worktree separado; commits `e1c67a7`, `bac637f`, `54bb9ac`, `99a96cf`) · **Worktrees**: `app-music-wt-adocao-cohere-asr`
@@ -68,6 +60,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/friendly-planck-7reo1r — teste de música para partitura por stems
+- **Início**: 2026-12-26 15:23 (UTC) · **Concluído**: 2026-12-26 15:42 (UTC)
+- **Repositórios**: app-music (`main` local, sem push)
+- **Demanda**: teste em música real antes das ADRs; documentar para a próxima release.
+- **Resultado**: exemplo `partitura_stems`, correção de oitava e insight `docs/insights/2026-12-26-teste-partitura-por-stems.md` na `main` local.
+- **Aberto**: conferência de ouvido e compasso de "Galileu" (pendência no `PENDING`, sob o item R4).
+- **PRs**: nenhum
 
 ### e016/fase-4-estudar — E-016, Fase 4 · Estudar e importar: seis entregas
 - **Início**: 2026-12-26 13:58 (UTC) · **Concluído**: 2026-12-26 15:26 (UTC)
