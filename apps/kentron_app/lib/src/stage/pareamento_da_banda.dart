@@ -145,6 +145,11 @@ class _Quadros {
       onDone: _encerrar,
       cancelOnError: true,
     );
+    // O erro de uma escrita (o outro lado já fechou) não vem pela leitura nem
+    // pelo `add`: sai só aqui. Sem ouvir, ele escapa de quem fez o pedido.
+    unawaited(
+      _socket.done.then<void>((_) {}, onError: (Object _) => _encerrar()),
+    );
   }
 
   final Socket _socket;

@@ -1041,6 +1041,48 @@ void main() {
     });
   });
 
+  group('o outro lado que fecha antes da hora', () {
+    test('a escrita recusada vira erro da banda e não escapa sozinha', () async {
+      final m = await a.entrar('Teclado');
+      final porta = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      extras.add(() async => porta.close());
+      porta.listen((c) => c.destroy());
+      final soltos = <Object>[];
+      for (var i = 0; i < 20; i++) {
+        final fim = Completer<Object?>();
+        runZonedGuarded(
+          () async {
+            final conexao = await Socket.connect(
+              InternetAddress.loopbackIPv4,
+              porta.port,
+            );
+            // Tempo de o outro lado derrubar a conexão: a escrita já encontra a
+            // porta fechada.
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            await IOOverrides.runZoned(
+              () => pedirCopiaDaAncora(
+                cifra: m.membro.filiacao.cifra(aparelho: m.membro.aparelho),
+                receptor: m.membro.filiacao.receptor(),
+                endereco: InternetAddress.loopbackIPv4,
+                porta: porta.port,
+              ).then<void>(
+                (_) => fim.complete(null),
+                onError: (Object erro) => fim.complete(erro),
+              ),
+              socketConnect:
+                  (_, _, {sourceAddress, sourcePort = 0, timeout}) async =>
+                      conexao,
+            );
+          },
+          (erro, _) => soltos.add(erro),
+        );
+        expect(await fim.future, isA<ErroDePareamento>());
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(soltos, isEmpty, reason: 'ninguém ouvia o erro da escrita');
+    });
+  });
+
   group('o salto extra do relé (8 transportes no loopback)', () {
     test('o condutor passa pela âncora: mede o custo do salto', () async {
       final condutor = await a.entrar('Condutor');

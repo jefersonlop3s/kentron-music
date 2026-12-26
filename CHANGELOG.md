@@ -1,5 +1,9 @@
 # Changelog
 
+## [fix] Conexão da banda que cai no meio de um pedido (2026-12-26)
+
+- Se o outro aparelho fecha a conexão enquanto o app envia, o app trata como queda de conexão, em vez de deixar um erro solto.
+
 ## [fix] O número de quem entra na banda aparece (2026-12-26)
 
 - Ao pedir para entrar numa banda, o número de quatro dígitos aparece também no aparelho de quem pede. Antes só quem aprovava o via, e não dava para comparar.
