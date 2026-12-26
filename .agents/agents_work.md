@@ -35,15 +35,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: em andamento
 - **PRs**: nenhum
 
-### e016/fase-1-palco — E-016, Fase 1 · Palco: oito entregas
-- **Início**: 2026-12-26 00:51 (UTC) · **Última atualização**: 2026-12-26 01:28 (UTC)
-- **Repositórios**: app-music · **Branches**: `e016/fase-1-palco` · **Worktrees**: `.claude/worktrees/ux-fase-1`
-- **Demanda**: dono, em 2026-12-25: "Sim, e prossiga com a próxima fase". A Fase 1 começa antes do ensaio, por decisão dele.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (`song_reader_page.dart`, `linha_da_cifra.dart`, `painel_do_maestro.dart`, `sessao_mesh.dart`, `ajustes_page.dart`, `home_page.dart`, `banda_page.dart`, `links_de_audio.dart` e arquivos novos do Palco), os testes deles, `apps/kentron_app/medicoes/ux/`, os cinco ARBs, `docs/epics/E-016-experiencia-de-uso.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/ROADMAP.md`, `CHANGELOG.md`.
-- **Aparelhos em uso agora**: emulador Android `kentron` e simulador iPhone 18 Pro, para a prova da Fase 1 (cerca de meia hora).
-- **Status**: em andamento, 8 de 8 entregas na branch; falta a prova nos aparelhos e a integração
-- **PRs**: nenhum (integração por fast-forward na `main` local)
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -60,6 +51,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e016/fase-1-palco — E-016, Fase 1 · Palco: oito entregas
+- **Início**: 2026-12-26 00:51 (UTC) · **Última atualização**: 2026-12-26 01:36 (UTC)
+- **Repositórios**: app-music · **Branches**: `e016/fase-1-palco` · **Worktrees**: nenhum (removida)
+- **Demanda**: dono, em 2026-12-25: "Sim, e prossiga com a próxima fase". A Fase 1 começa antes do ensaio, por decisão dele.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (`song_reader_page.dart`, `linha_da_cifra.dart`, `painel_do_maestro.dart`, `sessao_mesh.dart`, `ajustes_page.dart`, `home_page.dart`, `banda_page.dart`, `links_de_audio.dart` e arquivos novos do Palco), os testes deles, `apps/kentron_app/medicoes/ux/`, os cinco ARBs, `docs/epics/E-016-experiencia-de-uso.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/ROADMAP.md`, `CHANGELOG.md`.
+- **Aparelhos**: emulador `kentron` e simulador iPhone 18 Pro **desligados e livres**.
+- **Status**: **concluído e integrado na `main` local em `cb07638a` (sem push).** Oito de oito entregas; suíte do app com 1631 testes, 7 provas em cada aparelho. Falta conferir com a banda, no ensaio.
+- **PRs**: nenhum (integração por fast-forward na `main` local)
 
 ### e016/prova-em-aparelho — testes de aparelho e quinze minutos de tela acesa (F0.2)
 - **Início**: 2026-12-25 23:40 (UTC) · **Última atualização**: 2026-12-26 00:07 (UTC)
