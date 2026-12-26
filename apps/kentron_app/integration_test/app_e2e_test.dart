@@ -168,13 +168,12 @@ void main() {
     // Agenda e o relatório de uso.
     await _irPara(tester, 'Agenda');
     await _foto(tester, '09-agenda');
-    final uso = find.byTooltip('Relatório de uso');
-    if (uso.evaluate().isNotEmpty) {
-      await tester.tap(uso.first);
-      await tester.pumpAndSettle();
-      await _foto(tester, '10-uso');
-      await _voltar(tester);
-    }
+    await tester.tap(find.byKey(const Key('agenda-mais')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-relatorio')));
+    await tester.pumpAndSettle();
+    await _foto(tester, '10-uso');
+    await _voltar(tester);
 
     // Ajustes e Início.
     await _irPara(tester, 'Ajustes');

@@ -26,6 +26,7 @@ class EnsaioPage extends StatefulWidget {
     this.carregarAgenda = lerAgendaDoNucleo,
     this.carregarBiblioteca = listarBiblioteca,
     this.diretorioBase,
+    this.evento,
     this.abrirSetlist = abrirSetlistNoPalco,
     this.relogio = agora,
   });
@@ -35,6 +36,9 @@ class EnsaioPage extends StatefulWidget {
   carregarBiblioteca;
   final String? diretorioBase;
   final AbrirSetlist abrirSetlist;
+
+  /// O evento de onde se veio: aparece em primeiro lugar.
+  final EventoAgenda? evento;
 
   /// A hora de agora: o evento a ensaiar é o próximo, e vem primeiro.
   final DateTime Function() relogio;
@@ -69,7 +73,11 @@ class _EnsaioPageState extends State<EnsaioPage>
       final musicas = await widget.carregarBiblioteca(baseDir: _diretorio);
       if (!mounted) return;
       setState(() {
-        _eventos = AgendaEmOrdem(eventos, widget.relogio()).todos;
+        final emOrdem = AgendaEmOrdem(eventos, widget.relogio()).todos;
+        _eventos = <EventoAgenda>[
+          ...emOrdem.where((evento) => evento.id == widget.evento?.id),
+          ...emOrdem.where((evento) => evento.id != widget.evento?.id),
+        ];
         _musicas = musicas;
         _carregando = false;
       });

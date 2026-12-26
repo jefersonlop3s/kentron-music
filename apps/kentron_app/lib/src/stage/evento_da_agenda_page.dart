@@ -394,7 +394,21 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     }
     final tabela = _tabela;
     if (tabela == null || tabela.linhas.isEmpty) {
-      return KentronCard(child: Text(l10n.agendaNoExecutions));
+      return KentronCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: <Widget>[
+            Text(l10n.agendaNoExecutions),
+            FilledButton.icon(
+              key: const Key('agenda-montar'),
+              onPressed: _editar,
+              icon: const Icon(Icons.playlist_add, size: 18),
+              label: Text(l10n.agendaMontarEvento),
+            ),
+          ],
+        ),
+      );
     }
     var linhas = tabela.linhas;
     final pessoa = _pessoaSelecionada;

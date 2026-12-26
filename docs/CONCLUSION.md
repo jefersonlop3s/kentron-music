@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.5: agenda que responde (2026-12-25)
+
+- **Medido em 393×851:** 36 textos com menos de 12 px viraram nenhum; os ícones sem nome no topo foram de cinco para um menu.
+- **Feito:** `EventoNaLista` serve à Agenda e ao Início; `CartaoDoProximoEvento` é o cartão maior. “Faltam 2 cifras” só aparece quando a tabela do evento foi lida.
+- **Mudou de lugar:** o lápis saiu da lista e a edição está no menu do evento, como a auditoria pediu na AGE-5. São dois toques a mais para editar.
+- **ADR-0066:** a regra das quatro horas continua. Saiu só a frase que repetia a hora do fim.
+- **Prova:** `agenda_page_test.dart`, `horario_da_agenda_test.dart` e `home_page_test.dart`.
+
 ## E-016 · F2.7: datas por extenso (2026-12-25)
 
 - **Feito:** `dataPorExtenso`, em `core_l10n`, é a única função de data. Evento, ensaio, evento recebido, editor, histórico do evento e escolha da versão da banda passam por ela.

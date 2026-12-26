@@ -108,14 +108,13 @@ HorarioEfetivo? horarioEfetivoDoEvento(
   );
 }
 
-/// O motivo do fim efetivo, quando ele é derivado: corte pelo próximo evento
-/// (com o nome) ou padrão de 4 h. `null` quando o fim foi declarado livremente.
+/// Por que o evento termina antes do que a pessoa diria: outro começa no mesmo
+/// dia (ADR-0066). `null` nos outros casos, porque o intervalo já diz a hora do
+/// fim e repeti-la não ajuda ninguém (E-016 F2.5).
 String? motivoDoFimEfetivo(CoreL10n l10n, HorarioEfetivo horario) {
   final fim = horario.fimTexto;
-  if (fim == null) return null;
-  if (horario.cortadoPor != null) {
-    return l10n.agendaEndsByNext(fim, horario.cortadoPor!.nome);
-  }
-  if (horario.fimPadrao) return l10n.agendaEndsDefault(fim);
-  return null;
+  final outro = horario.cortadoPor;
+  return fim == null || outro == null
+      ? null
+      : l10n.agendaEndsByNext(fim, outro.nome);
 }

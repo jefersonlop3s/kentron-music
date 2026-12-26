@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show File;
 
 import 'package:core_l10n/core_l10n.dart';
@@ -10,7 +11,7 @@ import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
-import 'package:kentron_app/src/stage/horario_da_agenda.dart';
+import 'package:kentron_app/src/stage/evento_na_lista.dart';
 import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
@@ -219,6 +220,9 @@ class _AgendaPageState extends State<AgendaPage> {
   bool _icsConsumido = false;
   String? _erro;
 
+  /// Músicas do próximo evento que ainda não têm cifra.
+  int _semCifra = 0;
+
   /// Diretório base da agenda e da biblioteca (mesmo caminho do app).
   String get _diretorio => widget.diretorioBase ?? bibliotecaDir();
 
@@ -267,8 +271,10 @@ class _AgendaPageState extends State<AgendaPage> {
       if (!mounted) return;
       setState(() {
         _agenda = AgendaEmOrdem(eventos, widget.relogio());
+        _semCifra = 0;
         _carregando = false;
       });
+      unawaited(_contarSemCifra());
     } on Object catch (erro) {
       if (!mounted) return;
       // Fail-loud: a falha do núcleo aparece na tela com a mensagem — nunca vira
@@ -280,6 +286,44 @@ class _AgendaPageState extends State<AgendaPage> {
       });
     }
   }
+
+  /// Conta o que falta para o próximo evento. Se a tabela não abre, o cartão só
+  /// não diz nada; a tela do evento mostra a falha.
+  Future<void> _contarSemCifra() async {
+    final evento = _agenda.proximos.firstOrNull;
+    if (evento == null) return;
+    try {
+      final tabela = await widget.carregarTabela(
+        baseDir: _diretorio,
+        eventoId: evento.id,
+      );
+      if (!mounted || _agenda.proximos.firstOrNull?.id != evento.id) return;
+      setState(
+        () => _semCifra = tabela.linhas.where((l) => !l.temCifra).length,
+      );
+    } on Object {
+      return;
+    }
+  }
+
+  void _abrirNoPalco(EventoAgenda evento) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => abrirEventoNoPalco(widget.abrirSetlist, evento, _diretorio),
+    ),
+  );
+
+  /// Abre o ensaio, com [evento] em primeiro lugar quando se veio dele.
+  void _ensaiar([EventoAgenda? evento]) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EnsaioPage(
+        diretorioBase: _diretorio,
+        evento: evento,
+        carregarAgenda: widget.carregarAgenda,
+        abrirSetlist: widget.abrirSetlist,
+        relogio: widget.relogio,
+      ),
+    ),
+  );
 
   /// Abre a **tabela** do evento: a ordem do culto, tom, cifra, áudio e o botão
   /// "Ouvir", com o palco e o "Compartilhar agenda" ali. Ao voltar (edição,
@@ -508,39 +552,41 @@ class _AgendaPageState extends State<AgendaPage> {
       tela: TelaPrincipal.agenda,
       appBar: KentronAppBar(
         titulo: l10n.navAgenda,
-        actions: <Widget>[
-          IconButton(
-            key: const Key('agenda-importar'),
-            tooltip: l10n.agendaImportPackage,
-            onPressed: _importar,
-            icon: const Icon(Icons.file_open_outlined, size: 20),
-          ),
-          IconButton(
-            tooltip: l10n.navEnsaio,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => EnsaioPage(diretorioBase: _diretorio),
-              ),
+        // Todas no menu, com o nome escrito: nenhuma se usa toda semana.
+        actions: acoesDaBarra(
+          context,
+          chaveDoMenu: const Key('agenda-mais'),
+          <AcaoDaBarra>[
+            AcaoDaBarra(
+              chave: const Key('agenda-ensaio'),
+              icone: Icons.groups_outlined,
+              nome: l10n.navEnsaio,
+              fazer: _ensaiar,
+              recolhida: true,
             ),
-            icon: const Icon(Icons.groups_outlined, size: 20),
-          ),
-          IconButton(
-            tooltip: l10n.agendaExportCalendar,
-            onPressed: _eventos.isEmpty ? null : _exportarCalendario,
-            icon: const Icon(Icons.calendar_month_outlined, size: 20),
-          ),
-          IconButton(
-            key: const Key('agenda-repetir'),
-            tooltip: l10n.agendaRepeatPrevious,
-            onPressed: _repetir,
-            icon: const Icon(Icons.copy_all, size: 20),
-          ),
-          IconButton(
-            tooltip: l10n.usoTitle,
-            onPressed: _abrirRelatorio,
-            icon: const Icon(Icons.insights),
-          ),
-        ],
+            AcaoDaBarra(
+              chave: const Key('agenda-repetir'),
+              icone: Icons.copy_all,
+              nome: l10n.agendaRepeatPrevious,
+              fazer: _repetir,
+              recolhida: true,
+            ),
+            AcaoDaBarra(
+              chave: const Key('agenda-exportar'),
+              icone: Icons.calendar_month_outlined,
+              nome: l10n.agendaExportCalendar,
+              fazer: _eventos.isEmpty ? null : _exportarCalendario,
+              recolhida: true,
+            ),
+            AcaoDaBarra(
+              chave: const Key('agenda-relatorio'),
+              icone: Icons.insights,
+              nome: l10n.usoTitle,
+              fazer: _abrirRelatorio,
+              recolhida: true,
+            ),
+          ],
+        ),
       ),
       body: _corpo(l10n),
       floatingActionButton: FloatingActionButton.extended(
@@ -630,12 +676,31 @@ class _AgendaPageState extends State<AgendaPage> {
                 final indice = faixa.inicio + posicao;
                 final evento = _eventos[indice];
                 final parte = _agenda.parteDe(indice);
-                final cartao = _EventoDaAgenda(
-                  evento: evento,
-                  todos: _eventos,
-                  l10n: l10n,
-                  onAbrir: _abrirEvento,
-                  onEditar: () => _abrirEditor(evento),
+                final cartao = Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: indice == 0 && parte == ParteDaAgenda.proximos
+                      ? CartaoDoProximoEvento(
+                          key: const Key('agenda-proximo'),
+                          evento: evento,
+                          todos: _eventos,
+                          agora: widget.relogio(),
+                          semCifra: _semCifra,
+                          aoTocar: () => _abrirEvento(evento),
+                          aoAbrirNoPalco: () => _abrirNoPalco(evento),
+                          aoEnsaiar: () => _ensaiar(evento),
+                        )
+                      : KentronCard(
+                          padding: EdgeInsets.zero,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: EventoNaLista(
+                              evento: evento,
+                              todos: _eventos,
+                              agora: widget.relogio(),
+                              aoTocar: () => _abrirEvento(evento),
+                            ),
+                          ),
+                        ),
                 );
                 if (posicao > 0 && _agenda.parteDe(indice - 1) == parte) {
                   return cartao;
@@ -660,146 +725,6 @@ class _AgendaPageState extends State<AgendaPage> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Uma linha da agenda: nome do evento e, abaixo, data, tipo e nº de músicas.
-/// Bloco de data: `dd/MM` em mono e o ano embaixo. Sem data, um calendário
-/// discreto — nunca um vazio que parece erro.
-class _BlocoDeData extends StatelessWidget {
-  const _BlocoDeData({required this.data, required this.semData});
-
-  final String? data;
-  final String semData;
-
-  @override
-  Widget build(BuildContext context) {
-    final partes = (data ?? '').split('-');
-    final temData = partes.length == 3;
-    return Container(
-      width: 52,
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        color: KentronColors.surfaceContainer,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: KentronColors.borderSubtle),
-      ),
-      child: Column(
-        children: <Widget>[
-          if (temData) ...<Widget>[
-            Text(
-              '${partes[2]}/${partes[1]}',
-              style: KentronType.notationMd.copyWith(fontSize: 15),
-            ),
-            Text(partes[0], style: KentronType.labelSm.copyWith(fontSize: 9)),
-          ] else
-            const Icon(
-              Icons.event_busy_outlined,
-              size: 18,
-              color: KentronColors.outline,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EventoDaAgenda extends StatelessWidget {
-  const _EventoDaAgenda({
-    required this.evento,
-    required this.todos,
-    required this.l10n,
-    required this.onAbrir,
-    required this.onEditar,
-  });
-
-  final EventoAgenda evento;
-  final List<EventoAgenda> todos;
-  final CoreL10n l10n;
-  final void Function(EventoAgenda) onAbrir;
-  final VoidCallback onEditar;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = evento.execucoes.length;
-    final horario = horarioEfetivoDoEvento(evento, todos);
-    final motivo = horario == null ? null : motivoDoFimEfetivo(l10n, horario);
-    // A **data** é o que o músico procura primeiro ("quando é?"), e estava no
-    // subtítulo, em quarto lugar. Vira bloco à esquerda, em mono — o mesmo peso
-    // que a cifra dá ao compasso.
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      // O cartão **tem de abrir**: a troca de `ListTile` por cartão perdeu o
-      // `onTap` e o teste de agenda pegou (2026-12-10).
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => onAbrir(evento),
-        child: KentronCard(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          child: Row(
-            children: <Widget>[
-              _BlocoDeData(data: evento.data, semData: l10n.agendaNoDate),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      evento.nome,
-                      style: KentronType.titleMd,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: <Widget>[
-                        if ((evento.tipo ?? '').isNotEmpty)
-                          KentronTag(evento.tipo!),
-                        if (horario != null) KentronTag(horario.intervalo),
-                        KentronTag(l10n.setlistSongCount(total)),
-                      ],
-                    ),
-                    if (motivo != null) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Text(
-                        motivo,
-                        style: KentronType.labelSm.copyWith(
-                          fontSize: 10,
-                          color: KentronColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    if (evento.participantes.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Text(
-                        evento.participantes
-                            .map((ParticipanteAgenda pessoa) => pessoa.nome)
-                            .join(' · '),
-                        style: KentronType.labelSm.copyWith(fontSize: 10),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.agendaEditEvent,
-                onPressed: onEditar,
-                icon: const Icon(Icons.edit_outlined, size: 18),
-              ),
-              Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

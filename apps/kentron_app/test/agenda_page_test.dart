@@ -8,6 +8,7 @@ import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
 import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
+import 'package:kentron_app/src/stage/evento_na_lista.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -93,7 +94,7 @@ Future<List<EventoAgenda>> _agenda(List<EventoAgenda> eventos) async => eventos;
 
 /// A tabela que o núcleo devolveria para [evento] — o teste da agenda não toca
 /// em FFI.
-TabelaDaAgenda _tabelaDe(EventoAgenda evento) => TabelaDaAgenda(
+TabelaDaAgenda _tabelaDe(EventoAgenda evento, {int semCifra = 0}) => TabelaDaAgenda(
   eventoId: evento.id,
   eventoNome: evento.nome,
   data: evento.data,
@@ -106,7 +107,7 @@ TabelaDaAgenda _tabelaDe(EventoAgenda evento) => TabelaDaAgenda(
         titulo: evento.execucoes[i].titulo,
         versao: evento.execucoes[i].versao,
         tom: evento.execucoes[i].tom,
-        temCifra: true,
+        temCifra: i >= semCifra,
         temGravacao: false,
         links: const LinksDaObra(),
       ),
@@ -133,6 +134,13 @@ Widget _montar(Widget filho) => MaterialApp(
   supportedLocales: CoreL10n.supportedLocales,
   home: filho,
 );
+
+/// Toca num item do menu da Agenda.
+Future<void> _menu(WidgetTester tester, String chave) async {
+  await tester.tap(find.byKey(const Key('agenda-mais')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(chave)));
+}
 
 void main() {
   testWidgets('mostra o indicador enquanto o núcleo não responde', (
@@ -214,8 +222,8 @@ void main() {
     // O desenho de 2026-12-10 separa o que estava numa linha só: a **data** vira
     // bloco (dd/MM) e o tipo e a contagem viram etiquetas. A asserção segue o
     // desenho, não o texto concatenado de antes.
-    expect(find.text('22/11'), findsOneWidget);
-    expect(find.text('culto'), findsOneWidget);
+    expect(find.text('11/22'), findsOneWidget);
+    expect(find.textContaining('Service'), findsOneWidget);
     expect(find.textContaining('2 songs'), findsWidgets);
     expect(find.text('Ensaio de quinta'), findsOneWidget);
     // Sem data, o bloco mostra o calendário vazio (não um texto); o tipo some e
@@ -436,7 +444,7 @@ void main() {
     expect(find.text('Culto da manhã'), findsOneWidget);
   });
 
-  testWidgets('a lápide do evento abre o editor com ele preenchido', (
+  testWidgets('editar, dentro do evento, abre o editor com ele preenchido', (
     tester,
   ) async {
     EventoAgenda? pedidoAoEditor;
@@ -454,7 +462,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Edit event'));
+    // O lápis saiu da lista: ícone sem nome, ao lado de uma linha que já abre o
+    // evento (E-016 F2.5). A edição está no menu dele.
+    expect(find.byTooltip('Edit event'), findsNothing);
+    await tester.tap(find.text('Culto da manhã'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-editar-evento')));
     await tester.pumpAndSettle();
 
     expect(find.text('editor do evento'), findsOneWidget);
@@ -477,7 +490,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Usage report'));
+    await _menu(tester, 'agenda-relatorio');
     await tester.pumpAndSettle();
 
     expect(find.byType(UsoPage), findsOneWidget);
@@ -525,14 +538,14 @@ void main() {
     double topo(Finder f) => tester.getTopLeft(f).dy;
     final emOrdem = <Finder>[
       find.text('Upcoming'),
-      find.text('26/12'),
-      find.text('27/12'),
-      find.text('20/02'),
+      find.textContaining('Saturday, December 26'),
+      find.text('12/27'),
+      find.text('2/20'),
       find.text('No date yet'),
       find.text('Ideias'),
       find.text('Past'),
-      find.text('20/12'),
-      find.text('13/12'),
+      find.text('12/20'),
+      find.text('12/13'),
     ];
     for (var i = 1; i < emOrdem.length; i++) {
       expect(
@@ -597,7 +610,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('agenda-repetir')));
+      await _menu(tester, 'agenda-repetir');
       await tester.pumpAndSettle();
     }
 
@@ -768,7 +781,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+    await _menu(tester, 'agenda-exportar');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('agenda-exportar-dialog')), findsOneWidget);
     await tester.tap(find.byKey(const Key('agenda-exportar-confirmar')));
@@ -799,7 +812,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+    await _menu(tester, 'agenda-exportar');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('agenda-exportar-confirmar')));
     await tester.pumpAndSettle();
@@ -916,7 +929,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('agenda-importar')));
+    await tester.tap(find.byKey(const Key('agenda-importar-visivel')));
     await tester.pumpAndSettle();
     expect(find.byType(ImportarAgendaPage), findsOneWidget);
     expect(find.text('Culto da manhã'), findsOneWidget);
@@ -951,7 +964,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('agenda-importar')));
+    await tester.tap(find.byKey(const Key('agenda-importar-visivel')));
     await tester.pumpAndSettle();
 
     expect(conferiu, isFalse);
@@ -1007,8 +1020,62 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('17:00–18:00'), findsOneWidget);
+    expect(find.textContaining('17:00–18:00'), findsOneWidget);
     expect(find.text('Ends at 18:00 — start of Culto'), findsOneWidget);
-    expect(find.text('18:00–22:00'), findsOneWidget);
-    expect(find.text('Ends at 22:00 (4 h after start)'), findsOneWidget);
-  });}
+    expect(find.textContaining('18:00–22:00'), findsOneWidget);
+    expect(
+      find.textContaining('Ends at'),
+      findsOneWidget,
+      reason: 'o fim já está no intervalo; só o corte se explica',
+    );
+  });
+
+  testWidgets('o próximo evento é o maior cartão e diz o que falta', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 851);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final abertos = <List<String>>[];
+    final tabela = _tabelaDe(
+      evento('Ensaio', '2026-12-26'),
+      semCifra: 1,
+    );
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) => _agenda(daAuditoria),
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async =>
+                  tabela,
+          abrirSetlist:
+              (ids, diretorio, tons, {capos, bpms, compassos}) {
+                abertos.add(ids);
+                return const Scaffold(body: Text('palco'));
+              },
+          relogio: vespera,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cartao = find.byKey(const Key('agenda-proximo'));
+    for (final outro in find.byType(EventoNaLista).evaluate()) {
+      expect(
+        tester.getSize(cartao).height,
+        greaterThan(outro.size!.height),
+      );
+    }
+    expect(find.text('1 chart missing'), findsOneWidget);
+    for (final texto in tester.widgetList<Text>(find.byType(Text))) {
+      final tamanho = texto.style?.fontSize;
+      if (tamanho != null) expect(tamanho, greaterThanOrEqualTo(12));
+    }
+
+    await tester.tap(find.byKey(const Key('agenda-proximo-palco')));
+    await tester.pumpAndSettle();
+    expect(find.text('palco'), findsOneWidget);
+    expect(abertos, hasLength(1));
+  });
+}

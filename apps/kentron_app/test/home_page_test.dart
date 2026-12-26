@@ -139,8 +139,8 @@ void main() {
     expect(find.text('3 eventos'), findsOneWidget);
     expect(find.text('Culto de domingo'), findsOneWidget);
     expect(find.text('20/12'), findsOneWidget);
-    expect(find.text('culto'), findsOneWidget);
-    expect(find.text('3 músicas'), findsOneWidget);
+    expect(find.textContaining('· Culto'), findsOneWidget);
+    expect(find.textContaining('3 músicas'), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
     expect(find.text('Ensaio de quarta'), findsOneWidget);
     expect(

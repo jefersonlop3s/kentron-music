@@ -8,7 +8,7 @@ import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
-import 'package:kentron_app/src/stage/horario_da_agenda.dart';
+import 'package:kentron_app/src/stage/evento_na_lista.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
@@ -467,10 +467,11 @@ class _SecaoDaAgenda extends StatelessWidget {
               for (var i = 0; i < mostrados.length; i++) ...<Widget>[
                 if (i > 0)
                   const Divider(height: 1, color: KentronColors.borderSubtle),
-                _EventoNaHome(
+                EventoNaLista(
+                  key: ValueKey<String>('home-evento-${mostrados[i].id}'),
                   evento: mostrados[i],
                   todos: eventos,
-                  l10n: l10n,
+                  agora: agora,
                   aoTocar: aoAbrir,
                 ),
                 // Do Início ao Palco em um toque, sem passar pela Agenda.
@@ -502,114 +503,6 @@ class _SecaoDaAgenda extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _EventoNaHome extends StatelessWidget {
-  const _EventoNaHome({
-    required this.evento,
-    required this.todos,
-    required this.l10n,
-    required this.aoTocar,
-  });
-
-  final EventoAgenda evento;
-  final List<EventoAgenda> todos;
-  final CoreL10n l10n;
-  final VoidCallback aoTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    final total = evento.execucoes.length;
-    final horario = horarioEfetivoDoEvento(evento, todos);
-    final motivo = horario == null ? null : motivoDoFimEfetivo(l10n, horario);
-    return InkWell(
-      key: ValueKey<String>('home-evento-${evento.id}'),
-      onTap: aoTocar,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Container(
-              width: 52,
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(
-                color: KentronColors.surfaceContainer,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: KentronColors.borderSubtle),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                _dataCurta(evento.data),
-                style: KentronType.notationMd.copyWith(fontSize: 14),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    evento.nome,
-                    style: KentronType.titleMd.copyWith(fontSize: 15),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: <Widget>[
-                      if ((evento.tipo ?? '').isNotEmpty)
-                        KentronTag(evento.tipo!),
-                      if (horario != null) KentronTag(horario.intervalo),
-                      KentronTag(l10n.setlistSongCount(total)),
-                    ],
-                  ),
-                  if (motivo != null) ...<Widget>[
-                    const SizedBox(height: 2),
-                    Text(
-                      motivo,
-                      style: KentronType.labelSm.copyWith(
-                        fontSize: 10,
-                        color: cores.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  if (evento.participantes.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 4),
-                    Text(
-                      evento.participantes
-                          .map((ParticipanteAgenda pessoa) => pessoa.nome)
-                          .join(' · '),
-                      style: KentronType.labelSm.copyWith(
-                        fontSize: 10,
-                        color: cores.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: KentronColors.outline,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static String _dataCurta(String? data) {
-    final partes = (data ?? '').split('-');
-    if (partes.length != 3) return '—';
-    return '${partes[2]}/${partes[1]}';
   }
 }
 

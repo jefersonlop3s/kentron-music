@@ -372,7 +372,10 @@ void main() {
     'agenda-repetir-cel',
     telas['agenda']!,
     redmi,
-    antes: (t) => tocar(t, find.byTooltip('Repetir um evento')),
+    antes: (t) async {
+      await tocar(t, find.byKey(const Key('agenda-mais')));
+      await tocar(t, find.text('Repetir um evento'));
+    },
   );
   _tela(
     'editor-adicionar-cel',

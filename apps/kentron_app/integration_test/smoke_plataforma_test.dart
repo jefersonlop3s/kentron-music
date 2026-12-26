@@ -66,7 +66,9 @@ void main() {
       await tester.tap(find.text('Agenda').last);
     }
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Ensaio'));
+    await tester.tap(find.byKey(const Key('agenda-mais')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-ensaio')));
     await tester.pumpAndSettle();
     expect(find.byType(EnsaioPage), findsOneWidget);
     expect(find.textContaining('ensaio'), findsWidgets);

@@ -51,7 +51,11 @@ void main() {
     expect(h.intervalo, '18:00–22:00');
     expect(h.fimPadrao, isTrue);
     expect(h.cortado, isFalse);
-    expect(motivoDoFimEfetivo(l10n, h), 'Termina às 22:00 (4 h após o início)');
+    expect(
+      motivoDoFimEfetivo(l10n, h),
+      isNull,
+      reason: 'o intervalo já diz 22:00 (E-016 F2.5)',
+    );
   });
 
   test('ensaio das 17h encerra às 18h quando há culto das 18h', () {

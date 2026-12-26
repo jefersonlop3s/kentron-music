@@ -76,6 +76,23 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "agendaFaltamCifras": "{n, plural, =1{1 chart missing} other{{n} charts missing}}",
+  "@agendaFaltamCifras": {
+    "description": "Tag on the next event's card: how many of its songs have no chord chart yet.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaEnsaiar": "Rehearse",
+  "@agendaEnsaiar": {
+    "description": "Button on an event card that opens the rehearsal screen with that event first."
+  },
+  "agendaMontarEvento": "Add songs",
+  "@agendaMontarEvento": {
+    "description": "Button on an event that has no songs yet; opens the event editor."
+  },
   "diaHoje": "Today",
   "@diaHoje": {
     "description": "Relative day shown next to an event."
@@ -355,14 +372,6 @@
   "agendaTimeNeedsDate": "Enter the date before the time.",
   "agendaEndNeedsStart": "Enter the start before the end.",
   "agendaEndAfterStart": "End must be after start.",
-  "agendaEndsDefault": "Ends at {hora} (4 h after start)",
-  "@agendaEndsDefault": {
-    "placeholders": {
-      "hora": {
-        "type": "String"
-      }
-    }
-  },
   "agendaEndsByNext": "Ends at {hora} — start of {evento}",
   "@agendaEndsByNext": {
     "placeholders": {

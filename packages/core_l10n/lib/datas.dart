@@ -23,3 +23,10 @@ String dataPorExtenso(
       ? texto
       : '${texto[0].toUpperCase()}${texto.substring(1)}';
 }
+
+/// Dia e mês em números, na ordem do idioma: `27/12` ou `12/27`.
+String diaEMes(DateTime dia, String locale) => DateFormat.Md(locale).format(dia);
+
+/// O dia da semana abreviado, sem ponto: `dom`, `Sun`.
+String diaDaSemana(DateTime dia, String locale) =>
+    DateFormat.E(locale).format(dia).replaceAll('.', '');

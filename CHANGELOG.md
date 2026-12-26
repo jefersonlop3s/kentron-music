@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F2.5: agenda que responde (2026-12-25)
+
+- Na Agenda, o próximo evento é o maior cartão: diz “Depois de amanhã”, o dia por extenso e quantas cifras faltam, com os botões “Abrir no Modo Palco” e “Ensaiar”.
+- Ensaio, repetir, exportar e relatório ficam no menu ⋮, com o nome escrito. Editar um evento fica dentro dele; evento sem música mostra “Montar evento”.
+- O horário não se repete mais. O motivo aparece só quando outro evento do mesmo dia encurta o fim.
+- Cada evento mostra o dia da semana, também no Início.
+
 ## [feat] E-016 F2.7: datas por extenso (2026-12-25)
 
 - As datas aparecem por extenso, no idioma do app: “Domingo, 27 de dezembro”. O ano só aparece quando não é o atual.
