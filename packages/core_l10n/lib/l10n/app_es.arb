@@ -1225,13 +1225,13 @@
   "eventoRevisaoApagarTitulo": "¿Borrar esta versión del evento?",
   "eventoRevisaoApagarCorpo": "Sale del historial y no se puede recuperar. El evento en uso no cambia.",
   "eventoRevisaoNaoApagaEmUso": "El evento en uso no se borra. Usa otro antes.",
-  "revisaoHistoricoTitulo": "Historial del cifrado",
-  "revisaoContagem": "{n} de {limite} revisiones guardadas",
-  "revisaoVazia": "El historial de este cifrado empieza la próxima vez que lo reemplaces.",
+  "revisaoHistoricoTitulo": "Versiones del cifrado",
+  "revisaoContagem": "{n} de {limite} versiones guardadas",
+  "revisaoVazia": "Las versiones de este cifrado aparecen aquí la próxima vez que lo reemplaces.",
   "revisaoEmUso": "En uso",
   "revisaoFixa": "Fijada",
   "revisaoPendente": "De la banda, esperando por ti",
-  "revisaoOrigemAnterior": "De antes del historial",
+  "revisaoOrigemAnterior": "La que ya existía",
   "revisaoOrigemDigitada": "Escrita",
   "revisaoOrigemColada": "Pegada",
   "revisaoOrigemArquivo": "Importada de un archivo",
@@ -1243,28 +1243,28 @@
   "revisaoSemData": "sin fecha",
   "revisaoUsar": "Usar esta",
   "revisaoManterMinha": "Mantener la mía",
-  "revisaoMantida": "Mantuve la tuya. La de la banda sigue en el historial.",
-  "revisaoComparar": "Comparar con la que está en uso",
+  "revisaoMantida": "Mantuve la tuya. La de la banda sigue en las versiones.",
+  "revisaoComparar": "Comparar",
   "revisaoFixar": "Fijar",
   "revisaoSoltar": "Soltar",
   "revisaoApagar": "Borrar",
   "revisaoNaoApagaEmUso": "El cifrado en uso no se borra. Usa otro antes.",
-  "revisaoNaoApagaFixa": "Suelta la revisión antes de borrarla.",
-  "revisaoApagarTitulo": "¿Borrar esta revisión?",
-  "revisaoApagarCorpo": "Sale del historial y no se puede recuperar. El cifrado en uso no cambia.",
+  "revisaoNaoApagaFixa": "Suelta la versión antes de borrarla.",
+  "revisaoApagarTitulo": "¿Borrar esta versión?",
+  "revisaoApagarCorpo": "No se puede recuperar. El cifrado en uso no cambia.",
   "revisaoCompararTitulo": "Qué cambia",
-  "revisaoCompararLegenda": "Qué sale (−) y qué entra (+) si usas esta revisión en lugar de la que está en uso.",
-  "revisaoSemDiferenca": "Los dos cifrados tienen las mismas líneas.",
-  "revisaoUsada": "La revisión elegida pasó a estar en uso. La anterior sigue en el historial.",
-  "revisaoFixada": "Revisión fijada.",
-  "revisaoSolta": "Revisión suelta.",
-  "revisaoApagada": "Revisión borrada.",
+  "revisaoCompararLegenda": "Qué sale (−) y qué entra (+) si usas esta versión en lugar de la que está en uso.",
+  "revisaoSemDiferenca": "Las dos versiones son iguales.",
+  "revisaoUsada": "Listo: esta versión está en uso. La anterior sigue guardada.",
+  "revisaoFixada": "Versión fijada.",
+  "revisaoSolta": "Versión suelta.",
+  "revisaoApagada": "Versión borrada.",
   "revisaoAvisoTrocada": "El cifrado de {titulo} fue reemplazado. El anterior quedó guardado.",
   "revisaoAcaoVoltar": "Volver",
   "revisaoVoltouParaAnterior": "Volvió al cifrado anterior.",
   "revisaoAvisoAoLado": "El cifrado generado de {titulo} quedó guardado al lado. El tuyo sigue en uso.",
   "revisaoAcaoUsarGerada": "Usar el generado",
-  "revisaoUsandoGerada": "El cifrado generado pasó a estar en uso. El tuyo quedó en el historial.",
+  "revisaoUsandoGerada": "El cifrado generado está en uso. El tuyo quedó en las versiones.",
   "revisaoAvisoJaEmUso": "Ese cifrado ya es el que usa {titulo}.",
   "revisaoGeradaAoLado": "Cifrado generado guardado al lado del tuyo, que sigue en uso.",
   "exportImportarTitulo": "Importar hoja de cálculo (.xlsx)",
@@ -1485,5 +1485,171 @@
   "editorOutroAcorde": "Otro acorde",
   "editorNomePareceAcorde": "Este nombre parece un acorde. Escribe, por ejemplo, “Parte A”.",
   "editorLinhasSoDeAcordes": "Las líneas en blanco tienen solo acordes.",
-  "editorPorAcorde": "Poner acorde"
+  "editorPorAcorde": "Poner acorde",
+  "diaOntem": "Ayer",
+  "revisaoGuardadas": "La app guarda las {limite} últimas versiones. Volver a una no borra las otras, y la fijada no sale de la lista.",
+  "@revisaoGuardadas": {
+    "placeholders": {
+      "limite": {
+        "type": "int"
+      }
+    }
+  },
+  "revisaoPrimeira": "Primera versión",
+  "revisaoVoltarParaEsta": "Volver a esta",
+  "revisaoVerInteira": "Ver el cifrado completo",
+  "revisaoSai": "Sale",
+  "revisaoEntra": "Entra",
+  "mudancaTom": "Tono de {de} a {para}",
+  "@mudancaTom": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaAcordesNoTomNovo": "Los acordes acompañan al tono nuevo.",
+  "mudancaAndamento": "Tempo de {de} a {para}",
+  "@mudancaAndamento": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaCompasso": "Compás de {de} a {para}",
+  "@mudancaCompasso": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaCapotraste": "Cejilla de {de} a {para}",
+  "@mudancaCapotraste": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaNome": "Cambió el nombre o el artista de la canción",
+  "mudancaOutrosDados": "Cambiaron otros datos de la canción",
+  "mudancaParteNova": "Parte nueva: {parte}",
+  "@mudancaParteNova": {
+    "placeholders": {
+      "parte": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaParteTirada": "Parte quitada: {parte}",
+  "@mudancaParteTirada": {
+    "placeholders": {
+      "parte": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaParteMovida": "cambió de lugar",
+  "mudancaParteRenomeada": "{de} ahora se llama {para}",
+  "@mudancaParteRenomeada": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaNaParte": "{parte}: {oQue}",
+  "@mudancaNaParte": {
+    "placeholders": {
+      "parte": {
+        "type": "String"
+      },
+      "oQue": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaSemNome": "Parte sin nombre",
+  "mudancaAcordesTrocados": "{n, plural, =1{1 acorde cambiado} other{{n} acordes cambiados}}",
+  "@mudancaAcordesTrocados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaAcordesNovos": "{n, plural, =1{1 acorde nuevo} other{{n} acordes nuevos}}",
+  "@mudancaAcordesNovos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaAcordesTirados": "{n, plural, =1{1 acorde quitado} other{{n} acordes quitados}}",
+  "@mudancaAcordesTirados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaAcordesMovidos": "{n, plural, =1{1 acorde cambió de sílaba} other{{n} acordes cambiaron de sílaba}}",
+  "@mudancaAcordesMovidos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaPalavras": "{n, plural, =1{1 palabra corregida} other{{n} palabras corregidas}}",
+  "@mudancaPalavras": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaLinhasNovas": "{n, plural, =1{1 línea nueva} other{{n} líneas nuevas}}",
+  "@mudancaLinhasNovas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaLinhasTiradas": "{n, plural, =1{1 línea quitada} other{{n} líneas quitadas}}",
+  "@mudancaLinhasTiradas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaMais": "y {n, plural, =1{1 cambio más} other{{n} cambios más}}",
+  "@mudancaMais": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "revisaoVerSoMudancas": "Ver solo lo que cambia"
 }

@@ -202,7 +202,7 @@ void main() {
       expect(recarregou, 1);
       expect(
         find.text(
-          'A cifra gerada passou a ser a em uso. A sua ficou no histórico.',
+          'A cifra gerada está em uso. A sua ficou nas versões.',
         ),
         findsOneWidget,
       );

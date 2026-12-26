@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-016 F4.4: Versões da cifra em palavras (2026-12-26)
+
+- “Histórico da cifra” virou “Versões da cifra”, e cada versão diz o que mudou: “Tom de G para A”, “Refrão: 3 acordes trocados”.
+- “Comparar” e “Voltar para esta” ficam à vista em cada versão. Fixar e apagar continuam em “Mais opções”.
+- A comparação desenha como cifra só as linhas que mudam. “Ver a cifra inteira” mostra o resto.
+- As datas ficaram como se fala: “Hoje, 20:06”, “Domingo, 21:40”.
+- Nenhum botão da importação de áudio é mais dourado: dourado é acorde e valor musical.
+
 ## [feat] E-016 F4.3: Editor de cifra sem código (2026-12-26)
 
 - O editor de cifra desfaz e refaz: ↶ e ↷ ficam embaixo, ao lado de “Salvar cifra”, e valem para acorde, letra, partes e texto.

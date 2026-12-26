@@ -87,11 +87,11 @@ void main() {
         home: RevisoesDaCifraPage(obraId: 'santo', titulo: 'Santo'),
       ),
     );
-    await esperarPor(tester, find.text('2 de 20 revisões guardadas'));
+    await esperarPor(tester, find.textContaining('20 últimas versões'));
 
     // O que o núcleo devolve é o que a tela mostra: origem, data de verdade e "em uso".
-    expect(find.text('Colada'), findsOneWidget);
-    expect(find.text('Importada de arquivo'), findsOneWidget);
+    expect(find.textContaining('Colada · '), findsOneWidget);
+    expect(find.textContaining('Importada de arquivo · '), findsOneWidget);
     expect(find.text('Em uso'), findsOneWidget);
     expect(
       find.descendant(
@@ -100,24 +100,26 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.textContaining('sem data'), findsNothing);
+    expect(find.textContaining('Hoje, '), findsNWidgets(2));
     expect(find.textContaining('este aparelho'), findsNWidgets(2));
 
     // Comparar: a tela lê os dois textos pela ponte e mostra o que muda.
-    await tester.tap(find.byKey(ValueKey<String>('acoes-$velha')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Comparar com a em uso'));
+    await tester.tap(find.byKey(ValueKey<String>('comparar-$velha')));
     await esperarPor(tester, find.text('O que muda'));
-    await esperarPor(tester, find.textContaining('[D]Santo'));
-    expect(find.text('− [D]Santo'), findsOneWidget, reason: 'sai a em uso');
-    expect(find.text('+ [C]Santo'), findsOneWidget, reason: 'entra a velha');
+    expect(find.text('Tom de D para C'), findsOneWidget);
+    expect(
+      find.text('Os acordes acompanham o tom novo.'),
+      findsOneWidget,
+      reason: 'o acorde só andou com o tom: não conta como troca',
+    );
+    expect(find.textContaining('[D]'), findsNothing, reason: 'nada de código');
 
     // Usar a velha a partir da comparação: o disco muda de verdade.
-    await tester.tap(find.widgetWithText(FilledButton, 'Usar esta'));
+    await tester.tap(find.byKey(const Key('comparacao-usar')));
     await esperarPor(
       tester,
       find.text(
-        'A revisão escolhida passou a ser a em uso. A anterior continua no histórico.',
+        'Pronto: esta versão está em uso. A anterior continua guardada.',
       ),
     );
     late HistoricoDaCifra depois;
@@ -143,12 +145,12 @@ void main() {
     await tester.tap(find.text('Apagar').last);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Apagar'));
-    await esperarPor(tester, find.text('Revisão apagada.'));
+    await esperarPor(tester, find.text('Versão apagada.'));
     late HistoricoDaCifra fim;
     await tester.runAsync(() async {
       fim = await listarRevisoesDaCifra(baseDir: temp.path, id: 'santo');
     });
     expect(fim.revisoes.map((r) => r.rev), <String>[velha]);
-    expect(find.text('1 de 20 revisões guardadas'), findsOneWidget);
+    expect(find.byType(Card), findsOneWidget);
   });
 }

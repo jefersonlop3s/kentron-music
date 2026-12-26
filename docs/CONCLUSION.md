@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F4.4: Versões da cifra em palavras (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Comparação:** por conteúdo, não por texto: as partes casam pelo nome e pela letra, e o acorde é o da palavra em que está. Quando os acordes andaram junto com o tom, a frase é só a do tom.
+- **Partes:** nova, tirada, com outro nome ou em outro lugar, cada uma com a sua frase.
+- **Palavras:** “revisão” virou “versão” nas três línguas. A contagem “1 de 20” virou uma frase no fim da lista.
+- **“Voltar” e “Usar”:** só se volta para a que veio antes da em uso. A mais nova, como a da banda, se usa.
+- **Defeito achado pela foto:** a tela de comparação caía quando duas linhas mudavam na mesma parte. Os testes só trocavam uma; ganharam o caso.
+- **Evento:** o histórico do evento continua com a comparação linha a linha: o texto dele já é em palavras.
+- **Testes:** `mudancas_da_cifra_test.dart`, `revisoes_da_cifra_page_test.dart` e a prova com o núcleo de verdade. Oito mudanças desfeitas de propósito: seis reprovadas de primeira, e as outras duas depois de um caso novo.
+
 ## E-016 · F4.3: Editor de cifra sem código (2026-12-26)
 
 **Status:** 🟢 entregue

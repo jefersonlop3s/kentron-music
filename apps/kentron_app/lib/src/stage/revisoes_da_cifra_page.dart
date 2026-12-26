@@ -1,19 +1,23 @@
-/// O histórico da cifra de uma obra (ADR-0040, fatia 3): as revisões, de quem e de
-/// quando, e o que o músico faz com elas — usar uma, comparar com a em uso, fixar
-/// e apagar.
+/// As versões da cifra de uma obra (ADR-0040, fatia 3): de quando, de quem e **o
+/// que mudou em cada uma, em palavras** (E-016, F4.4). “Comparar” e “Voltar para
+/// esta” ficam à vista; fixar e apagar, em “Mais opções”.
 ///
 /// A tela **traduz**: quem lê, move e apaga revisão é a ponte (fatia 2), que valida
 /// o `id` e o `rev` antes de qualquer caminho. As funções vêm injetáveis para o
 /// teste não ir ao disco.
 library;
 
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/comparacao_de_cifras_page.dart';
 import 'package:kentron_app/src/stage/diferenca_de_cifra.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/mudancas_da_cifra.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// As cinco funções da ponte que a tela usa.
@@ -64,6 +68,7 @@ class RevisoesDaCifraPage extends StatefulWidget {
     this.manter = manterRevisaoDaCifra,
     this.fixar = fixarRevisaoDaCifra,
     this.apagar = apagarRevisaoDaCifra,
+    this.agora = DateTime.now,
   });
 
   final String obraId;
@@ -75,21 +80,71 @@ class RevisoesDaCifraPage extends StatefulWidget {
   final FixarRevisao fixar;
   final MoverRevisao apagar;
 
+  /// O relógio, para o teste dizer que dia é hoje.
+  final DateTime Function() agora;
+
   @override
   State<RevisoesDaCifraPage> createState() => _RevisoesDaCifraPageState();
 }
 
-enum _Acao { usar, manter, comparar, fixar, soltar, apagar }
+enum _Acao { fixar, soltar, apagar }
 
 class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
   HistoricoDaCifra? _historico;
   bool _carregando = true;
   String? _erro;
 
+  /// O texto de cada versão já lida: o conteúdo de um `rev` não muda.
+  final Map<String, String> _textos = <String, String>{};
+
   @override
   void initState() {
     super.initState();
     _recarregar();
+  }
+
+  Future<String> _texto(String rev) async => _textos[rev] ??= await widget.ler(
+    baseDir: bibliotecaDir(),
+    id: widget.obraId,
+    rev: rev,
+  );
+
+  /// Lê as versões para dizer o que mudou em cada uma. A que não se lê fica sem
+  /// a frase; o erro aparece se a pessoa pedir para comparar.
+  Future<void> _lerTextos(HistoricoDaCifra historico) async {
+    for (final r in historico.revisoes) {
+      try {
+        await _texto(r.rev);
+      } on Object {
+        continue;
+      }
+      if (!mounted) return;
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// A versão de que [r] partiu. Se ela já saiu da lista, vale a vizinha.
+  RevisaoDaCifra? _anterior(HistoricoDaCifra h, RevisaoDaCifra r) {
+    final i = h.revisoes.indexWhere((x) => x.rev == r.rev);
+    for (final x in h.revisoes) {
+      if (x.rev == r.pai && x.rev != r.rev) return x;
+    }
+    return i > 0 ? h.revisoes[i - 1] : null;
+  }
+
+  /// O que [r] mudou, em até duas frases.
+  String? _oQueMudou(CoreL10n l10n, HistoricoDaCifra h, RevisaoDaCifra r) {
+    final anterior = _anterior(h, r);
+    if (anterior == null) return r.pai == null ? l10n.revisaoPrimeira : null;
+    final antes = _textos[anterior.rev];
+    final depois = _textos[r.rev];
+    if (antes == null || depois == null) return null;
+    final frases = frasesDasMudancas(l10n, mudancasDaCifra(antes, depois));
+    if (frases.isEmpty) return null;
+    return <String>[
+      ...frases.take(2),
+      if (frases.length > 2) l10n.mudancaMais(frases.length - 2),
+    ].join(' · ');
   }
 
   Future<void> _recarregar() async {
@@ -107,6 +162,7 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
         _historico = historico;
         _carregando = false;
       });
+      unawaited(_lerTextos(historico));
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() {
@@ -200,17 +256,8 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
     final String antes;
     final String depois;
     try {
-      final diretorio = bibliotecaDir();
-      antes = await widget.ler(
-        baseDir: diretorio,
-        id: widget.obraId,
-        rev: emUso,
-      );
-      depois = await widget.ler(
-        baseDir: diretorio,
-        id: widget.obraId,
-        rev: revisao.rev,
-      );
+      antes = await _texto(emUso);
+      depois = await _texto(revisao.rev);
     } on Object catch (erro) {
       if (!mounted) return;
       avisarErro(
@@ -223,31 +270,51 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
     if (!mounted) return;
     final usar = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => ComparacaoDeRevisoesPage(
+        builder: (_) => ComparacaoDeCifrasPage(
           titulo: widget.titulo,
           antes: antes,
           depois: depois,
+          verbo: _verboDeUsar(l10n, _historico!, revisao),
         ),
       ),
     );
     if (usar == true && mounted) await _usar(revisao.rev);
   }
 
-  String _quando(BuildContext context, String? em) {
+  /// Só se **volta** para a que veio antes. A mais nova que a em uso (a da banda,
+  /// ou a que ficou para trás depois de um “Voltar”) se usa.
+  String _verboDeUsar(CoreL10n l10n, HistoricoDaCifra h, RevisaoDaCifra r) {
+    final ordem = <String>[for (final x in h.revisoes) x.rev];
+    return ordem.indexOf(r.rev) < ordem.indexOf(h.emUso ?? '')
+        ? l10n.revisaoVoltarParaEsta
+        : l10n.revisaoUsar;
+  }
+
+  String? _quando(BuildContext context, String? em) {
+    final data = em == null ? null : DateTime.tryParse(em)?.toLocal();
+    if (data == null) return null;
     final l10n = CoreL10n.of(context);
-    final data = em == null ? null : DateTime.tryParse(em);
-    if (data == null) return l10n.revisaoSemData;
-    final local = data.toLocal();
-    final m = MaterialLocalizations.of(context);
-    return '${m.formatShortDate(local)} '
-        '${m.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
+    final dia = diaQuePassou(
+      data,
+      Localizations.localeOf(context).toString(),
+      agora: widget.agora(),
+      hoje: l10n.diaHoje,
+      ontem: l10n.diaOntem,
+    );
+    final hora = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(data),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '$dia, $hora';
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: KentronAppBar(titulo: l10n.revisaoHistoricoTitulo),
+      appBar: AppBar(
+        title: NomeDaTela(widget.titulo, detalhe: l10n.revisaoHistoricoTitulo),
+      ),
       body: _corpo(context, l10n),
     );
   }
@@ -274,44 +341,41 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
       );
     }
     final historico = _historico!;
-    final cabecalho = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(widget.titulo, style: KentronType.titleMd),
-          const SizedBox(height: 4),
-          if (historico.revisoes.isNotEmpty)
-            Text(
-              l10n.revisaoContagem(historico.revisoes.length, historico.limite),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-        ],
-      ),
-    );
     if (historico.revisoes.isEmpty) {
-      return ListView(
-        children: <Widget>[
-          cabecalho,
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(l10n.revisaoVazia),
-          ),
-        ],
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(l10n.revisaoVazia),
       );
     }
     // A mais nova primeiro: é a que o músico acabou de fazer.
     final reversa = historico.revisoes.reversed.toList();
     return ListView(
+      padding: const EdgeInsets.all(16),
       children: <Widget>[
-        cabecalho,
         for (final revisao in reversa)
-          _linha(context, l10n, historico, revisao),
+          _noMeio(_cartao(context, l10n, historico, revisao)),
+        _noMeio(
+          Text(
+            l10n.revisaoGuardadas(historico.limite),
+            style: KentronType.bodyMd.copyWith(
+              fontSize: 14,
+              color: KentronColors.onSurfaceVariant,
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _linha(
+  Widget _noMeio(Widget filho) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 720),
+      child: SizedBox(width: double.infinity, child: filho),
+    ),
+  );
+
+  Widget _cartao(
     BuildContext context,
     CoreL10n l10n,
     HistoricoDaCifra historico,
@@ -320,78 +384,128 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
     final autor = (r.autor == null || r.autor!.trim().isEmpty)
         ? l10n.revisaoDesteAparelho
         : l10n.revisaoPorAutor(r.autor!);
-    final podeApagar = !r.emUso && !r.fixa;
-    return ListTile(
+    final origem = rotuloDaOrigem(l10n, r.origem);
+    final quando = _quando(context, r.em);
+    final mudou = _oQueMudou(l10n, historico, r);
+    final apagada = KentronType.bodyMd.copyWith(
+      fontSize: 14,
+      color: KentronColors.onSurfaceVariant,
+    );
+    return Card(
       key: ValueKey<String>('revisao-${r.rev}'),
-      isThreeLine: (r.rotulo ?? '').isNotEmpty,
-      title: Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: <Widget>[
-          Text(
-            rotuloDaOrigem(l10n, r.origem),
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          if (r.emUso) _Etiqueta(l10n.revisaoEmUso, destaque: true),
-          if (r.fixa) _Etiqueta(l10n.revisaoFixa),
-          if (r.pendente) _Etiqueta(l10n.revisaoPendente),
-        ],
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          if ((r.rotulo ?? '').isNotEmpty) Text(r.rotulo!),
-          Text('$autor · ${_quando(context, r.em)}'),
-        ],
-      ),
-      trailing: PopupMenuButton<_Acao>(
-        key: ValueKey<String>('acoes-${r.rev}'),
-        onSelected: (acao) => switch (acao) {
-          _Acao.usar => _usar(r.rev),
-          _Acao.manter => _manter(r.rev),
-          _Acao.comparar => _comparar(r),
-          _Acao.fixar => _fixar(r.rev, fixa: true),
-          _Acao.soltar => _fixar(r.rev, fixa: false),
-          _Acao.apagar => _apagar(r.rev),
-        },
-        itemBuilder: (context) => <PopupMenuEntry<_Acao>>[
-          if (r.pendente)
-            PopupMenuItem<_Acao>(
-              value: _Acao.manter,
-              child: Text(l10n.revisaoManterMinha),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        quando ?? origem,
+                        style: KentronType.bodyMd.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (r.emUso) _Etiqueta(l10n.revisaoEmUso, destaque: true),
+                      if (r.fixa) _Etiqueta(l10n.revisaoFixa),
+                      if (r.pendente) _Etiqueta(l10n.revisaoPendente),
+                    ],
+                  ),
+                ),
+                _maisOpcoes(l10n, r),
+              ],
             ),
-          if (!r.emUso)
-            PopupMenuItem<_Acao>(
-              value: _Acao.usar,
-              child: Text(l10n.revisaoUsar),
-            ),
-          if (!r.emUso && historico.emUso != null)
-            PopupMenuItem<_Acao>(
-              value: _Acao.comparar,
-              child: Text(l10n.revisaoComparar),
-            ),
-          PopupMenuItem<_Acao>(
-            value: r.fixa ? _Acao.soltar : _Acao.fixar,
-            child: Text(r.fixa ? l10n.revisaoSoltar : l10n.revisaoFixar),
-          ),
-          PopupMenuItem<_Acao>(
-            value: _Acao.apagar,
-            enabled: podeApagar,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.revisaoApagar),
-              subtitle: podeApagar
-                  ? null
-                  : Text(
-                      r.emUso
-                          ? l10n.revisaoNaoApagaEmUso
-                          : l10n.revisaoNaoApagaFixa,
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    quando == null ? autor : '$origem · $autor',
+                    style: apagada,
+                  ),
+                  if ((r.rotulo ?? '').isNotEmpty)
+                    Text(r.rotulo!, style: apagada),
+                  if (mudou != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(mudou, style: KentronType.bodyMd),
                     ),
+                  if (!r.emUso)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          if (historico.emUso != null)
+                            TextButton(
+                              key: ValueKey<String>('comparar-${r.rev}'),
+                              onPressed: () => _comparar(r),
+                              child: Text(l10n.revisaoComparar),
+                            ),
+                          OutlinedButton(
+                            key: ValueKey<String>('usar-${r.rev}'),
+                            onPressed: () => _usar(r.rev),
+                            child: Text(_verboDeUsar(l10n, historico, r)),
+                          ),
+                          if (r.pendente)
+                            TextButton(
+                              key: ValueKey<String>('manter-${r.rev}'),
+                              onPressed: () => _manter(r.rev),
+                              child: Text(l10n.revisaoManterMinha),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _maisOpcoes(CoreL10n l10n, RevisaoDaCifra r) {
+    final podeApagar = !r.emUso && !r.fixa;
+    return PopupMenuButton<_Acao>(
+      key: ValueKey<String>('acoes-${r.rev}'),
+      tooltip: l10n.stageMore,
+      onSelected: (acao) => switch (acao) {
+        _Acao.fixar => _fixar(r.rev, fixa: true),
+        _Acao.soltar => _fixar(r.rev, fixa: false),
+        _Acao.apagar => _apagar(r.rev),
+      },
+      itemBuilder: (context) => <PopupMenuEntry<_Acao>>[
+        PopupMenuItem<_Acao>(
+          value: r.fixa ? _Acao.soltar : _Acao.fixar,
+          child: Text(r.fixa ? l10n.revisaoSoltar : l10n.revisaoFixar),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<_Acao>(
+          value: _Acao.apagar,
+          enabled: podeApagar,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.revisaoApagar),
+            subtitle: podeApagar
+                ? null
+                : Text(
+                    r.emUso
+                        ? l10n.revisaoNaoApagaEmUso
+                        : l10n.revisaoNaoApagaFixa,
+                  ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -413,13 +527,14 @@ class _Etiqueta extends StatelessWidget {
         border: Border.all(color: destaque ? cores.primary : cores.outline),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Text(texto, style: Theme.of(context).textTheme.labelSmall),
+      child: Text(texto, style: KentronType.bodyMd.copyWith(fontSize: 12)),
     );
   }
 }
 
-/// O que muda ao ir da cifra em uso à revisão escolhida, linha a linha. Devolve
-/// `true` quando o músico toca em "Usar esta".
+/// O que muda entre duas versões de um texto, linha a linha: é a do **evento**. A
+/// da cifra é [ComparacaoDeCifrasPage]. Devolve `true` quando o músico toca em
+/// "Usar esta".
 class ComparacaoDeRevisoesPage extends StatelessWidget {
   const ComparacaoDeRevisoesPage({
     super.key,

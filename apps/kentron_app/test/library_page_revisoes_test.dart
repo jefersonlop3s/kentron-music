@@ -416,7 +416,7 @@ void main() {
 
       expect(
         find.text(
-          'A cifra gerada passou a ser a em uso. A sua ficou no histórico.',
+          'A cifra gerada está em uso. A sua ficou nas versões.',
         ),
         findsOneWidget,
       );
@@ -556,10 +556,10 @@ void main() {
           ),
         );
         final antes = listagens;
-        await menuDaObra(tester, 'Histórico da cifra');
+        await menuDaObra(tester, 'Versões da cifra');
 
         expect(idPedido, 'santo');
-        expect(find.text('1 de 20 revisões guardadas'), findsOneWidget);
+        expect(find.textContaining('20 últimas versões'), findsOneWidget);
         expect(find.text('Colada'), findsOneWidget);
 
         await tester.tap(find.byIcon(Icons.arrow_back));
@@ -584,7 +584,7 @@ void main() {
         );
         await tester.tap(find.byTooltip('Ações').first);
         await tester.pumpAndSettle();
-        expect(find.text('Histórico da cifra'), findsNothing);
+        expect(find.text('Versões da cifra'), findsNothing);
         expect(find.text('Remover'), findsOneWidget, reason: 'o menu abriu');
       },
     );

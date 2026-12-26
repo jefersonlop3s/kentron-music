@@ -83,7 +83,7 @@ void main() {
         home: RevisoesDaCifraPage(obraId: 'santo', titulo: 'Santo'),
       ),
     );
-    await esperar(tester, find.text('2 de 20 revisões guardadas'));
+    await esperar(tester, find.textContaining('20 últimas versões'));
     expect(find.text('Da banda, esperando você'), findsOneWidget);
     expect(
       find.descendant(
@@ -101,19 +101,17 @@ void main() {
     }
     await binding.takeScreenshot('revisoes-01-lista');
 
-    // O menu da pendente oferece "Manter a minha", "Usar esta" e comparar.
-    await tester.tap(find.byKey(ValueKey<String>('acoes-$pendente')));
-    await tester.pumpAndSettle();
+    // A pendente oferece "Comparar", "Usar esta" e "Manter a minha", à vista.
     expect(find.text('Manter a minha'), findsOneWidget);
     expect(find.text('Usar esta'), findsOneWidget);
-    await binding.takeScreenshot('revisoes-02-menu-pendente');
+    await binding.takeScreenshot('revisoes-02-pendente');
 
-    // O menu está aberto: "Manter a minha" tira a etiqueta de pendente, sem
+    // "Manter a minha" tira a etiqueta de pendente, sem
     // trocar a em uso.
     await tester.tap(find.text('Manter a minha'));
     await esperar(
       tester,
-      find.text('Mantive a sua. A da banda continua no histórico.'),
+      find.text('Mantive a sua. A da banda continua nas versões.'),
     );
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.text('Da banda, esperando você'), findsNothing);

@@ -91,8 +91,8 @@ List<PalavraDaLinha> palavrasDaLinha(String linha) {
 
 /// Uma palavra com a linha dela e os acordes que carrega. Linha sem letra vira
 /// uma palavra vazia, para os acordes dela terem onde ficar.
-class _Palavra {
-  _Palavra(this.linha, this.inicio, this.texto, this.acordes);
+class PalavraComAcordes {
+  PalavraComAcordes(this.linha, this.inicio, this.texto, this.acordes);
 
   final int linha;
   final int inicio;
@@ -100,19 +100,19 @@ class _Palavra {
   final List<AcordeEditavel> acordes;
 }
 
-List<_Palavra> _palavrasCom(List<LinhaEditavel> linhas) {
-  final todas = <_Palavra>[];
+List<PalavraComAcordes> palavrasComAcordes(List<LinhaEditavel> linhas) {
+  final todas = <PalavraComAcordes>[];
   for (var l = 0; l < linhas.length; l++) {
     final palavras = palavrasDaLinha(linhas[l].text);
     if (palavras.isEmpty) {
-      todas.add(_Palavra(l, 0, '', linhas[l].chords));
+      todas.add(PalavraComAcordes(l, 0, '', linhas[l].chords));
       continue;
     }
     for (var p = 0; p < palavras.length; p++) {
       final de = p == 0 ? 0 : palavras[p].inicio;
       final ate = p + 1 < palavras.length ? palavras[p + 1].inicio : null;
       todas.add(
-        _Palavra(l, palavras[p].inicio, palavras[p].texto, <AcordeEditavel>[
+        PalavraComAcordes(l, palavras[p].inicio, palavras[p].texto, <AcordeEditavel>[
           for (final a in linhas[l].chords)
             if (a.position >= de && (ate == null || a.position < ate)) a,
         ]),
@@ -142,7 +142,7 @@ double _semelhanca(String a, String b) {
 }
 
 /// Para cada palavra antiga, o índice da nova que ficou no lugar dela (ou -1).
-List<int> _casarPalavras(List<_Palavra> antes, List<_Palavra> depois) {
+List<int> casarPalavras(List<PalavraComAcordes> antes, List<PalavraComAcordes> depois) {
   final par = List<int>.filled(antes.length, -1);
   var ini = 0;
   while (ini < antes.length &&
@@ -199,10 +199,10 @@ List<LinhaEditavel> _acompanharPalavras(
   final novas = <LinhaEditavel>[
     for (final texto in letra) LinhaEditavel(text: texto),
   ];
-  final antes = _palavrasCom(linhas);
-  final depois = _palavrasCom(novas);
-  final par = _casarPalavras(antes, depois);
-  void por(AcordeEditavel acorde, _Palavra palavra, int distancia) {
+  final antes = palavrasComAcordes(linhas);
+  final depois = palavrasComAcordes(novas);
+  final par = casarPalavras(antes, depois);
+  void por(AcordeEditavel acorde, PalavraComAcordes palavra, int distancia) {
     final posicao = palavra.inicio + distancia;
     novas[palavra.linha].chords.add(
       AcordeEditavel(

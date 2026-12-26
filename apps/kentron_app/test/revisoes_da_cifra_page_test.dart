@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,6 +44,7 @@ class _Ponte {
   final List<String> chamadas = <String>[];
   Object? falhaAoListar;
   Object? falhaAoMudar;
+  String? falhaAoLer;
   String? baseDirVisto;
   String? idVisto;
 
@@ -72,6 +74,7 @@ class _Ponte {
     required String rev,
   }) async {
     chamadas.add('ler:$rev');
+    if (falhaAoLer == rev) throw StateError('não abre: $rev');
     return textos[rev] ?? '';
   }
 
@@ -193,9 +196,19 @@ void main() {
           manter: ponte.manter,
           fixar: ponte.fixar,
           apagar: ponte.apagar,
+          agora: () => DateTime(2026, 12, 17, 12),
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    // A tela lê todas as versões para dizer o que mudou em cada uma.
+    ponte.chamadas.clear();
+  }
+
+  Future<void> tocar(WidgetTester tester, String chave) async {
+    await tester.ensureVisible(find.byKey(ValueKey<String>(chave)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey<String>(chave)));
     await tester.pumpAndSettle();
   }
 
@@ -221,7 +234,7 @@ void main() {
 
   group('a lista', () {
     testWidgets(
-      'mostra a obra, a contagem e cada revisão com origem, quem e quando',
+      'mostra a música e cada versão com quando, origem e quem',
       (tester) async {
         final ponte = _Ponte(tres());
         await abrir(tester, ponte);
@@ -233,10 +246,15 @@ void main() {
         );
         expect(ponte.baseDirVisto, temp.path);
         expect(find.text('Santo'), findsOneWidget);
-        expect(find.text('3 de 20 revisões guardadas'), findsOneWidget);
-        expect(find.text('De antes do histórico'), findsOneWidget);
-        expect(find.text('Importada de arquivo'), findsOneWidget);
-        expect(find.text('Digitada'), findsOneWidget);
+        expect(find.text('Versões da cifra'), findsOneWidget);
+        expect(
+          find.textContaining('O app guarda as 20 últimas versões.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('3 de 20'), findsNothing);
+        expect(find.text('A que já existia'), findsOneWidget);
+        expect(find.textContaining('Importada de arquivo · '), findsOneWidget);
+        expect(find.textContaining('Digitada · '), findsOneWidget);
         expect(find.text('domingo de manhã'), findsOneWidget);
         expect(find.textContaining('por ana'), findsOneWidget);
         expect(
@@ -244,12 +262,9 @@ void main() {
           findsNWidgets(2),
           reason: 'sem autor declarado, a revisão é deste aparelho',
         );
-        expect(
-          find.textContaining('sem data'),
-          findsOneWidget,
-          reason: 'a de antes do histórico não tem data',
-        );
-        expect(find.textContaining('2026'), findsNWidgets(2));
+        // 15 de dezembro de 2026 foi uma terça-feira, dois dias antes.
+        expect(find.textContaining('Terça-feira, '), findsNWidgets(2));
+        expect(find.textContaining('2026'), findsNothing);
       },
     );
 
@@ -269,10 +284,8 @@ void main() {
 
     testWidgets('sem revisão em uso não há com o que comparar', (tester) async {
       await abrir(tester, _Ponte(<RevisaoDaCifra>[_rev('r1'), _rev('r2')]));
-      await tester.tap(find.byKey(const ValueKey<String>('acoes-r1')));
-      await tester.pumpAndSettle();
-      expect(find.text('Usar esta'), findsOneWidget);
-      expect(find.text('Comparar com a em uso'), findsNothing);
+      expect(find.text('Usar esta'), findsNWidgets(2));
+      expect(find.text('Comparar'), findsNothing);
     });
 
     testWidgets('a mais nova vem primeiro', (tester) async {
@@ -309,8 +322,7 @@ void main() {
       expect(find.text('Em uso'), findsOneWidget);
       expect(find.text('Fixada'), findsOneWidget);
       expect(find.text('Da banda, esperando você'), findsOneWidget);
-      expect(find.text('Recebida da banda'), findsOneWidget);
-      expect(find.textContaining('por bb22'), findsOneWidget);
+      expect(find.text('Recebida da banda · por bb22'), findsOneWidget);
     });
 
     testWidgets('cada origem tem o seu nome', (tester) async {
@@ -322,7 +334,7 @@ void main() {
         ]),
       );
       for (final nome in <String>[
-        'De antes do histórico',
+        'A que já existia',
         'Digitada',
         'Colada',
         'Importada de arquivo',
@@ -330,7 +342,7 @@ void main() {
         'Recebida da banda',
         'Importada do MusicXML',
       ]) {
-        expect(find.text(nome), findsOneWidget, reason: nome);
+        expect(find.text('$nome · este aparelho'), findsOneWidget, reason: nome);
       }
     });
 
@@ -340,11 +352,11 @@ void main() {
       await abrir(tester, _Ponte(<RevisaoDaCifra>[]));
       expect(
         find.text(
-          'O histórico desta cifra começa na próxima vez que você a trocar.',
+          'As versões desta cifra aparecem aqui na próxima vez que você a trocar.',
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('revisões guardadas'), findsNothing);
+      expect(find.textContaining('últimas versões'), findsNothing);
     });
 
     testWidgets('se a ponte falha, o erro aparece e dá para tentar de novo', (
@@ -368,12 +380,12 @@ void main() {
     ) async {
       final ponte = _Ponte(tres());
       await abrir(tester, ponte);
-      await menu(tester, 'r1', 'Usar esta');
+      await tocar(tester, 'usar-r1');
 
       expect(ponte.chamadas, <String>['usar:r1']);
       expect(
         find.text(
-          'A revisão escolhida passou a ser a em uso. A anterior continua no histórico.',
+          'Pronto: esta versão está em uso. A anterior continua guardada.',
         ),
         findsOneWidget,
       );
@@ -392,10 +404,13 @@ void main() {
       tester,
     ) async {
       await abrir(tester, _Ponte(tres()));
+      expect(find.byKey(const ValueKey<String>('usar-r3')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('comparar-r3')), findsNothing);
+      // As outras duas têm os dois à vista, sem abrir menu.
+      expect(find.text('Voltar para esta'), findsNWidgets(2));
+      expect(find.text('Comparar'), findsNWidgets(2));
       await tester.tap(find.byKey(const ValueKey<String>('acoes-r3')));
       await tester.pumpAndSettle();
-      expect(find.text('Usar esta'), findsNothing);
-      expect(find.text('Comparar com a em uso'), findsNothing);
       expect(find.text('Fixar'), findsOneWidget);
     });
 
@@ -405,7 +420,7 @@ void main() {
         final ponte = _Ponte(tres())
           ..falhaAoMudar = StateError('revisão sumiu');
         await abrir(tester, ponte);
-        await menu(tester, 'r1', 'Usar esta');
+        await tocar(tester, 'usar-r1');
 
         await esperarDetalheDoErro(tester, 'revisão sumiu');
         expect(
@@ -443,7 +458,7 @@ void main() {
           findsOneWidget,
         );
 
-        await menu(tester, 'r2', 'Manter a minha');
+        await tocar(tester, 'manter-r2');
 
         expect(ponte.chamadas, <String>['manter:r2']);
         expect(
@@ -462,7 +477,7 @@ void main() {
           reason: 'a cifra do músico continua em uso',
         );
         expect(
-          find.text('Mantive a sua. A da banda continua no histórico.'),
+          find.text('Mantive a sua. A da banda continua nas versões.'),
           findsOneWidget,
         );
       },
@@ -472,8 +487,6 @@ void main() {
       tester,
     ) async {
       await abrir(tester, _Ponte(tres()));
-      await tester.tap(find.byKey(const ValueKey<String>('acoes-r1')));
-      await tester.pumpAndSettle();
       expect(find.text('Manter a minha'), findsNothing);
     });
   });
@@ -484,7 +497,7 @@ void main() {
       await abrir(tester, ponte);
       await menu(tester, 'r1', 'Fixar');
       expect(ponte.chamadas, <String>['fixar:r1:true']);
-      expect(find.text('Revisão fixada.'), findsOneWidget);
+      expect(find.text('Versão fixada.'), findsOneWidget);
       expect(find.text('Fixada'), findsNWidgets(2));
     });
 
@@ -499,7 +512,7 @@ void main() {
       await tester.tap(find.text('Soltar'));
       await tester.pumpAndSettle();
       expect(ponte.chamadas, <String>['fixar:r2:false']);
-      expect(find.text('Revisão solta.'), findsOneWidget);
+      expect(find.text('Versão solta.'), findsOneWidget);
       expect(find.text('Fixada'), findsNothing);
     });
   });
@@ -510,10 +523,10 @@ void main() {
       await abrir(tester, ponte);
       await menu(tester, 'r1', 'Apagar');
 
-      expect(find.text('Apagar esta revisão?'), findsOneWidget);
+      expect(find.text('Apagar esta versão?'), findsOneWidget);
       expect(
         find.text(
-          'Ela sai do histórico e não dá para recuperar. A cifra em uso não muda.',
+          'Não dá para recuperar depois. A cifra em uso não muda.',
         ),
         findsOneWidget,
       );
@@ -533,8 +546,7 @@ void main() {
 
       expect(ponte.chamadas, <String>['apagar:r1']);
       expect(find.byKey(const ValueKey<String>('revisao-r1')), findsNothing);
-      expect(find.text('Revisão apagada.'), findsOneWidget);
-      expect(find.text('2 de 20 revisões guardadas'), findsOneWidget);
+      expect(find.text('Versão apagada.'), findsOneWidget);
     });
 
     testWidgets('a em uso não se apaga e diz por quê', (tester) async {
@@ -548,7 +560,7 @@ void main() {
       );
       await tester.tap(find.text('Apagar'));
       await tester.pumpAndSettle();
-      expect(find.text('Apagar esta revisão?'), findsNothing);
+      expect(find.text('Apagar esta versão?'), findsNothing);
       expect(ponte.chamadas, isEmpty);
     });
 
@@ -557,10 +569,10 @@ void main() {
       await abrir(tester, ponte);
       await tester.tap(find.byKey(const ValueKey<String>('acoes-r2')));
       await tester.pumpAndSettle();
-      expect(find.text('Solte a revisão antes de apagá-la.'), findsOneWidget);
+      expect(find.text('Solte a versão antes de apagá-la.'), findsOneWidget);
       await tester.tap(find.text('Apagar'));
       await tester.pumpAndSettle();
-      expect(find.text('Apagar esta revisão?'), findsNothing);
+      expect(find.text('Apagar esta versão?'), findsNothing);
       expect(ponte.chamadas, isEmpty);
     });
 
@@ -578,60 +590,149 @@ void main() {
     });
   });
 
-  group('comparar', () {
-    testWidgets('mostra o que sai e o que entra em relação à em uso', (
+  const emUso =
+      '{key: G}\n{title: Santo}\n\n[Refrão]\n[C]Santo é o [G]dia\n[G]Vem ver\n';
+  const velha =
+      '{key: G}\n{title: Santo}\n\n[Refrão]\n[D]Santo é o [G]dia\n[G]Vem ver\n';
+  _Ponte comTextos() => _Ponte(
+    tres(),
+    textos: <String, String>{
+      'r1': velha,
+      'r2': velha.replaceFirst('key: G', 'key: A'),
+      'r3': emUso,
+    },
+  );
+
+  group('o que mudou, em palavras', () {
+    testWidgets('cada versão diz o que mudou em relação à anterior', (
       tester,
     ) async {
-      final ponte = _Ponte(
-        tres(),
-        textos: <String, String>{
-          'r3': '{title: Santo}\n[C]Santo\n[G]Santo\n',
-          'r1': '{title: Santo}\n[D]Santo\n[G]Santo\n',
-        },
+      await abrir(tester, comTextos());
+      Finder na(String rev, String frase) => find.descendant(
+        of: find.byKey(ValueKey<String>('revisao-$rev')),
+        matching: find.text(frase),
       );
-      await abrir(tester, ponte);
-      await menu(tester, 'r1', 'Comparar com a em uso');
-
-      expect(ponte.chamadas, <String>[
-        'ler:r3',
-        'ler:r1',
-      ], reason: 'lê a em uso (antes) e a escolhida (depois)');
-      expect(find.text('O que muda'), findsOneWidget);
+      expect(na('r1', 'Primeira versão'), findsOneWidget);
+      expect(na('r2', 'Tom de G para A'), findsOneWidget);
       expect(
-        find.text(
-          'O que sai (−) e o que entra (+) se você usar esta revisão no lugar da em uso.',
-        ),
+        na('r3', 'Tom de A para G · Refrão: 1 acorde trocado'),
         findsOneWidget,
       );
-      expect(find.text('− [C]Santo'), findsOneWidget);
-      expect(find.text('+ [D]Santo'), findsOneWidget);
-      expect(find.text('  {title: Santo}'), findsOneWidget);
-      expect(find.text('  [G]Santo'), findsOneWidget);
+      expect(find.textContaining('['), findsNothing);
+      expect(find.textContaining('{'), findsNothing);
     });
 
-    testWidgets('duas cifras com as mesmas linhas dizem isso', (tester) async {
-      final ponte = _Ponte(
-        tres(),
-        textos: <String, String>{'r3': 'a\nb\n', 'r1': 'a\nb\n'},
-      );
-      await abrir(tester, ponte);
-      await menu(tester, 'r1', 'Comparar com a em uso');
-      expect(find.text('As duas cifras têm as mesmas linhas.'), findsOneWidget);
-    });
-
-    testWidgets('"Usar esta" na comparação usa a revisão e volta à lista', (
+    testWidgets('mais de duas mudanças: duas frases e quantas faltam', (
       tester,
     ) async {
-      final ponte = _Ponte(
-        tres(),
-        textos: <String, String>{'r3': 'a\n', 'r1': 'b\n'},
+      await abrir(
+        tester,
+        _Ponte(
+          <RevisaoDaCifra>[_rev('r1'), _rev('r2', pai: 'r1', emUso: true)],
+          textos: <String, String>{
+            'r1': '{key: G}\n{tempo: 90}\n[Verso]\num\n\n[Refrão]\ndois\n',
+            'r2': '{key: A}\n{tempo: 80}\n[Verso]\n[C]um\n\n[Refrão]\n[D]dois\n',
+          },
+        ),
       );
+      expect(
+        find.text('Tom de G para A · Andamento de 90 para 80 · e mais 2 mudanças'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a versão que não se lê fica sem a frase, e a lista aparece', (
+      tester,
+    ) async {
+      // A r3 partiu da r1, não da vizinha: a r2 ilegível não a atrapalha.
+      final ponte = comTextos()
+        ..falhaAoLer = 'r2'
+        ..revisoes = <RevisaoDaCifra>[
+          ...tres().take(2),
+          _rev('r3', emUso: true, pai: 'r1'),
+        ];
       await abrir(tester, ponte);
-      await menu(tester, 'r1', 'Comparar com a em uso');
-      await tester.tap(find.widgetWithText(FilledButton, 'Usar esta'));
+      expect(find.byType(Card), findsNWidgets(3));
+      expect(find.text('Primeira versão'), findsOneWidget);
+      expect(find.text('Refrão: 1 acorde trocado'), findsOneWidget);
+      expect(find.textContaining('Tom de'), findsNothing);
+      await tocar(tester, 'comparar-r2');
+      await esperarDetalheDoErro(tester, 'não abre: r2');
+    });
+  });
+
+  group('comparar', () {
+    testWidgets('diz em frases e desenha só a linha que mudou', (tester) async {
+      await abrir(tester, comTextos());
+      await tocar(tester, 'comparar-r1');
+
+      expect(find.text('O que muda'), findsOneWidget);
+      expect(find.text('Refrão: 1 acorde trocado'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('linha-saiu-0-0')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('linha-entrou-0-0')),
+        findsOneWidget,
+      );
+      LinhasDaCifra em(String chave) => tester.widget<LinhasDaCifra>(
+        find.descendant(
+          of: find.byKey(ValueKey<String>(chave)),
+          matching: find.byType(LinhasDaCifra),
+        ),
+      );
+      expect(em('linha-saiu-0-0').linhas.single.chords.first.chord, 'C');
+      expect(em('linha-entrou-0-0').linhas.single.chords.first.chord, 'D');
+
+      await tester.tap(find.text('Ver a cifra inteira'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<LinhasDaCifra>(find.byType(LinhasDaCifra)).linhas,
+        hasLength(2),
+      );
+      await tester.tap(find.text('Ver só o que muda'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('linha-saiu-0-0')), findsOneWidget);
+    });
+
+    testWidgets('várias linhas e partes mudadas aparecem todas', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        _Ponte(
+          tres(),
+          textos: <String, String>{
+            'r3': emUso,
+            'r1':
+                '[Refrão]\n[D]Santo é o [G]dia\n[A]Vem ver\n\n[Ponte]\n[C]Ô ô\n',
+          },
+        ),
+      );
+      await tocar(tester, 'comparar-r1');
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.remove), findsNWidgets(2));
+      expect(find.byIcon(Icons.add), findsNWidgets(3));
+      expect(find.text('Parte nova: Ponte'), findsOneWidget);
+    });
+
+    testWidgets('duas versões iguais dizem isso', (tester) async {
+      await abrir(
+        tester,
+        _Ponte(tres(), textos: <String, String>{'r3': emUso, 'r1': emUso}),
+      );
+      await tocar(tester, 'comparar-r1');
+      expect(find.text('As duas versões são iguais.'), findsOneWidget);
+    });
+
+    testWidgets('“Voltar para esta” na comparação usa a versão e volta', (
+      tester,
+    ) async {
+      final ponte = comTextos();
+      await abrir(tester, ponte);
+      await tocar(tester, 'comparar-r1');
+      await tester.tap(find.widgetWithText(FilledButton, 'Voltar para esta'));
       await tester.pumpAndSettle();
 
-      expect(ponte.chamadas, <String>['ler:r3', 'ler:r1', 'usar:r1']);
+      expect(ponte.chamadas, <String>['usar:r1']);
       expect(find.text('O que muda'), findsNothing);
       expect(
         find.descendant(
@@ -640,19 +741,18 @@ void main() {
         ),
         findsOneWidget,
       );
+      // A que ficou para a frente não se “volta” a ela.
+      expect(find.text('Usar esta'), findsNWidgets(2));
     });
 
     testWidgets('voltar da comparação sem usar não move nada', (tester) async {
-      final ponte = _Ponte(
-        tres(),
-        textos: <String, String>{'r3': 'a\n', 'r1': 'b\n'},
-      );
+      final ponte = comTextos();
       await abrir(tester, ponte);
-      await menu(tester, 'r1', 'Comparar com a em uso');
+      await tocar(tester, 'comparar-r1');
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
 
-      expect(ponte.chamadas, <String>['ler:r3', 'ler:r1']);
+      expect(ponte.chamadas, isEmpty);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey<String>('revisao-r3')),
@@ -661,5 +761,30 @@ void main() {
         findsOneWidget,
       );
     });
+
+    for (final (tamanho, letra) in <(Size, double)>[
+      (const Size(360, 640), 1),
+      (const Size(375, 667), 2),
+      (const Size(1440, 900), 1),
+    ]) {
+      testWidgets('cabe em $tamanho, letra a $letra', (tester) async {
+        final ponte = comTextos();
+        await abrir(tester, ponte);
+        tester.view.physicalSize = tamanho;
+        tester.platformDispatcher.textScaleFactorTestValue = letra;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey<String>('comparar-r1')),
+          200,
+        );
+        await tocar(tester, 'comparar-r1');
+        expect(
+          find.byKey(const Key('comparacao-usar')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

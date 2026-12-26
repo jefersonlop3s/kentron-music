@@ -3169,8 +3169,8 @@
   "eventoRevisaoApagarTitulo": "Delete this event version?",
   "eventoRevisaoApagarCorpo": "It leaves the history and cannot be recovered. The event in use does not change.",
   "eventoRevisaoNaoApagaEmUso": "The event in use cannot be deleted. Use another one first.",
-  "revisaoHistoricoTitulo": "Chart history",
-  "revisaoContagem": "{n} of {limite} revisions kept",
+  "revisaoHistoricoTitulo": "Chart versions",
+  "revisaoContagem": "{n} of {limite} versions kept",
   "@revisaoContagem": {
     "placeholders": {
       "n": {
@@ -3181,11 +3181,11 @@
       }
     }
   },
-  "revisaoVazia": "The history of this chart starts the next time you replace it.",
+  "revisaoVazia": "Versions of this chart show up here the next time you replace it.",
   "revisaoEmUso": "In use",
   "revisaoFixa": "Pinned",
   "revisaoPendente": "From the band, waiting for you",
-  "revisaoOrigemAnterior": "From before the history",
+  "revisaoOrigemAnterior": "The one that was already here",
   "revisaoOrigemDigitada": "Typed",
   "revisaoOrigemColada": "Pasted",
   "revisaoOrigemArquivo": "Imported from a file",
@@ -3204,22 +3204,22 @@
   "revisaoSemData": "no date",
   "revisaoUsar": "Use this one",
   "revisaoManterMinha": "Keep mine",
-  "revisaoMantida": "Kept yours. The band's stays in the history.",
-  "revisaoComparar": "Compare with the one in use",
+  "revisaoMantida": "Kept yours. The band's stays among the versions.",
+  "revisaoComparar": "Compare",
   "revisaoFixar": "Pin",
   "revisaoSoltar": "Unpin",
   "revisaoApagar": "Delete",
   "revisaoNaoApagaEmUso": "The chart in use cannot be deleted. Use another one first.",
-  "revisaoNaoApagaFixa": "Unpin the revision before deleting it.",
-  "revisaoApagarTitulo": "Delete this revision?",
-  "revisaoApagarCorpo": "It leaves the history and cannot be recovered. The chart in use does not change.",
+  "revisaoNaoApagaFixa": "Unpin the version before deleting it.",
+  "revisaoApagarTitulo": "Delete this version?",
+  "revisaoApagarCorpo": "It cannot be recovered. The chart in use does not change.",
   "revisaoCompararTitulo": "What changes",
-  "revisaoCompararLegenda": "What leaves (−) and what enters (+) if you use this revision instead of the one in use.",
-  "revisaoSemDiferenca": "The two charts have the same lines.",
-  "revisaoUsada": "The revision you chose is now in use. The previous one stays in the history.",
-  "revisaoFixada": "Revision pinned.",
-  "revisaoSolta": "Revision unpinned.",
-  "revisaoApagada": "Revision deleted.",
+  "revisaoCompararLegenda": "What leaves (−) and what enters (+) if you use this version instead of the one in use.",
+  "revisaoSemDiferenca": "The two versions are the same.",
+  "revisaoUsada": "Done: this version is in use. The previous one is still kept.",
+  "revisaoFixada": "Version pinned.",
+  "revisaoSolta": "Version unpinned.",
+  "revisaoApagada": "Version deleted.",
   "revisaoAvisoTrocada": "The chart of {titulo} was replaced. The previous one was kept.",
   "@revisaoAvisoTrocada": {
     "placeholders": {
@@ -3239,7 +3239,7 @@
     }
   },
   "revisaoAcaoUsarGerada": "Use the generated one",
-  "revisaoUsandoGerada": "The generated chart is now in use. Yours stays in the history.",
+  "revisaoUsandoGerada": "The generated chart is in use. Yours stays among the versions.",
   "revisaoAvisoJaEmUso": "That chart is already the one {titulo} uses.",
   "@revisaoAvisoJaEmUso": {
     "placeholders": {
@@ -3592,5 +3592,171 @@
   "editorOutroAcorde": "Another chord",
   "editorNomePareceAcorde": "This name looks like a chord. Write, for example, “Part A”.",
   "editorLinhasSoDeAcordes": "The blank lines have chords only.",
-  "editorPorAcorde": "Add chord"
+  "editorPorAcorde": "Add chord",
+  "diaOntem": "Yesterday",
+  "revisaoGuardadas": "The app keeps the last {limite} versions. Going back to one does not delete the others, and a pinned one never leaves the list.",
+  "@revisaoGuardadas": {
+    "placeholders": {
+      "limite": {
+        "type": "int"
+      }
+    }
+  },
+  "revisaoPrimeira": "First version",
+  "revisaoVoltarParaEsta": "Go back to this one",
+  "revisaoVerInteira": "See the whole chart",
+  "revisaoSai": "Leaves",
+  "revisaoEntra": "Enters",
+  "mudancaTom": "Key from {de} to {para}",
+  "@mudancaTom": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaAcordesNoTomNovo": "The chords follow the new key.",
+  "mudancaAndamento": "Tempo from {de} to {para}",
+  "@mudancaAndamento": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaCompasso": "Time signature from {de} to {para}",
+  "@mudancaCompasso": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaCapotraste": "Capo from {de} to {para}",
+  "@mudancaCapotraste": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaNome": "Song name or artist changed",
+  "mudancaOutrosDados": "Other song details changed",
+  "mudancaParteNova": "New part: {parte}",
+  "@mudancaParteNova": {
+    "placeholders": {
+      "parte": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaParteTirada": "Part removed: {parte}",
+  "@mudancaParteTirada": {
+    "placeholders": {
+      "parte": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaParteMovida": "moved",
+  "mudancaParteRenomeada": "{de} is now called {para}",
+  "@mudancaParteRenomeada": {
+    "placeholders": {
+      "de": {
+        "type": "String"
+      },
+      "para": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaNaParte": "{parte}: {oQue}",
+  "@mudancaNaParte": {
+    "placeholders": {
+      "parte": {
+        "type": "String"
+      },
+      "oQue": {
+        "type": "String"
+      }
+    }
+  },
+  "mudancaSemNome": "Unnamed part",
+  "mudancaAcordesTrocados": "{n, plural, =1{1 chord changed} other{{n} chords changed}}",
+  "@mudancaAcordesTrocados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaAcordesNovos": "{n, plural, =1{1 new chord} other{{n} new chords}}",
+  "@mudancaAcordesNovos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaAcordesTirados": "{n, plural, =1{1 chord removed} other{{n} chords removed}}",
+  "@mudancaAcordesTirados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaAcordesMovidos": "{n, plural, =1{1 chord moved to another syllable} other{{n} chords moved to another syllable}}",
+  "@mudancaAcordesMovidos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaPalavras": "{n, plural, =1{1 word corrected} other{{n} words corrected}}",
+  "@mudancaPalavras": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaLinhasNovas": "{n, plural, =1{1 new line} other{{n} new lines}}",
+  "@mudancaLinhasNovas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaLinhasTiradas": "{n, plural, =1{1 line removed} other{{n} lines removed}}",
+  "@mudancaLinhasTiradas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "mudancaMais": "and {n, plural, =1{1 more change} other{{n} more changes}}",
+  "@mudancaMais": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "revisaoVerSoMudancas": "See only what changes"
 }

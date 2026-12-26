@@ -357,6 +357,42 @@ Widget _banda(BandaDaTela banda) => BandaPage(
   ),
 );
 
+/// Três versões inventadas: a primeira, a da banda com o tom novo e a em uso.
+const _textosDasVersoes = <String, String>{
+  'r1':
+      '{key: G}\n{tempo: 96}\n\n[Verso 1]\n[G]Eu deixei a janela aberta [D/F#]pra ouvir o trem passar\n\n'
+      '[Refrão]\n[C]Fica mais um [D]pouco, a noite é [G]nossa\n[C]Deixa o relógio [D]errar de pro[G]pósito\n',
+  'r2':
+      '{key: A}\n{tempo: 96}\n\n[Verso 1]\n[A]Eu deixei a janela aberta [E/G#]pra ouvir o trem passar\n\n'
+      '[Refrão]\n[D]Fica mais um [E]pouco, a noite é [A]nossa\n[D]Deixa o relógio [E]errar de pro[A]pósito\n\n'
+      '[Verso 2]\n[A]O café ficou na mesa\n',
+  'r3':
+      '{key: G}\n{tempo: 96}\n\n[Verso 1]\n[G]Eu deixei a janela aberta [D/F#]pra ouvir o trem passar\n\n'
+      '[Refrão]\n[Am7]Fica mais um [D4]pouco, a noite é [G]nossa\n[C]Deixa o relógio [D]errar de pro[Em]pósito\n',
+};
+
+final _versoes = HistoricoDaCifra(
+  limite: 20,
+  emUso: 'r3',
+  revisoes: <RevisaoDaCifra>[
+    for (final (rev, origem, autor, em) in <(String, OrigemDaCifra, String?, String)>[
+      ('r1', OrigemDaCifra.colada, null, '2026-12-12T15:00:00Z'),
+      ('r2', OrigemDaCifra.banda, 'Bruno', '2026-12-20T23:40:00Z'),
+      ('r3', OrigemDaCifra.digitada, null, '2026-12-26T18:06:00Z'),
+    ])
+      RevisaoDaCifra(
+        rev: rev,
+        origem: origem,
+        autor: autor,
+        em: em,
+        pai: rev == 'r1' ? null : 'r1',
+        fixa: false,
+        pendente: false,
+        emUso: rev == 'r3',
+      ),
+  ],
+);
+
 void main() {
   preparar('telas_de_musica_e_banda');
 
@@ -475,12 +511,23 @@ void main() {
     cena('historico-cifra-$nome', (tester) async {
       await montar(
         tester,
-        const RevisoesDaCifraPage(obraId: rua, titulo: 'Rua da Estação'),
+        RevisoesDaCifraPage(
+          obraId: rua,
+          titulo: 'Rua da Estação',
+          listar: ({required baseDir, required id}) async => _versoes,
+          ler: ({required baseDir, required id, required rev}) async =>
+              _textosDasVersoes[rev]!,
+          agora: () => DateTime(2026, 12, 26, 21),
+        ),
         tamanho: tamanho,
       );
       await foto(tester, 'historico-cifra-$nome');
       await tocar(tester, find.byIcon(Icons.more_vert).first);
       await foto(tester, 'historico-cifra-$nome-menu');
+      navegador(tester).pop();
+      await assentar(tester);
+      await tocar(tester, find.text('Comparar').first);
+      await foto(tester, 'historico-cifra-$nome-comparar');
     });
     for (final (tela, abrir) in <(String, Widget Function())>[
       (

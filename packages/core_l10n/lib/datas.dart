@@ -34,3 +34,27 @@ String diaDaSemana(DateTime dia, String locale) =>
 /// Um número com uma casa, na escrita do idioma: `1,4` ou `1.4`.
 String comUmaCasa(double valor, String locale) =>
     NumberFormat('0.0', locale).format(valor);
+
+/// O dia de algo que já passou, como a pessoa fala: “Hoje”, “Ontem”, “Domingo”
+/// na última semana, “12 de dezembro” antes disso. O ano só aparece quando não é
+/// o de [agora]. [hoje] e [ontem] vêm dos textos do app.
+String diaQuePassou(
+  DateTime quando,
+  String locale, {
+  required DateTime agora,
+  required String hoje,
+  required String ontem,
+}) {
+  final dias = DateTime.utc(agora.year, agora.month, agora.day)
+      .difference(DateTime.utc(quando.year, quando.month, quando.day))
+      .inDays;
+  if (dias == 0) return hoje;
+  if (dias == 1) return ontem;
+  if (dias > 1 && dias < 7) {
+    final dia = DateFormat.EEEE(locale).format(quando);
+    return '${dia[0].toUpperCase()}${dia.substring(1)}';
+  }
+  return quando.year == agora.year
+      ? DateFormat.MMMMd(locale).format(quando)
+      : DateFormat.yMMMMd(locale).format(quando);
+}

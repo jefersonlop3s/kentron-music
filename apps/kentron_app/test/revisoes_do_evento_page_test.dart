@@ -226,7 +226,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Culto de domingo'), findsOneWidget);
-    expect(find.text('De antes do histórico'), findsOneWidget);
+    expect(find.text('A que já existia'), findsOneWidget);
     expect(find.text('Recebida da banda'), findsOneWidget);
     expect(find.text('Da banda, esperando você'), findsOneWidget);
     expect(find.text('Em uso'), findsOneWidget);
@@ -282,7 +282,7 @@ void main() {
 
     await menu(tester, revBanda, 'Fixar');
     expect(chamadas, <String>['fixar:$revBanda:true']);
-    expect(find.text('Revisão fixada.'), findsOneWidget);
+    expect(find.text('Versão fixada.'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(ValueKey<String>('evento-revisao-$revBanda')),
@@ -297,7 +297,7 @@ void main() {
     // A barra anterior ainda está na tela: avança o relógio dela e espera a nova.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text('Revisão solta.'), findsOneWidget);
+    expect(find.text('Versão solta.'), findsOneWidget);
 
     // A em uso não se apaga: o item fica desabilitado e diz por quê.
     await tester.tap(find.byKey(ValueKey<String>('evento-acoes-$revMeu')));
@@ -370,7 +370,7 @@ void main() {
     );
     await tester.tap(find.byKey(ValueKey<String>('evento-acoes-$revBanda')));
     await tester.pumpAndSettle();
-    expect(find.text('Solte a revisão antes de apagá-la.'), findsOneWidget);
+    expect(find.text('Solte a versão antes de apagá-la.'), findsOneWidget);
   });
 
   testWidgets('compara com a em uso e "Usar esta" na comparação usa a versão', (

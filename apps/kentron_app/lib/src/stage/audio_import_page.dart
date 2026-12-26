@@ -2186,7 +2186,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               ),
           ] else if (_modeloEmUso == null) ...<Widget>[
             const SizedBox(height: 6),
-            FilledButton.tonalIcon(
+            OutlinedButton.icon(
               onPressed: () {
                 final escolhido = _modelosWhisper.firstWhere(
                   (m) => m.id == _modeloEscolhido,
@@ -2475,7 +2475,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
             ],
           ),
           const SizedBox(height: 8),
-          FilledButton.tonalIcon(
+          OutlinedButton.icon(
             onPressed: _medindoAfinacao || _caminho == null ? null : _medirAfinacao,
             icon: const Icon(Icons.tune),
             label: Text(l10n.afinacaoMeasure),
@@ -3524,7 +3524,7 @@ class _PesosDoSeparador extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: <Widget>[
-              FilledButton.tonalIcon(
+              OutlinedButton.icon(
                 onPressed: baixando ? null : onBaixar,
                 icon: const Icon(Icons.download_outlined, size: 18),
                 label: Text(l10n.pesosBaixar(megas)),

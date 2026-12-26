@@ -6,6 +6,8 @@
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md) (F5.1, o conteúdo do evento)
 **Relaciona-se com:** [ADR-0006](0006-song-bundle-v1.md) (o bundle e o manifesto como inventário), [ADR-0025](0025-vinculo-audio-obra.md) (a **versão** é a manifestação musical: gravação, arranjo, tom; esta ADR usa outra palavra de propósito, ver ponto 1), [ADR-0034](0034-backup-restauracao-e-agenda-no-calendario.md) (o Backup leva o diretório da obra) e [ADR-0039](0039-enviar-a-cifra-a-banda.md) (a cifra que chega e difere da do músico fica retida).
 
+**Nota de execução (2026-12-26, E-016, F4.4; não muda a decisão):** na tela, “revisão” se escreve **versão**. Cada uma diz em frases o que mudou, e a comparação desenha como cifra só as linhas que mudam. O limite de 20 e as regras de fixar e apagar são os mesmos.
+
 ## Contexto
 
 Hoje a cifra de uma obra é **um texto só**, e toda gravação o troca. Medido no código em 2026-12-15:
