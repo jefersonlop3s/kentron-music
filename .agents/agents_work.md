@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e016/fase-4-estudar — E-016, Fase 4 · Estudar e importar: seis entregas
+- **Início**: 2026-12-26 13:58 (UTC) · **Última atualização**: 2026-12-26 13:58 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `e016/fase-4-estudar` · **Worktrees**: `.claude/worktrees/ux-fase-4`
+- **Demanda**: "Prossiga com a Fase 4" (dono, 2026-12-26)
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (Estudo, importar áudio, editor e versões da cifra, pasta, planilha, casar áudios, projeção e monitor); testes e `apps/kentron_app/medicoes/ux/`; os cinco ARBs de `packages/core_l10n`; `docs/epics/E-016-experiencia-de-uso.md` e registros centrais
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
