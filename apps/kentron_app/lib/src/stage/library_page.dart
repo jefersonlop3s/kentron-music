@@ -119,7 +119,11 @@ class LibraryPage extends StatefulWidget {
     this.desfazer = desfazerRemocao,
     this.apagar = apagarRemovida,
     this.abrirImportarExport,
+    this.raiz,
   });
+
+  /// Raiz do `ajustes.json`; `null` usa a pasta real do usuário.
+  final String? raiz;
 
   /// A leitura da biblioteca; os testes injetam uma lista (sem tocar o disco).
   final Future<List<SongSummary>> Function({required String baseDir}) listar;
@@ -339,7 +343,7 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> _perguntarOrigem() async {
-    final origem = await perguntarOrigemDaMusica(context);
+    final origem = await perguntarOrigemDaMusica(context, raiz: widget.raiz);
     if (origem != null && mounted) await _adicionarDe(origem);
   }
 
@@ -966,7 +970,7 @@ class _LibraryPageState extends State<LibraryPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Text(l10n.bibliotecaVazia, style: KentronType.headlineSm),
           ),
-          ListaDeOrigens(aoEscolher: _adicionarDe),
+          ListaDeOrigens(aoEscolher: _adicionarDe, raiz: widget.raiz),
         ],
       );
     }

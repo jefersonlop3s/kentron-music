@@ -1153,17 +1153,11 @@ void main() {
               diretorioBase: '/tmp/kentron-onboarding-loja',
               carregarSistemaInicial: () async => SistemaDeNotacao.common,
               salvarSistemaEscolhido: (_) async {},
-              carregarLicencaInicial: () async => false,
-              salvarLicenca: (_) async {},
               salvarConcluido: () async {},
             ),
           ),
         ),
       );
-      await tester.pumpAndSettle();
-      // Passo 2 (importar repertório) mostra os caminhos reais de entrada e
-      // evita o corte do cartão de dica do passo 1 em 360×640.
-      await tester.tap(find.byKey(const Key('onboarding-primario')));
       await tester.pumpAndSettle();
       await _salvarImagem(
         tester,

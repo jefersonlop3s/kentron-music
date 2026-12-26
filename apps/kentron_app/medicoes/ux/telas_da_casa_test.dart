@@ -310,7 +310,10 @@ void main() {
 
   _tela(
     'biblioteca-vazia-cel',
-    () => LibraryPage(listar: ({required String baseDir}) async => const []),
+    () => LibraryPage(
+      raiz: '$raiz/vazia',
+      listar: ({required String baseDir}) async => const [],
+    ),
     redmi,
   );
   for (final (nome, antes) in <(String, Future<void> Function(WidgetTester))>[
@@ -635,18 +638,13 @@ void main() {
           diretorioBase: vazio,
           carregarSistemaInicial: () async => SistemaDeNotacao.common,
           salvarSistemaEscolhido: (_) async {},
-          carregarLicencaInicial: () async => false,
-          salvarLicenca: (_) async {},
           salvarConcluido: () async {},
         ),
         tamanho: t.value,
       );
-      for (var passo = 1; passo <= 3; passo++) {
-        if (passo > 1) {
-          await tocar(tester, find.byKey(const Key('onboarding-primario')));
-        }
-        await foto(tester, 'primeiro-uso-${t.key}-$passo');
-      }
+      await foto(tester, 'primeiro-uso-${t.key}-1');
+      await tocar(tester, find.byKey(const Key('onboarding-montarRepertorio')));
+      await foto(tester, 'primeiro-uso-${t.key}-2');
     });
   }
 }

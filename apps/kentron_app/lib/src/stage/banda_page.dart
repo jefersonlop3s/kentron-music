@@ -75,10 +75,7 @@ class BandaPage extends StatelessWidget {
   /// Guarda neste aparelho o nome com que a pessoa entrou.
   final ValueChanged<String> lembrarNome;
 
-  String get _nomeSugerido {
-    final nome = nomeDoAparelhoPadrao ?? ultimoNomeDito();
-    return cortarEmBytes(semFormatoInvisivel(nome), nomeDoAparelhoMaxBytes);
-  }
+  String get _nomeSugerido => nomeDoAparelhoPadrao ?? ultimoNomeDito();
 
   @override
   Widget build(BuildContext context) {
@@ -113,62 +110,26 @@ class BandaPage extends StatelessWidget {
 
   bool get _camera => cameraDisponivel ?? leitorDeQrDisponivel;
 
-  /// Lê o convite com [ler] (câmera ou texto colado) e abre a confirmação do nome.
   Future<void> _entrar(
     BuildContext context,
     BandaDaTela banda,
     LeitorDeQr ler,
-  ) async {
-    final lido = await ler(context);
-    if (lido == null || !context.mounted) return;
-    final convite = conviteNoTexto(lido);
-    final String nomeDaBanda;
-    try {
-      nomeDaBanda = deQueBanda(convite);
-    } on Object catch (erro) {
-      avisarErro(
-        ScaffoldMessenger.of(context),
-        CoreL10n.of(context).bandaFalhaConvite,
-        erro,
-      );
-      return;
-    }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => EntrarNaBandaPage(
-          banda: banda,
-          convite: convite,
-          nomeDaBanda: nomeDaBanda,
-          nomeSugerido: _nomeSugerido,
-          lembrarNome: lembrarNome,
-        ),
-      ),
-    );
-  }
+  ) => entrarComConvite(
+    context,
+    banda,
+    ler: ler,
+    deQueBanda: deQueBanda,
+    nomeSugerido: _nomeSugerido,
+    lembrarNome: lembrarNome,
+  );
 
-  Future<void> _criar(BuildContext context, BandaDaTela banda) async {
-    final bandas = banda is BandasDaTela ? banda : null;
-    final dados = await showDialog<(String, String, TipoDeGrupo)>(
-      context: context,
-      builder: (_) => _DialogoDeCriar(
+  Future<void> _criar(BuildContext context, BandaDaTela banda) =>
+      criarBandaPelaTela(
+        context,
+        banda,
         nomeSugerido: _nomeSugerido,
-        comTipo: bandas != null,
-        outra: bandas != null && bandas.grupos.isNotEmpty,
-      ),
-    );
-    if (dados == null || !context.mounted) return;
-    lembrarNome(dados.$2);
-    await _agir(
-      context,
-      () => bandas != null
-          ? bandas.criarGrupo(
-              nome: dados.$1,
-              nomeDoAparelho: dados.$2,
-              tipo: dados.$3,
-            )
-          : banda.criar(nomeDaBanda: dados.$1, nomeDoAparelho: dados.$2),
-    );
-  }
+        lembrarNome: lembrarNome,
+      );
 
   /// Dentro de uma banda, o nome dela é o título, e o que quase não se faz fica
   /// em “Mais opções”.
@@ -230,6 +191,77 @@ class BandaPage extends StatelessWidget {
   }
 }
 
+String _nomeQueCabe(String nome) =>
+    cortarEmBytes(semFormatoInvisivel(nome), nomeDoAparelhoMaxBytes);
+
+/// Lê o convite com [ler] (câmera ou texto colado) e abre a confirmação do nome.
+/// Devolve se a pessoa entrou ou ficou com o pedido na mão de quem a convidou.
+Future<bool> entrarComConvite(
+  BuildContext context,
+  BandaDaTela banda, {
+  required LeitorDeQr ler,
+  required BandaDoConvite deQueBanda,
+  required String nomeSugerido,
+  required ValueChanged<String> lembrarNome,
+}) async {
+  final lido = await ler(context);
+  if (lido == null || !context.mounted) return false;
+  final convite = conviteNoTexto(lido);
+  final String nomeDaBanda;
+  try {
+    nomeDaBanda = deQueBanda(convite);
+  } on Object catch (erro) {
+    avisarErro(
+      ScaffoldMessenger.of(context),
+      CoreL10n.of(context).bandaFalhaConvite,
+      erro,
+    );
+    return false;
+  }
+  final entrou = await Navigator.of(context).push<bool>(
+    MaterialPageRoute<bool>(
+      builder: (_) => EntrarNaBandaPage(
+        banda: banda,
+        convite: convite,
+        nomeDaBanda: nomeDaBanda,
+        nomeSugerido: _nomeQueCabe(nomeSugerido),
+        lembrarNome: lembrarNome,
+      ),
+    ),
+  );
+  return (entrou ?? false) || banda.entrada != null;
+}
+
+/// Pergunta os nomes e cria a banda. Devolve se criou.
+Future<bool> criarBandaPelaTela(
+  BuildContext context,
+  BandaDaTela banda, {
+  required String nomeSugerido,
+  required ValueChanged<String> lembrarNome,
+}) async {
+  final bandas = banda is BandasDaTela ? banda : null;
+  final dados = await showDialog<(String, String, TipoDeGrupo)>(
+    context: context,
+    builder: (_) => _DialogoDeCriar(
+      nomeSugerido: _nomeQueCabe(nomeSugerido),
+      comTipo: bandas != null,
+      outra: bandas != null && bandas.grupos.isNotEmpty,
+    ),
+  );
+  if (dados == null || !context.mounted) return false;
+  lembrarNome(dados.$2);
+  return _agir(
+    context,
+    () => bandas != null
+        ? bandas.criarGrupo(
+            nome: dados.$1,
+            nomeDoAparelho: dados.$2,
+            tipo: dados.$3,
+          )
+        : banda.criar(nomeDaBanda: dados.$1, nomeDoAparelho: dados.$2),
+  );
+}
+
 /// A frase do idioma do usuário para uma falha da banda.
 String textoDaFalha(CoreL10n l10n, Object erro) {
   if (erro is ErroDePareamento) {
@@ -254,17 +286,20 @@ String textoDaFalha(CoreL10n l10n, Object erro) {
 }
 
 /// Roda uma ação da banda; a falha vira uma faixa na tela, no idioma do usuário.
-Future<void> _agir(BuildContext context, Future<void> Function() acao) async {
+/// Devolve se deu certo.
+Future<bool> _agir(BuildContext context, Future<void> Function() acao) async {
   final l10n = CoreL10n.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
   try {
     await acao();
+    return true;
   } on Object catch (erro) {
     avisarErro(
       mensageiro,
       textoDaFalha(l10n, erro),
       erro is ErroDePareamento ? erro.detalhe ?? erro.mensagem : erro,
     );
+    return false;
   }
 }
 

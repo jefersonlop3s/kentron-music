@@ -1108,10 +1108,6 @@
   "@stageTime": {
     "description": "Label of the time signature / compass display in Stage Mode."
   },
-  "agendaTitle": "Service agenda",
-  "@agendaTitle": {
-    "description": "Title of the agenda screen: the list of services, rehearsals and events, each one with its songs."
-  },
   "agendaLoadFailed": "Could not load the agenda",
   "@agendaLoadFailed": {
     "description": "Shown when the core fails to read the agenda. The core's message appears next to it; a failure never becomes an empty list."
@@ -1758,28 +1754,10 @@
   "stemsImportarDica": "Pick the six WAVs and manifest.json — the check refuses stems from another recording.",
   "stemsImportarFalhou": "Could not import the stems",
   "stemsImportados": "Stems imported from the computer",
-  "onboardingStep": "Step {atual} of {total}",
   "onboardingSkip": "Skip",
   "onboardingBack": "Back",
-  "onboardingStart": "Start preparation",
   "onboardingContinue": "Continue",
   "onboardingEnter": "Enter the app",
-  "onboardingWelcomeKicker": "Welcome & how to use",
-  "onboardingHeadline": "Acoustic precision on stage and in the studio.",
-  "onboardingNotationTitle": "Default notation system",
-  "onboardingNotationHint": "You can change charts, transposing instruments and stage shortcuts later in Settings › Notation.",
-  "onboardingImportKicker": "Step 2 · Import your repertoire",
-  "onboardingImportHeadline": "Bring your repertoire to Kentron.",
-  "onboardingImportBody": "If you already have a repertoire, there is no need to type charts: import the files and the engine indexes key, BPM and structure.",
-  "onboardingAgendaKicker": "Step 3 · Schedule and license",
-  "onboardingAgendaHeadline": "Get ready for the next service.",
-  "onboardingAgendaBody": "Create the event, build the setlist and declare the license for the content you use.",
-  "onboardingLicenseTitle": "I declare the license for the content",
-  "primeiroUsoImportarCifraDetalhe": "ChordPro (.cho, .pro, .txt) or MusicXML",
-  "@primeiroUsoImportarCifraDetalhe": {
-    "description": "Files accepted by the chart import action (onboarding step 2 and Library)."
-  },
-  "primeiroUsoLicencaCorpo": "Charts and lyrics are my responsibility; the app records the provenance of what I import.",
   "cifraEditar": "Edit chart",
   "@cifraEditar": {
     "description": "Action/tooltip to open the native chart editor on an existing work (ADR-0057)."
@@ -1843,25 +1821,10 @@
   "@editorDescartar": {
     "description": "Confirm discard action of the dirty-exit confirmation dialog."
   },
-  "@primeiroUsoLicencaCorpo": {
-    "description": "Plain-language license declaration shown on the onboarding final step (ADR-0012)."
-  },
-  "onboardingMethodAudioDetail": "The MIR engine analyzes BPM, key and measure",
   "notationCommon": "Common",
   "notationLatin": "Latin",
   "notationGerman": "German",
   "notationNashville": "Nashville",
-  "@onboardingStep": {
-    "description": "Wizard step counter (1-based).",
-    "placeholders": {
-      "atual": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "navLibrary": "Library",
   "navStudy": "Study",
   "navBand": "Band",
@@ -3921,5 +3884,24 @@
   "monitorFaixaDetalhe": "The first two lines",
   "monitorRetorno": "Stage return",
   "monitorSoNestaTela": "The buttons change this screen only, not the main screen.",
-  "dicionarioSemDesenho": "No diagram for this chord"
+  "dicionarioSemDesenho": "No diagram for this chord",
+  "primeiroUsoPergunta": "How do you want to start?",
+  "primeiroUsoEntrar": "Join my band",
+  "primeiroUsoEntrarAjuda": "I have an invite",
+  "primeiroUsoRepertorio": "Build my repertoire",
+  "primeiroUsoRepertorioAjuda": "Audio, chart, folder or spreadsheet",
+  "primeiroUsoCriar": "Create a band",
+  "primeiroUsoCriarAjuda": "I lead and invite the musicians",
+  "primeiroUsoBackup": "Bring in a backup",
+  "primeiroUsoBackupAjuda": "I have used it on another device",
+  "primeiroUsoSemConta": "No account needed. What you import stays on this device.",
+  "primeiroUsoNotacaoPergunta": "How do you read chords?",
+  "primeiroUsoExemplo": "The [G]band came [Bm]down to the [C]square to [D]play",
+  "primeiroUsoLetras": "Letters",
+  "primeiroUsoNomes": "Note names",
+  "primeiroUsoGraus": "Numbers, by scale degree (Nashville)",
+  "primeiroUsoLetrasComH": "Letters, with H in place of B (German)",
+  "primeiroUsoNotacaoDepois": "You can change it anytime in Settings.",
+  "licencaDeclaro": "I am responsible for the charts and lyrics I bring in",
+  "licencaDeclaroAjuda": "The app records where each one came from."
 }

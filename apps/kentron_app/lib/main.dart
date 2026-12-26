@@ -71,8 +71,8 @@ Future<void> main() async {
     return;
   }
 
-  // Primeiro uso: sem onboarding concluído e com a biblioteca vazia, abre o
-  // fluxo de 3 telas (ADR-0023). Com acervo restaurado, entra direto no app;
+  // Primeiro uso: sem onboarding concluído e com a biblioteca vazia, abre a
+  // pergunta do primeiro uso (ADR-0070). Com acervo restaurado, entra direto no app;
   // com música na biblioteca, abre nela — o acervo é o que o usuário quer ver.
   final Widget telaInicial;
   if (icsInicial != null) {

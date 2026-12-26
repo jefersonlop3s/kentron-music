@@ -171,7 +171,7 @@ class _DialogoDeColarState extends State<_DialogoDeColar> {
 }
 
 /// Depois do convite: só o nome, e o pedido sai. A mesma tela mostra o número que
-/// a pessoa diz a quem a convidou.
+/// a pessoa diz a quem a convidou. Fecha com `true` quando a pessoa entrou.
 class EntrarNaBandaPage extends StatefulWidget {
   const EntrarNaBandaPage({
     super.key,
@@ -219,7 +219,7 @@ class _EntrarNaBandaPageState extends State<EntrarNaBandaPage> {
       await (banda is BandasDaTela
           ? banda.entrarEmGrupo(convite: widget.convite, nomeDoAparelho: nome)
           : banda.entrar(convite: widget.convite, nomeDoAparelho: nome));
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } on Object catch (erro) {
       if (mounted) {
         setState(() {

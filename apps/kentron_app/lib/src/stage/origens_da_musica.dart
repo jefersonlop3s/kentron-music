@@ -1,5 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/primeiro_uso.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// De onde vem uma música, na ordem em que se usa (E-016 F2.1 e F2.2). O áudio
@@ -9,9 +11,12 @@ enum OrigemDaMusica { audio, copiada, arquivo, pasta, planilha, casar, link }
 /// As origens, ditas pelo que a pessoa tem em mãos, não pelo formato. É a mesma
 /// lista no “Adicionar” e na Biblioteca vazia.
 class ListaDeOrigens extends StatelessWidget {
-  const ListaDeOrigens({super.key, required this.aoEscolher});
+  const ListaDeOrigens({super.key, required this.aoEscolher, this.raiz});
 
   final ValueChanged<OrigemDaMusica> aoEscolher;
+
+  /// Raiz do `ajustes.json`; `null` usa a pasta real do usuário.
+  final String? raiz;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +31,7 @@ class ListaDeOrigens extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Text(l10n.origemPergunta, style: KentronType.titleLg),
           ),
+          _DeclaracaoDeLicenca(raiz: raiz),
           for (final (origem, icone, nome, ajuda)
               in <(OrigemDaMusica, IconData, String, String)>[
                 (
@@ -84,8 +90,60 @@ class ListaDeOrigens extends StatelessWidget {
   }
 }
 
+/// A declaração de licença (ADR-0012), onde ela faz sentido: junto da primeira
+/// importação (E-016, F3.1). Some depois de declarada, e não impede importar.
+class _DeclaracaoDeLicenca extends StatefulWidget {
+  const _DeclaracaoDeLicenca({this.raiz});
+
+  final String? raiz;
+
+  @override
+  State<_DeclaracaoDeLicenca> createState() => _DeclaracaoDeLicencaState();
+}
+
+class _DeclaracaoDeLicencaState extends State<_DeclaracaoDeLicenca> {
+  late final bool _jaEstava = licencaJaDeclarada(raiz: widget.raiz);
+  bool _declaro = false;
+
+  void _marcar(bool? valor) {
+    final novo = valor ?? false;
+    try {
+      salvarLicencaDeclarada(novo, raiz: widget.raiz);
+      setState(() => _declaro = novo);
+    } on Object catch (erro) {
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        CoreL10n.of(context).comumNaoDeuCerto,
+        erro,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_jaEstava) return const SizedBox.shrink();
+    final l10n = CoreL10n.of(context);
+    return CheckboxListTile(
+      key: const Key('origem-licenca'),
+      value: _declaro,
+      onChanged: _marcar,
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text(l10n.licencaDeclaro, style: KentronType.bodyMd),
+      subtitle: Text(
+        l10n.licencaDeclaroAjuda,
+        style: KentronType.bodyMd.copyWith(
+          color: KentronColors.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
 /// Pergunta a origem numa folha; `null` se a pessoa fechou sem escolher.
-Future<OrigemDaMusica?> perguntarOrigemDaMusica(BuildContext context) =>
+Future<OrigemDaMusica?> perguntarOrigemDaMusica(
+  BuildContext context, {
+  String? raiz,
+}) =>
     showModalBottomSheet<OrigemDaMusica>(
       context: context,
       isScrollControlled: true,
@@ -95,6 +153,7 @@ Future<OrigemDaMusica?> perguntarOrigemDaMusica(BuildContext context) =>
       builder: (folha) => SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 16),
         child: ListaDeOrigens(
+          raiz: raiz,
           aoEscolher: (origem) => Navigator.of(folha).pop(origem),
         ),
       ),

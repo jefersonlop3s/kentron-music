@@ -47,8 +47,7 @@ Future<Widget> telaInicialComRestauracao({
   return const HomePage();
 }
 
-/// Se o primeiro uso deve abrir o onboarding (3 telas: importar · criar agenda ·
-/// declarar licença): ainda não concluído/pulado **e** biblioteca vazia.
+/// Se o primeiro uso deve abrir o onboarding: ainda não concluído/pulado **e** biblioteca vazia.
 ///
 /// Biblioteca com acervo (ex.: restaurada de backup) entra direto no app sem
 /// repetir o onboarding; falha ao ler o ajuste ou a biblioteca não bloqueia a

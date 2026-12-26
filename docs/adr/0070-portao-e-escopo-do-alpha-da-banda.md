@@ -2,6 +2,7 @@
 
 **Status**: **Aceita pelo dono em 2026-12-24** (respostas 1–8 às perguntas da E-006/alpha respondidas no chat nesta data)
 **Emenda 1 (decisão do dono, 2026-12-25):** *"Faz total sentido também. Recomendado"*. O §7 vale até o fim do alpha. Depois dele, a primeira tela pergunta o que a pessoa veio fazer, e “Entrar na minha banda” é a primeira resposta. A declaração de licença ([ADR-0012](0012-letra-fonte-alinhamento-e-limites.md)) continua e passa a acompanhar a primeira importação. E-016, F3.1.
+**Emenda 2 (decisão do dono, 2026-12-26):** *"podemos trabalhar a F3.1. prossiga com ela também"*. A emenda 1 deixa de esperar o fim do alpha: a primeira tela por propósito entra já, e o §7 deixa de valer. As respostas são “Entrar na minha banda”, “Montar meu repertório”, “Criar uma banda” e “Trazer um backup”, e todas são possíveis desde a primeira abertura. O resto do escopo do alpha (§1 a §6 e §8) não muda.
 **Data**: 2026-12-24
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md)
@@ -19,7 +20,7 @@ O mapa do alpha da banda ([ROADMAP · Alpha da banda](../ROADMAP.md), [E-006 · 
 4. **Bluetooth (respondida).** O dono deixa o **Wi-Fi** como transporte do pareamento agora; **iPhone, quando compatível, segue 100% Wi-Fi**; Android **pode ter a opção Bluetooth depois**, mas **não é obrigatório agora**. O Bluetooth (F5.13/spike S7) sai do portão do alpha.
 5. **QR pela câmera (respondida).** O dono confirma que **já validou a câmera lendo o QR entre o Mac (gerando o QR) e o Moto Edge (entrando na banda)**. O texto do convite colado continua como alternativa.
 6. **Líder presente (parcial).** Para abrir a votação do âncora/desempatar e para o mapeamento automático, o dono escolheu **B: a pessoa marcada como líder/administração na formação local**; os detalhes da liderança plural (ADR-0038) serão tratados "no momento apropriado" (frente E-012).
-7. **Primeira abertura — F5.10 (fechada).** O dono concorda que o mínimo é **Onboarding + Importar repertório/planilha + Restaurar backup**, sem outros atalhos por enquanto.
+7. **Primeira abertura — F5.10 (fechada; valeu até a emenda 2, de 2026-12-26).** O dono concorda que o mínimo é **Onboarding + Importar repertório/planilha + Restaurar backup**, sem outros atalhos por enquanto.
 8. **Prova com dois aparelhos (encaminhada).** O dono tem outro celular, mas **não acessível no momento**; vai ver com **familiares** um aparelho para o teste de dois celulares + Wi-Fi. A prova física com dois aparelhos e Wi-Fi com isolamento de clientes fica a agendar.
 
 ## Consequências

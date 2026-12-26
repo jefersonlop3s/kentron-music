@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:kentron_app/src/stage/ajuste_local.dart';
 import 'package:kentron_app/src/stage/idioma.dart' show arquivoDeAjustes;
 
 /// O estado do **primeiro uso** no `ajustes.json`: se o onboarding já foi
@@ -55,11 +56,12 @@ Future<bool> carregarOnboardingConcluido({String? raiz}) =>
 Future<void> concluirOnboarding({String? raiz}) =>
     _gravarBooleano(chaveOnboardingConcluido, true, raiz: raiz);
 
-/// Se o músico declarou a licença do conteúdo no onboarding.
-Future<bool> carregarLicencaDeclarada({String? raiz}) =>
-    _lerBooleano(chaveLicencaDeclarada, raiz: raiz);
+/// Se o músico já declarou a licença do conteúdo. Lê na hora: a caixa não pode
+/// aparecer e sumir na frente de quem já declarou.
+bool licencaJaDeclarada({String? raiz}) =>
+    lerAjuste(chaveLicencaDeclarada, raiz: raiz) == true;
 
 /// Guarda a declaração de licença (texto livre decidido em 2026-11-27; aqui é
 /// só o ato declarado — a procedência de cada obra continua no núcleo).
-Future<void> salvarLicencaDeclarada(bool valor, {String? raiz}) =>
-    _gravarBooleano(chaveLicencaDeclarada, valor, raiz: raiz);
+void salvarLicencaDeclarada(bool valor, {String? raiz}) =>
+    gravarAjuste(chaveLicencaDeclarada, valor, raiz: raiz);
