@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/friendly-planck-7reo1r — teste de música para partitura por stems
+- **Início**: 2026-12-26 15:23 (UTC) · **Última atualização**: 2026-12-26 15:23 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
+- **Demanda**: dono: continuidade de "riffs e partitura" (teste em música real antes das ADRs).
+- **Paths sob edição**: `crates/mir_engine/examples/partitura_stems.rs` (novo; exemplo, fora do produto)
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
 - **Início**: 2026-12-26 14:08 (UTC) · **Última atualização**: 2026-12-26 14:58 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/adocao-cohere-asr` (worktree separado; commits `e1c67a7`, `bac637f`, `54bb9ac`, `99a96cf`) · **Worktrees**: `app-music-wt-adocao-cohere-asr`
