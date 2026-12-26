@@ -2,11 +2,11 @@
 
 ## [feat] E-016 F4.3: Editor de cifra sem código (2026-12-26)
 
-- O editor de cifra desfaz e refaz: ↶ e ↷ ficam na barra e valem para acorde, letra, partes e texto.
+- O editor de cifra desfaz e refaz: ↶ e ↷ ficam embaixo, ao lado de “Salvar cifra”, e valem para acorde, letra, partes e texto.
 - “Editar letra e partes” corrige palavra, cria, move e tira parte sem escrever código. O acorde acompanha a palavra em que está.
 - Tocar numa palavra mostra primeiro os acordes que a música já usa. As notas e as variações ficam em “Outro acorde”.
 - Palavra com mais de um acorde pergunta qual deles muda; antes, a troca apagava os outros. Linha só de acordes se edita acorde por acorde.
-- ChordPro e JSON foram para “Mais opções”, em “Texto (avançado)”. “Salvar cifra” fica embaixo, à vista.
+- ChordPro e JSON foram para “Mais opções”, em “Texto (avançado)”. A barra fica para o nome da música.
 
 ## [feat] E-016 F4.2: Importar áudio em língua de ensaio (2026-12-26)
 

@@ -688,20 +688,6 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
           title: NomeDaTela(widget.titulo, detalhe: l10n.cifraEditar),
           actions: acoesDaBarra(context, <AcaoDaBarra>[
             AcaoDaBarra(
-              chave: const Key('editor-desfazer'),
-              icone: Icons.undo,
-              nome: l10n.comumDesfazer,
-              fazer: _podeDesfazer ? _desfazer : null,
-              fixa: true,
-            ),
-            AcaoDaBarra(
-              chave: const Key('editor-refazer'),
-              icone: Icons.redo,
-              nome: l10n.editorRefazer,
-              fazer: _podeRefazer ? _refazer : null,
-              fixa: true,
-            ),
-            AcaoDaBarra(
               chave: const Key('editor-texto-avancado'),
               icone: Icons.code,
               nome: l10n.editorTextoAvancado,
@@ -721,13 +707,31 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
                   heightFactor: 1,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        key: const Key('editor-salvar'),
-                        onPressed: _podeSalvar ? _salvar : null,
-                        child: Text(l10n.editorSalvar),
-                      ),
+                    // Embaixo, perto do polegar: ↶ e ↷ se usam a toda hora, e a
+                    // barra fica para o nome da música.
+                    child: Row(
+                      children: <Widget>[
+                        IconButton(
+                          key: const Key('editor-desfazer'),
+                          tooltip: l10n.comumDesfazer,
+                          onPressed: _podeDesfazer ? _desfazer : null,
+                          icon: const Icon(Icons.undo),
+                        ),
+                        IconButton(
+                          key: const Key('editor-refazer'),
+                          tooltip: l10n.editorRefazer,
+                          onPressed: _podeRefazer ? _refazer : null,
+                          icon: const Icon(Icons.redo),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            key: const Key('editor-salvar'),
+                            onPressed: _podeSalvar ? _salvar : null,
+                            child: Text(l10n.editorSalvar),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
