@@ -69,7 +69,8 @@ Widget _app({
         agenda ?? ({required String baseDir}) async => const <EventoAgenda>[],
     abrirBiblioteca: () => const Scaffold(body: Text('tela biblioteca fake')),
     abrirAgenda: () => const Scaffold(body: Text('tela agenda fake')),
-    abrirImportar: abrirImportar ?? () => const Scaffold(body: Text('tela importar fake')),
+    abrirImportar:
+        abrirImportar ?? () => const Scaffold(body: Text('tela importar fake')),
   ),
 );
 
@@ -297,4 +298,34 @@ void main() {
     expect(leituras, 2, reason: 'a Início relê ao receber o pop da filha');
   });
 
+  testWidgets(
+    'o próximo evento vem antes da biblioteca; sem evento à frente, a '
+    'biblioteca vem primeiro',
+    (tester) async {
+      for (final (data, agendaPrimeiro) in <(String, bool)>[
+        ('2026-12-20', true),
+        ('2026-11-01', false),
+      ]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          _app(
+            biblioteca: ({required String baseDir}) async => <SongSummary>[
+              _obra('a', 'Eu Sou Livre'),
+            ],
+            agenda: ({required String baseDir}) async => <EventoAgenda>[
+              _evento('ev1', 'Culto', data),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        double topo(String chave) =>
+            tester.getTopLeft(find.byKey(Key(chave), skipOffstage: false)).dy;
+        expect(topo('home-agenda') < topo('home-biblioteca'), agendaPrimeiro);
+        expect(
+          find.byKey(const Key('home-abrir-no-palco'), skipOffstage: false),
+          agendaPrimeiro ? findsOneWidget : findsNothing,
+        );
+      }
+    },
+  );
 }

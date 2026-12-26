@@ -128,6 +128,54 @@ class _HomePageState extends State<HomePage> {
         _eventos.isNotEmpty ||
         _erroBiblioteca != null ||
         _erroAgenda != null;
+    final temProximo = AgendaEmOrdem(
+      _eventos,
+      widget.relogio(),
+    ).proximos.isNotEmpty;
+    final daAgenda = <Widget>[
+      if (_erroAgenda != null) ...<Widget>[
+        const SizedBox(height: 20),
+        _FalhaNaHome(
+          key: const Key('home-erro-agenda'),
+          mensagem: l10n.homeAgendaLoadFailed,
+          detalhe: _erroAgenda!,
+          aoTentarNovamente: _carregar,
+        ),
+      ] else if (_eventos.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 20),
+        _SecaoDaAgenda(
+          agora: widget.relogio(),
+          eventos: _eventos,
+          l10n: l10n,
+          aoAbrir: () => _abrir(widget.abrirAgenda),
+          aoAbrirNoPalco: (evento) => _abrir(
+            () => abrirEventoNoPalco(
+              widget.abrirSetlist,
+              evento,
+              widget.diretorioBase ?? bibliotecaDir(),
+            ),
+          ),
+        ),
+      ],
+    ];
+    final daBiblioteca = <Widget>[
+      if (_erroBiblioteca != null) ...<Widget>[
+        const SizedBox(height: 20),
+        _FalhaNaHome(
+          key: const Key('home-erro-biblioteca'),
+          mensagem: l10n.homeLibraryLoadFailed,
+          detalhe: _erroBiblioteca!,
+          aoTentarNovamente: _carregar,
+        ),
+      ] else if (_musicas.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 20),
+        _SecaoDaBiblioteca(
+          musicas: _musicas,
+          l10n: l10n,
+          aoAbrir: () => _abrir(widget.abrirBiblioteca),
+        ),
+      ],
+    ];
     return AreaPrincipal(
       tela: TelaPrincipal.inicio,
       appBar: KentronAppBar(titulo: l10n.navHome),
@@ -205,47 +253,12 @@ class _HomePageState extends State<HomePage> {
                       label: Text(l10n.audioImportTitle),
                     ),
                   ],
-                  // O próximo evento vem antes: é o que a pessoa abre no dia.
-                  if (_erroAgenda != null) ...<Widget>[
-                    const SizedBox(height: 20),
-                    _FalhaNaHome(
-                      key: const Key('home-erro-agenda'),
-                      mensagem: l10n.homeAgendaLoadFailed,
-                      detalhe: _erroAgenda!,
-                      aoTentarNovamente: _carregar,
-                    ),
-                  ] else if (_eventos.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 20),
-                    _SecaoDaAgenda(
-                      agora: widget.relogio(),
-                      eventos: _eventos,
-                      l10n: l10n,
-                      aoAbrir: () => _abrir(widget.abrirAgenda),
-                      aoAbrirNoPalco: (evento) => _abrir(
-                        () => abrirEventoNoPalco(
-                          widget.abrirSetlist,
-                          evento,
-                          widget.diretorioBase ?? bibliotecaDir(),
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_erroBiblioteca != null) ...<Widget>[
-                    const SizedBox(height: 20),
-                    _FalhaNaHome(
-                      key: const Key('home-erro-biblioteca'),
-                      mensagem: l10n.homeLibraryLoadFailed,
-                      detalhe: _erroBiblioteca!,
-                      aoTentarNovamente: _carregar,
-                    ),
-                  ] else if (_musicas.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 20),
-                    _SecaoDaBiblioteca(
-                      musicas: _musicas,
-                      l10n: l10n,
-                      aoAbrir: () => _abrir(widget.abrirBiblioteca),
-                    ),
-                  ],
+                  // O próximo evento vem antes: é o que a pessoa abre no dia. Sem
+                  // evento à frente, a biblioteca é o que há para abrir.
+                  if (temProximo) ...<Widget>[
+                    ...daAgenda,
+                    ...daBiblioteca,
+                  ] else ...<Widget>[...daBiblioteca, ...daAgenda],
                 ],
               ),
             ),
