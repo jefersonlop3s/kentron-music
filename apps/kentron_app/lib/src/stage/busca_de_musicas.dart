@@ -110,6 +110,7 @@ class ListaParaMarcar extends StatelessWidget {
     required this.marcadas,
     required this.aoMarcar,
     this.busca = '',
+    this.uma = false,
   });
 
   /// As músicas já filtradas pela busca.
@@ -119,6 +120,9 @@ class ListaParaMarcar extends StatelessWidget {
 
   /// O texto procurado, para dizer o que não foi achado.
   final String busca;
+
+  /// Escolher uma só: a linha perde a caixa de marcar.
+  final bool uma;
 
   @override
   Widget build(BuildContext context) {
@@ -141,22 +145,34 @@ class ListaParaMarcar extends StatelessWidget {
           ?musica.artist ?? musica.interprete,
           ?musica.key,
         ].where((parte) => parte.isNotEmpty).join(' · ');
+        final titulo = Text(nomeDaMusica(musica), style: KentronType.bodyLg);
+        final embaixo = detalhe.isEmpty
+            ? null
+            : Text(
+                detalhe,
+                style: KentronType.bodyMd.copyWith(
+                  fontSize: 13,
+                  color: KentronColors.onSurfaceVariant,
+                ),
+              );
+        if (uma) {
+          return ListTile(
+            key: Key('marcar-${musica.id}'),
+            dense: true,
+            minTileHeight: 48,
+            onTap: () => aoMarcar(musica.id),
+            title: titulo,
+            subtitle: embaixo,
+          );
+        }
         return CheckboxListTile(
           key: Key('marcar-${musica.id}'),
           dense: true,
           controlAffinity: ListTileControlAffinity.leading,
           value: marcadas.contains(musica.id),
           onChanged: (_) => aoMarcar(musica.id),
-          title: Text(nomeDaMusica(musica), style: KentronType.bodyLg),
-          subtitle: detalhe.isEmpty
-              ? null
-              : Text(
-                  detalhe,
-                  style: KentronType.bodyMd.copyWith(
-                    fontSize: 13,
-                    color: KentronColors.onSurfaceVariant,
-                  ),
-                ),
+          title: titulo,
+          subtitle: embaixo,
         );
       },
     );

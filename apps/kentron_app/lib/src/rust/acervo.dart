@@ -6,9 +6,36 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `duracao_confere`, `extensao_audio`, `hashes_da_biblioteca`, `metadados_do_arquivo`, `obras_sem_gravacao`, `recusa_do_arquivo`, `segundos_da_duracao`, `titulo_do_nome`, `varrer`
+// These functions are ignored because they are not marked as `pub`: `duracao_confere`, `extensao_audio`, `falha_do_arquivo`, `falhou`, `hashes_da_biblioteca`, `importar_pasta`, `metadados_do_arquivo`, `obras_sem_gravacao`, `paradas`, `recusa_do_arquivo`, `segundos_da_duracao`, `titulo_do_nome`, `varrer`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ObraSemAudio`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+/// Pede para parar a importação `pedido` depois do arquivo que está em curso.
+/// O que já entrou na biblioteca fica.
+Future<void> pararImportacaoDaPasta({required String pedido}) =>
+    RustLib.instance.api.crateAcervoPararImportacaoDaPasta(pedido: pedido);
+
+/// Quantos áudios a pasta tem, contando as subpastas.
+///
+/// # Errors
+///
+/// Pasta inexistente ou ilegível.
+Future<int> contarAudiosDaPasta({required String origem}) =>
+    RustLib.instance.api.crateAcervoContarAudiosDaPasta(origem: origem);
+
+/// Como [`importar_pasta_de_audios`], avisando cada arquivo por um `Stream` do
+/// Dart e parando quando [`parar_importacao_da_pasta`] recebe o mesmo `pedido`.
+Stream<ProgressoDaImportacao> importarPastaComProgresso({
+  required String baseDir,
+  required String origem,
+  required ModoDeImportacao modo,
+  required String pedido,
+}) => RustLib.instance.api.crateAcervoImportarPastaComProgresso(
+  baseDir: baseDir,
+  origem: origem,
+  modo: modo,
+  pedido: pedido,
+);
 
 /// A pasta padrão de import/export do app: `<pai de base_dir>/acervo`
 /// (`~/.kentron/acervo` no uso real; nos testes, o pai do diretório passado).
@@ -70,6 +97,37 @@ Future<ResumoDoAnexo> anexarLoteCasado({
   baseDir: baseDir,
   pares: pares,
 );
+
+/// Um arquivo que não entrou, com o motivo.
+class ArquivoComFalha {
+  /// Só o nome do arquivo, sem a pasta.
+  final String nome;
+
+  /// `true` quando o formato é recusado (Opus/WavPack): converter resolve.
+  final bool formatoRecusado;
+
+  /// O motivo técnico.
+  final String motivo;
+
+  const ArquivoComFalha({
+    required this.nome,
+    required this.formatoRecusado,
+    required this.motivo,
+  });
+
+  @override
+  int get hashCode =>
+      nome.hashCode ^ formatoRecusado.hashCode ^ motivo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ArquivoComFalha &&
+          runtimeType == other.runtimeType &&
+          nome == other.nome &&
+          formatoRecusado == other.formatoRecusado &&
+          motivo == other.motivo;
+}
 
 /// A proposta para um arquivo do lote.
 class CasamentoDeAudio {
@@ -140,6 +198,46 @@ class ParDeAnexo {
           arquivo == other.arquivo;
 }
 
+/// O andamento da importação de uma pasta. O último evento traz `resumo` ou
+/// `erro`; os outros dizem qual arquivo está sendo lido.
+class ProgressoDaImportacao {
+  /// O arquivo de agora, contado a partir de 1.
+  final int atual;
+  final int total;
+
+  /// O nome do arquivo de agora, sem a pasta e sem a extensão.
+  final String nome;
+  final ResumoDaImportacao? resumo;
+  final String? erro;
+
+  const ProgressoDaImportacao({
+    required this.atual,
+    required this.total,
+    required this.nome,
+    this.resumo,
+    this.erro,
+  });
+
+  @override
+  int get hashCode =>
+      atual.hashCode ^
+      total.hashCode ^
+      nome.hashCode ^
+      resumo.hashCode ^
+      erro.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProgressoDaImportacao &&
+          runtimeType == other.runtimeType &&
+          atual == other.atual &&
+          total == other.total &&
+          nome == other.nome &&
+          resumo == other.resumo &&
+          erro == other.erro;
+}
+
 /// O que a importação de uma pasta fez.
 class ResumoDaImportacao {
   /// Caminho do acervo padrão (`<raiz>/acervo`).
@@ -157,9 +255,15 @@ class ResumoDaImportacao {
   /// Arquivos movidos para o acervo (modo `Mover`).
   final int movidas;
 
-  /// Arquivos que falharam (o motivo vai em `erros`).
+  /// Arquivos que falharam (o nome e o motivo vão em `erros`).
   final int falhas;
-  final List<String> erros;
+  final List<ArquivoComFalha> erros;
+
+  /// Arquivos de áudio achados na pasta.
+  final int total;
+
+  /// A pessoa pediu para parar: o que já entrou fica, o resto não foi lido.
+  final bool parada;
 
   const ResumoDaImportacao({
     required this.pastaPadrao,
@@ -169,6 +273,8 @@ class ResumoDaImportacao {
     required this.movidas,
     required this.falhas,
     required this.erros,
+    required this.total,
+    required this.parada,
   });
 
   @override
@@ -179,7 +285,9 @@ class ResumoDaImportacao {
       copiadas.hashCode ^
       movidas.hashCode ^
       falhas.hashCode ^
-      erros.hashCode;
+      erros.hashCode ^
+      total.hashCode ^
+      parada.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -192,14 +300,16 @@ class ResumoDaImportacao {
           copiadas == other.copiadas &&
           movidas == other.movidas &&
           falhas == other.falhas &&
-          erros == other.erros;
+          erros == other.erros &&
+          total == other.total &&
+          parada == other.parada;
 }
 
 /// O que o anexo do lote fez.
 class ResumoDoAnexo {
   final int anexadas;
   final int falhas;
-  final List<String> erros;
+  final List<ArquivoComFalha> erros;
 
   const ResumoDoAnexo({
     required this.anexadas,

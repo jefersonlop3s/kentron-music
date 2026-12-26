@@ -1,5 +1,14 @@
 # Changelog
 
+## [feat] E-016 F4.5: Trazer pasta, planilha e áudios (2026-12-26)
+
+- Importar pasta diz o nome da pasta e quantos áudios há nela, e conta enquanto traz: “18 de 42 · Rio de Quinta”. “Parar” mantém o que já entrou.
+- Cada resultado da importação é uma linha, e “Ver” diz qual arquivo não entrou e o que fazer. Nenhum caminho nem “hash” na tela.
+- A planilha mostra o que o app entendeu de cada coluna, em português, inglês ou espanhol, e deixa trocar. O valor que não serve aparece com o número da linha.
+- “Salvar um modelo de planilha” entrega um .xlsx com as colunas certas.
+- “Casar áudios” virou “Juntar áudios às músicas”: só vem marcado o par com nome e duração iguais, o duvidoso se ouve ali mesmo, e o sem par se escolhe na busca.
+- A barra de progresso deixou de ser dourada.
+
 ## [feat] E-016 F4.4: Versões da cifra em palavras (2026-12-26)
 
 - “Histórico da cifra” virou “Versões da cifra”, e cada versão diz o que mudou: “Tom de G para A”, “Refrão: 3 acordes trocados”.

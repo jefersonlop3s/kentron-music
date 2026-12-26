@@ -1,5 +1,6 @@
 //! Início, Biblioteca, Agenda, Ajustes e as telas que abrem a partir delas.
 //! Como rodar: `medidor.dart`.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,7 @@ import 'package:kentron_app/src/stage/ultimas_abertas.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../test/suporte/xlsx_sintetico.dart';
 import 'exemplos.dart';
 import 'medidor.dart';
 
@@ -516,7 +518,7 @@ void main() {
             ),
             CasamentoDeAudio(
               arquivo: '/Musicas/Baixadas/Faixa 07.m4a',
-              situacao: 'sem_par',
+              situacao: 'sem_obra',
               duracaoArquivoS: 190,
               motivo: 'nenhuma obra com esse nome',
             ),
@@ -530,26 +532,97 @@ void main() {
     () => ImportarPastaPage(
       diretorioBase: acervo,
       escolherPasta: () async => '/Musicas/Ensaios 2026',
+      contar: ({required String origem}) async => 49,
       importar:
           ({
             required String baseDir,
             required String origem,
             required ModoDeImportacao modo,
-          }) async => const ResumoDaImportacao(
-            pastaPadrao: '/Musicas/Kentron',
-            importadas: 42,
-            repetidas: 6,
-            copiadas: 0,
-            movidas: 0,
-            falhas: 1,
-            erros: <String>['Faixa 07.m4a: formato não reconhecido'],
+            required String pedido,
+          }) => Stream<ProgressoDaImportacao>.value(
+            const ProgressoDaImportacao(
+              atual: 0,
+              total: 49,
+              nome: '',
+              resumo: ResumoDaImportacao(
+                pastaPadrao: '/Musicas/Kentron',
+                importadas: 42,
+                repetidas: 6,
+                copiadas: 0,
+                movidas: 0,
+                falhas: 1,
+                total: 49,
+                parada: false,
+                erros: <ArquivoComFalha>[
+                  ArquivoComFalha(
+                    nome: 'Faixa 07.opus',
+                    formatoRecusado: true,
+                    motivo: 'formato não reconhecido',
+                  ),
+                ],
+              ),
+            ),
           ),
     ),
     redmi,
     antes: (t) async {
-      await tocar(t, find.byType(OutlinedButton).first);
-      await tocar(t, find.byType(FilledButton).last);
+      await tocar(t, find.byType(FilledButton));
+      await tocar(t, find.byType(FilledButton));
     },
+  );
+  _tela(
+    'importar-pasta-andamento-cel',
+    () => ImportarPastaPage(
+      diretorioBase: acervo,
+      escolherPasta: () async => '/Musicas/Ensaios 2026',
+      contar: ({required String origem}) async => 42,
+      importar:
+          ({
+            required String baseDir,
+            required String origem,
+            required ModoDeImportacao modo,
+            required String pedido,
+          }) =>
+              (StreamController<ProgressoDaImportacao>()..add(
+                    const ProgressoDaImportacao(
+                      atual: 18,
+                      total: 42,
+                      nome: 'Rio de Quinta',
+                    ),
+                  ))
+                  .stream,
+    ),
+    redmi,
+    antes: (t) async {
+      await tocar(t, find.byType(FilledButton));
+      await tocar(t, find.byType(FilledButton));
+    },
+  );
+  _tela(
+    'importar-export-previa-cel',
+    () => ImportarExportPage(
+      diretorioBase: acervo,
+      escolherArquivo: () async =>
+          (caminho: '/Musicas/repertorio.xlsx', nome: 'repertorio.xlsx'),
+      lerArquivo: (_) async => xlsxSintetico(
+        cabecalhos: const <String>[
+          'Música',
+          'Cantor',
+          'Tom',
+          'Andamento',
+          'Ouvir',
+          'Cor',
+        ],
+        linhas: const <List<String>>[
+          <String>['Janela Azul', 'Ana', 'G', '96', 'https://youtu.be/x', ''],
+          <String>['Fim de Tarde', 'Bia', 'H7x', '72', '', 'verde'],
+          <String>['Vento Leste', 'Bia', 'Dm', 'lento', '', ''],
+        ],
+      ),
+      listar: ({required String baseDir}) async => const <SongSummary>[],
+    ),
+    redmi,
+    antes: (t) => tocar(t, find.byType(FilledButton)),
   );
 
   // ── Primeiro uso, três passos ────────────────────────────────────────────

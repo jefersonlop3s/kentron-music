@@ -233,6 +233,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ProgressoDaImportacao>
+  dco_decode_StreamSink_progresso_da_importacao_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<ProgressoStems> dco_decode_StreamSink_progresso_stems_Sse(
     dynamic raw,
   );
@@ -263,6 +267,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AoPedinte dco_decode_ao_pedinte(dynamic raw);
+
+  @protected
+  ArquivoComFalha dco_decode_arquivo_com_falha(dynamic raw);
 
   @protected
   AtribuicaoAgenda dco_decode_atribuicao_agenda(dynamic raw);
@@ -323,6 +330,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResumoAnalise dco_decode_box_autoadd_resumo_analise(dynamic raw);
+
+  @protected
+  ResumoDaImportacao dco_decode_box_autoadd_resumo_da_importacao(dynamic raw);
 
   @protected
   Stems dco_decode_box_autoadd_stems(dynamic raw);
@@ -485,6 +495,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AcordeComPosicoes> dco_decode_list_acorde_com_posicoes(dynamic raw);
+
+  @protected
+  List<ArquivoComFalha> dco_decode_list_arquivo_com_falha(dynamic raw);
 
   @protected
   List<AtribuicaoAgenda> dco_decode_list_atribuicao_agenda(dynamic raw);
@@ -740,6 +753,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoAnalise? dco_decode_opt_box_autoadd_resumo_analise(dynamic raw);
 
   @protected
+  ResumoDaImportacao? dco_decode_opt_box_autoadd_resumo_da_importacao(
+    dynamic raw,
+  );
+
+  @protected
   Stems? dco_decode_opt_box_autoadd_stems(dynamic raw);
 
   @protected
@@ -795,6 +813,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProgressoAnalise dco_decode_progresso_analise(dynamic raw);
+
+  @protected
+  ProgressoDaImportacao dco_decode_progresso_da_importacao(dynamic raw);
 
   @protected
   ProgressoStems dco_decode_progresso_stems(dynamic raw);
@@ -1102,6 +1123,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ProgressoDaImportacao>
+  sse_decode_StreamSink_progresso_da_importacao_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<ProgressoStems> sse_decode_StreamSink_progresso_stems_Sse(
     SseDeserializer deserializer,
   );
@@ -1134,6 +1161,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AoPedinte sse_decode_ao_pedinte(SseDeserializer deserializer);
+
+  @protected
+  ArquivoComFalha sse_decode_arquivo_com_falha(SseDeserializer deserializer);
 
   @protected
   AtribuicaoAgenda sse_decode_atribuicao_agenda(SseDeserializer deserializer);
@@ -1214,6 +1244,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResumoAnalise sse_decode_box_autoadd_resumo_analise(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ResumoDaImportacao sse_decode_box_autoadd_resumo_da_importacao(
     SseDeserializer deserializer,
   );
 
@@ -1392,6 +1427,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AcordeComPosicoes> sse_decode_list_acorde_com_posicoes(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ArquivoComFalha> sse_decode_list_arquivo_com_falha(
     SseDeserializer deserializer,
   );
 
@@ -1737,6 +1777,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ResumoDaImportacao? sse_decode_opt_box_autoadd_resumo_da_importacao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Stems? sse_decode_opt_box_autoadd_stems(SseDeserializer deserializer);
 
   @protected
@@ -1798,6 +1843,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProgressoAnalise sse_decode_progresso_analise(SseDeserializer deserializer);
+
+  @protected
+  ProgressoDaImportacao sse_decode_progresso_da_importacao(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ProgressoStems sse_decode_progresso_stems(SseDeserializer deserializer);
@@ -2155,6 +2205,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_progresso_da_importacao_Sse(
+    RustStreamSink<ProgressoDaImportacao> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_progresso_stems_Sse(
     RustStreamSink<ProgressoStems> self,
     SseSerializer serializer,
@@ -2201,6 +2257,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ao_pedinte(AoPedinte self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_arquivo_com_falha(
+    ArquivoComFalha self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_atribuicao_agenda(
@@ -2302,6 +2364,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_resumo_analise(
     ResumoAnalise self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_resumo_da_importacao(
+    ResumoDaImportacao self,
     SseSerializer serializer,
   );
 
@@ -2536,6 +2604,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_acorde_com_posicoes(
     List<AcordeComPosicoes> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_arquivo_com_falha(
+    List<ArquivoComFalha> self,
     SseSerializer serializer,
   );
 
@@ -2994,6 +3068,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_resumo_da_importacao(
+    ResumoDaImportacao? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_stems(Stems? self, SseSerializer serializer);
 
   @protected
@@ -3062,6 +3142,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_progresso_analise(
     ProgressoAnalise self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_progresso_da_importacao(
+    ProgressoDaImportacao self,
     SseSerializer serializer,
   );
 

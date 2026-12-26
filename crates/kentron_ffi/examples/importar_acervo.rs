@@ -31,7 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         r.erros.len()
     );
     for e in r.erros.iter().take(10) {
-        println!("ERRO\t{e}");
+        println!("ERRO\t{}: {}", e.nome, e.motivo);
     }
     let obras = kentron_ffi::bridge::listar_biblioteca(a[0].clone())?;
     for o in obras {

@@ -14,13 +14,25 @@ import 'dart:typed_data';
 
 /// A tabela de células de uma planilha: a primeira linha é o cabeçalho.
 class PlanilhaLida {
-  const PlanilhaLida({required this.cabecalhos, required this.linhas});
+  const PlanilhaLida({
+    required this.cabecalhos,
+    required this.linhas,
+    this.numeros = const <int>[],
+  });
 
   /// Cabeçalhos na ordem das colunas (texto da primeira linha não vazia).
   final List<String> cabecalhos;
 
   /// Linhas de dados (sem o cabeçalho), já acolchoadas ao número de colunas.
   final List<List<String>> linhas;
+
+  /// O número de cada linha de [linhas] como a planilha o mostra; vazio quando
+  /// não se sabe, e então vale a posição.
+  final List<int> numeros;
+
+  /// O número da linha de dados [indice], contando o cabeçalho.
+  int numeroDaLinha(int indice) =>
+      indice < numeros.length ? numeros[indice] : indice + 2;
 }
 
 /// Planilha que não pôde ser lida (não é um `.xlsx`, sem aba, formato inválido).
@@ -46,17 +58,20 @@ PlanilhaLida lerPlanilhaXlsx(List<int> bytes) {
       ? _lerSharedStrings(zip.texto('xl/sharedStrings.xml'))
       : const <String>[];
   final linhas = _lerLinhasDaPlanilha(xml, shared);
-  for (final linha in linhas) {
-    if (linha.any((v) => v.trim().isNotEmpty)) {
-      final cabecalhos = linha.map((v) => v.trim()).toList(growable: false);
-      final dados = <List<String>>[];
-      for (final restante in linhas.skipWhile((l) => !identical(l, linha))) {
-        if (identical(restante, linha)) continue;
-        if (restante.every((v) => v.trim().isEmpty)) continue;
-        dados.add(List<String>.of(restante));
-      }
-      return PlanilhaLida(cabecalhos: cabecalhos, linhas: dados);
-    }
+  bool vazia(List<String> celulas) => celulas.every((v) => v.trim().isEmpty);
+  final cabecalho = linhas.indexWhere((l) => !vazia(l.celulas));
+  if (cabecalho >= 0) {
+    final dados = <_LinhaLida>[
+      for (final linha in linhas.skip(cabecalho + 1))
+        if (!vazia(linha.celulas)) linha,
+    ];
+    return PlanilhaLida(
+      cabecalhos: linhas[cabecalho].celulas
+          .map((v) => v.trim())
+          .toList(growable: false),
+      linhas: <List<String>>[for (final l in dados) List<String>.of(l.celulas)],
+      numeros: <int>[for (final l in dados) l.numero],
+    );
   }
   throw const PlanilhaInvalida('planilha vazia: nenhum cabeçalho');
 }
@@ -283,13 +298,20 @@ List<String> _lerSharedStrings(String xml) {
   return saida;
 }
 
-List<List<String>> _lerLinhasDaPlanilha(String xml, List<String> shared) {
-  final linhas = <List<String>>[];
+typedef _LinhaLida = ({int numero, List<String> celulas});
+
+List<_LinhaLida> _lerLinhasDaPlanilha(String xml, List<String> shared) {
+  final linhas = <_LinhaLida>[];
   for (final rm in RegExp(
-    r'<row\b[^>]*>(.*?)</row>',
+    // O `(?<!/)` pula a linha vazia (`<row r="3"/>`): sem ele, ela engolia a
+    // seguinte e o número saía errado.
+    r'<row\b([^>]*)(?<!/)>(.*?)</row>',
     dotAll: true,
   ).allMatches(xml)) {
-    final corpo = rm.group(1)!;
+    final corpo = rm.group(2)!;
+    final numero =
+        int.tryParse(_atributo(rm.group(1)!, 'r') ?? '') ??
+        (linhas.lastOrNull?.numero ?? 0) + 1;
     final porColuna = <int, String>{};
     var maior = -1;
     for (final cm in RegExp(
@@ -328,12 +350,12 @@ List<List<String>> _lerLinhasDaPlanilha(String xml, List<String> shared) {
       if (col > maior) maior = col;
     }
     if (maior < 0) {
-      linhas.add(const <String>[]);
+      linhas.add((numero: numero, celulas: const <String>[]));
       continue;
     }
     final linha = List<String>.filled(maior + 1, '');
     porColuna.forEach((i, v) => linha[i] = v);
-    linhas.add(linha);
+    linhas.add((numero: numero, celulas: linha));
   }
   return linhas;
 }

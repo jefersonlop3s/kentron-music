@@ -1,11 +1,16 @@
 //! Tela de importação do export `.xlsx`: prévia, confirmação e gravação.
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
+import 'package:kentron_app/src/stage/export_xlsx.dart';
+import 'package:kentron_app/src/stage/importar_export.dart';
 import 'package:kentron_app/src/stage/importar_export_page.dart';
+import 'package:kentron_app/src/stage/modelo_de_planilha.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'apoio_de_erro.dart';
@@ -69,14 +74,21 @@ List<int> _export({List<List<String>>? linhas}) => xlsxSintetico(
       ],
 );
 
+typedef _Gravada = ({String id, String chordpro, OrigemDaCifra? origem});
+
 void main() {
-  testWidgets('prévia mostra contadores, confirma e grava as obras novas', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 1400);
+  Future<List<_Gravada>> abrir(
+    WidgetTester tester, {
+    List<int>? bytes,
+    List<SongSummary> biblioteca = const <SongSummary>[],
+    Future<void> Function(String id)? aoSalvar,
+    Future<String?> Function(CoreL10n l10n)? salvarModelo,
+    bool escolher = true,
+  }) async {
+    final gravadas = <_Gravada>[];
+    tester.view.physicalSize = const Size(393, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final chamadas = <({String id, String chordpro, OrigemDaCifra? origem})>[];
     await tester.pumpWidget(
       KentronApp(
         locale: const Locale('pt'),
@@ -84,10 +96,9 @@ void main() {
           diretorioBase: '/tmp/kentron-export-teste',
           escolherArquivo: () async =>
               (caminho: '/tmp/export.xlsx', nome: 'export.xlsx'),
-          lerArquivo: (_) async => _export(),
-          listar: ({required String baseDir}) async => <SongSummary>[
-            _obra('ja-existe', 'Já Existe', artist: 'Banda'),
-          ],
+          lerArquivo: (_) async => bytes ?? _export(),
+          listar: ({required String baseDir}) async => biblioteca,
+          salvarModelo: salvarModelo ?? (_) async => null,
           salvarCifra:
               ({
                 required String baseDir,
@@ -95,158 +106,232 @@ void main() {
                 required String chordpro,
                 OrigemDaCifra? origem,
               }) async {
-                chamadas.add((id: id, chordpro: chordpro, origem: origem));
+                await aoSalvar?.call(id);
+                gravadas.add((id: id, chordpro: chordpro, origem: origem));
                 return resultadoSemCifra(id);
               },
         ),
       ),
     );
     await tester.pumpAndSettle();
+    if (escolher) {
+      await tester.tap(find.byKey(const Key('export-importar-escolher')));
+      await tester.pumpAndSettle();
+    }
+    return gravadas;
+  }
 
-    expect(find.text('Importar planilha (.xlsx)'), findsOneWidget);
-    expect(find.text('Nenhuma planilha escolhida'), findsOneWidget);
-    expect(find.byKey(const Key('export-importar-iniciar')), findsNothing);
-
-    await tester.tap(find.byKey(const Key('export-importar-escolher')));
+  Future<void> importar(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('export-importar-iniciar')));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('mostra o que vai entrar, e só o botão com a contagem grava', (
+    tester,
+  ) async {
+    final gravadas = await abrir(
+      tester,
+      biblioteca: <SongSummary>[
+        _obra('ja-existe', 'Já Existe', artist: 'Banda'),
+      ],
+    );
 
     expect(find.text('export.xlsx'), findsOneWidget);
-    expect(find.text('Linhas lidas: 4'), findsOneWidget);
-    expect(find.text('Para importar: 1'), findsOneWidget);
-    expect(find.text('Já na biblioteca: 1'), findsOneWidget);
-    expect(find.text('Repetidas na planilha: 1'), findsOneWidget);
-    expect(find.text('Inválidas (sem nome): 1'), findsOneWidget);
+    expect(find.text('4 linhas'), findsOneWidget);
+    expect(find.text('1 música nova'), findsOneWidget);
+    expect(find.text('1 você já tinha'), findsOneWidget);
+    expect(find.text('1 repetida na planilha'), findsOneWidget);
+    expect(find.text('1 linha para conferir'), findsOneWidget);
     expect(
-      find.text('Links — YouTube: 1 · Deezer: 1 · Spotify: 1 · ignorados: 2'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Campos ignorados — BPM: 0 · duração: 0 · tom: 0'),
+      find.text('Linha 5: falta o nome da música. A linha não entra.'),
       findsOneWidget,
     );
     expect(find.text('Santo Deus'), findsOneWidget);
     expect(find.text('Heloísa Rosa · Álbum · C · 136 BPM'), findsOneWidget);
+    expect(gravadas, isEmpty, reason: 'ver a prévia não grava nada');
 
-    await tester.tap(find.byKey(const Key('export-importar-iniciar')));
-    await tester.pumpAndSettle();
-    expect(find.text('Confirmar importação'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
-    expect(chamadas, isEmpty);
-
-    await tester.tap(find.byKey(const Key('export-importar-iniciar')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('export-importar-confirmar')));
-    await tester.pumpAndSettle();
-
-    expect(chamadas, hasLength(1));
-    expect(chamadas.single.id, 'santo-deus');
-    expect(chamadas.single.origem, OrigemDaCifra.arquivo);
-    expect(chamadas.single.chordpro, contains('{title: Santo Deus}\n'));
-    expect(chamadas.single.chordpro, contains('{artist: Heloísa Rosa}\n'));
-    expect(chamadas.single.chordpro, contains('{album: Álbum}\n'));
-    expect(chamadas.single.chordpro, contains('{version_name: Original}\n'));
-    expect(chamadas.single.chordpro, contains('{key: C}\n'));
-    expect(chamadas.single.chordpro, contains('{tempo: 136}\n'));
-    expect(chamadas.single.chordpro, contains('{duration: 4:28}\n'));
+    await importar(tester);
+    final obra = gravadas.single;
+    expect(obra.id, 'santo-deus');
+    expect(obra.origem, OrigemDaCifra.arquivo);
+    for (final linha in <String>[
+      '{title: Santo Deus}',
+      '{artist: Heloísa Rosa}',
+      '{album: Álbum}',
+      '{version_name: Original}',
+      '{key: C}',
+      '{tempo: 136}',
+      '{duration: 4:28}',
+      '{audio_youtube: https://youtu.be/abc}',
+      '{audio_deezer: https://www.deezer.com/track/9}',
+      '{audio_spotify: https://open.spotify.com/track/123}',
+    ]) {
+      expect(obra.chordpro, contains('$linha\n'));
+    }
+    expect(find.byKey(const Key('export-importar-resultado')), findsOneWidget);
+    expect(find.text('Já na sua biblioteca.'), findsOneWidget);
     expect(
-      chamadas.single.chordpro,
-      contains('{audio_youtube: https://youtu.be/abc}\n'),
-    );
-    expect(
-      chamadas.single.chordpro,
-      contains('{audio_deezer: https://www.deezer.com/track/9}\n'),
-    );
-    expect(
-      chamadas.single.chordpro,
-      contains('{audio_spotify: https://open.spotify.com/track/123}\n'),
-    );
-    expect(find.text('Importadas: 1 · Falhas: 0'), findsOneWidget);
-    final botao = tester.widget<FilledButton>(
       find.byKey(const Key('export-importar-iniciar')),
+      findsNothing,
+      reason: 'não importa duas vezes',
     );
-    expect(botao.onPressed, isNull, reason: 'não importa duas vezes');
+  });
+
+  testWidgets('diz o que entendeu de cada coluna e deixa trocar', (
+    tester,
+  ) async {
+    final gravadas = await abrir(
+      tester,
+      bytes: xlsxSintetico(
+        cabecalhos: const <String>['Cantor', 'Coluna B', 'Tom', 'Cor', 'Ouvir'],
+        linhas: const <List<String>>[
+          <String>['Ana', 'Rua da Estação', 'G', 'azul', 'https://youtu.be/x'],
+          <String>['Bia', 'Maré de Terra', 'H7x', 'verde', ''],
+        ],
+      ),
+    );
+    Finder naColuna(int i, String texto) => find.descendant(
+      of: find.byKey(Key('planilha-coluna-$i')),
+      matching: find.text(texto),
+    );
+    expect(naColuna(0, 'Artista'), findsOneWidget);
+    expect(naColuna(1, 'Não entra'), findsOneWidget);
+    expect(naColuna(3, 'Não entra'), findsOneWidget);
+    expect(naColuna(4, 'Links para ouvir'), findsOneWidget);
+    // Sem a coluna da música, a tela pergunta em vez de falhar.
+    expect(find.byKey(const Key('planilha-falta-musica')), findsOneWidget);
+    expect(find.text('Nada para importar'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('planilha-coluna-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('O que é a coluna “Coluna B”?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('planilha-campo-musica')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('planilha-falta-musica')), findsNothing);
+    expect(find.text('Importar 2 músicas'), findsOneWidget);
+
+    await tester.tap(find.text('Ver'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('importar-lista')),
+        matching: find.text(
+          'Linha 3: o tom “H7x” não existe. A música entra sem o tom.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await importar(tester);
+    expect(gravadas.map((g) => g.id), <String>[
+      'rua-da-estacao',
+      'mare-de-terra',
+    ]);
+    expect(gravadas.first.chordpro, contains('{key: G}'));
+  });
+
+  testWidgets('“Parar” mantém o que já entrou', (tester) async {
+    final segura = Completer<void>();
+    final gravadas = await abrir(
+      tester,
+      bytes: _export(
+        linhas: <List<String>>[
+          for (final nome in <String>['Primeira', 'Segunda', 'Terceira'])
+            <String>[nome, 'Banda'],
+        ],
+      ),
+      aoSalvar: (id) => id == 'segunda' ? segura.future : Future<void>.value(),
+    );
+    await tester.tap(find.byKey(const Key('export-importar-iniciar')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('1 de 3'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('export-importar-parar')));
+    await tester.pump();
+    segura.complete();
+    await tester.pumpAndSettle();
+    expect(gravadas.map((g) => g.id), <String>['primeira', 'segunda']);
+    expect(find.text('2 músicas novas'), findsOneWidget);
+    expect(find.text('Você parou em 2 de 3'), findsOneWidget);
   });
 
   testWidgets('falha individual vira relatório sem esconder o que entrou', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      KentronApp(
-        locale: const Locale('pt'),
-        home: ImportarExportPage(
-          diretorioBase: '/tmp/kentron-export-teste',
-          escolherArquivo: () async =>
-              (caminho: '/tmp/export.xlsx', nome: 'export.xlsx'),
-          lerArquivo: (_) async => _export(
-            linhas: <List<String>>[
-              <String>['Primeira', 'Banda A'],
-              <String>['Segunda', 'Banda B'],
-            ],
-          ),
-          listar: ({required String baseDir}) async => const <SongSummary>[],
-          salvarCifra:
-              ({
-                required String baseDir,
-                required String id,
-                required String chordpro,
-                OrigemDaCifra? origem,
-              }) async {
-                if (id == 'segunda') throw StateError('disco cheio');
-                return resultadoSemCifra(id);
-              },
-        ),
+    await abrir(
+      tester,
+      bytes: _export(
+        linhas: <List<String>>[
+          <String>['Primeira', 'Banda A'],
+          <String>['Segunda', 'Banda B'],
+        ],
       ),
+      aoSalvar: (id) async {
+        if (id == 'segunda') throw StateError('disco cheio');
+      },
     );
+    await importar(tester);
+    expect(find.text('1 música nova'), findsOneWidget);
+    expect(find.text('1 não entrou'), findsOneWidget);
+    await tester.tap(find.text('Ver'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('export-importar-escolher')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('export-importar-iniciar')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('export-importar-confirmar')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Importadas: 1 · Falhas: 1'), findsOneWidget);
-    expect(find.text('Falhas ao gravar'), findsOneWidget);
     await esperarDetalheDoErro(tester, 'disco cheio');
   });
 
   testWidgets('arquivo inválido mostra o erro, sem plano para importar', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      KentronApp(
-        locale: const Locale('pt'),
-        home: ImportarExportPage(
-          diretorioBase: '/tmp/kentron-export-teste',
-          escolherArquivo: () async =>
-              (caminho: '/tmp/ruim.xlsx', nome: 'ruim.xlsx'),
-          lerArquivo: (_) async => utf8.encode('não é um xlsx'),
-          listar: ({required String baseDir}) async => const <SongSummary>[],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('export-importar-escolher')));
-    await tester.pumpAndSettle();
-
+    await abrir(tester, bytes: utf8.encode('não é um xlsx'));
     expect(find.byKey(const Key('export-importar-erro')), findsOneWidget);
     expect(find.text('Não foi possível importar a planilha'), findsOneWidget);
     await esperarDetalheDoErro(tester, 'ZIP');
     expect(find.byKey(const Key('export-importar-iniciar')), findsNothing);
   });
 
+  testWidgets('oferece um modelo que o próprio app entende inteiro', (
+    tester,
+  ) async {
+    late PlanilhaLida modelo;
+    await abrir(
+      tester,
+      escolher: false,
+      salvarModelo: (l10n) async {
+        modelo = lerPlanilhaXlsx(modeloDePlanilha(cabecalhosDoModelo(l10n)));
+        return '/Users/alguem/modelo-de-repertorio.xlsx';
+      },
+    );
+    await tester.tap(find.byKey(const Key('export-importar-modelo')));
+    await tester.pumpAndSettle();
+    expect(find.text('Modelo salvo: modelo-de-repertorio.xlsx'), findsOneWidget);
+    expect(modelo.cabecalhos.first, 'Música');
+    expect(modelo.linhas, isEmpty);
+  });
+
+  testWidgets('o modelo é entendido nas três línguas', (tester) async {
+    for (final lingua in <String>['pt', 'en', 'es']) {
+      final l10n = await CoreL10n.delegate.load(Locale(lingua));
+      final bytes = modeloDePlanilha(cabecalhosDoModelo(l10n));
+      final lida = lerPlanilhaXlsx(bytes);
+      expect(
+        reconhecerColunas(lida.cabecalhos).keys.toSet(),
+        CampoDaPlanilha.values.toSet().difference(<CampoDaPlanilha>{
+          CampoDaPlanilha.versao,
+          CampoDaPlanilha.notasDaVersao,
+        }),
+        reason: lingua,
+      );
+    }
+    // O valor de referência do CRC-32: sem ele o Excel recusa o arquivo.
+    expect(crc32(utf8.encode('123456789')), 0xcbf43926);
+  });
+
   testWidgets('título e ajuda falam os três idiomas', (tester) async {
     const casos = <String, String>{
-      'pt': 'Importar planilha (.xlsx)',
-      'en': 'Import spreadsheet (.xlsx)',
-      'es': 'Importar hoja de cálculo (.xlsx)',
+      'pt': 'Importar planilha',
+      'en': 'Import spreadsheet',
+      'es': 'Importar hoja de cálculo',
     };
     for (final caso in casos.entries) {
       await tester.pumpWidget(

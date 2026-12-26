@@ -543,27 +543,8 @@
   "editorContinuarEditando": "Seguir editando",
   "editorDescartar": "Descartar",
   "pastaImportarTitulo": "Importar carpeta de músicas",
-  "pastaImportarDetalhe": "Lee los metadatos y deduplica por contenido.",
-  "pastaImportarAjuda": "Elige una carpeta con audios (mp3, m4a, flac, wav u ogg). El mismo contenido no entra dos veces: la deduplicación es por el hash del archivo.",
-  "pastaImportarPastaPadraoRotulo": "Carpeta predeterminada de la app",
   "pastaImportarEscolher": "Elegir carpeta",
-  "pastaImportarNenhumaPasta": "Ninguna carpeta elegida",
-  "pastaImportarModoManter": "Mantener donde está",
-  "pastaImportarModoManterDetalhe": "Copia solo los metadatos a la biblioteca; el audio sigue en su lugar.",
-  "pastaImportarModoManterAviso": "Recomendado: no duplica ni mueve los archivos.",
-  "pastaImportarModoCopiar": "Copiar a la carpeta predeterminada",
-  "pastaImportarModoCopiarDetalhe": "Duplica los archivos en el acervo de la app; el original sigue en su lugar.",
-  "pastaImportarModoCopiarAviso": "Atención: los archivos se duplicarán en la carpeta predeterminada de la app.",
-  "pastaImportarModoMover": "Mover a la carpeta predeterminada",
-  "pastaImportarModoMoverDetalhe": "Mueve los archivos al acervo de la app.",
-  "pastaImportarModoMoverAviso": "Atención: mover saca los archivos de su lugar original y otros reproductores de música podrían dejar de encontrarlos.",
-  "pastaImportarAcao": "Importar",
-  "pastaImportarConfirmarTitulo": "Confirmar importación",
-  "pastaImportarConfirmarCopiar": "Los archivos se duplicarán en la carpeta predeterminada de la app. ¿Continuar?",
-  "pastaImportarConfirmarMover": "Los archivos se moverán a la carpeta predeterminada de la app y podrían dejar de aparecer en otros reproductores. ¿Continuar?",
-  "pastaImportarResumo": "Nuevas: {novas} · Repetidas: {repetidas} · Copiadas: {copiadas} · Movidas: {movidas} · Fallas: {falhas}",
   "pastaImportarFalhou": "No se pudo importar la carpeta",
-  "pastaImportarErros": "Archivos con falla",
   "onboardingMethodAudioDetail": "El motor MIR analiza BPM, tono y compás",
   "notationCommon": "Anglosajón",
   "notationLatin": "Latino",
@@ -1267,27 +1248,8 @@
   "revisaoUsandoGerada": "El cifrado generado está en uso. El tuyo quedó en las versiones.",
   "revisaoAvisoJaEmUso": "Ese cifrado ya es el que usa {titulo}.",
   "revisaoGeradaAoLado": "Cifrado generado guardado al lado del tuyo, que sigue en uso.",
-  "exportImportarTitulo": "Importar hoja de cálculo (.xlsx)",
-  "exportImportarDetalhe": "Repertorio exportado de la app actual (.xlsx)",
-  "exportImportarAjuda": "Elige el export .xlsx de la app actual. La vista previa muestra lo que se importará; las canciones que ya tienes, las filas repetidas y los valores inválidos quedan fuera. No se guarda nada antes de que confirmes.",
   "exportImportarEscolher": "Elegir hoja de cálculo",
-  "exportImportarNenhuma": "Ninguna hoja de cálculo elegida",
-  "exportImportarLidas": "Filas leídas: {n}",
-  "exportImportarNovas": "Para importar: {n}",
-  "exportImportarExistentes": "Ya en la biblioteca: {n}",
-  "exportImportarDuplicadas": "Repetidas en el archivo: {n}",
-  "exportImportarInvalidas": "Inválidas (sin nombre): {n}",
-  "exportImportarIgnorados": "Campos ignorados — BPM: {bpm} · duración: {duracao} · tono: {tom}",
-  "exportImportarLinks": "Enlaces — YouTube: {youtube} · Deezer: {deezer} · Spotify: {spotify} · ignorados: {outros}",
   "exportImportarPrevia": "Canciones que se importarán",
-  "exportImportarAcao": "Importar ({n})",
-  "exportImportarImportando": "Importando…",
-  "exportImportarSemNovas": "Ninguna canción nueva para importar.",
-  "exportImportarConfirmarTitulo": "Confirmar importación",
-  "exportImportarConfirmarCorpo": "Se crearán {n} canciones en la Biblioteca. Las que ya tienes y las filas repetidas no se modifican.",
-  "exportImportarConfirmarAcao": "Importar",
-  "exportImportarResumo": "Importadas: {ok} · Fallos: {falhas}",
-  "exportImportarErros": "Fallos al guardar",
   "exportImportarFalhou": "No se pudo importar la hoja de cálculo",
   "exportImportarBpm": "{n} BPM",
   "agendaImportPackage": "Importar agenda",
@@ -1325,37 +1287,6 @@
         "type": "int"
       },
       "total": {
-        "type": "int"
-      }
-    }
-  },
-  "casarLoteMenu": "Asociar audios a la biblioteca",
-  "casarLoteTitulo": "Asociar audios a la biblioteca",
-  "casarLoteDetalhe": "Elige la carpeta con los audios que descargaste. Cada archivo se compara, por nombre y duración, con las canciones que aún no tienen grabación. No se adjunta nada sin tu confirmación.",
-  "casarLoteEscolher": "Elegir la carpeta",
-  "casarLoteNomeEDuracao": "título y duración coinciden",
-  "casarLoteSoNome": "el título coincide (sin duración para comparar)",
-  "casarLoteDuracaoDiverge": "el título coincide, la duración no",
-  "casarLoteAmbiguo": "más de una canción posible",
-  "casarLoteRepetido": "otro archivo ya se propuso para esta canción",
-  "casarLoteRecusado": "formato rechazado",
-  "casarLoteSemObra": "ninguna canción sin grabación tiene este título",
-  "casarLoteNenhum": "No se encontró audio en esta carpeta.",
-  "casarLoteAnexar": "Adjuntar {n} marcados",
-  "@casarLoteAnexar": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "casarLoteResultado": "{anexadas} adjuntados, {falhas} con error.",
-  "@casarLoteResultado": {
-    "placeholders": {
-      "anexadas": {
-        "type": "int"
-      },
-      "falhas": {
         "type": "int"
       }
     }
@@ -1651,5 +1582,316 @@
       }
     }
   },
-  "revisaoVerSoMudancas": "Ver solo lo que cambia"
+  "revisaoVerSoMudancas": "Ver solo lo que cambia",
+  "casarLoteTitulo": "Unir audios a las canciones",
+  "casarLoteDetalhe": "Elige la carpeta con tus audios. La app compara cada uno, por nombre y duración, con las canciones que aún no tienen grabación. Nada cambia antes de que confirmes.",
+  "casarLoteProntos": "Listos · {n}",
+  "@casarLoteProntos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "casarLoteConfira": "Escucha y confirma · {n}",
+  "@casarLoteConfira": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "casarLoteSemPar": "Sin pareja · {n}",
+  "@casarLoteSemPar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "casarLoteNomeEDuracao": "Va a {musica} · nombre y duración coinciden",
+  "@casarLoteNomeEDuracao": {
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      }
+    }
+  },
+  "casarLoteSoNome": "Parece {musica} · solo coincide el nombre",
+  "@casarLoteSoNome": {
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      }
+    }
+  },
+  "casarLoteDuracaoDiverge": "Parece {musica} · el audio dura {audio} y la canción, {obra}",
+  "@casarLoteDuracaoDiverge": {
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      },
+      "audio": {
+        "type": "String"
+      },
+      "obra": {
+        "type": "String"
+      }
+    }
+  },
+  "casarLoteRepetido": "Otro archivo también sirve para {musica}",
+  "@casarLoteRepetido": {
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      }
+    }
+  },
+  "casarLoteAmbiguo": "Más de una canción con este nombre",
+  "casarLoteSemObra": "Ninguna canción sin grabación con este nombre",
+  "casarLoteEscolhida": "Va a {musica} · la elegiste tú",
+  "@casarLoteEscolhida": {
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      }
+    }
+  },
+  "casarLoteEscolher": "Elegir",
+  "casarLoteEscolherMusica": "Elegir la canción",
+  "casarLoteOuvir": "Escuchar el audio",
+  "casarLotePausar": "Pausar el audio",
+  "casarLoteAnexar": "{n, plural, =0{Marca los audios para unir} =1{Unir 1 audio} other{Unir {n} audios}}",
+  "@casarLoteAnexar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "casarLoteResultado": "{n, plural, =0{No entró ningún audio} =1{1 canción ya tiene grabación} other{{n} canciones ya tienen grabación}}",
+  "@casarLoteResultado": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pastaImportarDetalhe": "Trae los audios de una carpeta, sin repetir los que ya tienes.",
+  "pastaImportarAjuda": "Elige la carpeta donde están tus audios (MP3, M4A, FLAC, WAV u OGG). Lo que ya tienes no entra de nuevo.",
+  "pastaImportarAudios": "{n, plural, =0{Ningún audio en esta carpeta} =1{1 audio} other{{n} audios}}",
+  "@pastaImportarAudios": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pastaImportarFicam": "Los archivos se quedan donde están",
+  "pastaImportarFicamDetalhe": "Recomendado: no duplica ni los cambia de lugar.",
+  "pastaImportarCopiados": "Los archivos se copian a la app",
+  "pastaImportarMovidos": "Los archivos se mueven a la app",
+  "pastaImportarModoManter": "Dejarlos donde están",
+  "pastaImportarModoManterDetalhe": "Recomendado. Si borras o mueves la carpeta, la app deja de reproducirlos.",
+  "pastaImportarModoCopiar": "Copiar a la app",
+  "pastaImportarModoCopiarDetalhe": "Ocupa el doble de espacio; los originales se quedan donde están.",
+  "pastaImportarModoMover": "Mover a la app",
+  "pastaImportarModoMoverDetalhe": "Saca los archivos de la carpeta; otras aplicaciones dejan de encontrarlos.",
+  "pastaImportarConfirmarCopiar": "Cada audio existirá dos veces en este dispositivo.",
+  "pastaImportarConfirmarMover": "Los audios salen de su carpeta, y otras aplicaciones de música pueden dejar de encontrarlos.",
+  "pastaImportarAcaoCopiar": "Copiar e importar",
+  "pastaImportarAcaoMover": "Mover e importar",
+  "pastaImportarAcaoN": "{n, plural, =0{Importar} =1{Importar 1 audio} other{Importar {n} audios}}",
+  "@pastaImportarAcaoN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pastaImportarTrazendo": "Trayendo las canciones…",
+  "pastaImportarAndamento": "{atual} de {total} · {nome}",
+  "@pastaImportarAndamento": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "pastaImportarResCopiadas": "Copiadas a la app. Ya están en la biblioteca.",
+  "pastaImportarResMovidas": "Movidas a la app. Ya están en la biblioteca.",
+  "importarNDeN": "{atual} de {total}",
+  "@importarNDeN": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importarTrocar": "Cambiar",
+  "importarMudar": "Cambiar",
+  "importarVer": "Ver",
+  "importarParar": "Parar",
+  "importarParando": "Parando…",
+  "importarConcluir": "Terminar",
+  "importarResNovas": "{n, plural, =0{Ninguna canción nueva} =1{1 canción nueva} other{{n} canciones nuevas}}",
+  "@importarResNovas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importarResNovasDetalhe": "Ya en tu biblioteca.",
+  "importarResRepetidas": "{n, plural, =1{1 ya la tenías} other{{n} ya las tenías}}",
+  "@importarResRepetidas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importarResRepetidasDetalhe": "Lo que ya está en la biblioteca no entra de nuevo.",
+  "importarResFalhas": "{n, plural, =1{1 no entró} other{{n} no entraron}}",
+  "@importarResFalhas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importarResParou": "Paraste en {n} de {total}",
+  "@importarResParou": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importarResParouDetalhe": "Lo que ya entró se queda. Importa de nuevo para traer el resto.",
+  "importarFormatoRecusado": "La app no abre este formato. Conviértelo a MP3, M4A, FLAC o WAV.",
+  "importarNaoAbriu": "No se pudo leer este archivo. Comprueba si suena en otra aplicación.",
+  "exportImportarTitulo": "Importar hoja de cálculo",
+  "exportImportarDetalhe": "Una hoja .xlsx con una canción por fila.",
+  "exportImportarAjuda": "Elige una hoja .xlsx con una canción por fila. Solo el nombre de la canción es obligatorio. Ves lo que va a entrar antes de importar.",
+  "exportImportarDuplicadas": "{n, plural, =1{1 repetida en la hoja} other{{n} repetidas en la hoja}}",
+  "@exportImportarDuplicadas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "exportImportarAcao": "{n, plural, =0{Nada que importar} =1{Importar 1 canción} other{Importar {n} canciones}}",
+  "@exportImportarAcao": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "exportImportarSemNovas": "Ya tienes todo lo que está en esta hoja.",
+  "planilhaLinhas": "{n, plural, =0{Ninguna fila rellenada} =1{1 fila} other{{n} filas}}",
+  "@planilhaLinhas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "planilhaVaoEntrar": "Van a entrar en tu biblioteca.",
+  "planilhaNaoMudam": "Las de la biblioteca no cambian.",
+  "planilhaValeAPrimeira": "Vale la primera de cada una.",
+  "planilhaParaConferir": "{n, plural, =1{1 fila para revisar} other{{n} filas para revisar}}",
+  "@planilhaParaConferir": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "planilhaTomRecusado": "Fila {linha}: el tono “{valor}” no existe. La canción entra sin el tono.",
+  "@planilhaTomRecusado": {
+    "placeholders": {
+      "linha": {
+        "type": "int"
+      },
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "planilhaBpmRecusado": "Fila {linha}: el tempo “{valor}” no es un número de BPM. La canción entra sin él.",
+  "@planilhaBpmRecusado": {
+    "placeholders": {
+      "linha": {
+        "type": "int"
+      },
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "planilhaDuracaoRecusada": "Fila {linha}: la duración “{valor}” no sirve; escríbela como 4:28. La canción entra sin ella.",
+  "@planilhaDuracaoRecusada": {
+    "placeholders": {
+      "linha": {
+        "type": "int"
+      },
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "planilhaSemNome": "Fila {linha}: falta el nombre de la canción. La fila no entra.",
+  "@planilhaSemNome": {
+    "placeholders": {
+      "linha": {
+        "type": "int"
+      }
+    }
+  },
+  "planilhaColunas": "Lo que la app entendió de cada columna",
+  "planilhaFaltaMusica": "Toca la columna que tiene el nombre de la canción.",
+  "planilhaOQueE": "¿Qué es la columna “{coluna}”?",
+  "@planilhaOQueE": {
+    "placeholders": {
+      "coluna": {
+        "type": "String"
+      }
+    }
+  },
+  "planilhaNaoEntra": "No entra",
+  "planilhaModelo": "Guardar una plantilla de hoja",
+  "planilhaModeloPronto": "Plantilla guardada: {nome}",
+  "@planilhaModeloPronto": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "planilhaModeloArquivo": "plantilla-de-repertorio",
+  "planilhaCampoMusica": "Canción",
+  "planilhaCampoArtista": "Artista",
+  "planilhaCampoAlbum": "Álbum",
+  "planilhaCampoVersao": "Versión",
+  "planilhaCampoTom": "Tono",
+  "planilhaCampoAndamento": "Tempo",
+  "planilhaCampoDuracao": "Duración",
+  "planilhaCampoNotas": "Observaciones",
+  "planilhaCampoNotasDaVersao": "Observaciones de la versión",
+  "planilhaCampoLinks": "Enlaces para escuchar"
 }

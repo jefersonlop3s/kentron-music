@@ -94,4 +94,27 @@ void main() {
     expect(planilha.cabecalhos, <String>['Song name']);
     expect(planilha.linhas.single, <String>['Minha Música']);
   });
+
+  test('o número da linha é o da planilha, contando as vazias', () {
+    String linha(int n, String texto) =>
+        '<row r="$n"><c r="A$n" t="inlineStr"><is><t>$texto</t></is></c></row>';
+    final bytes = ziparEntradas(<({String nome, List<int> dados})>[
+      (
+        nome: 'xl/worksheets/sheet1.xml',
+        dados: utf8.encode(
+          '<worksheet><sheetData>'
+          '${linha(2, 'Música')}<row r="3"/>${linha(4, 'Um')}'
+      '<row r="5"><c r="A5"/></row>${linha(14, 'Dois')}'
+          '</sheetData></worksheet>',
+        ),
+      ),
+    ]);
+    final planilha = lerPlanilhaXlsx(bytes);
+    expect(planilha.linhas, <List<String>>[
+      <String>['Um'],
+      <String>['Dois'],
+    ]);
+    expect(planilha.numeros, <int>[4, 14]);
+    expect(planilha.numeroDaLinha(1), 14);
+  });
 }

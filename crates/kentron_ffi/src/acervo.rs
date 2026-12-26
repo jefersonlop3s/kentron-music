@@ -21,8 +21,10 @@
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
 
 use crate::bridge::{editar_obra, hash_do_arquivo, salvar_gravacao_na_biblioteca};
+use crate::frb_generated::StreamSink;
 
 /// Como o áudio entra no acervo (ver o cabeçalho do módulo).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,9 +47,127 @@ pub struct ResumoDaImportacao {
     pub copiadas: u32,
     /// Arquivos movidos para o acervo (modo `Mover`).
     pub movidas: u32,
-    /// Arquivos que falharam (o motivo vai em `erros`).
+    /// Arquivos que falharam (o nome e o motivo vão em `erros`).
     pub falhas: u32,
-    pub erros: Vec<String>,
+    pub erros: Vec<ArquivoComFalha>,
+    /// Arquivos de áudio achados na pasta.
+    pub total: u32,
+    /// A pessoa pediu para parar: o que já entrou fica, o resto não foi lido.
+    pub parada: bool,
+}
+
+impl ResumoDaImportacao {
+    fn falhou(&mut self, arquivo: &Path, formato_recusado: bool, motivo: String) {
+        self.falhas += 1;
+        self.erros
+            .push(falha_do_arquivo(arquivo, formato_recusado, motivo));
+    }
+}
+
+fn falha_do_arquivo(arquivo: &Path, formato_recusado: bool, motivo: String) -> ArquivoComFalha {
+    ArquivoComFalha {
+        nome: arquivo.file_name().map_or_else(
+            || arquivo.to_string_lossy().into_owned(),
+            |n| n.to_string_lossy().into_owned(),
+        ),
+        formato_recusado,
+        motivo,
+    }
+}
+
+/// Um arquivo que não entrou, com o motivo.
+#[derive(Debug, Clone)]
+pub struct ArquivoComFalha {
+    /// Só o nome do arquivo, sem a pasta.
+    pub nome: String,
+    /// `true` quando o formato é recusado (Opus/WavPack): converter resolve.
+    pub formato_recusado: bool,
+    /// O motivo técnico.
+    pub motivo: String,
+}
+
+/// O andamento da importação de uma pasta. O último evento traz `resumo` ou
+/// `erro`; os outros dizem qual arquivo está sendo lido.
+#[derive(Debug, Clone)]
+pub struct ProgressoDaImportacao {
+    /// O arquivo de agora, contado a partir de 1.
+    pub atual: u32,
+    pub total: u32,
+    /// O nome do arquivo de agora, sem a pasta e sem a extensão.
+    pub nome: String,
+    pub resumo: Option<ResumoDaImportacao>,
+    pub erro: Option<String>,
+}
+
+/// As importações que a pessoa mandou parar, pelo pedido que a tela criou. Uma
+/// marca por pedido (e não uma só) para o “parar” que chega antes de a
+/// importação começar não se perder nem parar a próxima.
+static PARADAS: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
+
+fn paradas() -> std::sync::MutexGuard<'static, HashSet<String>> {
+    PARADAS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Pede para parar a importação `pedido` depois do arquivo que está em curso.
+/// O que já entrou na biblioteca fica.
+pub fn parar_importacao_da_pasta(pedido: String) {
+    paradas().insert(pedido);
+}
+
+/// Quantos áudios a pasta tem, contando as subpastas.
+///
+/// # Errors
+///
+/// Pasta inexistente ou ilegível.
+pub fn contar_audios_da_pasta(origem: String) -> Result<u32, String> {
+    let origem_dir = Path::new(&origem);
+    if !origem_dir.is_dir() {
+        return Err(format!("a pasta de origem não existe: {origem}"));
+    }
+    let mut arquivos = Vec::new();
+    varrer(origem_dir, &mut arquivos, &mut HashSet::new())?;
+    Ok(u32::try_from(arquivos.len()).unwrap_or(u32::MAX))
+}
+
+/// Como [`importar_pasta_de_audios`], avisando cada arquivo por um `Stream` do
+/// Dart e parando quando [`parar_importacao_da_pasta`] recebe o mesmo `pedido`.
+pub fn importar_pasta_com_progresso(
+    base_dir: String,
+    origem: String,
+    modo: ModoDeImportacao,
+    pedido: String,
+    sink: StreamSink<ProgressoDaImportacao>,
+) {
+    let resultado = importar_pasta(
+        base_dir,
+        origem,
+        modo,
+        &mut |atual, total, nome| {
+            // Se o Dart fechou o stream, a importação segue; só o aviso se perde.
+            let _ = sink.add(ProgressoDaImportacao {
+                atual,
+                total,
+                nome,
+                resumo: None,
+                erro: None,
+            });
+        },
+        &|| paradas().contains(&pedido),
+    );
+    paradas().remove(&pedido);
+    let (resumo, erro) = match resultado {
+        Ok(resumo) => (Some(resumo), None),
+        Err(erro) => (None, Some(erro)),
+    };
+    let _ = sink.add(ProgressoDaImportacao {
+        atual: 0,
+        total: resumo.as_ref().map_or(0, |r| r.total),
+        nome: String::new(),
+        resumo,
+        erro,
+    });
 }
 
 /// A pasta padrão de import/export do app: `<pai de base_dir>/acervo`
@@ -223,6 +343,18 @@ pub fn importar_pasta_de_audios(
     origem: String,
     modo: ModoDeImportacao,
 ) -> Result<ResumoDaImportacao, String> {
+    importar_pasta(base_dir, origem, modo, &mut |_, _, _| {}, &|| false)
+}
+
+/// O laço da importação: `avisar` recebe o arquivo de agora (contado a partir
+/// de 1), o total e o nome; `parar` é perguntado antes de cada arquivo.
+fn importar_pasta(
+    base_dir: String,
+    origem: String,
+    modo: ModoDeImportacao,
+    avisar: &mut dyn FnMut(u32, u32, String),
+    parar: &dyn Fn() -> bool,
+) -> Result<ResumoDaImportacao, String> {
     let base = Path::new(&base_dir);
     let origem_dir = Path::new(&origem);
     if !origem_dir.is_dir() {
@@ -247,21 +379,28 @@ pub fn importar_pasta_de_audios(
         movidas: 0,
         falhas: 0,
         erros: Vec::new(),
+        total: u32::try_from(arquivos.len()).unwrap_or(u32::MAX),
+        parada: false,
     };
-    for arquivo in arquivos {
+    for (indice, arquivo) in arquivos.into_iter().enumerate() {
+        if parar() {
+            resumo.parada = true;
+            break;
+        }
+        avisar(
+            u32::try_from(indice + 1).unwrap_or(u32::MAX),
+            resumo.total,
+            titulo_do_nome(&arquivo),
+        );
         let arquivo_str = arquivo.to_string_lossy().into_owned();
         if let Some(motivo) = recusa_do_arquivo(&arquivo) {
-            resumo.falhas += 1;
-            resumo
-                .erros
-                .push(format!("{}: recusado — {motivo}", arquivo.display()));
+            resumo.falhou(&arquivo, true, motivo);
             continue;
         }
         let hash = match hash_do_arquivo(&arquivo_str) {
             Ok(h) => h,
             Err(e) => {
-                resumo.falhas += 1;
-                resumo.erros.push(format!("{}: {e}", arquivo.display()));
+                resumo.falhou(&arquivo, false, e);
                 continue;
             }
         };
@@ -279,10 +418,7 @@ pub fn importar_pasta_de_audios(
                     continue;
                 }
                 if let Err(e) = fs::copy(&arquivo, &destino) {
-                    resumo.falhas += 1;
-                    resumo
-                        .erros
-                        .push(format!("{}: cópia falhou: {e}", arquivo.display()));
+                    resumo.falhou(&arquivo, false, format!("cópia falhou: {e}"));
                     continue;
                 }
                 resumo.copiadas += 1;
@@ -297,10 +433,7 @@ pub fn importar_pasta_de_audios(
                     fs::copy(&arquivo, &destino).and_then(|_| fs::remove_file(&arquivo))
                 });
                 if let Err(e) = movido {
-                    resumo.falhas += 1;
-                    resumo
-                        .erros
-                        .push(format!("{}: mover falhou: {e}", arquivo.display()));
+                    resumo.falhou(&arquivo, false, format!("mover falhou: {e}"));
                     continue;
                 }
                 resumo.movidas += 1;
@@ -327,18 +460,14 @@ pub fn importar_pasta_de_audios(
                         faixa,
                         None,
                     ) {
-                        resumo.falhas += 1;
-                        resumo
-                            .erros
-                            .push(format!("{}: metadados: {e}", arquivo.display()));
+                        resumo.falhou(&arquivo, false, format!("metadados: {e}"));
                         continue;
                     }
                 }
                 resumo.importadas += 1;
             }
             Err(e) => {
-                resumo.falhas += 1;
-                resumo.erros.push(format!("{}: {e}", arquivo.display()));
+                resumo.falhou(&arquivo, false, e);
             }
         }
     }
@@ -553,7 +682,7 @@ pub struct ParDeAnexo {
 pub struct ResumoDoAnexo {
     pub anexadas: u32,
     pub falhas: u32,
-    pub erros: Vec<String>,
+    pub erros: Vec<ArquivoComFalha>,
 }
 
 /// Anexa os arquivos que o usuário **confirmou** às obras, rotulados como
@@ -579,6 +708,7 @@ pub fn anexar_lote_casado(
     let mut usadas: HashSet<String> = HashSet::new();
     for par in pares {
         let caminho = Path::new(&par.arquivo);
+        let mut formato_recusado = false;
         let falha = if !ainda_sem_audio.contains(&par.obra_id) {
             Some("a obra não existe ou já tem gravação".to_owned())
         } else if !usadas.insert(par.obra_id.clone()) {
@@ -586,7 +716,8 @@ pub fn anexar_lote_casado(
         } else if !caminho.is_file() {
             Some("arquivo inexistente".to_owned())
         } else if let Some(motivo) = recusa_do_arquivo(caminho) {
-            Some(format!("recusado — {motivo}"))
+            formato_recusado = true;
+            Some(motivo)
         } else {
             crate::bridge::anexar_gravacao(
                 base_dir.clone(),
@@ -600,7 +731,9 @@ pub fn anexar_lote_casado(
             None => resumo.anexadas += 1,
             Some(erro) => {
                 resumo.falhas += 1;
-                resumo.erros.push(format!("{}: {erro}", par.arquivo));
+                resumo
+                    .erros
+                    .push(falha_do_arquivo(caminho, formato_recusado, erro));
             }
         }
     }
@@ -682,6 +815,69 @@ mod tests {
         assert_eq!(obras.len(), 1);
         assert_eq!(obras[0].title(), "Musica");
         assert_eq!(obras[0].artist(), Some("Artista"));
+    }
+
+    #[test]
+    fn parar_mantem_o_que_ja_entrou_e_avisa_cada_arquivo() {
+        let raiz = Temp::new("parar");
+        let base = raiz.0.join("library");
+        biblioteca_vazia(&base);
+        let origem = raiz.0.join("origem");
+        for n in ["a", "b", "c"] {
+            escrever_mp3(&origem.join(format!("{n}.mp3")), n.as_bytes());
+        }
+        let avisos = std::cell::RefCell::new(Vec::new());
+        let r = importar_pasta(
+            base.to_string_lossy().into_owned(),
+            origem.to_string_lossy().into_owned(),
+            ModoDeImportacao::Manter,
+            &mut |atual, total, nome| avisos.borrow_mut().push((atual, total, nome)),
+            &|| avisos.borrow().len() == 2,
+        )
+        .unwrap();
+        assert!(r.parada);
+        assert_eq!((r.importadas, r.total), (2, 3));
+        assert_eq!(
+            avisos.into_inner(),
+            [(1, 3, "a".to_owned()), (2, 3, "b".to_owned())]
+        );
+        let library = notation_bundle::bundle_store::load_library(&base).unwrap();
+        assert_eq!(library.iter().count(), 2, "o que entrou ficou");
+        // Recomeçar pega só o que faltava.
+        let r2 = importar_pasta_de_audios(
+            base.to_string_lossy().into_owned(),
+            origem.to_string_lossy().into_owned(),
+            ModoDeImportacao::Manter,
+        )
+        .unwrap();
+        assert_eq!((r2.importadas, r2.repetidas, r2.parada), (1, 2, false));
+    }
+
+    #[test]
+    fn parar_vale_so_para_o_pedido_certo_e_a_falha_nao_traz_a_pasta() {
+        parar_importacao_da_pasta("pedido-de-teste".to_owned());
+        assert!(paradas().contains("pedido-de-teste"));
+        assert!(!paradas().contains("outro-pedido"));
+        paradas().remove("pedido-de-teste");
+
+        let raiz = Temp::new("falha-nome");
+        let base = raiz.0.join("library");
+        biblioteca_vazia(&base);
+        let origem = raiz.0.join("origem");
+        escrever_mp3(&origem.join("sub").join("Tema.opus"), b"OggS");
+        escrever_mp3(&origem.join("b.mp3"), b"b");
+        let pasta = origem.to_string_lossy().into_owned();
+        assert_eq!(contar_audios_da_pasta(pasta.clone()), Ok(2));
+        let r = importar_pasta_de_audios(
+            base.to_string_lossy().into_owned(),
+            pasta,
+            ModoDeImportacao::Manter,
+        )
+        .unwrap();
+        assert_eq!((r.falhas, r.importadas), (1, 1));
+        assert_eq!(r.erros[0].nome, "Tema.opus");
+        assert!(r.erros[0].formato_recusado);
+        assert!(!r.erros[0].motivo.contains("origem"));
     }
 
     fn acervo(raiz: &Path) -> PathBuf {
@@ -938,11 +1134,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!((r.importadas, r.falhas), (0, 3));
-        assert!(
-            r.erros.iter().all(|e| e.contains("recusado")),
-            "{:?}",
-            r.erros
-        );
+        assert!(r.erros.iter().all(|e| e.formato_recusado), "{:?}", r.erros);
     }
 
     #[test]
@@ -990,7 +1182,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!((r.anexadas, r.falhas), (1, 4), "{:?}", r.erros);
-        assert!(r.erros.iter().any(|e| e.contains("recusado")));
+        assert!(r.erros.iter().any(|e| e.formato_recusado));
 
         let gravacao = crate::bridge::gravacao_da_versao(b.clone(), "santo".into())
             .unwrap()

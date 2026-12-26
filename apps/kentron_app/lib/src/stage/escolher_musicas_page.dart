@@ -13,6 +13,9 @@ class EscolherMusicasPage extends StatefulWidget {
     super.key,
     required this.carregar,
     this.jaEscolhidas = const <String>{},
+    this.titulo,
+    this.detalhe,
+    this.uma = false,
   });
 
   /// Lê a biblioteca. O erro sobe para a tela: biblioteca ilegível não vira
@@ -21,6 +24,13 @@ class EscolherMusicasPage extends StatefulWidget {
 
   /// As que já estão no evento não aparecem: o núcleo recusa música repetida.
   final Set<String> jaEscolhidas;
+
+  /// O nome da tela; `null` é “Adicionar músicas”.
+  final String? titulo;
+  final String? detalhe;
+
+  /// Escolhe uma só: o toque na música já devolve a escolha.
+  final bool uma;
 
   @override
   State<EscolherMusicasPage> createState() => _EscolherMusicasPageState();
@@ -68,6 +78,10 @@ class _EscolherMusicasPageState extends State<EscolherMusicasPage> {
   }
 
   void _marcar(String id) {
+    if (widget.uma) {
+      final escolha = _musicas!.where((m) => m.id == id).toList();
+      return Navigator.of(context).pop(escolha);
+    }
     setState(() {
       if (!_marcadas.remove(id)) _marcadas.add(id);
     });
@@ -85,11 +99,14 @@ class _EscolherMusicasPageState extends State<EscolherMusicasPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: AppBar(title: NomeDaTela(l10n.agendaAddExecution)),
+      appBar: AppBar(title: NomeDaTela(
+          widget.titulo ?? l10n.agendaAddExecution,
+          detalhe: widget.detalhe,
+        )),
       body: Column(
         children: <Widget>[
           Expanded(child: _corpo(l10n)),
-          KentronRodape(
+          if (!widget.uma) KentronRodape(
             child: SizedBox(
               width: double.infinity,
               child: FilledButton(
@@ -141,6 +158,7 @@ class _EscolherMusicasPageState extends State<EscolherMusicasPage> {
                 musicas: buscarMusicas(musicas, _busca.text),
                 marcadas: _marcadas,
                 aoMarcar: _marcar,
+                uma: widget.uma,
                 busca: _busca.text,
               ),
             ],

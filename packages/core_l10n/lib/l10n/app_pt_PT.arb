@@ -39,5 +39,11 @@
   "studyFocoCordas": "Viola / Guitarra",
   "studyNotesCorrupted": "O ficheiro da anotação estava ilegível e foi guardado ao lado. Abre vazia.",
   "agendaEmptyImportHint": "Recebeu uma agenda? Importe o ficheiro .zip ou .ics.",
-  "agendaShareImportHint": "Para importar no Kentron Music Hub: abra a app, toque em Agenda › Importar agenda e escolha este ficheiro."
+  "agendaShareImportHint": "Para importar no Kentron Music Hub: abra a app, toque em Agenda › Importar agenda e escolha este ficheiro.",
+  "casarLoteRepetido": "Outro ficheiro também serve para {musica}",
+  "importarNaoAbriu": "Não deu para ler este ficheiro. Veja se ele toca em outra aplicação.",
+  "pastaImportarCopiados": "Os ficheiros são copiados para a app",
+  "pastaImportarFicam": "Os ficheiros ficam onde estão",
+  "pastaImportarModoMoverDetalhe": "Tira os ficheiros da pasta; outras aplicações deixam de encontrá-los.",
+  "pastaImportarMovidos": "Os ficheiros são movidos para a app"
 }

@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F4.5: Trazer pasta, planilha e áudios (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Pasta:** o núcleo avisa cada arquivo e pergunta antes de cada um se deve parar. O “parar” leva o pedido da tela: chega antes de a importação começar e não se perde, nem para a próxima. Voltar no meio também para, e mostra o que entrou.
+- **Planilha:** antes só abria com a coluna “Song name”. Agora reconhece os nomes comuns nas três línguas e, se não achar o da música, pergunta. O `0` e o `0:00` contam como célula vazia, para a planilha de origem não virar uma lista de avisos.
+- **Confirmação:** a janela “Confirmar importação” da planilha saiu: a tela já mostra tudo, e o botão diz quantas entram. Copiar e mover a pasta continuam pedindo confirmação.
+- **Áudios:** o par que só tem o nome vinha marcado. Uma música recebe um áudio só: marcar outro troca.
+- **Modelo:** gerado pelo app, sem pacote novo. O próprio leitor o entende nas três línguas, e o Mac o abre.
+- **Testes:** núcleo: 13 da área, dois deles novos. App: as três telas, o leitor, o planejamento e a importação com o núcleo de verdade. Dez mudanças desfeitas de propósito, dez reprovações.
+- **Fora desta entrega:** arquivo de tipo que o app não conhece (WMA, por exemplo) continua fora da contagem, sem aviso.
+
 ## E-016 · F4.4: Versões da cifra em palavras (2026-12-26)
 
 **Status:** 🟢 entregue

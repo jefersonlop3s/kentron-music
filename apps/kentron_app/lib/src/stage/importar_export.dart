@@ -2,11 +2,13 @@
 //!
 //! O repertório do dono **não** entra no repositório: o importador lê o arquivo
 //! local escolhido, planeja o que vai gravar (prévia) e só grava depois da
-//! confirmação. O mapeamento é conservador: `Song name`/`Artist` viram a obra;
+//! confirmação. As colunas se reconhecem pelo nome em português, inglês ou
+//! espanhol ([CampoDaPlanilha]) e a pessoa pode trocá-las. O mapeamento é
+//! conservador: `Song name`/`Artist` viram a obra;
 //! `Album`/`Version name`/`Version notes` e as notas ficam no metadado; `Key`
 //! (válido) e `BPM` (> 0) viram execução; os links são classificados pelo
 //! **domínio**, nunca pelo rótulo da coluna (o campo `Video` pode trazer link de
-//! letra). O que não cabe no modelo do app é contado como ignorado.
+//! letra). O valor que não serve é dito com o número da linha ([ValorRecusado]).
 library;
 
 import 'dart:io';
@@ -15,6 +17,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/export_xlsx.dart';
+import 'package:kentron_app/src/stage/glossario.dart'
+    show normalizarBuscaDeGlossario;
 import 'package:kentron_app/src/stage/importar_cifra.dart'
     show idUnicoDeCifra, slugDeCifra;
 import 'package:kentron_app/src/stage/titulo_da_obra.dart';
@@ -43,6 +47,75 @@ Future<ArquivoDeExport?> escolherExportParaImportar() async {
 /// Lê os bytes do arquivo escolhido. Injetável no teste.
 Future<List<int>> lerExportDoArquivo(String caminho) =>
     File(caminho).readAsBytes();
+
+/// O que o app sabe tirar de uma coluna da planilha.
+enum CampoDaPlanilha {
+  musica(<String>{
+    'song name', 'song', 'title', 'song title', 'name', //
+    'musica', 'nome da musica', 'titulo', 'nome', 'louvor',
+    'cancion', 'nombre de la cancion', 'nombre',
+  }),
+  artista(<String>{
+    'artist', 'singer', 'band', 'artista', 'cantor', 'cantora', 'banda', //
+    'interprete', 'cantante',
+  }),
+  album(<String>{'album', 'disco'}),
+  versao(<String>{'version name', 'version', 'versao'}),
+  tom(<String>{'key', 'tom', 'tono', 'tonalidade', 'tonalidad'}),
+  andamento(<String>{'bpm', 'tempo', 'andamento'}),
+  duracao(<String>{'duration', 'length', 'duracao', 'duracion'}),
+  notas(<String>{
+    'song notes', 'notes', 'notas', 'observacoes', 'observacao', 'obs', //
+    'observaciones',
+  }),
+  notasDaVersao(<String>{'version notes', 'notas da versao'});
+
+  const CampoDaPlanilha(this.nomes);
+
+  /// Os cabeçalhos que dizem este campo, já sem acento e em minúsculas.
+  final Set<String> nomes;
+}
+
+/// Que coluna traz cada campo, pelo cabeçalho. O que vem entre parênteses é
+/// explicação (“Andamento (BPM)”) e não conta. A primeira coluna vence.
+Map<CampoDaPlanilha, int> reconhecerColunas(List<String> cabecalhos) {
+  final colunas = <CampoDaPlanilha, int>{};
+  for (final (indice, cabecalho) in cabecalhos.indexed) {
+    final nome = _limpar(
+      normalizarBuscaDeGlossario(
+        cabecalho.replaceAll(RegExp(r'\(.*?\)'), ' '),
+      ),
+    );
+    for (final campo in CampoDaPlanilha.values) {
+      if (campo.nomes.contains(nome)) colunas.putIfAbsent(campo, () => indice);
+    }
+  }
+  return colunas;
+}
+
+/// `true` quando alguma célula da coluna traz um link que o app sabe usar.
+bool colunaTemLink(PlanilhaLida planilha, int coluna) => planilha.linhas.any(
+  (linha) =>
+      coluna < linha.length &&
+      _urlNoTexto
+          .allMatches(linha[coluna])
+          .any((m) => plataformaDoLink(_limparUrl(m.group(0)!)) != null),
+);
+
+/// Um valor que não deu para usar: a linha da planilha, o campo e o que estava
+/// escrito. Sem o nome da música a linha não entra; nos outros campos ela entra
+/// sem o valor.
+class ValorRecusado {
+  const ValorRecusado({
+    required this.linha,
+    required this.campo,
+    required this.valor,
+  });
+
+  final int linha;
+  final CampoDaPlanilha campo;
+  final String valor;
+}
 
 /// Uma obra que o importador vai criar (ainda não gravada).
 class ObraDoExport {
@@ -82,10 +155,7 @@ class PlanoDeImportacaoDoExport {
     required this.novas,
     required this.existentes,
     required this.duplicadas,
-    required this.invalidas,
-    required this.bpmIgnorados,
-    required this.duracoesIgnoradas,
-    required this.tonsIgnorados,
+    required this.recusados,
     required this.linksYoutube,
     required this.linksDeezer,
     required this.linksSpotify,
@@ -105,12 +175,13 @@ class PlanoDeImportacaoDoExport {
   /// exata literal de uma linha já vista; a primeira ocorrência vale.
   final int duplicadas;
 
-  /// Linhas sem `Song name` (não têm como virar obra).
-  final int invalidas;
+  /// O que não deu para usar, na ordem da planilha.
+  final List<ValorRecusado> recusados;
 
-  final int bpmIgnorados;
-  final int duracoesIgnoradas;
-  final int tonsIgnorados;
+  /// Linhas sem o nome da música (não têm como virar obra).
+  int get invalidas =>
+      recusados.where((r) => r.campo == CampoDaPlanilha.musica).length;
+
   final int linksYoutube;
   final int linksDeezer;
   final int linksSpotify;
@@ -133,10 +204,14 @@ class ResultadoDaImportacaoDoExport {
   const ResultadoDaImportacaoDoExport({
     required this.importadas,
     required this.falhas,
+    this.parada = false,
   });
 
   final int importadas;
   final List<FalhaDaImportacaoDoExport> falhas;
+
+  /// A pessoa pediu para parar: o que já entrou fica.
+  final bool parada;
 }
 
 final RegExp _tomValido = RegExp(r'^[A-Ga-g][#b]?(?:m|min)?$');
@@ -171,6 +246,10 @@ String _formatarBpm(double valor) {
   if (valor == valor.roundToDouble()) return valor.round().toString();
   return valor.toString();
 }
+
+/// `true` para a célula vazia e para o zero que o app de origem escreve no lugar
+/// do vazio (`0`, `0:00`): não há o que conferir ali.
+bool _emBranco(String texto) => RegExp(r'^[0:.,-]*$').hasMatch(texto);
 
 /// `true` quando a duração tem segundos úteis (não é vazia, inválida nem
 /// `0:00`).
@@ -229,18 +308,15 @@ String _limparUrl(String url) => url.replaceAll(RegExp(r'[.,;:!?)\]}]+$'), '');
 PlanoDeImportacaoDoExport planejarImportacaoDoExport({
   required PlanilhaLida planilha,
   required Iterable<SongSummary> obrasExistentes,
+  Map<CampoDaPlanilha, int>? colunas,
 }) {
-  final cabecalhos = <String, int>{};
-  for (var i = 0; i < planilha.cabecalhos.length; i++) {
-    final nome = planilha.cabecalhos[i].trim().toLowerCase();
-    if (nome.isNotEmpty) cabecalhos.putIfAbsent(nome, () => i);
-  }
-  if (!cabecalhos.containsKey('song name')) {
-    throw const PlanilhaInvalida('planilha sem a coluna "Song name"');
+  final colunaDe = colunas ?? reconhecerColunas(planilha.cabecalhos);
+  if (!colunaDe.containsKey(CampoDaPlanilha.musica)) {
+    throw const PlanilhaInvalida('planilha sem a coluna com o nome da música');
   }
 
-  String valor(List<String> linha, String coluna) {
-    final indice = cabecalhos[coluna];
+  String valor(List<String> linha, CampoDaPlanilha campo) {
+    final indice = colunaDe[campo];
     if (indice == null || indice >= linha.length) return '';
     return linha[indice];
   }
@@ -257,22 +333,26 @@ PlanoDeImportacaoDoExport planejarImportacaoDoExport({
   final novas = <ObraDoExport>[];
   var existentes = 0;
   var duplicadas = 0;
-  var invalidas = 0;
-  var bpmIgnorados = 0;
-  var duracoesIgnoradas = 0;
-  var tonsIgnorados = 0;
+  final recusados = <ValorRecusado>[];
   var linksYoutube = 0;
   var linksDeezer = 0;
   var linksSpotify = 0;
   var linksIgnorados = 0;
 
-  for (final linha in planilha.linhas) {
-    final titulo = _limpar(valor(linha, 'song name'));
+  for (final (indice, linha) in planilha.linhas.indexed) {
+    void recusar(CampoDaPlanilha campo, String valor) => recusados.add(
+      ValorRecusado(
+        linha: planilha.numeroDaLinha(indice),
+        campo: campo,
+        valor: valor,
+      ),
+    );
+    final titulo = _limpar(valor(linha, CampoDaPlanilha.musica));
     if (titulo.isEmpty) {
-      invalidas++;
+      recusar(CampoDaPlanilha.musica, '');
       continue;
     }
-    final artista = _limpar(valor(linha, 'artist'));
+    final artista = _limpar(valor(linha, CampoDaPlanilha.artista));
     final chave = _chaveDeObra(titulo, artista);
     if (!vistosNoArquivo.add(chave)) {
       duplicadas++;
@@ -283,22 +363,28 @@ PlanoDeImportacaoDoExport planejarImportacaoDoExport({
       continue;
     }
 
-    final album = _naoVazio(valor(linha, 'album'));
-    final versaoNome = _naoVazio(valor(linha, 'version name'));
-    final versaoNotas = _naoVazio(valor(linha, 'version notes'));
-    final obraNotas = _naoVazio(valor(linha, 'song notes'));
+    final album = _naoVazio(valor(linha, CampoDaPlanilha.album));
+    final versaoNome = _naoVazio(valor(linha, CampoDaPlanilha.versao));
+    final versaoNotas = _naoVazio(valor(linha, CampoDaPlanilha.notasDaVersao));
+    final obraNotas = _naoVazio(valor(linha, CampoDaPlanilha.notas));
 
-    final tomBruto = _limpar(valor(linha, 'key'));
+    final tomBruto = _limpar(valor(linha, CampoDaPlanilha.tom));
     final tom = _normalizarTom(tomBruto);
-    if (tomBruto.isNotEmpty && tom == null) tonsIgnorados++;
+    if (!_emBranco(tomBruto) && tom == null) {
+      recusar(CampoDaPlanilha.tom, tomBruto);
+    }
 
-    final bpmBruto = _limpar(valor(linha, 'bpm'));
+    final bpmBruto = _limpar(valor(linha, CampoDaPlanilha.andamento));
     final bpm = _lerBpm(bpmBruto);
-    if (bpmBruto.isNotEmpty && bpm == null) bpmIgnorados++;
+    if (!_emBranco(bpmBruto) && bpm == null) {
+      recusar(CampoDaPlanilha.andamento, bpmBruto);
+    }
 
-    final duracaoBruta = _limpar(valor(linha, 'duration'));
+    final duracaoBruta = _limpar(valor(linha, CampoDaPlanilha.duracao));
     final duracao = _duracaoUtil(duracaoBruta) ? duracaoBruta : null;
-    if (duracaoBruta.isNotEmpty && duracao == null) duracoesIgnoradas++;
+    if (!_emBranco(duracaoBruta) && duracao == null) {
+      recusar(CampoDaPlanilha.duracao, duracaoBruta);
+    }
 
     final linksDaAbrangencia = <String>[];
     for (final celula in linha) {
@@ -370,10 +456,7 @@ PlanoDeImportacaoDoExport planejarImportacaoDoExport({
     novas: novas,
     existentes: existentes,
     duplicadas: duplicadas,
-    invalidas: invalidas,
-    bpmIgnorados: bpmIgnorados,
-    duracoesIgnoradas: duracoesIgnoradas,
-    tonsIgnorados: tonsIgnorados,
+    recusados: recusados,
     linksYoutube: linksYoutube,
     linksDeezer: linksDeezer,
     linksSpotify: linksSpotify,
@@ -398,11 +481,19 @@ Future<ResultadoDaImportacaoDoExport> executarImportacaoDoExport({
       salvarCifra =
       salvarNaBiblioteca,
   void Function(int feitas, int total)? aoProgredir,
+  bool Function()? parar,
 }) async {
   var importadas = 0;
   final falhas = <FalhaDaImportacaoDoExport>[];
   final total = plano.novas.length;
   for (var i = 0; i < total; i++) {
+    if (parar?.call() ?? false) {
+      return ResultadoDaImportacaoDoExport(
+        importadas: importadas,
+        falhas: falhas,
+        parada: true,
+      );
+    }
     final obra = plano.novas[i];
     try {
       await salvarCifra(

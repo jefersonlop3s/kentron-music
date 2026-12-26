@@ -185,6 +185,10 @@ abstract final class KentronTheme {
       scaffoldBackgroundColor: KentronColors.surface,
       fontFamily: KentronType.sans,
       dividerColor: KentronColors.borderSubtle,
+      // O trilho do Material vem dourado, e dourado é acorde e valor musical.
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        linearTrackColor: KentronColors.surfaceContainerHighest,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: KentronColors.surfaceAlt,
         foregroundColor: KentronColors.textPrimary,

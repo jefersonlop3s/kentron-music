@@ -126,19 +126,17 @@ void main() {
 
       await montar('primeira');
       await tester.tap(find.byKey(const Key('export-importar-escolher')));
-      await esperar(tester, find.text('Para importar: 1'));
-      expect(find.text('Linhas lidas: 4'), findsOneWidget);
-      expect(find.text('Para importar: 1'), findsOneWidget);
-      expect(find.text('Já na biblioteca: 1'), findsOneWidget);
-      expect(find.text('Repetidas na planilha: 1'), findsOneWidget);
-      expect(find.text('Inválidas (sem nome): 1'), findsOneWidget);
-      expect(
-        find.text('Links — YouTube: 1 · Deezer: 1 · Spotify: 1 · ignorados: 2'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Campos ignorados — BPM: 0 · duração: 0 · tom: 0'),
-        findsOneWidget,
+      await esperar(tester, find.text('Importar 1 música'));
+      expect(find.text('4 linhas'), findsOneWidget);
+      expect(find.text('1 música nova'), findsOneWidget);
+      expect(find.text('1 você já tinha'), findsOneWidget);
+      expect(find.text('1 repetida na planilha'), findsOneWidget);
+      expect(find.text('1 linha para conferir'), findsOneWidget);
+      // As colunas vêm antes da lista, e o ListView só monta o que se vê.
+      await tester.scrollUntilVisible(
+        find.text('Santo Deus'),
+        300,
+        scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Santo Deus'), findsOneWidget);
       if (Platform.isAndroid) {
@@ -148,9 +146,10 @@ void main() {
       await binding.takeScreenshot('importar-export-01-previa');
 
       await tester.tap(find.byKey(const Key('export-importar-iniciar')));
-      await esperar(tester, find.byKey(const Key('export-importar-confirmar')));
-      await tester.tap(find.byKey(const Key('export-importar-confirmar')));
-      await esperar(tester, find.text('Importadas: 1 · Falhas: 0'));
+      await esperar(
+        tester,
+        find.byKey(const Key('export-importar-resultado')),
+      );
       await tester.pumpAndSettle();
       if (Platform.isAndroid) {
         await binding.takeScreenshot('importar-export-02-resultado');
@@ -184,11 +183,11 @@ void main() {
       // Segunda passada: o mesmo arquivo não cria nem sobrescreve nada.
       await montar('segunda');
       await tester.tap(find.byKey(const Key('export-importar-escolher')));
-      await esperar(tester, find.text('Para importar: 0'));
-      expect(find.text('Linhas lidas: 4'), findsOneWidget);
-      expect(find.text('Já na biblioteca: 2'), findsOneWidget);
-      expect(find.text('Repetidas na planilha: 1'), findsOneWidget);
-      expect(find.text('Inválidas (sem nome): 1'), findsOneWidget);
+      await esperar(tester, find.text('Nada para importar'));
+      expect(find.text('4 linhas'), findsOneWidget);
+      expect(find.text('2 você já tinha'), findsOneWidget);
+      expect(find.text('1 repetida na planilha'), findsOneWidget);
+      expect(find.text('1 linha para conferir'), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(

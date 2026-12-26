@@ -94,8 +94,7 @@ final Map<String, Widget Function(CoreL10n)> _telas =
       'editor-de-evento': (_) => const AgendaEditorPage(),
       'importar-agenda': (_) => const ImportarAgendaPage(arquivo: '/x'),
       'uso': (_) => const UsoPage(),
-      'importar-pasta': (_) =>
-          ImportarPastaPage(pastaPadrao: ({required baseDir}) async => ''),
+      'importar-pasta': (_) => const ImportarPastaPage(),
       'dados-da-musica': (_) => DadosDaMusicaPage(
         dados: const DadosDaObra(titulo: _musica),
         salvar: (_) async {},

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
@@ -5,52 +7,61 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/acervo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/resultado_da_importacao.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Abre o seletor de pasta de músicas. Injetável nos testes.
 Future<String?> escolherPastaDeMusicas() => getDirectoryPath();
 
-/// Caminho padrão de import/export do app (`<raiz>/acervo`). Injetável.
-Future<String> pastaPadraoDoAcervoNoNucleo({required String baseDir}) =>
-    pastaPadraoDoAcervo(baseDir: baseDir);
+/// Quantos áudios a pasta tem (`acervo.rs`). Injetável.
+Future<int> contarAudiosNoNucleo({required String origem}) =>
+    contarAudiosDaPasta(origem: origem);
 
-/// Importa a pasta de músicas pelo núcleo (`acervo.rs`). Injetável.
-Future<ResumoDaImportacao> importarPastaNoAcervo({
+/// Importa a pasta pelo núcleo (`acervo.rs`), arquivo por arquivo. Injetável.
+Stream<ProgressoDaImportacao> importarPastaNoAcervo({
   required String baseDir,
   required String origem,
   required ModoDeImportacao modo,
-}) => importarPastaDeAudios(baseDir: baseDir, origem: origem, modo: modo);
+  required String pedido,
+}) => importarPastaComProgresso(
+  baseDir: baseDir,
+  origem: origem,
+  modo: modo,
+  pedido: pedido,
+);
 
-/// **Importar pasta de músicas** com a pasta padrão de import/export do app e
-/// deduplicação por conteúdo (hash).
+/// Pede ao núcleo para parar depois do arquivo em curso. Injetável.
+Future<void> pararImportacaoNoNucleo({required String pedido}) =>
+    pararImportacaoDaPasta(pedido: pedido);
+
+/// **Importar pasta de músicas** (E-016 F4.5). A pessoa escolhe a pasta, vê
+/// quantos áudios há nela e importa; “Parar” mantém o que já entrou.
 ///
-/// O usuário escolhe a pasta de origem e o modo:
-/// - **Manter onde está** (recomendado): copia só os metadados para a biblioteca;
-/// - **Copiar**: duplica os arquivos no acervo padrão — avisa e confirma;
-/// - **Mover**: tira os arquivos do lugar e avisa que outros players podem
-///   deixar de encontrá-los — confirma antes.
-///
-/// O núcleo (`acervo.rs`) deduplica por sha256: conteúdo já presente não é
-/// copiado/movido nem indexado de novo. A tela só mostra o resumo e os erros.
+/// Os arquivos ficam onde estão, que é o recomendado. Copiar ou mover para o app
+/// está em “Mudar”, avisa e confirma antes. O núcleo não traz de novo o áudio
+/// que já está na biblioteca.
 class ImportarPastaPage extends StatefulWidget {
   const ImportarPastaPage({
     super.key,
     this.diretorioBase,
     this.escolherPasta = escolherPastaDeMusicas,
-    this.pastaPadrao = pastaPadraoDoAcervoNoNucleo,
+    this.contar = contarAudiosNoNucleo,
     this.importar = importarPastaNoAcervo,
+    this.parar = pararImportacaoNoNucleo,
   });
 
   /// Diretório da biblioteca; `null` usa `bibliotecaDir()`.
   final String? diretorioBase;
   final Future<String?> Function() escolherPasta;
-  final Future<String> Function({required String baseDir}) pastaPadrao;
-  final Future<ResumoDaImportacao> Function({
+  final Future<int> Function({required String origem}) contar;
+  final Stream<ProgressoDaImportacao> Function({
     required String baseDir,
     required String origem,
     required ModoDeImportacao modo,
+    required String pedido,
   })
   importar;
+  final Future<void> Function({required String pedido}) parar;
 
   @override
   State<ImportarPastaPage> createState() => _ImportarPastaPageState();
@@ -58,252 +69,352 @@ class ImportarPastaPage extends StatefulWidget {
 
 class _ImportarPastaPageState extends State<ImportarPastaPage> {
   String? _origem;
-  String? _pastaPadrao;
+  int? _audios;
   String? _erro;
   ModoDeImportacao _modo = ModoDeImportacao.manter;
-  bool _importando = false;
+  ProgressoDaImportacao? _andamento;
   ResumoDaImportacao? _resumo;
 
-  String get _baseDir => widget.diretorioBase ?? bibliotecaDir();
+  /// O pedido em curso; `null` quando nada está sendo importado.
+  String? _pedido;
+  bool _parando = false;
 
-  @override
-  void initState() {
-    super.initState();
-    widget
-        .pastaPadrao(baseDir: _baseDir)
-        .then(
-          (p) {
-            if (mounted) setState(() => _pastaPadrao = p);
-          },
-          onError: (Object e) {
-            if (mounted) setState(() => _erro = '$e');
-          },
-        );
-  }
+  bool get _importando => _pedido != null;
 
   Future<void> _escolher() async {
     final pasta = await widget.escolherPasta();
     if (pasta == null || !mounted) return;
     setState(() {
       _origem = pasta;
+      _audios = null;
       _resumo = null;
       _erro = null;
     });
+    try {
+      final audios = await widget.contar(origem: pasta);
+      if (mounted && _origem == pasta) setState(() => _audios = audios);
+    } on Object catch (erro) {
+      if (mounted && _origem == pasta) setState(() => _erro = '$erro');
+    }
+  }
+
+  Future<void> _mudarModo() async {
+    final l10n = CoreL10n.of(context);
+    final modo = await showModalBottomSheet<ModoDeImportacao>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (folha) => SafeArea(
+        child: SingleChildScrollView(
+          child: RadioGroup<ModoDeImportacao>(
+            groupValue: _modo,
+            onChanged: (valor) => Navigator.of(folha).pop(valor),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (final (modo, titulo, detalhe) in _modos(l10n))
+                  RadioListTile<ModoDeImportacao>(
+                    key: Key('importar-modo-${modo.name}'),
+                    value: modo,
+                    title: Text(titulo),
+                    subtitle: Text(detalhe),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (modo != null && mounted) setState(() => _modo = modo);
+  }
+
+  List<(ModoDeImportacao, String, String)> _modos(CoreL10n l10n) =>
+      <(ModoDeImportacao, String, String)>[
+        (
+          ModoDeImportacao.manter,
+          l10n.pastaImportarModoManter,
+          l10n.pastaImportarModoManterDetalhe,
+        ),
+        (
+          ModoDeImportacao.copiar,
+          l10n.pastaImportarModoCopiar,
+          l10n.pastaImportarModoCopiarDetalhe,
+        ),
+        (
+          ModoDeImportacao.mover,
+          l10n.pastaImportarModoMover,
+          l10n.pastaImportarModoMoverDetalhe,
+        ),
+      ];
+
+  Future<bool> _confirmarModo() async {
+    if (_modo == ModoDeImportacao.manter) return true;
+    final l10n = CoreL10n.of(context);
+    final copiar = _modo == ModoDeImportacao.copiar;
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: Text(
+          copiar
+              ? l10n.pastaImportarModoCopiar
+              : l10n.pastaImportarModoMover,
+        ),
+        content: Text(
+          copiar
+              ? l10n.pastaImportarConfirmarCopiar
+              : l10n.pastaImportarConfirmarMover,
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogo).pop(false),
+            child: Text(l10n.acaoCancelar),
+          ),
+          TextButton(
+            key: const Key('importar-pasta-confirmar'),
+            onPressed: () => Navigator.of(dialogo).pop(true),
+            child: Text(
+              copiar
+                  ? l10n.pastaImportarAcaoCopiar
+                  : l10n.pastaImportarAcaoMover,
+            ),
+          ),
+        ],
+      ),
+    );
+    return confirmado ?? false;
   }
 
   Future<void> _iniciar() async {
     final origem = _origem;
     if (origem == null || _importando) return;
-    if (_modo != ModoDeImportacao.manter) {
-      final l10n = CoreL10n.of(context);
-      final confirmado = await showDialog<bool>(
-        context: context,
-        builder: (dialogo) => AlertDialog(
-          title: Text(l10n.pastaImportarConfirmarTitulo),
-          content: Text(
-            _modo == ModoDeImportacao.copiar
-                ? l10n.pastaImportarConfirmarCopiar
-                : l10n.pastaImportarConfirmarMover,
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogo).pop(false),
-              child: Text(l10n.acaoCancelar),
-            ),
-            TextButton(
-              key: const Key('importar-pasta-confirmar'),
-              onPressed: () => Navigator.of(dialogo).pop(true),
-              child: Text(l10n.pastaImportarAcao),
-            ),
-          ],
-        ),
-      );
-      if (confirmado != true || !mounted) return;
-    }
-    final l10n = CoreL10n.of(context);
-    final mensageiro = ScaffoldMessenger.of(context);
+    if (!await _confirmarModo() || !mounted) return;
+    final pedido = '${identityHashCode(this)}-${DateTime.now().microsecondsSinceEpoch}';
     setState(() {
-      _importando = true;
+      _pedido = pedido;
+      _parando = false;
+      _andamento = null;
       _erro = null;
       _resumo = null;
     });
     try {
-      final resumo = await widget.importar(
-        baseDir: _baseDir,
+      final passos = widget.importar(
+        baseDir: widget.diretorioBase ?? bibliotecaDir(),
         origem: origem,
         modo: _modo,
+        pedido: pedido,
       );
-      if (!mounted) return;
-      setState(() {
-        _resumo = resumo;
-        _importando = false;
-      });
+      await for (final passo in passos) {
+        if (!mounted) return;
+        setState(() {
+          _andamento = passo;
+          _resumo = passo.resumo;
+          _erro = passo.erro;
+        });
+      }
     } on Object catch (erro) {
-      if (!mounted) return;
-      setState(() {
-        _importando = false;
-        _erro = '$erro';
-      });
-      avisarErro(mensageiro, l10n.pastaImportarFalhou, erro);
+      if (mounted) setState(() => _erro = '$erro');
+    } finally {
+      if (mounted) setState(() => _pedido = null);
     }
+  }
+
+  void _parar() {
+    final pedido = _pedido;
+    if (pedido == null || _parando) return;
+    setState(() => _parando = true);
+    unawaited(widget.parar(pedido: pedido));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    return Scaffold(
-      appBar: AppBar(title: NomeDaTela(l10n.pastaImportarTitulo)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final origem = _origem;
+    return PopScope(
+      // Sair no meio para a importação e mostra o que entrou; o segundo Voltar
+      // sai da tela.
+      canPop: !_importando,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu) _parar();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: NomeDaTela(l10n.pastaImportarTitulo)),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
           children: <Widget>[
-            Text(
-              l10n.pastaImportarAjuda,
-              style: KentronType.bodyMd.copyWith(
-                color: KentronColors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            KentronSectionTitle(l10n.pastaImportarPastaPadraoRotulo),
-            const SizedBox(height: 4),
-            Text(
-              _pastaPadrao ?? '…',
-              key: const Key('importar-pasta-padrao'),
-              style: KentronType.labelSm,
-            ),
-            const SizedBox(height: 16),
-            KentronCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    _origem ?? l10n.pastaImportarNenhumaPasta,
-                    key: const Key('importar-pasta-origem'),
-                    style: KentronType.titleMd,
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const Key('importar-pasta-escolher'),
-                    onPressed: _importando ? null : _escolher,
-                    icon: const Icon(Icons.folder_open, size: 18),
-                    label: Text(l10n.pastaImportarEscolher),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            RadioGroup<ModoDeImportacao>(
-              groupValue: _modo,
-              onChanged: (valor) {
-                if (valor != null) setState(() => _modo = valor);
-              },
-              child: Column(
-                children: <Widget>[
-                  RadioListTile<ModoDeImportacao>(
-                    key: const Key('importar-modo-manter'),
-                    value: ModoDeImportacao.manter,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.pastaImportarModoManter),
-                    subtitle: Text(l10n.pastaImportarModoManterDetalhe),
-                  ),
-                  RadioListTile<ModoDeImportacao>(
-                    key: const Key('importar-modo-copiar'),
-                    value: ModoDeImportacao.copiar,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.pastaImportarModoCopiar),
-                    subtitle: Text(l10n.pastaImportarModoCopiarDetalhe),
-                  ),
-                  RadioListTile<ModoDeImportacao>(
-                    key: const Key('importar-modo-mover'),
-                    value: ModoDeImportacao.mover,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.pastaImportarModoMover),
-                    subtitle: Text(l10n.pastaImportarModoMoverDetalhe),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              key: const Key('importar-pasta-aviso'),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _modo == ModoDeImportacao.manter
-                    ? KentronColors.primaryContainer.withValues(alpha: 0.2)
-                    : KentronColors.secondary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                switch (_modo) {
-                  ModoDeImportacao.manter => l10n.pastaImportarModoManterAviso,
-                  ModoDeImportacao.copiar => l10n.pastaImportarModoCopiarAviso,
-                  ModoDeImportacao.mover => l10n.pastaImportarModoMoverAviso,
-                },
+            if (origem == null)
+              Text(
+                l10n.pastaImportarAjuda,
                 style: KentronType.bodyMd.copyWith(
-                  fontSize: 13,
-                  color: _modo == ModoDeImportacao.manter
-                      ? KentronColors.onSurface
-                      : KentronColors.secondary,
+                  color: KentronColors.onSurfaceVariant,
                 ),
+              )
+            else ...<Widget>[
+              CartaoDaOrigem(
+                key: const Key('importar-pasta-origem'),
+                icone: Icons.folder_outlined,
+                nome: nomeDoArquivo(origem),
+                detalhe: switch (_audios) {
+                  final n? => l10n.pastaImportarAudios(n),
+                  _ => null,
+                },
+                chaveDoBotao: const Key('importar-pasta-escolher'),
+                aoTrocar: _importando ? null : _escolher,
               ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const Key('importar-pasta-iniciar'),
-                onPressed: _origem == null || _importando ? null : _iniciar,
-                child: _importando
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(l10n.pastaImportarAcao),
-              ),
-            ),
-            if (_erro != null) ...<Widget>[
+              const SizedBox(height: 8),
+              if (_resumo case final resumo?)
+                _resultado(l10n, resumo)
+              else
+                LinhaDoResultado(
+                  key: const Key('importar-pasta-modo'),
+                  icone: Icons.folder_copy_outlined,
+                  titulo: switch (_modo) {
+                    ModoDeImportacao.manter => l10n.pastaImportarFicam,
+                    ModoDeImportacao.copiar => l10n.pastaImportarCopiados,
+                    ModoDeImportacao.mover => l10n.pastaImportarMovidos,
+                  },
+                  detalhe: switch (_modo) {
+                    ModoDeImportacao.manter => l10n.pastaImportarFicamDetalhe,
+                    ModoDeImportacao.copiar =>
+                      l10n.pastaImportarModoCopiarDetalhe,
+                    ModoDeImportacao.mover => l10n.pastaImportarModoMoverDetalhe,
+                  },
+                  acao: l10n.importarMudar,
+                  aoTocar: _importando ? null : _mudarModo,
+                ),
+            ],
+            if (_erro case final erro?) ...<Widget>[
               const SizedBox(height: 12),
               FraseDeErro(
                 l10n.pastaImportarFalhou,
                 key: const Key('importar-pasta-erro'),
-                detalhe: _erro!,
-              ),
-            ],
-            if (_resumo != null) ...<Widget>[
-              const SizedBox(height: 16),
-              KentronCard(
-                child: Column(
-                  key: const Key('importar-pasta-resumo'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      l10n.pastaImportarResumo(
-                        _resumo!.importadas,
-                        _resumo!.repetidas,
-                        _resumo!.copiadas,
-                        _resumo!.movidas,
-                        _resumo!.falhas,
-                      ),
-                      style: KentronType.titleMd,
-                    ),
-                    if (_resumo!.erros.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 8),
-                      Text(l10n.pastaImportarErros, style: KentronType.labelSm),
-                      for (final erro in _resumo!.erros.take(10))
-                        Text(
-                          erro,
-                          style: KentronType.bodyMd.copyWith(fontSize: 12),
-                        ),
-                    ],
-                  ],
-                ),
+                detalhe: erro,
               ),
             ],
           ],
         ),
+        bottomNavigationBar: KentronRodape(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (_importando) _progresso(l10n),
+              SizedBox(width: double.infinity, child: _botao(l10n)),
+            ],
+          ),
+        ),
       ),
     );
   }
+
+  Widget _botao(CoreL10n l10n) {
+    if (_origem == null) {
+      return FilledButton.icon(
+        key: const Key('importar-pasta-escolher'),
+        onPressed: _escolher,
+        icon: const Icon(Icons.folder_open, size: 20),
+        label: Text(l10n.pastaImportarEscolher),
+      );
+    }
+    if (_resumo != null) {
+      return FilledButton(
+        key: const Key('importar-pasta-concluir'),
+        onPressed: () => Navigator.of(context).maybePop(),
+        child: Text(l10n.importarConcluir),
+      );
+    }
+    final audios = _audios ?? 0;
+    return FilledButton(
+      key: const Key('importar-pasta-iniciar'),
+      onPressed: audios == 0 || _importando ? null : _iniciar,
+      child: Text(
+        _importando
+            ? l10n.pastaImportarTrazendo
+            : l10n.pastaImportarAcaoN(audios),
+      ),
+    );
+  }
+
+  Widget _progresso(CoreL10n l10n) {
+    final passo = _andamento;
+    final sabe = passo != null && passo.total > 0;
+    return Column(
+      key: const Key('importar-pasta-progresso'),
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                sabe
+                    ? l10n.pastaImportarAndamento(
+                        passo.atual,
+                        passo.total,
+                        passo.nome,
+                      )
+                    : l10n.pastaImportarTrazendo,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: KentronType.bodyMd,
+              ),
+            ),
+            TextButton(
+              key: const Key('importar-pasta-parar'),
+              onPressed: _parando ? null : _parar,
+              child: Text(
+                _parando ? l10n.importarParando : l10n.importarParar,
+              ),
+            ),
+          ],
+        ),
+        LinearProgressIndicator(
+          value: sabe ? passo.atual / passo.total : null,
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  Widget _resultado(CoreL10n l10n, ResumoDaImportacao resumo) => Column(
+    key: const Key('importar-pasta-resumo'),
+    children: <Widget>[
+      LinhaDoResultado.entrou(
+        titulo: l10n.importarResNovas(resumo.importadas),
+        detalhe: switch (_modo) {
+          _ when resumo.importadas == 0 => null,
+          ModoDeImportacao.manter => l10n.importarResNovasDetalhe,
+          ModoDeImportacao.copiar => l10n.pastaImportarResCopiadas,
+          ModoDeImportacao.mover => l10n.pastaImportarResMovidas,
+        },
+      ),
+      if (resumo.repetidas > 0)
+        LinhaDoResultado(
+          icone: Icons.content_copy,
+          titulo: l10n.importarResRepetidas(resumo.repetidas),
+          detalhe: l10n.importarResRepetidasDetalhe,
+        ),
+      if (resumo.falhas > 0)
+        LinhaDoResultado(
+          key: const Key('importar-pasta-falhas'),
+          icone: Icons.error_outline,
+          cor: KentronColors.error,
+          titulo: l10n.importarResFalhas(resumo.falhas),
+          detalhe: primeirosNomes(resumo.erros.map((e) => e.nome)),
+          aoTocar: () => unawaited(
+            mostrarArquivosComFalha(
+              context,
+              l10n.importarResFalhas(resumo.falhas),
+              resumo.erros,
+            ),
+          ),
+        ),
+      if (resumo.parada)
+        LinhaDoResultado(
+          key: const Key('importar-pasta-parou'),
+          icone: Icons.pause_circle_outline,
+          titulo: l10n.importarResParou(
+            resumo.importadas + resumo.repetidas + resumo.falhas,
+            resumo.total,
+          ),
+          detalhe: l10n.importarResParouDetalhe,
+        ),
+    ],
+  );
 }

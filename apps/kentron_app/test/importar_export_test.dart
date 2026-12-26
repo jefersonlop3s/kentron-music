@@ -185,9 +185,14 @@ void main() {
     expect(plano.existentes, 1);
     expect(plano.duplicadas, 1);
     expect(plano.invalidas, 1);
-    expect(plano.bpmIgnorados, 1);
-    expect(plano.duracoesIgnoradas, 1);
-    expect(plano.tonsIgnorados, 1);
+    // O `0` e o `0:00` da planilha de origem são célula vazia, não erro.
+    expect(
+      plano.recusados.map((r) => (r.linha, r.campo, r.valor)),
+      <(int, CampoDaPlanilha, String)>[
+        (4, CampoDaPlanilha.tom, 'Mudar para A'),
+        (6, CampoDaPlanilha.musica, ''),
+      ],
+    );
     expect(plano.linksYoutube, 2);
     expect(plano.linksDeezer, 2);
     expect(plano.linksSpotify, 1);
@@ -239,9 +244,89 @@ void main() {
     expect(bondade.chordpro, isNot(contains('{audio_spotify:')));
   });
 
-  test('planilha sem Song name falha alto', () {
+  test('as colunas se reconhecem em pt, en e es, sem acento nem parênteses', () {
+    Map<String, int> colunas(List<String> cabecalhos) => <String, int>{
+      for (final e in reconhecerColunas(cabecalhos).entries) e.key.name: e.value,
+    };
+    expect(
+      colunas(<String>['Cantor', 'MÚSICA', 'Tom (G, Am)', 'Andamento (BPM)', 'Cor']),
+      <String, int>{'artista': 0, 'musica': 1, 'tom': 2, 'andamento': 3},
+    );
+    expect(
+      colunas(<String>['Canción', 'Tono', 'Duración (4:28)', 'Canción']),
+      <String, int>{'musica': 0, 'tom': 1, 'duracao': 2},
+    );
+    expect(
+      colunas(_cabecalhos).keys,
+      containsAll(<String>['musica', 'artista', 'versao', 'notasDaVersao']),
+    );
+  });
+
+  test('a coluna escolhida pela pessoa vale mais que o nome dela', () {
     const planilha = PlanilhaLida(
-      cabecalhos: <String>['Title', 'Artist'],
+      cabecalhos: <String>['Coluna 1', 'Coluna 2'],
+      linhas: <List<String>>[
+        <String>['Dm', 'Rua da Estação'],
+        <String>['H7x', 'Maré de Terra'],
+      ],
+      numeros: <int>[13, 14],
+    );
+    final plano = planejarImportacaoDoExport(
+      planilha: planilha,
+      obrasExistentes: const <SongSummary>[],
+      colunas: const <CampoDaPlanilha, int>{
+        CampoDaPlanilha.musica: 1,
+        CampoDaPlanilha.tom: 0,
+      },
+    );
+    expect(plano.novas.map((o) => (o.titulo, o.tom)), <(String, String?)>[
+      ('Rua da Estação', 'Dm'),
+      ('Maré de Terra', null),
+    ]);
+    expect(plano.recusados.single.linha, 14);
+    expect(plano.recusados.single.valor, 'H7x');
+  });
+
+  test('parar mantém o que já entrou', () async {
+    final plano = planejarImportacaoDoExport(
+      planilha: PlanilhaLida(
+        cabecalhos: _cabecalhos,
+        linhas: <List<String>>[
+          for (final nome in <String>['A1', 'B1', 'C1']) _linha(song: nome),
+        ],
+      ),
+      obrasExistentes: const <SongSummary>[],
+    );
+    final gravadas = <String>[];
+    final resultado = await executarImportacaoDoExport(
+      plano: plano,
+      baseDir: '/tmp/biblioteca',
+      parar: () => gravadas.length == 2,
+      salvarCifra:
+          ({
+            required String baseDir,
+            required String id,
+            required String chordpro,
+            OrigemDaCifra? origem,
+          }) async {
+            gravadas.add(id);
+            return ResultadoDaCifra(
+              resumo: _obra(id, id),
+              efeito: EfeitoDaGravacao.semCifra,
+              rev: null,
+              emUso: false,
+              tinhaCifra: false,
+            );
+          },
+    );
+    expect(gravadas, hasLength(2));
+    expect(resultado.importadas, 2);
+    expect(resultado.parada, isTrue);
+  });
+
+  test('planilha sem a coluna da música falha alto', () {
+    const planilha = PlanilhaLida(
+      cabecalhos: <String>['Coluna 1', 'Artist'],
       linhas: <List<String>>[
         <String>['Santo', 'Banda'],
       ],
@@ -255,7 +340,7 @@ void main() {
         isA<PlanilhaInvalida>().having(
           (e) => '$e',
           'motivo',
-          contains('Song name'),
+          contains('nome da música'),
         ),
       ),
     );
