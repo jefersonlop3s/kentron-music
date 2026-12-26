@@ -76,6 +76,112 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "comunidadeJaEsta": "{nome} is already on the list.",
+  "@comunidadeJaEsta": {
+    "description": "Contato escolhido que já é uma pessoa.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "comunidadeEntrou": "{nome} was added.",
+  "@comunidadeEntrou": {
+    "description": "Confirmação de pessoa criada a partir do contato.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "comunidadeDizerOQueToca": "What do they play?",
+  "@comunidadeDizerOQueToca": {
+    "description": "Ação do aviso que abre a pessoa para escolher o que ela toca."
+  },
+  "comunidadeNovaPessoa": "New person",
+  "@comunidadeNovaPessoa": {
+    "description": "Botão e título da tela de pessoa nova."
+  },
+  "comunidadeNovaFormacao": "New formation",
+  "@comunidadeNovaFormacao": {
+    "description": "Botão e título da tela de formação nova."
+  },
+  "comunidadeTrazerDosContatos": "Add from contacts",
+  "@comunidadeTrazerDosContatos": {
+    "description": "Botão que escolhe um contato do aparelho e já cria a pessoa."
+  },
+  "pessoaSairTitulo": "Leave without saving this person?",
+  "@pessoaSairTitulo": {
+    "description": "Pergunta ao voltar com mudanças na pessoa."
+  },
+  "pessoaFuncoesSugeridas": "vocals, acoustic guitar, electric guitar, keyboard, bass, drums",
+  "@pessoaFuncoesSugeridas": {
+    "description": "Etiquetas prontas do que a pessoa toca, separadas por vírgula."
+  },
+  "pessoaOQueToca": "What they play",
+  "@pessoaOQueToca": {
+    "description": "Título das etiquetas de função da pessoa."
+  },
+  "pessoaOutraFuncao": "Other",
+  "@pessoaOutraFuncao": {
+    "description": "Etiqueta que abre o campo para escrever uma função que não está na lista."
+  },
+  "pessoaFuncaoExemplo": "E.g. percussion",
+  "@pessoaFuncaoExemplo": {
+    "description": "Exemplo no campo da função nova."
+  },
+  "pessoaAdicionar": "Add",
+  "@pessoaAdicionar": {
+    "description": "Botão que confirma a função nova."
+  },
+  "pessoaExcluir": "Delete person",
+  "@pessoaExcluir": {
+    "description": "Botão que exclui a pessoa."
+  },
+  "pessoaAparelhos": "Device in the band",
+  "@pessoaAparelhos": {
+    "description": "Título dos aparelhos ligados à pessoa."
+  },
+  "pessoaMaisAjuda": "Phone, email and permissions",
+  "@pessoaMaisAjuda": {
+    "description": "O que há em “Mais” na tela da pessoa."
+  },
+  "pessoaLiderAjuda": "Has the final say on what the band plays.",
+  "@pessoaLiderAjuda": {
+    "description": "Explica a permissão Líder."
+  },
+  "pessoaAdministradorAjuda": "Manages the people list and the formations.",
+  "@pessoaAdministradorAjuda": {
+    "description": "Explica a permissão Administrador."
+  },
+  "formacaoSairTitulo": "Leave without saving this formation?",
+  "@formacaoSairTitulo": {
+    "description": "Pergunta ao voltar com mudanças na formação."
+  },
+  "formacaoNomeExemplo": "E.g. Sunday",
+  "@formacaoNomeExemplo": {
+    "description": "Exemplo de nome de formação."
+  },
+  "formacaoQuemFazParte": "Who is in it",
+  "@formacaoQuemFazParte": {
+    "description": "Título da lista de pessoas da formação."
+  },
+  "formacaoSemPessoas": "First add people, in the “People” tab.",
+  "@formacaoSemPessoas": {
+    "description": "Formação nova sem nenhuma pessoa cadastrada."
+  },
+  "formacaoExcluir": "Delete formation",
+  "@formacaoExcluir": {
+    "description": "Botão que exclui a formação."
+  },
+  "agendaToqueEmQuemToca": "Tap who is playing",
+  "@agendaToqueEmQuemToca": {
+    "description": "Título das etiquetas com as pessoas cadastradas, em “Quem toca”."
+  },
+  "pessoaDesvincular": "Unlink",
+  "@pessoaDesvincular": {
+    "description": "Desfaz a ligação entre o aparelho e a pessoa."
+  },
   "homeEsperando": "Waiting for you",
   "@homeEsperando": {
     "description": "Home section: things only this person can resolve."
@@ -3245,30 +3351,16 @@
   "comunidadeTitulo": "People and formations",
   "comunidadePessoas": "People",
   "comunidadeFormacoes": "Formations",
-  "comunidadeDispositivos": "Devices",
   "comunidadeSemPessoas": "No people yet.",
   "comunidadeSemFormacoes": "No formations yet.",
-  "comunidadeSemDispositivos": "No linked devices.",
-  "comunidadeAdicionarPessoa": "Add person",
-  "comunidadeEditarPessoa": "Edit person",
   "comunidadeNome": "Name",
   "comunidadeTelefones": "Phones (one per line)",
   "comunidadeEmails": "Emails (one per line)",
-  "comunidadeFuncoes": "Roles (comma)",
   "comunidadePrincipal": "Main role",
   "comunidadeLider": "Leader",
   "comunidadeAdministrador": "Administrator",
-  "comunidadeEscolherContato": "Pick phone contact",
   "comunidadeContatoIndisponivel": "Phone contact unavailable.",
-  "comunidadeAdicionarFormacao": "Add formation",
-  "comunidadeEditarFormacao": "Edit formation",
   "comunidadeNomeFormacao": "Formation name",
-  "comunidadeIntegrantes": "Members",
-  "comunidadeBanda": "Band",
-  "comunidadeVincularDispositivo": "Link device",
-  "comunidadeEscolherPessoa": "Person",
-  "comunidadeMembroSemBanda": "No band members to link.",
-  "comunidadeSalvo": "Saved.",
   "comunidadeCarregarFormacao": "Load formation",
   "comunidadeExcluirTitulo": "Delete {nome}?",
   "@comunidadeExcluirTitulo": {

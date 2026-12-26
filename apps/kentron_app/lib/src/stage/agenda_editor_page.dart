@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/circulo_de_quintas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
 import 'package:kentron_app/src/stage/busca_de_musicas.dart';
+import 'package:kentron_app/src/stage/comunidade_page.dart';
 import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
@@ -418,6 +419,9 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     });
   }
 
+  /// As pessoas cadastradas neste aparelho.
+  List<Pessoa> _cadastradas = const <Pessoa>[];
+
   void _adicionarParticipante() {
     final pessoa = _ParticipanteEditavel(
       nome: TextEditingController(),
@@ -425,6 +429,55 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     );
     _ouvir(pessoa.campos);
     _mudarPessoas(() => _participantes.add(pessoa));
+  }
+
+  /// A linha de quem toca, com o que a pessoa costuma tocar.
+  _ParticipanteEditavel _participanteDe(Pessoa pessoa) {
+    final papeis = <String>[
+      ?pessoa.principal,
+      ...pessoa.funcoes.where((f) => f != pessoa.principal),
+    ];
+    final novo = _ParticipanteEditavel(
+      nome: TextEditingController(text: pessoa.nome),
+      papeis: TextEditingController(text: papeis.join(', ')),
+    );
+    _ouvir(novo.campos);
+    return novo;
+  }
+
+  /// Lê as pessoas cadastradas, para escolher por toque. Se não der, a tela
+  /// segue com nome digitado; “Carregar formação” é que mostra a falha.
+  Future<void> _lerPessoas() async {
+    try {
+      final vista = await widget.carregarComunidade(baseDir: _diretorio);
+      if (mounted) _mudarPessoas(() => _cadastradas = vista.pessoas);
+    } on Object {
+      return;
+    }
+  }
+
+  void _alternarPessoa(Pessoa pessoa, {required bool toca}) {
+    final nome = pessoa.nome.trim().toLowerCase();
+    _mudarPessoas(() {
+      if (toca) {
+        _participantes.add(_participanteDe(pessoa));
+        return;
+      }
+      for (final linha in _participantes.toList()) {
+        if (linha.nome.text.trim().toLowerCase() != nome) continue;
+        _participantes.remove(linha);
+        linha.dispose();
+      }
+    });
+  }
+
+  Future<void> _abrirPessoas(BuildContext tela) async {
+    await Navigator.of(tela).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ComunidadePage(diretorioBase: _diretorio),
+      ),
+    );
+    await _lerPessoas();
   }
 
   void _removerParticipante(int indice) {
@@ -836,23 +889,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       final pessoas = <String, Pessoa>{for (final p in vista.pessoas) p.id: p};
       // Soma à lista: quem já está nela fica como foi digitado.
       final jaNaLista = _nomesDaEscala;
-      final novos = <_ParticipanteEditavel>[];
-      for (final id in escolhida.integrantes) {
-        final pessoa = pessoas[id];
-        if (pessoa == null) continue;
-        if (jaNaLista.contains(pessoa.nome.trim().toLowerCase())) continue;
-        final papeis = <String>[
-          if (pessoa.principal != null) pessoa.principal!,
-          ...pessoa.funcoes.where((f) => f != pessoa.principal),
-        ];
-        novos.add(
-          _ParticipanteEditavel(
-            nome: TextEditingController(text: pessoa.nome),
-            papeis: TextEditingController(text: papeis.join(', ')),
-          ),
-        );
-      }
-      novos.map((pessoa) => pessoa.campos).forEach(_ouvir);
+      final novos = <_ParticipanteEditavel>[
+        for (final id in escolhida.integrantes)
+          if (pessoas[id] case final pessoa?
+              when !jaNaLista.contains(pessoa.nome.trim().toLowerCase()))
+            _participanteDe(pessoa),
+      ];
       _mudarPessoas(() => _participantes.addAll(novos));
       mensageiro.showSnackBar(
         SnackBar(
@@ -1173,11 +1215,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   /// Quem toca, com o aparelho principal e as reservas. É outra tela com o mesmo
   /// estado: nada se grava antes de “Salvar”.
   Future<void> _abrirQuemToca() async {
+    unawaited(_lerPessoas());
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ListenableBuilder(
           listenable: _pessoas,
-          builder: (context, _) => _quemToca(CoreL10n.of(context)),
+          builder: (context, _) => _quemToca(context),
         ),
       ),
     );
@@ -1190,99 +1233,129 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     _pessoas.value++;
   }
 
-  Widget _quemToca(CoreL10n l10n) => Scaffold(
-    appBar: AppBar(title: NomeDaTela(l10n.agendaParticipants)),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: <Widget>[
-        if (_participantes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(l10n.agendaNoParticipants),
-          ),
-        for (int indice = 0; indice < _participantes.length; indice++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
+  Widget _quemToca(BuildContext tela) {
+    final l10n = CoreL10n.of(tela);
+    return Scaffold(
+      appBar: AppBar(title: NomeDaTela(l10n.agendaParticipants)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          if (_cadastradas.isNotEmpty) ...<Widget>[
+            Text(l10n.agendaToqueEmQuemToca, style: KentronType.bodyMd),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
               children: <Widget>[
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: _participantes[indice].nome,
-                    decoration: InputDecoration(
-                      labelText: l10n.agendaParticipantName,
-                      isDense: true,
+                for (final pessoa in _cadastradas)
+                  FilterChip(
+                    key: Key('agenda-pessoa-${pessoa.id}'),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    label: Text(pessoa.nome),
+                    selected: _nomesDaEscala.contains(
+                      pessoa.nome.trim().toLowerCase(),
                     ),
+                    onSelected: (toca) => _alternarPessoa(pessoa, toca: toca),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _participantes[indice].papeis,
-                    decoration: InputDecoration(
-                      labelText: l10n.agendaParticipantRoles,
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.comumExcluir,
-                  onPressed: () => _removerParticipante(indice),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                ),
               ],
             ),
+            const SizedBox(height: 16),
+          ],
+          if (_participantes.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(l10n.agendaNoParticipants),
+            ),
+          for (int indice = 0; indice < _participantes.length; indice++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _participantes[indice].nome,
+                      decoration: InputDecoration(
+                        labelText: l10n.agendaParticipantName,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: _participantes[indice].papeis,
+                      decoration: InputDecoration(
+                        labelText: l10n.agendaParticipantRoles,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.comumExcluir,
+                    onPressed: () => _removerParticipante(indice),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: <Widget>[
+              TextButton.icon(
+                key: const Key('agenda-carregar-formacao'),
+                onPressed: _carregarFormacao,
+                icon: const Icon(Icons.groups_outlined),
+                label: Text(l10n.comunidadeCarregarFormacao),
+              ),
+              TextButton.icon(
+                onPressed: _adicionarParticipante,
+                icon: const Icon(Icons.person_add_alt),
+                label: Text(l10n.agendaAddParticipant),
+              ),
+              TextButton.icon(
+                key: const Key('agenda-gerir-pessoas'),
+                onPressed: () => _abrirPessoas(tela),
+                icon: const Icon(Icons.contacts_outlined),
+                label: Text(l10n.comunidadeTitulo),
+              ),
+            ],
           ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: <Widget>[
-            TextButton.icon(
-              key: const Key('agenda-carregar-formacao'),
-              onPressed: _carregarFormacao,
-              icon: const Icon(Icons.groups_outlined),
-              label: Text(l10n.comunidadeCarregarFormacao),
-            ),
-            TextButton.icon(
-              onPressed: _adicionarParticipante,
-              icon: const Icon(Icons.person_add_alt),
-              label: Text(l10n.agendaAddParticipant),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        _seletorDePessoa(
-          chave: 'agenda-ancora',
-          rotulo: l10n.agendaAncora,
-          valor: _ancora,
-          aoMudar: (v) => _mudarPessoas(() => _ancora = v),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: _seletorDePessoa(
-                chave: 'agenda-substituto-1',
-                rotulo: l10n.agendaSubstituto1,
-                valor: _substituto1,
-                aoMudar: (v) => _mudarPessoas(() => _substituto1 = v),
+          const SizedBox(height: 8),
+          _seletorDePessoa(
+            chave: 'agenda-ancora',
+            rotulo: l10n.agendaAncora,
+            valor: _ancora,
+            aoMudar: (v) => _mudarPessoas(() => _ancora = v),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _seletorDePessoa(
+                  chave: 'agenda-substituto-1',
+                  rotulo: l10n.agendaSubstituto1,
+                  valor: _substituto1,
+                  aoMudar: (v) => _mudarPessoas(() => _substituto1 = v),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _seletorDePessoa(
-                chave: 'agenda-substituto-2',
-                rotulo: l10n.agendaSubstituto2,
-                valor: _substituto2,
-                aoMudar: (v) => _mudarPessoas(() => _substituto2 = v),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _seletorDePessoa(
+                  chave: 'agenda-substituto-2',
+                  rotulo: l10n.agendaSubstituto2,
+                  valor: _substituto2,
+                  aoMudar: (v) => _mudarPessoas(() => _substituto2 = v),
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Quando é: os dois próximos domingos a um toque, ou outra data no calendário.

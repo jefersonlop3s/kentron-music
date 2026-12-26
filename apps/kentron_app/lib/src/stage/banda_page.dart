@@ -10,6 +10,7 @@ import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
+import 'package:kentron_app/src/stage/comunidade_page.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
@@ -353,7 +354,11 @@ class _Corpo extends StatelessWidget {
                 key: const Key('banda-lista'),
                 child: ListView(
                   padding: const EdgeInsets.all(16),
-                  children: filhos,
+                  children: <Widget>[
+                    ...filhos,
+                    const SizedBox(height: 12),
+                    const _AtalhoDasPessoas(),
+                  ],
                 ),
               ),
             ],
@@ -362,6 +367,32 @@ class _Corpo extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Quem toca com a gente e as formações: a lista que o evento usa.
+class _AtalhoDasPessoas extends StatelessWidget {
+  const _AtalhoDasPessoas();
+
+  @override
+  Widget build(BuildContext context) => KentronCard(
+    padding: EdgeInsets.zero,
+    child: Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        key: const Key('banda-pessoas'),
+        minTileHeight: 56,
+        leading: const Icon(Icons.contacts_outlined),
+        title: Text(
+          CoreL10n.of(context).comunidadeTitulo,
+          style: KentronType.bodyMd,
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(builder: (_) => const ComunidadePage()),
+        ),
+      ),
+    ),
+  );
 }
 
 // ------------------------------------------------------------ meus grupos

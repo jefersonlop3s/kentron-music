@@ -128,7 +128,8 @@ void main() {
         AgendaEditorPage(diretorioBase: acervo, relogio: relogio),
     'historico-evento': () => RevisoesDoEventoPage(evento: _culto()),
     'ensaio': () => EnsaioPage(diretorioBase: acervo, relogio: relogio),
-    'comunidade': () => ComunidadePage(diretorioBase: acervo),
+    'comunidade': () =>
+        ComunidadePage(diretorioBase: acervo, contatos: true),
     'backup': () =>
         BackupPage(dirDaBiblioteca: acervo, pastaDeBackups: '$raiz/backups'),
     'stems': () => StemsPage(dirDaBiblioteca: acervo),
@@ -462,17 +463,31 @@ void main() {
     );
     await foto(tester, 'importar-agenda-cel');
   });
-  for (final (nome, botao) in <(String, String)>[
-    ('pessoa', 'Adicionar pessoa'),
-    ('formacao', 'Adicionar formação'),
-  ]) {
-    _tela(
-      'comunidade-$nome-cel',
-      telas['comunidade']!,
-      redmi,
-      antes: (t) => tocar(t, find.text(botao)),
-    );
-  }
+  _tela(
+    'comunidade-pessoa-cel',
+    telas['comunidade']!,
+    redmi,
+    antes: (t) =>
+        tocar(t, find.byKey(const Key('comunidade-adicionar-pessoa'))),
+  );
+  _tela(
+    'comunidade-pessoa-mais-i8',
+    telas['comunidade']!,
+    iphone8,
+    antes: (t) async {
+      await tocar(t, find.text('Bruno'));
+      await tocar(t, find.byKey(const Key('pessoa-mais')));
+    },
+  );
+  _tela(
+    'comunidade-formacao-cel',
+    telas['comunidade']!,
+    redmi,
+    antes: (t) async {
+      await tocar(t, find.textContaining('Formações ·'));
+      await tocar(t, find.text('Domingo'));
+    },
+  );
 
   // ── Resultados das importações em lote ───────────────────────────────────
   _tela(

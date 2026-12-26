@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
@@ -101,6 +102,31 @@ Future<void> semear(String acervo) async {
                 '[$tom]Outra linha de exemplo no mesmo tom\n',
     );
   }
+  final pessoas = <String>[];
+  for (final (nome, funcoes) in <(String, List<String>)>[
+    ('Ana', <String>['voz']),
+    ('Bruno', <String>['violão', 'voz']),
+    ('Carla', <String>['teclado']),
+    ('Davi', <String>['baixo']),
+    ('Edu', <String>['bateria']),
+  ]) {
+    final pessoa = await salvarPessoa(
+      baseDir: acervo,
+      nome: nome,
+      telefones: const <String>[],
+      emails: const <String>[],
+      funcoes: funcoes,
+      lider: nome == 'Ana',
+      administrador: false,
+    );
+    pessoas.add(pessoa.id);
+  }
+  await salvarFormacao(
+    baseDir: acervo,
+    bandaId: 'local',
+    nome: 'Domingo',
+    integrantes: pessoas,
+  );
   final wav = File('${Directory(acervo).parent.path}/silencio.wav')
     ..writeAsBytesSync(_umSegundoDeSilencio());
   for (var n = 0; n < ids.length; n += 4) {

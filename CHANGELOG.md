@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-016 F3.6: Pessoas em um toque (2026-12-26)
+
+- Cadastrar alguém da banda pede só o nome, ou um toque em “Trazer dos contatos”.
+- O que a pessoa toca se escolhe em etiquetas: voz, violão, teclado e as que você criar.
+- Em “Quem toca”, no evento, as pessoas cadastradas aparecem para escolher por toque.
+- “Pessoas e formações” também abre pela Banda.
+
 ## [feat] E-016 F3.7: Início que responde “e agora?” (2026-12-26)
 
 - Nos sete dias antes de um evento, o app abre no Início, que mostra o próximo evento, o que espera por você e as últimas músicas abertas.

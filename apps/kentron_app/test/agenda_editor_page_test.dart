@@ -1273,10 +1273,20 @@ void main() {
       await _quemToca(tester);
       await carregar();
       expect(find.text('1 person added to the list'), findsOneWidget);
-      expect(find.text('Beto'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Beto'), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
-      expect(find.text('Beto'), findsNothing);
+      expect(find.widgetWithText(TextField, 'Beto'), findsNothing);
+
+      // Tocar no nome põe e tira, com o que a pessoa costuma tocar.
+      final beto = find.byKey(const Key('agenda-pessoa-p-2'));
+      await tester.tap(beto);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Beto'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'teclado'), findsOneWidget);
+      await tester.tap(beto);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Beto'), findsNothing);
 
       await carregar();
       await _voltar(tester);

@@ -1,819 +1,330 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
+import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
-import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/formacao_page.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
+import 'package:kentron_app/src/stage/pessoa_page.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Pessoas/integrantes, contatos, dispositivos e formações (ADR-0067), tudo
-/// local/offline. O contato escolhido no picker do aparelho é copiado só para
-/// a comunidade local; nada é enviado à rede.
+/// Se o aparelho deixa escolher um contato (Android e iPhone).
+bool get temContatosDoAparelho =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
+
+/// Quem toca com a gente e as formações prontas (ADR-0067), só neste aparelho.
+///
+/// Um contato escolhido vira pessoa na hora; quem digita precisa só do nome.
 class ComunidadePage extends StatefulWidget {
   const ComunidadePage({
     super.key,
     this.diretorioBase,
     this.escolherContato = escolherContatoDoAparelho,
+    this.contatos,
   });
 
   final String? diretorioBase;
   final Future<ContatoDoAparelho?> Function() escolherContato;
 
+  /// Se mostra “Trazer dos contatos”; sem dizer, vale o que o aparelho tem.
+  final bool? contatos;
+
   @override
   State<ComunidadePage> createState() => _ComunidadePageState();
 }
 
-class _ComunidadePageState extends State<ComunidadePage> {
+class _ComunidadePageState extends State<ComunidadePage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _abas = TabController(length: 2, vsync: this)
+    ..addListener(() => setState(() {}));
   ComunidadeVista? _vista;
-  bool _carregando = true;
   String? _erro;
+  bool _trazendo = false;
 
   String get _dir => widget.diretorioBase ?? bibliotecaDir();
 
   @override
   void initState() {
     super.initState();
-    _carregar();
+    unawaited(_carregar());
+  }
+
+  @override
+  void dispose() {
+    _abas.dispose();
+    super.dispose();
   }
 
   Future<void> _carregar() async {
-    setState(() {
-      _carregando = true;
-      _erro = null;
-    });
     try {
       final vista = await listarComunidade(baseDir: _dir);
       if (!mounted) return;
       setState(() {
         _vista = vista;
-        _carregando = false;
+        _erro = null;
       });
     } on Object catch (erro) {
-      if (!mounted) return;
-      setState(() {
-        _erro = '$erro';
-        _carregando = false;
-      });
+      if (mounted) setState(() => _erro = '$erro');
     }
   }
 
-  Future<void> _mostrar(String texto) async {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
-  }
+  void _avisar(String texto) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(texto)));
 
-  void _avisar(Object erro) {
-    if (!mounted) return;
-    avisarErro(
-      ScaffoldMessenger.of(context),
-      fraseDoNucleo(CoreL10n.of(context), erro),
-      erro,
-    );
-  }
-
-  Future<void> _editarPessoa([Pessoa? pessoa]) async {
+  Future<void> _trazerDosContatos() async {
     final l10n = CoreL10n.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => _DialogoPessoa(
-        baseDir: _dir,
-        pessoa: pessoa,
-        escolherContato: widget.escolherContato,
-      ),
-    );
-    if (ok == true) {
-      await _carregar();
-      await _mostrar(l10n.comunidadeSalvo);
-    }
-  }
-
-  Future<void> _excluirPessoa(Pessoa pessoa) async {
-    final l10n = CoreL10n.of(context);
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.comunidadeExcluirTitulo(pessoa.nome)),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.comumCancelar),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.comumExcluir),
-          ),
-        ],
-      ),
-    );
-    if (confirmou != true) return;
-    try {
-      await excluirPessoa(baseDir: _dir, id: pessoa.id);
-      await _carregar();
-    } on Object catch (erro) {
-      _avisar(erro);
-    }
-  }
-
-  Future<void> _editarFormacao([Formacao? formacao]) async {
-    final l10n = CoreL10n.of(context);
-    final vista = _vista;
-    if (vista == null) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => _DialogoFormacao(
-        baseDir: _dir,
-        formacao: formacao,
-        pessoas: vista.pessoas,
-        bandaPadrao: _bandaId(context),
-      ),
-    );
-    if (ok == true) {
-      await _carregar();
-      await _mostrar(l10n.comunidadeSalvo);
-    }
-  }
-
-  Future<void> _excluirFormacao(Formacao formacao) async {
-    final l10n = CoreL10n.of(context);
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.comunidadeExcluirTitulo(formacao.nome)),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.comumCancelar),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.comumExcluir),
-          ),
-        ],
-      ),
-    );
-    if (confirmou != true) return;
-    try {
-      await excluirFormacao(baseDir: _dir, id: formacao.id);
-      await _carregar();
-    } on Object catch (erro) {
-      _avisar(erro);
-    }
-  }
-
-  String _bandaId(BuildContext context) {
-    final banda = BandaScope.leitura(context);
-    final grupos = banda is BandasDaTela ? banda.grupos : null;
-    final ativo = grupos?.where((GrupoDaTela g) => g.ativa).firstOrNull;
-    return ativo?.bandaId ?? 'local';
-  }
-
-  Future<void> _vincularDispositivo() async {
-    final l10n = CoreL10n.of(context);
-    final vista = _vista;
-    final banda = BandaScope.leitura(context);
-    final membros = banda?.membros ?? const <MembroVisto>[];
-    if (vista == null || membros.isEmpty || vista.pessoas.isEmpty) {
-      await _mostrar(
-        membros.isEmpty
-            ? l10n.comunidadeMembroSemBanda
-            : l10n.comunidadeSemPessoas,
-      );
-      return;
-    }
-    final vinculos = <String, String>{
-      for (final v in vista.dispositivos) v.chaveAparelho: v.pessoaId,
-    };
-    final livres = membros
-        .where((MembroVisto m) => !vinculos.containsKey(m.chave))
-        .toList();
-    if (livres.isEmpty) {
-      await _mostrar(l10n.comunidadeSemDispositivos);
-      return;
-    }
-    final escolha = await showDialog<(MembroVisto, Pessoa)?>(
-      context: context,
-      builder: (ctx) {
-        MembroVisto? membro;
-        Pessoa? pessoa;
-        return StatefulBuilder(
-          builder: (ctx, setDialog) => AlertDialog(
-            title: Text(l10n.comunidadeVincularDispositivo),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                DropdownButtonFormField<MembroVisto>(
-                  decoration: InputDecoration(
-                    labelText: l10n.comunidadeDispositivos,
-                  ),
-                  items: <DropdownMenuItem<MembroVisto>>[
-                    for (final m in livres)
-                      DropdownMenuItem(
-                        value: m,
-                        child: Text('${m.nome} · ${m.chave.substring(0, 8)}'),
-                      ),
-                  ],
-                  onChanged: (v) => setDialog(() => membro = v),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<Pessoa>(
-                  decoration: InputDecoration(
-                    labelText: l10n.comunidadeEscolherPessoa,
-                  ),
-                  items: <DropdownMenuItem<Pessoa>>[
-                    for (final p in vista.pessoas)
-                      DropdownMenuItem(value: p, child: Text(p.nome)),
-                  ],
-                  onChanged: (v) => setDialog(() => pessoa = v),
-                ),
-              ],
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(l10n.comumCancelar),
-              ),
-              FilledButton(
-                onPressed: membro == null || pessoa == null
-                    ? null
-                    : () => Navigator.of(ctx).pop((membro!, pessoa!)),
-                child: Text(l10n.comunidadeVincularDispositivo),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (escolha == null) return;
-    try {
-      await vincularDispositivo(
-        baseDir: _dir,
-        chaveAparelho: escolha.$1.chave,
-        pessoaId: escolha.$2.id,
-        nomeAparelho: escolha.$1.nome,
-      );
-      await _carregar();
-    } on Object catch (erro) {
-      _avisar(erro);
-    }
-  }
-
-  Future<void> _desvincular(VinculoDispositivo vinculo) async {
-    try {
-      await desvincularDispositivo(
-        baseDir: _dir,
-        chaveAparelho: vinculo.chaveAparelho,
-      );
-      await _carregar();
-    } on Object catch (erro) {
-      _avisar(erro);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    return Scaffold(
-      appBar: KentronAppBar(
-        titulo: l10n.comunidadeTitulo,
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.comumTentarNovamente,
-            icon: const Icon(Icons.refresh),
-            onPressed: _carregando ? null : _carregar,
-          ),
-        ],
-      ),
-      body: _carregando
-          ? const Center(child: CircularProgressIndicator())
-          : _erro != null
-          ? ListView(
-              padding: const EdgeInsets.all(16),
-              children: <Widget>[
-                AreaDeErro(
-                  mensagem: l10n.comunidadeTitulo,
-                  detalheTecnico: _erro,
-                  onTentarNovamente: _carregar,
-                ),
-              ],
-            )
-          : _conteudo(l10n),
-    );
-  }
-
-  Widget _conteudo(CoreL10n l10n) {
-    final vista = _vista!;
-    final nomes = <String, String>{for (final p in vista.pessoas) p.id: p.nome};
-    final doAparelho = <String, List<VinculoDispositivo>>{};
-    for (final v in vista.dispositivos) {
-      doAparelho.putIfAbsent(v.pessoaId, () => <VinculoDispositivo>[]).add(v);
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: <Widget>[
-        KentronSectionTitle(l10n.comunidadePessoas),
-        if (vista.pessoas.isEmpty)
-          KentronCard(
-            child: Text(l10n.comunidadeSemPessoas, style: KentronType.bodyMd),
-          )
-        else
-          KentronCard(
-            padding: EdgeInsets.zero,
-            child: Material(
-              type: MaterialType.transparency,
-              child: Column(
-                children: <Widget>[
-                  for (final pessoa in vista.pessoas)
-                    ListTile(
-                      key: Key('comunidade-pessoa-${pessoa.id}'),
-                      title: Text(pessoa.nome, style: KentronType.bodyMd),
-                      subtitle: Text(
-                        <String>[
-                          if (pessoa.telefones.isNotEmpty)
-                            pessoa.telefones.join(' · '),
-                          if (pessoa.emails.isNotEmpty)
-                            pessoa.emails.join(' · '),
-                          if (pessoa.funcoes.isNotEmpty)
-                            '${pessoa.funcoes.join(', ')}${pessoa.principal == null ? '' : ' · ${pessoa.principal}'}',
-                          if (pessoa.administrador)
-                            l10n.comunidadeAdministrador,
-                          if (pessoa.lider) l10n.comunidadeLider,
-                          for (final v
-                              in doAparelho[pessoa.id] ??
-                                  const <VinculoDispositivo>[])
-                            v.nomeAparelho ?? v.chaveAparelho.substring(0, 8),
-                        ].join(' · '),
-                        style: KentronType.labelSm,
-                      ),
-                      onTap: () => _editarPessoa(pessoa),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          IconButton(
-                            tooltip: l10n.comunidadeEditarPessoa,
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            onPressed: () => _editarPessoa(pessoa),
-                          ),
-                          IconButton(
-                            tooltip: l10n.comumExcluir,
-                            icon: const Icon(Icons.delete_outline, size: 18),
-                            onPressed: () => _excluirPessoa(pessoa),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('comunidade-adicionar-pessoa'),
-            onPressed: () => _editarPessoa(),
-            icon: const Icon(Icons.person_add_alt),
-            label: Text(l10n.comunidadeAdicionarPessoa),
-          ),
-        ),
-        const SizedBox(height: 16),
-        KentronSectionTitle(l10n.comunidadeFormacoes),
-        if (vista.formacoes.isEmpty)
-          KentronCard(
-            child: Text(l10n.comunidadeSemFormacoes, style: KentronType.bodyMd),
-          )
-        else
-          KentronCard(
-            padding: EdgeInsets.zero,
-            child: Material(
-              type: MaterialType.transparency,
-              child: Column(
-                children: <Widget>[
-                  for (final formacao in vista.formacoes)
-                    ListTile(
-                      key: Key('comunidade-formacao-${formacao.id}'),
-                      title: Text(formacao.nome, style: KentronType.bodyMd),
-                      subtitle: Text(
-                        formacao.integrantes
-                            .map((id) => nomes[id] ?? id)
-                            .join(' · '),
-                        style: KentronType.labelSm,
-                      ),
-                      onTap: () => _editarFormacao(formacao),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          IconButton(
-                            tooltip: l10n.comunidadeEditarFormacao,
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            onPressed: () => _editarFormacao(formacao),
-                          ),
-                          IconButton(
-                            tooltip: l10n.comumExcluir,
-                            icon: const Icon(Icons.delete_outline, size: 18),
-                            onPressed: () => _excluirFormacao(formacao),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            key: const Key('comunidade-adicionar-formacao'),
-            onPressed: () => _editarFormacao(),
-            icon: const Icon(Icons.groups_outlined),
-            label: Text(l10n.comunidadeAdicionarFormacao),
-          ),
-        ),
-        const SizedBox(height: 16),
-        KentronSectionTitle(l10n.comunidadeDispositivos),
-        KentronCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: <Widget>[
-              if (vista.dispositivos.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    l10n.comunidadeSemDispositivos,
-                    style: KentronType.bodyMd,
-                  ),
-                )
-              else
-                for (final vinculo in vista.dispositivos)
-                  ListTile(
-                    dense: true,
-                    title: Text(
-                      vinculo.nomeAparelho ??
-                          vinculo.chaveAparelho.substring(0, 8),
-                      style: KentronType.bodyMd,
-                    ),
-                    subtitle: Text(
-                      nomes[vinculo.pessoaId] ?? vinculo.pessoaId,
-                      style: KentronType.labelSm,
-                    ),
-                    trailing: IconButton(
-                      tooltip: l10n.comumExcluir,
-                      icon: const Icon(Icons.link_off, size: 18),
-                      onPressed: () => _desvincular(vinculo),
-                    ),
-                  ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const Key('comunidade-vincular-dispositivo'),
-                  onPressed: _vincularDispositivo,
-                  icon: const Icon(Icons.link),
-                  label: Text(l10n.comunidadeVincularDispositivo),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DialogoPessoa extends StatefulWidget {
-  const _DialogoPessoa({
-    required this.baseDir,
-    required this.pessoa,
-    required this.escolherContato,
-  });
-  final String baseDir;
-  final Pessoa? pessoa;
-  final Future<ContatoDoAparelho?> Function() escolherContato;
-
-  @override
-  State<_DialogoPessoa> createState() => _DialogoPessoaState();
-}
-
-class _DialogoPessoaState extends State<_DialogoPessoa> {
-  late final TextEditingController _nome;
-  late final TextEditingController _telefones;
-  late final TextEditingController _emails;
-  late final TextEditingController _funcoes;
-  String? _principal;
-  late bool _lider;
-  late bool _admin;
-  bool _salvando = false;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    final p = widget.pessoa;
-    _nome = TextEditingController(text: p?.nome ?? '');
-    _telefones = TextEditingController(
-      text: (p?.telefones ?? const <String>[]).join('\n'),
-    );
-    _emails = TextEditingController(
-      text: (p?.emails ?? const <String>[]).join('\n'),
-    );
-    _funcoes = TextEditingController(
-      text: (p?.funcoes ?? const <String>[]).join(', '),
-    );
-    _principal = p?.principal;
-    _lider = p?.lider ?? false;
-    _admin = p?.administrador ?? false;
-  }
-
-  @override
-  void dispose() {
-    _nome.dispose();
-    _telefones.dispose();
-    _emails.dispose();
-    _funcoes.dispose();
-    super.dispose();
-  }
-
-  List<String> _linhas(String texto) => texto
-      .split('\n')
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList(growable: false);
-
-  Future<void> _salvar() async {
-    final funcoes = _funcoes.text
-        .split(',')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList(growable: false);
-    final principal = _principal != null && funcoes.contains(_principal)
-        ? _principal
-        : null;
-    setState(() {
-      _salvando = true;
-      _erro = null;
-    });
-    try {
-      await salvarPessoa(
-        baseDir: widget.baseDir,
-        id: widget.pessoa?.id,
-        nome: _nome.text,
-        telefones: _linhas(_telefones.text),
-        emails: _linhas(_emails.text),
-        funcoes: funcoes,
-        principal: principal,
-        lider: _lider,
-        administrador: _admin,
-      );
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
-    } on Object catch (erro) {
-      if (mounted) {
-        setState(() {
-          _salvando = false;
-          _erro = '$erro';
-        });
-      }
-    }
-  }
-
-  Future<void> _escolherContato() async {
-    final l10n = CoreL10n.of(context);
+    setState(() => _trazendo = true);
     try {
       final contato = await widget.escolherContato();
       if (contato == null || !mounted) return;
-      setState(() {
-        _nome.text = contato.nome;
-        if (contato.telefones.isNotEmpty) {
-          _telefones.text = contato.telefones.join('\n');
-        }
-        if (contato.emails.isNotEmpty) {
-          _emails.text = contato.emails.join('\n');
-        }
-      });
-    } on Object {
-      if (!mounted) return;
-      setState(() => _erro = l10n.comunidadeContatoIndisponivel);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    final funcoes = _funcoes.text
-        .split(',')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toSet()
-        .toList(growable: false);
-    return AlertDialog(
-      title: Text(
-        widget.pessoa == null
-            ? l10n.comunidadeAdicionarPessoa
-            : l10n.comunidadeEditarPessoa,
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              controller: _nome,
-              decoration: InputDecoration(labelText: l10n.comunidadeNome),
-            ),
-            TextField(
-              controller: _telefones,
-              maxLines: 2,
-              decoration: InputDecoration(labelText: l10n.comunidadeTelefones),
-            ),
-            TextField(
-              controller: _emails,
-              maxLines: 2,
-              decoration: InputDecoration(labelText: l10n.comunidadeEmails),
-            ),
-            TextField(
-              controller: _funcoes,
-              decoration: InputDecoration(labelText: l10n.comunidadeFuncoes),
-              onChanged: (_) => setState(() {}),
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: funcoes.contains(_principal) ? _principal : null,
-              decoration: InputDecoration(labelText: l10n.comunidadePrincipal),
-              items: <DropdownMenuItem<String>>[
-                for (final f in funcoes)
-                  DropdownMenuItem(value: f, child: Text(f)),
-              ],
-              onChanged: (v) => setState(() => _principal = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.comunidadeLider),
-              value: _lider,
-              onChanged: (v) => setState(() => _lider = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.comunidadeAdministrador),
-              value: _admin,
-              onChanged: (v) => setState(() => _admin = v),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _salvando ? null : _escolherContato,
-                icon: const Icon(Icons.contacts_outlined),
-                label: Text(l10n.comunidadeEscolherContato),
-              ),
-            ),
-            if (_erro != null)
-              FraseDeErro(fraseDoNucleo(l10n, _erro!), detalhe: _erro!),
-          ],
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: _salvando ? null : () => Navigator.of(context).pop(false),
-          child: Text(l10n.comumCancelar),
-        ),
-        FilledButton(
-          onPressed: _salvando ? null : _salvar,
-          child: Text(l10n.comumSalvar),
-        ),
-      ],
-    );
-  }
-}
-
-class _DialogoFormacao extends StatefulWidget {
-  const _DialogoFormacao({
-    required this.baseDir,
-    required this.formacao,
-    required this.pessoas,
-    required this.bandaPadrao,
-  });
-  final String baseDir;
-  final Formacao? formacao;
-  final List<Pessoa> pessoas;
-  final String bandaPadrao;
-
-  @override
-  State<_DialogoFormacao> createState() => _DialogoFormacaoState();
-}
-
-class _DialogoFormacaoState extends State<_DialogoFormacao> {
-  late final TextEditingController _nome;
-  late final TextEditingController _banda;
-  late final Set<String> _integrantes;
-  bool _salvando = false;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    _nome = TextEditingController(text: widget.formacao?.nome ?? '');
-    _banda = TextEditingController(
-      text: widget.formacao?.bandaId ?? widget.bandaPadrao,
-    );
-    _integrantes = Set<String>.from(
-      widget.formacao?.integrantes ?? const <String>[],
-    );
-  }
-
-  @override
-  void dispose() {
-    _nome.dispose();
-    _banda.dispose();
-    super.dispose();
-  }
-
-  Future<void> _salvar() async {
-    setState(() {
-      _salvando = true;
-      _erro = null;
-    });
-    try {
-      await salvarFormacao(
-        baseDir: widget.baseDir,
-        id: widget.formacao?.id,
-        bandaId: _banda.text,
-        nome: _nome.text,
-        integrantes: _integrantes.toList(growable: false),
+      final nome = contato.nome.trim();
+      final repetido = _vista!.pessoas.any(
+        (p) => p.nome.trim().toLowerCase() == nome.toLowerCase(),
       );
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
+      if (repetido) return _avisar(l10n.comunidadeJaEsta(nome));
+      final pessoa = await salvarPessoa(
+        baseDir: _dir,
+        nome: nome,
+        telefones: contato.telefones,
+        emails: contato.emails,
+        funcoes: const <String>[],
+        lider: false,
+        administrador: false,
+      );
+      await _carregar();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.comunidadeEntrou(nome)),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.comunidadeDizerOQueToca,
+            onPressed: () {
+              if (mounted) unawaited(_abrirPessoa(pessoa));
+            },
+          ),
+        ),
+      );
+    } on UnsupportedError {
+      if (mounted) _avisar(l10n.comunidadeContatoIndisponivel);
     } on Object catch (erro) {
-      if (mounted) {
-        setState(() {
-          _salvando = false;
-          _erro = '$erro';
-        });
-      }
+      if (!mounted) return;
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        fraseDoNucleo(l10n, erro),
+        erro,
+      );
+    } finally {
+      if (mounted) setState(() => _trazendo = false);
     }
+  }
+
+  Future<void> _abrirPessoa([Pessoa? pessoa]) async {
+    final vista = _vista!;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PessoaPage(
+          diretorioBase: _dir,
+          pessoa: pessoa,
+          funcoesDaBanda: <String>{for (final p in vista.pessoas) ...p.funcoes},
+          aparelhos: vista.dispositivos,
+        ),
+      ),
+    );
+    if (mounted) await _carregar();
+  }
+
+  Future<void> _abrirFormacao([Formacao? formacao]) async {
+    final banda = BandaScope.leitura(context);
+    final grupos = banda is BandasDaTela ? banda.grupos : null;
+    final ativo = grupos?.where((g) => g.ativa).firstOrNull;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => FormacaoPage(
+          diretorioBase: _dir,
+          formacao: formacao,
+          pessoas: _vista!.pessoas,
+          bandaId: formacao?.bandaId ?? ativo?.bandaId ?? 'local',
+        ),
+      ),
+    );
+    if (mounted) await _carregar();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    return AlertDialog(
-      title: Text(
-        widget.formacao == null
-            ? l10n.comunidadeAdicionarFormacao
-            : l10n.comunidadeEditarFormacao,
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              controller: _nome,
-              decoration: InputDecoration(
-                labelText: l10n.comunidadeNomeFormacao,
+    final vista = _vista;
+    final emPessoas = _abas.index == 0;
+    return Scaffold(
+      appBar: KentronAppBar(titulo: l10n.comunidadeTitulo),
+      floatingActionButton: vista == null
+          ? null
+          : FloatingActionButton.extended(
+              key: Key(
+                emPessoas
+                    ? 'comunidade-adicionar-pessoa'
+                    : 'comunidade-adicionar-formacao',
+              ),
+              onPressed: () => emPessoas ? _abrirPessoa() : _abrirFormacao(),
+              icon: Icon(emPessoas ? Icons.person_add_alt : Icons.group_add),
+              label: Text(
+                emPessoas
+                    ? l10n.comunidadeNovaPessoa
+                    : l10n.comunidadeNovaFormacao,
               ),
             ),
-            TextField(
-              controller: _banda,
-              decoration: InputDecoration(labelText: l10n.comunidadeBanda),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                l10n.comunidadeIntegrantes,
-                style: KentronType.labelMd,
+      body: vista == null
+          ? _erro == null
+                ? const Center(child: CircularProgressIndicator())
+                : ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: <Widget>[
+                      AreaDeErro(
+                        mensagem: fraseDoNucleo(l10n, _erro!),
+                        detalheTecnico: _erro,
+                        onTentarNovamente: _carregar,
+                      ),
+                    ],
+                  )
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  children: <Widget>[
+                    TabBar(
+                      controller: _abas,
+                      tabs: <Widget>[
+                        Tab(
+                          text:
+                              '${l10n.comunidadePessoas} · ${vista.pessoas.length}',
+                        ),
+                        Tab(
+                          text:
+                              '${l10n.comunidadeFormacoes} · ${vista.formacoes.length}',
+                        ),
+                      ],
+                    ),
+                    Expanded(
+                      child: TabBarView(
+                        controller: _abas,
+                        children: <Widget>[
+                          _pessoas(l10n, vista),
+                          _formacoes(l10n, vista),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            for (final p in widget.pessoas)
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(p.nome),
-                subtitle: p.funcoes.isEmpty ? null : Text(p.funcoes.join(', ')),
-                value: _integrantes.contains(p.id),
-                onChanged: (v) => setState(() {
-                  if (v ?? false) {
-                    _integrantes.add(p.id);
-                  } else {
-                    _integrantes.remove(p.id);
-                  }
-                }),
+    );
+  }
+
+  /// Sobra embaixo para a última linha não ficar atrás do botão.
+  static const EdgeInsets _margem = EdgeInsets.fromLTRB(16, 16, 16, 96);
+
+  Widget _pessoas(CoreL10n l10n, ComunidadeVista vista) => ListView(
+    padding: _margem,
+    children: <Widget>[
+      if (widget.contatos ?? temContatosDoAparelho) ...<Widget>[
+        OutlinedButton.icon(
+          key: const Key('comunidade-trazer-contatos'),
+          onPressed: _trazendo ? null : _trazerDosContatos,
+          icon: const Icon(Icons.contacts_outlined),
+          label: Text(l10n.comunidadeTrazerDosContatos),
+        ),
+        const SizedBox(height: 16),
+      ],
+      if (vista.pessoas.isEmpty)
+        Text(l10n.comunidadeSemPessoas, style: KentronType.bodyMd)
+      else
+        _lista(<Widget>[
+          for (final pessoa in vista.pessoas)
+            ListTile(
+              key: Key('comunidade-pessoa-${pessoa.id}'),
+              minTileHeight: 60,
+              leading: InicialDaPessoa(pessoa.nome),
+              title: Text(pessoa.nome, style: KentronType.bodyMd),
+              subtitle: _linhaDe(l10n, pessoa),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _abrirPessoa(pessoa),
+            ),
+        ]),
+    ],
+  );
+
+  /// O que a pessoa faz; telefone e e-mail ficam dentro dela.
+  Widget? _linhaDe(CoreL10n l10n, Pessoa pessoa) {
+    final partes = <String>[
+      ?pessoa.principal,
+      ...pessoa.funcoes.where((f) => f != pessoa.principal),
+      if (pessoa.lider) l10n.comunidadeLider,
+    ];
+    return partes.isEmpty ? null : Text(partes.join(' · '));
+  }
+
+  Widget _formacoes(CoreL10n l10n, ComunidadeVista vista) {
+    final nomes = <String, String>{for (final p in vista.pessoas) p.id: p.nome};
+    return ListView(
+      padding: _margem,
+      children: <Widget>[
+        if (vista.formacoes.isEmpty)
+          Text(l10n.comunidadeSemFormacoes, style: KentronType.bodyMd)
+        else
+          _lista(<Widget>[
+            for (final formacao in vista.formacoes)
+              ListTile(
+                key: Key('comunidade-formacao-${formacao.id}'),
+                minTileHeight: 60,
+                title: Text(formacao.nome, style: KentronType.bodyMd),
+                subtitle: Text(
+                  formacao.integrantes
+                      .map((id) => nomes[id])
+                      .whereType<String>()
+                      .join(' · '),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _abrirFormacao(formacao),
               ),
-            if (_erro != null)
-              FraseDeErro(fraseDoNucleo(l10n, _erro!), detalhe: _erro!),
-          ],
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: _salvando ? null : () => Navigator.of(context).pop(false),
-          child: Text(l10n.comumCancelar),
-        ),
-        FilledButton(
-          onPressed: _salvando ? null : _salvar,
-          child: Text(l10n.comumSalvar),
-        ),
+          ]),
       ],
     );
   }
+
+  Widget _lista(List<Widget> linhas) => KentronCard(
+    padding: EdgeInsets.zero,
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(children: linhas),
+    ),
+  );
+}
+
+/// A inicial do nome num círculo: acha a pessoa na lista sem ler tudo.
+class InicialDaPessoa extends StatelessWidget {
+  const InicialDaPessoa(this.nome, {super.key});
+
+  final String nome;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CircleAvatar(
+      radius: 18,
+      backgroundColor: KentronColors.surfaceContainerHigh,
+      child: Text(
+        nome.trim().isEmpty ? '' : nome.trim().characters.first.toUpperCase(),
+        style: KentronType.bodyMd,
+      ),
+    ),
+  );
 }

@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F3.6: Pessoas em um toque (2026-12-26)
+
+**Status:** 🟢 entregue
+
+- **Contato:** um toque e a escolha no aparelho bastam. Nome que já está na lista não entra de novo.
+- **Sem código:** o campo “Banda”, que vinha preenchido com “local”, saiu; a formação herda a banda ativa.
+- **Mais:** telefone, e-mail, função principal, Líder e Administrador, cada permissão com uma linha que a explica.
+- **Aparelho:** liga-se dentro da pessoa, e só aparece quando há aparelho da banda para ligar.
+- **Sair com mudança** pergunta antes, na pessoa e na formação. Excluir foi para dentro de cada uma.
+- **Onde não há contatos do aparelho** (computador), o botão não aparece.
+- **Testes:** `comunidade_page_test.dart`, com a ponte real, e `agenda_editor_page_test.dart`.
+- **Não conferido:** escolher um contato num celular de verdade depois desta mudança; o seletor do sistema é o mesmo de antes.
+
 ## E-016 · F3.7: Início que responde “e agora?” (2026-12-26)
 
 **Status:** 🟢 entregue
