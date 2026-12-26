@@ -1830,11 +1830,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   /// O que é de poucos fica atrás de um toque, com o nome do que há ali dentro.
   Widget _maisFerramentas(String onde, String oQue, List<Widget> filhos) =>
       Padding(
-        // As chaves guardam o aberto quando entra uma linha acima e quando a
-        // lista rola para longe.
-        key: Key('import-ferramentas-$onde'),
         padding: const EdgeInsets.only(top: 16),
         child: ExpansionTile(
+          // Guarda o aberto quando entra uma linha acima e quando a lista rola
+          // para longe.
           key: PageStorageKey<String>('import-ferramentas-$onde-aberto'),
           initiallyExpanded: !widget.emEtapas,
           tilePadding: EdgeInsets.zero,
