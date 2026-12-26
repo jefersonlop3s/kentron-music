@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
@@ -9,6 +10,7 @@ import 'package:kentron_app/src/stage/escala_da_agenda.dart';
 import 'package:kentron_app/src/stage/circulo_de_quintas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
+import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
@@ -893,24 +895,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: TextField(
-                  controller: _data,
-                  decoration: InputDecoration(
-                    labelText: l10n.agendaEventDate,
-                    hintText: l10n.agendaDateHint,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.agendaEventDate,
-                onPressed: _escolherData,
-                icon: const Icon(Icons.calendar_month),
-              ),
-            ],
+          _EscolhaDaData(
+            data: _data.text.trim(),
+            hoje: widget.relogio(),
+            aoEscolher: (dia) =>
+                setState(() => _data.text = dia == null ? '' : dataIso(dia)),
+            aoPedirOutra: _escolherData,
           ),
           const SizedBox(height: 12),
           Row(
@@ -1197,6 +1187,80 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         ],
       ),
       ),
+    );
+  }
+}
+
+/// Quando é: os dois próximos domingos a um toque, ou outra data no calendário.
+/// Tocar na data escolhida deixa o evento sem data (E-016 F2.7).
+class _EscolhaDaData extends StatelessWidget {
+  const _EscolhaDaData({
+    required this.data,
+    required this.hoje,
+    required this.aoEscolher,
+    required this.aoPedirOutra,
+  });
+
+  /// `AAAA-MM-DD`, ou vazio.
+  final String data;
+  final DateTime hoje;
+  final ValueChanged<DateTime?> aoEscolher;
+  final VoidCallback aoPedirOutra;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final ate = (DateTime.sunday - hoje.weekday) % 7;
+    final domingos = <DateTime>[
+      for (final semana in const <int>[0, 1])
+        DateTime(hoje.year, hoje.month, hoje.day + ate + 7 * semana),
+    ];
+    final outra =
+        data.isNotEmpty && !domingos.any((dia) => dataIso(dia) == data);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(l10n.agendaEventDate, style: KentronType.labelMd),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          children: <Widget>[
+            for (final (i, dia) in domingos.indexed)
+              ChoiceChip(
+                key: Key('agenda-domingo-$i'),
+                label: Text(
+                  diaPorExtenso(context, dia, hoje: hoje, curta: true),
+                ),
+                selected: dataIso(dia) == data,
+                onSelected: (marcado) => aoEscolher(marcado ? dia : null),
+              ),
+            ChoiceChip(
+              key: const Key('agenda-outra-data'),
+              avatar: outra ? null : const Icon(Icons.calendar_month, size: 18),
+              label: Text(
+                outra
+                    ? dataDoEventoPorExtenso(
+                        context,
+                        data,
+                        hoje: hoje,
+                        curta: true,
+                      )!
+                    : l10n.agendaRepetirOutraData,
+              ),
+              selected: outra,
+              onSelected: (marcado) =>
+                  marcado ? aoPedirOutra() : aoEscolher(null),
+            ),
+          ],
+        ),
+        if (data.isNotEmpty)
+          Text(
+            l10n.agendaDataSemEscolha,
+            style: KentronType.labelSm.copyWith(
+              color: KentronColors.onSurfaceVariant,
+            ),
+          ),
+      ],
     );
   }
 }

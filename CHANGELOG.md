@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F2.7: datas por extenso (2026-12-25)
+
+- As datas aparecem por extenso, no idioma do app: “Domingo, 27 de dezembro”. O ano só aparece quando não é o atual.
+- No evento novo, os dois próximos domingos ficam a um toque; “Outra data” abre o calendário. Tocar de novo na data escolhida deixa o evento sem data.
+- O tipo do evento aparece com o nome da tela: “Culto”, “Ensaio” ou “Evento”.
+
 ## [feat] E-016 F2.10: projeção limpa (2026-12-25)
 
 - Na projeção, os botões e o cursor somem depois de três segundos, e só a letra fica na tela. Tocar ou mover o cursor os traz de volta.

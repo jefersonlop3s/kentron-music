@@ -27,4 +27,5 @@
 /// ```
 library;
 
+export 'datas.dart';
 export 'l10n/app_localizations.dart';

@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/agenda_page.dart'
         abrirSetlistNoPalco;
 import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
@@ -342,6 +343,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
             evento: _evento,
             todos: widget.todosOsEventos,
             l10n: l10n,
+            hoje: widget.relogio(),
           ),
           const SizedBox(height: 12),
           Align(
@@ -423,10 +425,12 @@ class _CabecalhoDoEvento extends StatelessWidget {
     required this.evento,
     required this.todos,
     required this.l10n,
+    required this.hoje,
   });
 
   final EventoAgenda evento;
   final List<EventoAgenda> todos;
+  final DateTime hoje;
   final CoreL10n l10n;
 
   @override
@@ -439,13 +443,21 @@ class _CabecalhoDoEvento extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        if (dataDoEventoPorExtenso(context, evento.data, hoje: hoje)
+            case final data?) ...<Widget>[
+          Text(
+            horario == null ? data : '$data · ${horario.intervalo}',
+            key: const Key('agenda-quando'),
+            style: KentronType.titleMd,
+          ),
+          const SizedBox(height: 6),
+        ],
         Wrap(
           spacing: 6,
           runSpacing: 4,
           children: <Widget>[
-            if ((evento.data ?? '').isNotEmpty) KentronTag(evento.data!),
-            if ((evento.tipo ?? '').isNotEmpty) KentronTag(evento.tipo!),
-            if (horario != null) KentronTag(horario.intervalo),
+            if (nomeDoTipoDeEvento(l10n, evento.tipo) case final tipo?)
+              KentronTag(tipo),
             KentronTag(l10n.setlistSongCount(evento.execucoes.length)),
           ],
         ),

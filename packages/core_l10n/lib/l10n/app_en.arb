@@ -76,6 +76,22 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "diaHoje": "Today",
+  "@diaHoje": {
+    "description": "Relative day shown next to an event."
+  },
+  "diaAmanha": "Tomorrow",
+  "@diaAmanha": {
+    "description": "Relative day shown next to an event."
+  },
+  "diaDepoisDeAmanha": "In two days",
+  "@diaDepoisDeAmanha": {
+    "description": "Relative day shown next to an event, two days from today."
+  },
+  "agendaDataSemEscolha": "Tap the chosen date again to leave the event without one.",
+  "@agendaDataSemEscolha": {
+    "description": "Hint under the date choices in the event editor."
+  },
   "ouvirNesteAparelho": "On this device",
   "@ouvirNesteAparelho": {
     "description": "First option of the listen sheet: the recording already imported on this device."
@@ -358,10 +374,6 @@
       }
     }
   },
-  "agendaDateHint": "YYYY-MM-DD",
-  "@agendaDateHint": {
-    "description": "Format the date field expects. Not prose: the same token shape in every locale, with the year/month/day letters of the language."
-  },
   "agendaEventType": "Type",
   "@agendaEventType": {
     "description": "Label of the event kind selector (service, rehearsal, event)."
@@ -466,9 +478,9 @@
   "@agendaNameRequired": {
     "description": "Validation message of the event editor: the core refuses an event without a name."
   },
-  "agendaDateInvalid": "The date must be written as YYYY-MM-DD.",
+  "agendaDateInvalid": "This date does not exist. Pick another one.",
   "@agendaDateInvalid": {
-    "description": "Validation message of the event editor. YYYY-MM-DD is the format the field expects."
+    "description": "Shown when a stored event carries a date that does not exist."
   },
   "agendaEventSaved": "Event saved",
   "@agendaEventSaved": {

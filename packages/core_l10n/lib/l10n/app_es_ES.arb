@@ -1,5 +1,6 @@
 {
   "@@locale": "es_ES",
+  "agendaDataSemEscolha": "Pulsa de nuevo la fecha elegida para dejar el evento sin fecha.",
   "stemsImportar": "Importar stems hechos en el ordenador…",
   "stemsImportados": "Stems importados del ordenador",
   "transcricaoDesktopOnly": "Disponible solo en ordenador (escritorio).",

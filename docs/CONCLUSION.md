@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.7: datas por extenso (2026-12-25)
+
+- **Feito:** `dataPorExtenso`, em `core_l10n`, é a única função de data. Evento, ensaio, evento recebido, editor, histórico do evento e escolha da versão da banda passam por ela.
+- **Editor:** a data deixou de ser digitada. O gravado continua `AAAA-MM-DD`, então arquivo, `.ics` e pacote não mudam.
+- **Data que não existe**, vinda de um arquivo de fora, aparece como está e é recusada ao salvar, com “Escolha outra”.
+- **Prova:** `data_do_evento_test.dart` confere pt, pt_PT, es, es_ES e en.
+
 ## E-016 · F2.10: projeção limpa (2026-12-25)
 
 - **Feito:** fechar, setas, contador e cursor somem depois de 3 segundos. Voltam ao tocar ou mover o cursor, e a letra não sai do lugar.

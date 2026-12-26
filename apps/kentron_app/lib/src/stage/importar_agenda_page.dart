@@ -3,6 +3,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -181,10 +182,11 @@ class _ImportarAgendaPageState extends State<ImportarAgendaPage> {
           spacing: 6,
           runSpacing: 4,
           children: <Widget>[
-            if ((previa.eventoData ?? '').isNotEmpty)
-              KentronTag(previa.eventoData!),
-            if ((previa.eventoTipo ?? '').isNotEmpty)
-              KentronTag(previa.eventoTipo!),
+            if (dataDoEventoPorExtenso(context, previa.eventoData)
+                case final data?)
+              KentronTag(data),
+            if (nomeDoTipoDeEvento(l10n, previa.eventoTipo) case final tipo?)
+              KentronTag(tipo),
             KentronTag(_rotuloDoEstado(l10n, previa.eventoEstado)),
           ],
         ),

@@ -16,6 +16,7 @@ import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
+import 'package:kentron_app/src/stage/ordem_da_agenda.dart' show dataIso;
 import 'package:material_ui/material_ui.dart';
 
 class _Host extends StatelessWidget {
@@ -102,10 +103,7 @@ void main() {
       find.widgetWithText(TextField, 'Nome do evento'),
       'Culto Hora Fisica',
     );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Data'),
-      '2026-12-30',
-    );
+    await tester.tap(find.byKey(const Key('agenda-domingo-0')));
     // Tipo Culto no dropdown (o menu fecha e o valor fica selecionado).
     await tester.tap(find.byType(DropdownButton<String>));
     await tester.pumpAndSettle();
@@ -146,7 +144,13 @@ void main() {
     final lista = await listarAgenda(baseDir: temp.path);
     expect(lista, hasLength(1));
     expect(lista.single.nome, 'Culto Hora Fisica');
-    expect(lista.single.data, '2026-12-30');
+    final hoje = DateTime.now();
+    final domingo = DateTime(
+      hoje.year,
+      hoje.month,
+      hoje.day + (DateTime.sunday - hoje.weekday) % 7,
+    );
+    expect(lista.single.data, dataIso(domingo));
     expect(lista.single.tipo, 'culto');
     expect(lista.single.horaInicio, '19:30');
     expect(lista.single.horaFim, '21:00');

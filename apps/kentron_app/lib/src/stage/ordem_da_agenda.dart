@@ -14,8 +14,11 @@ String dataIso(DateTime data) => <String>[
 ].join('-');
 
 /// O dia do evento, à meia-noite daqui. `null` sem data ou com uma que não existe.
-DateTime? diaDoEvento(EventoAgenda evento) {
-  final texto = (evento.data ?? '').trim();
+DateTime? diaDoEvento(EventoAgenda evento) =>
+    diaDoTexto((evento.data ?? '').trim());
+
+/// O dia de um texto `AAAA-MM-DD`, à meia-noite daqui, ou `null`.
+DateTime? diaDoTexto(String texto) {
   final dia = DateTime.tryParse(texto);
   return dia != null && dataIso(dia) == texto ? dia : null;
 }

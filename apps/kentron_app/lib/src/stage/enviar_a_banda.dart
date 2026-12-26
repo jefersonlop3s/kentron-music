@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
+import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/estado_da_cifra.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -481,14 +482,14 @@ Future<void> _decidir(
 
 /// O texto de uma versão como o músico lê: a cifra como está, ou o evento em
 /// duas linhas (nome e data, e as cifras dele).
-String _legivel(CoreL10n l10n, TipoDeEnvio tipo, String texto) {
+String _legivel(BuildContext context, TipoDeEnvio tipo, String texto) {
   if (tipo == TipoDeEnvio.obra) return texto.trim();
   final evento = EventoRecebido.ler(texto);
   if (evento == null) return texto;
-  final data = evento.data;
+  final l10n = CoreL10n.of(context);
   final cabeca = <String>[
     evento.nome,
-    if (data != null && data.isNotEmpty) data,
+    ?dataDoEventoPorExtenso(context, evento.data),
   ].join(' · ');
   final obras = <String>[
     for (final EntradaAgenda e in evento.execucoes) e.songId,
@@ -551,13 +552,13 @@ class _DialogoDaDecisao extends StatelessWidget {
               rotulo: l10n.bandaDecidirMinha,
               texto: dela == null
                   ? l10n.bandaDecidirSemMinha
-                  : _legivel(l10n, envio.tipo, dela),
+                  : _legivel(context, envio.tipo, dela),
             ),
             const SizedBox(height: 12),
             _VersaoParaComparar(
               chave: const Key('banda-decidir-da-banda'),
               rotulo: l10n.bandaDecidirDaBanda,
-              texto: _legivel(l10n, envio.tipo, envio.conteudo),
+              texto: _legivel(context, envio.tipo, envio.conteudo),
             ),
             if (dela != null) ...<Widget>[
               const SizedBox(height: 12),

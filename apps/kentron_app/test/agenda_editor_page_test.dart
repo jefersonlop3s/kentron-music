@@ -188,10 +188,7 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Culto da noite',
     );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Date'),
-      '2026-11-29',
-    );
+    await tester.tap(find.byKey(const Key('agenda-domingo-0')));
     await tester.tap(find.byType(DropdownButton<String>).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rehearsal').last);
@@ -481,13 +478,22 @@ void main() {
     expect(espiao.chamadas, 0, reason: 'nada foi ao núcleo');
   });
 
-  testWidgets('data fora de AAAA-MM-DD é recusada com o formato na mensagem', (
+  testWidgets('data que não existe é recusada, sem pedir formato', (
     tester,
   ) async {
     final espiao = SalvarEspiao();
     await _abrirEditor(
       tester,
       AgendaEditorPage(
+        // Só um arquivo de fora traz isto: a tela oferece dias que existem.
+        evento: const EventoAgenda(
+          id: 'culto-1',
+          nome: 'Culto',
+          data: '29/11/2026',
+          core: 'falso 0.0.0',
+          execucoes: <ExecucaoAgenda>[],
+          participantes: <ParticipanteAgenda>[],
+        ),
         diretorioBase: '/tmp/biblioteca',
         carregarBiblioteca: _biblioteca,
         tons: _tons,
@@ -498,10 +504,6 @@ void main() {
     await tester.enterText(
       find.widgetWithText(TextField, 'Event name'),
       'Culto da noite',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Date'),
-      '29/11/2026',
     );
     await tester.scrollUntilVisible(
       find.text('Save event'),
@@ -517,7 +519,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('The date must be written as YYYY-MM-DD.'),
+      find.text('This date does not exist. Pick another one.'),
       findsOneWidget,
     );
     expect(espiao.chamadas, 0);
@@ -585,7 +587,7 @@ void main() {
     // O formulário chega preenchido com o que está na agenda.
     expect(find.text('Edit event'), findsOneWidget);
     expect(find.text('Culto da manhã'), findsOneWidget);
-    expect(find.text('2026-11-22'), findsOneWidget);
+    expect(find.text('Sun, Nov 22'), findsOneWidget);
     expect(find.text('Santo'), findsOneWidget);
     expect(find.text('versão do coral'), findsOneWidget);
 
@@ -609,6 +611,46 @@ void main() {
     expect(espiao.execucoes!.single.songId, 'santo');
     expect(espiao.execucoes!.single.versao, 'versão do coral');
     expect(espiao.execucoes!.single.tom, 'D');
+  });
+
+  testWidgets('tocar de novo na data deixa o evento sem ela', (tester) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        evento: eventoNaAgenda,
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: _tons,
+        relogio: () => DateTime.utc(2026, 11, 27),
+        salvar: espiao.chamar,
+      ),
+    );
+    // 22 de novembro já passou: fica em "Outra data", escrita por extenso.
+    final outra = find.byKey(const Key('agenda-outra-data'));
+    expect(tester.widget<ChoiceChip>(outra).selected, isTrue);
+    await tester.tap(outra);
+    await tester.pumpAndSettle();
+    expect(find.text('Another date'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('agenda-domingo-1')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ChoiceChip>(find.byKey(const Key('agenda-domingo-1')))
+          .selected,
+      isTrue,
+    );
+    expect(find.text('Sun, Dec 6'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('agenda-domingo-1')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+    expect(espiao.data, isNull);
   });
 
   testWidgets('remover a execução tira a obra do evento gravado', (
@@ -1040,10 +1082,7 @@ void main() {
       find.widgetWithText(TextField, 'Event name'),
       'Culto com hora',
     );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Date'),
-      '2026-11-29',
-    );
+    await tester.tap(find.byKey(const Key('agenda-domingo-0')));
     await tester.enterText(
       find.byKey(const Key('agenda-hora-inicio')),
       '17:00',
@@ -1070,7 +1109,7 @@ void main() {
   ) async {
     Future<void> preencher({
       String? nome = 'Culto',
-      String? data = '2026-11-29',
+      bool data = true,
       String? inicio,
       String? fim,
     }) async {
@@ -1080,8 +1119,8 @@ void main() {
           nome,
         );
       }
-      if (data != null) {
-        await tester.enterText(find.widgetWithText(TextField, 'Date'), data);
+      if (data) {
+        await tester.tap(find.byKey(const Key('agenda-domingo-0')));
       }
       if (inicio != null) {
         await tester.enterText(
@@ -1126,10 +1165,7 @@ void main() {
 
     // Hora sem data.
     espiao = await abrirEditor();
-    await preencher(data: null, inicio: '17:00');
-    // O campo Data começa vazio: limpa explicitamente para o caso.
-    await tester.enterText(find.widgetWithText(TextField, 'Date'), '');
-    await preencher(data: null, inicio: '17:00');
+    await preencher(data: false, inicio: '17:00');
     expect(find.text('Enter the date before the time.'), findsOneWidget);
     expect(espiao.chamadas, 0);
 
@@ -1298,7 +1334,7 @@ void main() {
       Finder campo(String rotulo) => find.widgetWithText(TextField, rotulo);
       Finder chave(String nome) => find.byKey(Key('agenda-$nome'));
       final mudancas = <String, Future<void> Function()>{
-        'data': () => digitar(campo('Date'), '2026-12-24'),
+        'data': () => tester.tap(find.byKey(const Key('agenda-domingo-0'))),
         'tipo': () =>
             escolher(find.byType(DropdownButton<String>).first, 'Rehearsal'),
         'início': () => digitar(chave('hora-inicio'), '18:00'),

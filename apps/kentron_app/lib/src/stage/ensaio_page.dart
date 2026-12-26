@@ -5,6 +5,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
@@ -94,7 +95,7 @@ class _EnsaioPageState extends State<EnsaioPage>
   String _resumoDoEvento(EventoAgenda evento, CoreL10n l10n) {
     final horario = horarioEfetivoDoEvento(evento, _eventos);
     return <String>[
-      if ((evento.data ?? '').isNotEmpty) evento.data!,
+      ?dataDoEventoPorExtenso(context, evento.data, hoje: widget.relogio()),
       if (horario != null) horario.intervalo,
       l10n.setlistSongCount(evento.execucoes.length),
     ].join(' · ');

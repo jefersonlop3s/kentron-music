@@ -9,6 +9,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart'
@@ -186,12 +187,13 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
   Future<void> _comparar(HistoricoDoEvento h, RevisaoDeEvento r) async {
     final atual = h.atualRevisao;
     if (atual == null) return;
+    String data(String iso) => dataDoEventoPorExtenso(context, iso) ?? iso;
     final usar = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ComparacaoDeRevisoesPage(
           titulo: widget.evento.nome,
-          antes: linhasLegiveisDoEvento(atual.texto).join('\n'),
-          depois: linhasLegiveisDoEvento(r.texto).join('\n'),
+          antes: linhasLegiveisDoEvento(atual.texto, data: data).join('\n'),
+          depois: linhasLegiveisDoEvento(r.texto, data: data).join('\n'),
         ),
       ),
     );
