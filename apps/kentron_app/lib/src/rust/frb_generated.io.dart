@@ -552,6 +552,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ModeloWhisper> dco_decode_list_modelo_whisper(dynamic raw);
 
   @protected
+  List<MusicaDoPacoteVista> dco_decode_list_musica_do_pacote_vista(dynamic raw);
+
+  @protected
   List<NotaDoAcorde> dco_decode_list_nota_do_acorde(dynamic raw);
 
   @protected
@@ -655,6 +658,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MotivoDaNegativa dco_decode_motivo_da_negativa(dynamic raw);
+
+  @protected
+  MusicaDoPacoteVista dco_decode_musica_do_pacote_vista(dynamic raw);
 
   @protected
   NotaDoAcorde dco_decode_nota_do_acorde(dynamic raw);
@@ -1480,6 +1486,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MusicaDoPacoteVista> sse_decode_list_musica_do_pacote_vista(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<NotaDoAcorde> sse_decode_list_nota_do_acorde(
     SseDeserializer deserializer,
   );
@@ -1613,6 +1624,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MotivoDaNegativa sse_decode_motivo_da_negativa(SseDeserializer deserializer);
+
+  @protected
+  MusicaDoPacoteVista sse_decode_musica_do_pacote_vista(
+    SseDeserializer deserializer,
+  );
 
   @protected
   NotaDoAcorde sse_decode_nota_do_acorde(SseDeserializer deserializer);
@@ -2641,6 +2657,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_musica_do_pacote_vista(
+    List<MusicaDoPacoteVista> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_nota_do_acorde(
     List<NotaDoAcorde> self,
     SseSerializer serializer,
@@ -2829,6 +2851,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_motivo_da_negativa(
     MotivoDaNegativa self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_musica_do_pacote_vista(
+    MusicaDoPacoteVista self,
     SseSerializer serializer,
   );
 

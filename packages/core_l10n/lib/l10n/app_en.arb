@@ -76,6 +76,42 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "recebidoTitulo": "Received event",
+  "@recebidoTitulo": {
+    "description": "Title of the screen that previews an event package before receiving it."
+  },
+  "recebidoMusicaNova": "new",
+  "@recebidoMusicaNova": {
+    "description": "Tag on a song of a received event: this device does not have it yet."
+  },
+  "recebidoMusicaIgual": "same as yours",
+  "@recebidoMusicaIgual": {
+    "description": "Tag on a song of a received event: the chart is identical to the one here."
+  },
+  "recebidoMusicaDiferente": "different from yours",
+  "@recebidoMusicaDiferente": {
+    "description": "Tag on a song of a received event: the chart here has different content."
+  },
+  "recebidoEventoMudou": "You already have this event, and yours is different",
+  "@recebidoEventoMudou": {
+    "description": "Received event whose id already exists here with other content."
+  },
+  "recebidoEventoIgual": "You already have this event, identical",
+  "@recebidoEventoIgual": {
+    "description": "Received event identical to the one here."
+  },
+  "recebidoFicaSua": "Yours stays",
+  "@recebidoFicaSua": {
+    "description": "Switch off: the local version stays."
+  },
+  "recebidoTrocar": "Replaced by the received one",
+  "@recebidoTrocar": {
+    "description": "Switch on: the local version is replaced by the received one."
+  },
+  "recebidoReceber": "Receive event",
+  "@recebidoReceber": {
+    "description": "Button that imports the received event and its songs."
+  },
   "musicasAdicionarN": "{n, plural, =0{Tick the songs} =1{Add 1 song} other{Add {n} songs}}",
   "@musicasAdicionarN": {
     "description": "Button at the bottom of the song picker, with how many are ticked.",
@@ -2707,56 +2743,42 @@
   "agendaImportPackage": "Import schedule",
   "agendaImportChooseFailed": "Could not choose the package.",
   "agendaImportCheckFailed": "Could not check the schedule package.",
-  "agendaImportSummary": "{novas} new work(s) · {iguais} same · {conflitos} conflict(s)",
-  "@agendaImportSummary": {
-    "placeholders": {
-      "novas": {"type": "int"}, "iguais": {"type": "int"}, "conflitos": {"type": "int"}
-    }
-  },
-  "agendaImportEventNew": "New event",
-  "agendaImportEventSame": "Event already the same",
-  "agendaImportEventConflict": "Event conflict",
-  "agendaImportCorrupted": "Damaged package: {n} file(s) do not match. Nothing will be imported.",
+  "agendaImportCorrupted": "{n, plural, =1{Damaged package: 1 file does not match. Nothing will be received.} other{Damaged package: {n} files do not match. Nothing will be received.}}",
   "@agendaImportCorrupted": {
     "placeholders": {
       "n": {"type": "int"}
     }
   },
-  "agendaImportRefused": "Works the app cannot open: {obras}",
+  "agendaImportRefused": "Charts the app cannot open: {obras}",
   "@agendaImportRefused": {
     "placeholders": {
       "obras": {"type": "String"}
     }
   },
-  "agendaImportMissing": "Works missing from both the package and the library: {obras}",
+  "agendaImportMissing": "Songs that did not come and you do not have: {obras}",
   "@agendaImportMissing": {
     "placeholders": {
       "obras": {"type": "String"}
     }
   },
-  "agendaImportConflictsTitle": "Conflicts — choose what stays",
-  "agendaImportConflictEvent": "Received event",
-  "agendaConflictKeepLocal": "Keep local",
-  "agendaConflictReplace": "Replace with the received version",
-  "agendaImportAction": "Import",
-  "agendaImporting": "Importing…",
+  "agendaImporting": "Receiving…",
   "agendaImportFailed": "Could not import the schedule.",
-  "agendaImportEventDone": "Event imported.",
-  "agendaImportEventKept": "Event kept (local stays).",
-  "agendaImportEventSameDone": "Event was already the same.",
-  "agendaImportWorksWritten": "{n} work(s) imported.",
+  "agendaImportEventDone": "Event received.",
+  "agendaImportEventKept": "Your event stayed as it was.",
+  "agendaImportEventSameDone": "The event was already the same.",
+  "agendaImportWorksWritten": "{n, plural, =1{1 song received.} other{{n} songs received.}}",
   "@agendaImportWorksWritten": {
     "placeholders": {
       "n": {"type": "int"}
     }
   },
-  "agendaImportWorksKept": "{n} work(s) kept (local stays).",
+  "agendaImportWorksKept": "{n, plural, =1{1 song kept your version.} other{{n} songs kept your version.}}",
   "@agendaImportWorksKept": {
     "placeholders": {
       "n": {"type": "int"}
     }
   },
-  "agendaImportWorksSame": "{n} work(s) already the same.",
+  "agendaImportWorksSame": "{n, plural, =1{1 song was already the same.} other{{n} songs were already the same.}}",
   "@agendaImportWorksSame": {
     "placeholders": {
       "n": {"type": "int"}

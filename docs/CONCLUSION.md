@@ -1,5 +1,11 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.9: o evento recebido diz as músicas (2026-12-25)
+
+- **Feito:** o núcleo passou a devolver `musicas` na conferência do pacote (nome, tom do evento e estado); a tela deixou de mostrar o código da obra e a conta “6 obra(s) nova(s) · 0 igual(is)”.
+- **Continua valendo:** pacote danificado, cifra que não abre ou música que falta travam o botão, e o motivo aparece antes da lista.
+- **Prova:** `agenda_pacote` (13 testes no núcleo) e `importar_agenda_page_test.dart`; textos menores que 12 px foram de 3 para 0.
+
 ## E-016 · F2.4: montar o evento (2026-12-25)
 
 - **Medido em 393×851, com 313 músicas:** seis músicas em 18 ações (eram 36), sem nenhuma rolagem.

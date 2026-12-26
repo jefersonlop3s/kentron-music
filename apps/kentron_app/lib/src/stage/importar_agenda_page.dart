@@ -5,6 +5,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/data_do_evento.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/evento_na_lista.dart' show estiloDaAgenda;
 import 'package:material_ui/material_ui.dart';
 
 /// Confere o pacote `.zip` de agenda sem escrever nada.
@@ -148,7 +149,7 @@ class _ImportarAgendaPageState extends State<ImportarAgendaPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      appBar: AppBar(title: NomeDaTela(l10n.agendaImportPackage)),
+      appBar: AppBar(title: NomeDaTela(l10n.recebidoTitulo)),
       body: _corpo(l10n),
     );
   }
@@ -173,165 +174,149 @@ class _ImportarAgendaPageState extends State<ImportarAgendaPage> {
     }
     final previa = _previa;
     if (previa == null) return const SizedBox.shrink();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+    return Column(
       children: <Widget>[
-        Text(previa.eventoNome, style: KentronType.titleLg),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: <Widget>[
-            if (dataDoEventoPorExtenso(context, previa.eventoData)
-                case final data?)
-              KentronTag(data),
-            if (nomeDoTipoDeEvento(l10n, previa.eventoTipo) case final tipo?)
-              KentronTag(tipo),
-            KentronTag(_rotuloDoEstado(l10n, previa.eventoEstado)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        KentronCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Expanded(child: _previaDoEvento(l10n, previa)),
+        KentronRodape(
+          child: Row(
             children: <Widget>[
-              Text(
-                l10n.agendaImportSummary(
-                  previa.obrasNovas.length,
-                  previa.obrasIguais.length,
-                  previa.obrasConflito.length,
-                ),
-                style: KentronType.bodyMd,
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.comumCancelar),
               ),
-              if (previa.corrompidos.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.agendaImportCorrupted(previa.corrompidos.length),
-                  style: KentronType.bodyMd.copyWith(
-                    color: KentronColors.error,
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  key: const Key('agenda-importar-aplicar'),
+                  onPressed: previa.podeAplicar && !_aplicando
+                      ? _aplicar
+                      : null,
+                  child: Text(
+                    _aplicando ? l10n.agendaImporting : l10n.recebidoReceber,
                   ),
                 ),
-              ],
-              if (previa.obrasRecusadas.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 8),
-                FraseDeErro(
-                  l10n.agendaImportRefused(
-                    previa.obrasRecusadas
-                        .map((ObraRecusadaVista o) => o.obra)
-                        .join('; '),
-                  ),
-                  detalhe: previa.obrasRecusadas
-                      .map((ObraRecusadaVista o) => '${o.obra}: ${o.motivo}')
-                      .join('\n'),
-                ),
-              ],
-              if (previa.obrasFaltantes.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.agendaImportMissing(
-                    previa.obrasFaltantes.join(', '),
-                  ),
-                  style: KentronType.bodyMd.copyWith(
-                    color: KentronColors.error,
-                  ),
-                ),
-              ],
+              ),
             ],
-          ),
-        ),
-        if (_temConflitos(previa)) ...<Widget>[
-          const SizedBox(height: 20),
-          KentronSectionTitle(l10n.agendaImportConflictsTitle),
-          const SizedBox(height: 8),
-          if (previa.eventoEstado == EstadoDoEventoAgenda.conflito)
-            _LinhaDeConflito(
-              chave: 'evento:${previa.eventoId}',
-              titulo: l10n.agendaImportConflictEvent,
-              selecionado: _substituir.contains('evento:${previa.eventoId}'),
-              l10n: l10n,
-              onChanged: (bool substituir) => _alternar(
-                'evento:${previa.eventoId}',
-                substituir,
-              ),
-            ),
-          for (final String obra in previa.obrasConflito)
-            _LinhaDeConflito(
-              chave: 'obra:$obra',
-              titulo: obra,
-              selecionado: _substituir.contains('obra:$obra'),
-              l10n: l10n,
-              onChanged: (bool substituir) => _alternar('obra:$obra', substituir),
-            ),
-        ],
-        const SizedBox(height: 20),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            key: const Key('agenda-importar-aplicar'),
-            onPressed: previa.podeAplicar && !_aplicando ? _aplicar : null,
-            icon: const Icon(Icons.download_outlined, size: 18),
-            label: Text(
-              _aplicando
-                  ? l10n.agendaImporting
-                  : l10n.agendaImportAction,
-            ),
           ),
         ),
       ],
     );
   }
 
-  bool _temConflitos(PreviaDoPacoteAgenda previa) =>
-      previa.eventoEstado == EstadoDoEventoAgenda.conflito ||
-      previa.obrasConflito.isNotEmpty;
-
-  void _alternar(String chave, bool substituir) {
-    setState(() {
-      if (substituir) {
-        _substituir.add(chave);
-      } else {
-        _substituir.remove(chave);
-      }
-    });
+  Widget _previaDoEvento(CoreL10n l10n, PreviaDoPacoteAgenda previa) {
+    final erro = KentronType.bodyMd.copyWith(color: KentronColors.error);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: <Widget>[
+        Text(previa.eventoNome, style: KentronType.headlineSm),
+        const SizedBox(height: 4),
+        Text(
+          <String>[
+            ?dataDoEventoPorExtenso(context, previa.eventoData),
+            ?previa.eventoHoraInicio,
+            ?nomeDoTipoDeEvento(l10n, previa.eventoTipo),
+          ].join(' · '),
+          style: KentronType.bodyMd,
+        ),
+        // Primeiro o que impede de receber.
+        if (previa.corrompidos.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            l10n.agendaImportCorrupted(previa.corrompidos.length),
+            style: erro,
+          ),
+        ],
+        if (previa.obrasRecusadas.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          FraseDeErro(
+            l10n.agendaImportRefused(
+              previa.obrasRecusadas
+                  .map((ObraRecusadaVista o) => o.obra)
+                  .join('; '),
+            ),
+            detalhe: previa.obrasRecusadas
+                .map((ObraRecusadaVista o) => '${o.obra}: ${o.motivo}')
+                .join('\n'),
+          ),
+        ],
+        if (previa.obrasFaltantes.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          Text(
+            l10n.agendaImportMissing(previa.obrasFaltantes.join(', ')),
+            style: erro,
+          ),
+        ],
+        const SizedBox(height: 12),
+        switch (previa.eventoEstado) {
+          EstadoDoEventoAgenda.novo => const SizedBox.shrink(),
+          EstadoDoEventoAgenda.igual => Text(
+            l10n.recebidoEventoIgual,
+            style: KentronType.bodyMd,
+          ),
+          EstadoDoEventoAgenda.conflito => _escolha(
+            l10n,
+            'evento:${previa.eventoId}',
+            l10n.recebidoEventoMudou,
+          ),
+        },
+        const SizedBox(height: 12),
+        KentronSectionTitle(l10n.setlistSongCount(previa.musicas.length)),
+        for (final musica in previa.musicas) _musica(l10n, musica),
+      ],
+    );
   }
 
-  String _rotuloDoEstado(
+  /// O nome, o tom e o que a música muda aqui. Só a diferente pede escolha.
+  Widget _musica(CoreL10n l10n, MusicaDoPacoteVista musica) {
+    if (musica.estado == EstadoDoEventoAgenda.conflito) {
+      return _escolha(
+        l10n,
+        'obra:${musica.id}',
+        musica.titulo,
+        detalhe: <String>[
+          ?musica.tom,
+          l10n.recebidoMusicaDiferente,
+        ].join(' · '),
+      );
+    }
+    final nova = musica.estado == EstadoDoEventoAgenda.novo;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(musica.titulo, style: KentronType.titleMd),
+      subtitle: Text(
+        <String>[
+          ?musica.tom,
+          nova ? l10n.recebidoMusicaNova : l10n.recebidoMusicaIgual,
+        ].join(' · '),
+        style: estiloDaAgenda.copyWith(
+          color: nova ? KentronColors.primary : null,
+        ),
+      ),
+    );
+  }
+
+  /// Desligado, fica o que é seu: o app não troca nada sem ser mandado.
+  Widget _escolha(
     CoreL10n l10n,
-    EstadoDoEventoAgenda estado,
-  ) => switch (estado) {
-    EstadoDoEventoAgenda.novo => l10n.agendaImportEventNew,
-    EstadoDoEventoAgenda.igual => l10n.agendaImportEventSame,
-    EstadoDoEventoAgenda.conflito => l10n.agendaImportEventConflict,
-  };
-}
-
-class _LinhaDeConflito extends StatelessWidget {
-  const _LinhaDeConflito({
-    required this.chave,
-    required this.titulo,
-    required this.selecionado,
-    required this.l10n,
-    required this.onChanged,
-  });
-
-  final String chave;
-  final String titulo;
-  final bool selecionado;
-  final CoreL10n l10n;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
+    String chave,
+    String titulo, {
+    String? detalhe,
+  }) {
+    final trocar = _substituir.contains(chave);
     return SwitchListTile(
       key: Key('conflito-$chave'),
       contentPadding: EdgeInsets.zero,
-      value: selecionado,
-      onChanged: onChanged,
-      title: Text(titulo, style: KentronType.bodyMd),
+      value: trocar,
+      onChanged: (valor) => setState(
+        () => valor ? _substituir.add(chave) : _substituir.remove(chave),
+      ),
+      title: Text(titulo, style: KentronType.titleMd),
       subtitle: Text(
-        selecionado
-            ? l10n.agendaConflictReplace
-            : l10n.agendaConflictKeepLocal,
+        <String>[
+          ?detalhe,
+          trocar ? l10n.recebidoTrocar : l10n.recebidoFicaSua,
+        ].join('\n'),
+        style: estiloDaAgenda.copyWith(color: KentronColors.secondary),
       ),
     );
   }

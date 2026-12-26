@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F2.9: o evento recebido diz as músicas (2026-12-25)
+
+- Ao receber um evento, você vê cada música pelo nome e pelo tom, e se ela é nova, igual ou diferente da sua. Só as diferentes pedem escolha.
+- “Receber evento” fica sempre à vista, embaixo.
+
 ## [feat] E-016 F2.4: montar o evento (2026-12-25)
 
 - Ao montar um evento, você marca várias músicas de uma vez, com busca por nome ou artista.

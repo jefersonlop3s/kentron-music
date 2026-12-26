@@ -897,6 +897,13 @@ void main() {
                   eventoTipo: 'culto',
                   eventoEstado: EstadoDoEventoAgenda.novo,
                   obrasNovas: <String>['santo'],
+                  musicas: <MusicaDoPacoteVista>[
+                    MusicaDoPacoteVista(
+                      id: 'santo',
+                      titulo: 'Santo',
+                      estado: EstadoDoEventoAgenda.novo,
+                    ),
+                  ],
                   obrasIguais: <String>[],
                   obrasConflito: <String>[],
                   obrasRecusadas: <ObraRecusadaVista>[],
@@ -932,7 +939,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ImportarAgendaPage), findsOneWidget);
     expect(find.text('Culto da manhã'), findsOneWidget);
-    expect(find.textContaining('1 new work(s)'), findsOneWidget);
+    expect(find.text('Santo'), findsOneWidget);
+    expect(find.text('new'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('agenda-importar-aplicar')));
     await tester.pumpAndSettle();
@@ -940,7 +948,7 @@ void main() {
     expect(substituirPedido, isEmpty);
     expect(carregamentos, 2, reason: 'a agenda recarrega depois de importar');
     expect(find.text('Culto da manhã'), findsOneWidget);
-    expect(find.text('Event imported. 1 work(s) imported.'), findsOneWidget);
+    expect(find.text('Event received. 1 song received.'), findsOneWidget);
   });
 
   testWidgets('cancelar o seletor de pacote não abre a importação', (

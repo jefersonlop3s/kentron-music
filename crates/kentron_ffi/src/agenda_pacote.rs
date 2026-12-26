@@ -150,6 +150,16 @@ pub enum EstadoDoEvento {
     Conflito,
 }
 
+/// Uma música do evento recebido, como a pessoa a conhece: pelo nome.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MusicaDoPacote {
+    pub id: String,
+    pub titulo: String,
+    /// O tom deste evento ou, sem ele, o da cifra.
+    pub tom: Option<String>,
+    pub estado: EstadoDoEvento,
+}
+
 /// O que a conferência do pacote encontrou — a tela mostra isto antes de importar.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PreviaDaAgenda {
@@ -166,6 +176,9 @@ pub struct PreviaDaAgenda {
     pub obras_novas: Vec<String>,
     pub obras_iguais: Vec<String>,
     pub obras_conflito: Vec<String>,
+    /// As músicas do evento, na ordem dele. As recusadas e as faltantes ficam nas
+    /// listas delas.
+    pub musicas: Vec<MusicaDoPacote>,
     /// Obras do pacote que o app não abriria: nada delas é escrito.
     pub obras_recusadas: Vec<crate::backup::ObraRecusada>,
     /// Execuções cuja obra não veio no pacote nem existe na biblioteca local.
@@ -704,6 +717,7 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaAgenda, Strin
         obras_novas: Vec::new(),
         obras_iguais: Vec::new(),
         obras_conflito: Vec::new(),
+        musicas: Vec::new(),
         obras_recusadas: Vec::new(),
         obras_faltantes: Vec::new(),
         corrompidos: Vec::new(),
@@ -766,6 +780,28 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaAgenda, Strin
         let no_local = library.get(&song).is_some();
         if !no_pacote && !no_local && !previa.obras_faltantes.contains(&execucao.song) {
             previa.obras_faltantes.push(execucao.song.clone());
+        }
+        // A que não veio no pacote vale pela que já está aqui.
+        if let Some(bundle) = bundles_do_pacote
+            .get(&execucao.song)
+            .or_else(|| library.get(&song))
+        {
+            let estado = if previa.obras_novas.contains(&execucao.song) {
+                EstadoDoEvento::Novo
+            } else if previa.obras_conflito.contains(&execucao.song) {
+                EstadoDoEvento::Conflito
+            } else {
+                EstadoDoEvento::Igual
+            };
+            previa.musicas.push(MusicaDoPacote {
+                id: execucao.song.clone(),
+                titulo: bundle.title().to_owned(),
+                tom: execucao
+                    .tom
+                    .clone()
+                    .or_else(|| bundle.song().metadata.get("key").cloned()),
+                estado,
+            });
         }
     }
 
@@ -1421,6 +1457,19 @@ mod tests {
         assert_eq!(previa.evento_estado, EstadoDoEvento::Conflito);
         assert_eq!(previa.obras_conflito, vec!["santo"]);
         assert_eq!(previa.obras_novas, vec!["hino-3"]);
+        // A tela diz cada música pelo nome, no tom do evento, e se ela muda algo.
+        let ditas: Vec<_> = previa
+            .musicas
+            .iter()
+            .map(|m| (m.titulo.as_str(), m.tom.as_deref(), m.estado))
+            .collect();
+        assert_eq!(
+            ditas,
+            vec![
+                ("Santo", Some("D"), EstadoDoEvento::Conflito),
+                ("Hino 3", Some("E"), EstadoDoEvento::Novo),
+            ]
+        );
         assert!(previa.pode_aplicar(), "{previa:?}");
 
         // Sem escolha: mantém a obra e o evento locais, mas importa a obra nova.

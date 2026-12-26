@@ -5351,6 +5351,26 @@ pub enum EstadoDoEventoAgenda {
     Conflito,
 }
 
+/// Uma música do evento recebido, pelo nome, com o que ela muda aqui.
+#[derive(Debug, Clone)]
+pub struct MusicaDoPacoteVista {
+    pub id: String,
+    pub titulo: String,
+    /// O tom deste evento ou, sem ele, o da cifra.
+    pub tom: Option<String>,
+    pub estado: EstadoDoEventoAgenda,
+}
+
+impl From<crate::agenda_pacote::EstadoDoEvento> for EstadoDoEventoAgenda {
+    fn from(estado: crate::agenda_pacote::EstadoDoEvento) -> Self {
+        match estado {
+            crate::agenda_pacote::EstadoDoEvento::Novo => Self::Novo,
+            crate::agenda_pacote::EstadoDoEvento::Igual => Self::Igual,
+            crate::agenda_pacote::EstadoDoEvento::Conflito => Self::Conflito,
+        }
+    }
+}
+
 /// O que a conferência do pacote de agenda encontrou, antes de importar.
 #[derive(Debug, Clone)]
 pub struct PreviaDoPacoteAgenda {
@@ -5367,6 +5387,9 @@ pub struct PreviaDoPacoteAgenda {
     pub obras_novas: Vec<String>,
     pub obras_iguais: Vec<String>,
     pub obras_conflito: Vec<String>,
+    /// As músicas do evento, na ordem dele. As recusadas e as faltantes ficam nas
+    /// listas delas.
+    pub musicas: Vec<MusicaDoPacoteVista>,
     /// Obras do pacote que o app não abriria: nada delas é escrito.
     pub obras_recusadas: Vec<ObraRecusadaVista>,
     /// Execuções cuja obra não veio no pacote nem existe na biblioteca local.
@@ -5454,14 +5477,20 @@ pub fn agenda_pacote_conferir(
         evento_links_reuniao: previa.evento_links_reuniao,
         evento_ancora: previa.evento_ancora,
         evento_substitutos: previa.evento_substitutos,
-        evento_estado: match previa.evento_estado {
-            crate::agenda_pacote::EstadoDoEvento::Novo => EstadoDoEventoAgenda::Novo,
-            crate::agenda_pacote::EstadoDoEvento::Igual => EstadoDoEventoAgenda::Igual,
-            crate::agenda_pacote::EstadoDoEvento::Conflito => EstadoDoEventoAgenda::Conflito,
-        },
+        evento_estado: previa.evento_estado.into(),
         obras_novas: previa.obras_novas,
         obras_iguais: previa.obras_iguais,
         obras_conflito: previa.obras_conflito,
+        musicas: previa
+            .musicas
+            .into_iter()
+            .map(|musica| MusicaDoPacoteVista {
+                id: musica.id,
+                titulo: musica.titulo,
+                tom: musica.tom,
+                estado: musica.estado.into(),
+            })
+            .collect(),
         obras_recusadas: previa.obras_recusadas.into_iter().map(Into::into).collect(),
         obras_faltantes: previa.obras_faltantes,
         corrompidos: previa.corrompidos,

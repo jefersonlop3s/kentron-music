@@ -9376,6 +9376,20 @@ impl SseDecode for Vec<crate::bridge::ModeloWhisper> {
     }
 }
 
+impl SseDecode for Vec<crate::bridge::MusicaDoPacoteVista> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::MusicaDoPacoteVista>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::bridge::NotaDoAcorde> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9817,6 +9831,22 @@ impl SseDecode for crate::banda::MotivoDaNegativa {
             2 => crate::banda::MotivoDaNegativa::Invalido,
             3 => crate::banda::MotivoDaNegativa::Superado,
             _ => unreachable!("Invalid variant for MotivoDaNegativa: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::MusicaDoPacoteVista {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_titulo = <String>::sse_decode(deserializer);
+        let mut var_tom = <Option<String>>::sse_decode(deserializer);
+        let mut var_estado = <crate::bridge::EstadoDoEventoAgenda>::sse_decode(deserializer);
+        return crate::bridge::MusicaDoPacoteVista {
+            id: var_id,
+            titulo: var_titulo,
+            tom: var_tom,
+            estado: var_estado,
         };
     }
 }
@@ -10385,6 +10415,7 @@ impl SseDecode for crate::bridge::PreviaDoPacoteAgenda {
         let mut var_obrasNovas = <Vec<String>>::sse_decode(deserializer);
         let mut var_obrasIguais = <Vec<String>>::sse_decode(deserializer);
         let mut var_obrasConflito = <Vec<String>>::sse_decode(deserializer);
+        let mut var_musicas = <Vec<crate::bridge::MusicaDoPacoteVista>>::sse_decode(deserializer);
         let mut var_obrasRecusadas =
             <Vec<crate::bridge::ObraRecusadaVista>>::sse_decode(deserializer);
         let mut var_obrasFaltantes = <Vec<String>>::sse_decode(deserializer);
@@ -10405,6 +10436,7 @@ impl SseDecode for crate::bridge::PreviaDoPacoteAgenda {
             obras_novas: var_obrasNovas,
             obras_iguais: var_obrasIguais,
             obras_conflito: var_obrasConflito,
+            musicas: var_musicas,
             obras_recusadas: var_obrasRecusadas,
             obras_faltantes: var_obrasFaltantes,
             corrompidos: var_corrompidos,
@@ -12878,6 +12910,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::banda::MotivoDaNegativa>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::MusicaDoPacoteVista {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.titulo.into_into_dart().into_dart(),
+            self.tom.into_into_dart().into_dart(),
+            self.estado.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::MusicaDoPacoteVista
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::MusicaDoPacoteVista>
+    for crate::bridge::MusicaDoPacoteVista
+{
+    fn into_into_dart(self) -> crate::bridge::MusicaDoPacoteVista {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::NotaDoAcorde {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -13234,6 +13289,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::PreviaDoPacoteAgenda {
             self.obras_novas.into_into_dart().into_dart(),
             self.obras_iguais.into_into_dart().into_dart(),
             self.obras_conflito.into_into_dart().into_dart(),
+            self.musicas.into_into_dart().into_dart(),
             self.obras_recusadas.into_into_dart().into_dart(),
             self.obras_faltantes.into_into_dart().into_dart(),
             self.corrompidos.into_into_dart().into_dart(),
@@ -15156,6 +15212,16 @@ impl SseEncode for Vec<crate::bridge::ModeloWhisper> {
     }
 }
 
+impl SseEncode for Vec<crate::bridge::MusicaDoPacoteVista> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::MusicaDoPacoteVista>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::bridge::NotaDoAcorde> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15521,6 +15587,16 @@ impl SseEncode for crate::banda::MotivoDaNegativa {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::bridge::MusicaDoPacoteVista {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.titulo, serializer);
+        <Option<String>>::sse_encode(self.tom, serializer);
+        <crate::bridge::EstadoDoEventoAgenda>::sse_encode(self.estado, serializer);
     }
 }
 
@@ -15963,6 +16039,7 @@ impl SseEncode for crate::bridge::PreviaDoPacoteAgenda {
         <Vec<String>>::sse_encode(self.obras_novas, serializer);
         <Vec<String>>::sse_encode(self.obras_iguais, serializer);
         <Vec<String>>::sse_encode(self.obras_conflito, serializer);
+        <Vec<crate::bridge::MusicaDoPacoteVista>>::sse_encode(self.musicas, serializer);
         <Vec<crate::bridge::ObraRecusadaVista>>::sse_encode(self.obras_recusadas, serializer);
         <Vec<String>>::sse_encode(self.obras_faltantes, serializer);
         <Vec<String>>::sse_encode(self.corrompidos, serializer);

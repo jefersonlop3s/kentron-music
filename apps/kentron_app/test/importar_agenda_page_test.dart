@@ -60,6 +60,14 @@ const _previaNovo = PreviaDoPacoteAgenda(
   eventoTipo: 'culto',
   eventoEstado: EstadoDoEventoAgenda.novo,
   obrasNovas: <String>['santo'],
+  musicas: <MusicaDoPacoteVista>[
+    MusicaDoPacoteVista(
+      id: 'santo',
+      titulo: 'Santo',
+      tom: 'D',
+      estado: EstadoDoEventoAgenda.novo,
+    ),
+  ],
   obrasIguais: <String>[],
   obrasConflito: <String>[],
   obrasRecusadas: <ObraRecusadaVista>[],
@@ -76,6 +84,25 @@ const _previaConflito = PreviaDoPacoteAgenda(
   eventoTipo: 'culto',
   eventoEstado: EstadoDoEventoAgenda.conflito,
   obrasNovas: <String>['hino'],
+  musicas: <MusicaDoPacoteVista>[
+    MusicaDoPacoteVista(
+      id: 'santo',
+      titulo: 'Santo',
+      tom: 'D',
+      estado: EstadoDoEventoAgenda.conflito,
+    ),
+    MusicaDoPacoteVista(
+      id: 'hino',
+      titulo: 'Hino da Manhã',
+      estado: EstadoDoEventoAgenda.novo,
+    ),
+    MusicaDoPacoteVista(
+      id: 'paz',
+      titulo: 'Paz',
+      tom: 'G',
+      estado: EstadoDoEventoAgenda.igual,
+    ),
+  ],
   obrasIguais: <String>[],
   obrasConflito: <String>['santo'],
   obrasRecusadas: <ObraRecusadaVista>[],
@@ -126,14 +153,19 @@ void main() {
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Conflicts — choose what stays'), findsOneWidget);
-    expect(find.text('Received event'), findsOneWidget);
-    expect(find.text('santo'), findsOneWidget);
-    expect(find.text('Keep local'), findsNWidgets(2));
+    // Cada música pelo nome, com o que ela muda aqui; nunca pelo código.
+    expect(find.text('Santo'), findsOneWidget);
+    expect(find.text('santo'), findsNothing);
+    expect(find.text('D · different from yours\nYours stays'), findsOneWidget);
+    expect(find.text('Hino da Manhã'), findsOneWidget);
+    expect(find.text('new'), findsOneWidget);
+    expect(find.text('G · same as yours'), findsOneWidget);
+    // Só o que difere pede escolha: o evento e o Santo.
+    expect(find.byType(SwitchListTile), findsNWidgets(2));
 
     await tester.tap(find.byKey(const Key('conflito-obra:santo')));
     await tester.pumpAndSettle();
-    expect(find.text('Replace with the received version'), findsOneWidget);
+    expect(find.textContaining('Replaced by the received one'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('agenda-importar-aplicar')));
     await tester.pumpAndSettle();
@@ -162,6 +194,7 @@ void main() {
                       eventoNome: 'Culto da manhã',
                       eventoEstado: EstadoDoEventoAgenda.novo,
                       obrasNovas: <String>[],
+                      musicas: <MusicaDoPacoteVista>[],
                       obrasIguais: <String>[],
                       obrasConflito: <String>[],
                       obrasRecusadas: <ObraRecusadaVista>[],
@@ -178,7 +211,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Damaged package: 1 file(s) do not match. Nothing will be imported.'),
+      find.text('Damaged package: 1 file does not match. Nothing will be received.'),
       findsOneWidget,
     );
     final botao = tester.widget<FilledButton>(
@@ -214,7 +247,7 @@ void main() {
 
     expect(chamadas, 2);
     expect(find.text('Culto da manhã'), findsOneWidget);
-    expect(find.textContaining('1 new work(s)'), findsOneWidget);
+    expect(find.text('D · new'), findsOneWidget);
   });
 
   testWidgets('falha ao aplicar mostra o motivo e mantém a tela aberta', (

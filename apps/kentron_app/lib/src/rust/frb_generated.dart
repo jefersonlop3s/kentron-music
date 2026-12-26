@@ -8926,6 +8926,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MusicaDoPacoteVista> dco_decode_list_musica_do_pacote_vista(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_musica_do_pacote_vista)
+        .toList();
+  }
+
+  @protected
   List<NotaDoAcorde> dco_decode_list_nota_do_acorde(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_nota_do_acorde).toList();
@@ -9184,6 +9194,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MotivoDaNegativa dco_decode_motivo_da_negativa(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return MotivoDaNegativa.values[raw as int];
+  }
+
+  @protected
+  MusicaDoPacoteVista dco_decode_musica_do_pacote_vista(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return MusicaDoPacoteVista(
+      id: dco_decode_String(arr[0]),
+      titulo: dco_decode_String(arr[1]),
+      tom: dco_decode_opt_String(arr[2]),
+      estado: dco_decode_estado_do_evento_agenda(arr[3]),
+    );
   }
 
   @protected
@@ -9573,8 +9597,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PreviaDoPacoteAgenda dco_decode_previa_do_pacote_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return PreviaDoPacoteAgenda(
       eventoId: dco_decode_String(arr[0]),
       eventoNome: dco_decode_String(arr[1]),
@@ -9589,11 +9613,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       obrasNovas: dco_decode_list_String(arr[10]),
       obrasIguais: dco_decode_list_String(arr[11]),
       obrasConflito: dco_decode_list_String(arr[12]),
-      obrasRecusadas: dco_decode_list_obra_recusada_vista(arr[13]),
-      obrasFaltantes: dco_decode_list_String(arr[14]),
-      corrompidos: dco_decode_list_String(arr[15]),
-      totalArquivos: dco_decode_u_32(arr[16]),
-      podeAplicar: dco_decode_bool(arr[17]),
+      musicas: dco_decode_list_musica_do_pacote_vista(arr[13]),
+      obrasRecusadas: dco_decode_list_obra_recusada_vista(arr[14]),
+      obrasFaltantes: dco_decode_list_String(arr[15]),
+      corrompidos: dco_decode_list_String(arr[16]),
+      totalArquivos: dco_decode_u_32(arr[17]),
+      podeAplicar: dco_decode_bool(arr[18]),
     );
   }
 
@@ -11856,6 +11881,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MusicaDoPacoteVista> sse_decode_list_musica_do_pacote_vista(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MusicaDoPacoteVista>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_musica_do_pacote_vista(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<NotaDoAcorde> sse_decode_list_nota_do_acorde(
     SseDeserializer deserializer,
   ) {
@@ -12288,6 +12327,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return MotivoDaNegativa.values[inner];
+  }
+
+  @protected
+  MusicaDoPacoteVista sse_decode_musica_do_pacote_vista(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_titulo = sse_decode_String(deserializer);
+    var var_tom = sse_decode_opt_String(deserializer);
+    var var_estado = sse_decode_estado_do_evento_agenda(deserializer);
+    return MusicaDoPacoteVista(
+      id: var_id,
+      titulo: var_titulo,
+      tom: var_tom,
+      estado: var_estado,
+    );
   }
 
   @protected
@@ -12849,6 +12905,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_obrasNovas = sse_decode_list_String(deserializer);
     var var_obrasIguais = sse_decode_list_String(deserializer);
     var var_obrasConflito = sse_decode_list_String(deserializer);
+    var var_musicas = sse_decode_list_musica_do_pacote_vista(deserializer);
     var var_obrasRecusadas = sse_decode_list_obra_recusada_vista(deserializer);
     var var_obrasFaltantes = sse_decode_list_String(deserializer);
     var var_corrompidos = sse_decode_list_String(deserializer);
@@ -12868,6 +12925,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       obrasNovas: var_obrasNovas,
       obrasIguais: var_obrasIguais,
       obrasConflito: var_obrasConflito,
+      musicas: var_musicas,
       obrasRecusadas: var_obrasRecusadas,
       obrasFaltantes: var_obrasFaltantes,
       corrompidos: var_corrompidos,
@@ -15053,6 +15111,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_musica_do_pacote_vista(
+    List<MusicaDoPacoteVista> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_musica_do_pacote_vista(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_nota_do_acorde(
     List<NotaDoAcorde> self,
     SseSerializer serializer,
@@ -15449,6 +15519,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_musica_do_pacote_vista(
+    MusicaDoPacoteVista self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.titulo, serializer);
+    sse_encode_opt_String(self.tom, serializer);
+    sse_encode_estado_do_evento_agenda(self.estado, serializer);
   }
 
   @protected
@@ -15933,6 +16015,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.obrasNovas, serializer);
     sse_encode_list_String(self.obrasIguais, serializer);
     sse_encode_list_String(self.obrasConflito, serializer);
+    sse_encode_list_musica_do_pacote_vista(self.musicas, serializer);
     sse_encode_list_obra_recusada_vista(self.obrasRecusadas, serializer);
     sse_encode_list_String(self.obrasFaltantes, serializer);
     sse_encode_list_String(self.corrompidos, serializer);
