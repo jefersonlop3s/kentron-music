@@ -1316,6 +1316,23 @@
   "bandaVotacaoStatus": "{votos} de {quorum} votos",
   "bandaVotacaoEmpate": "Empate: el líder presente decide",
   "bandaVotacaoEleito": "Elegido: {nome}",
-  "bandaVotacaoPrazoEsgotado": "El plazo de la votación terminó sin cambio."
+  "bandaVotacaoPrazoEsgotado": "El plazo de la votación terminó sin cambio.",
+  "referenciasTitulo": "Referencias por enlace",
+  "referenciasAjuda": "Pega el enlace de un video de YouTube. La app consulta título, artista, duración y versión en la API oficial; el audio no se descarga.",
+  "referenciasCampo": "Enlace de YouTube",
+  "referenciasAdicionar": "Agregar enlace",
+  "referenciasResolviendo": "Consultando la API oficial…",
+  "referenciasAdicionada": "Referencia agregada: {titulo} — {artista}",
+  "referenciasJaExistia": "Este enlace ya estaba en la lista; la identidad se actualizó.",
+  "referenciasVazia": "Aún no hay referencias. Pega el primer enlace arriba.",
+  "referenciasErroResolver": "No se pudo resolver este enlace",
+  "referenciasErroCarregar": "No se pudieron cargar las referencias",
+  "referenciasErroSalvar": "No se pudo guardar la lista de referencias",
+  "referenciasRemover": "Quitar referencia",
+  "referenciasRemovida": "Referencia quitada.",
+  "referenciasAbrir": "Abrir en YouTube",
+  "referenciasMoverCima": "Subir",
+  "referenciasMoverBaixo": "Bajar",
+  "ajustesLicencas": "Licencias de terceros"
 
 }

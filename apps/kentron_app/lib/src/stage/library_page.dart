@@ -25,6 +25,7 @@ import 'package:kentron_app/src/stage/importar_pasta_page.dart';
 import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
+import 'package:kentron_app/src/stage/referencias_por_link_page.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -313,6 +314,12 @@ class _LibraryPageState extends State<LibraryPage> {
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const CasarLotePage()));
     if (mounted) await _recarregar();
+  }
+
+  Future<void> _abrirReferencias() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ReferenciasPorLinkPage()),
+    );
   }
 
   Future<void> _abrirImportarExport() async {
@@ -890,6 +897,8 @@ class _LibraryPageState extends State<LibraryPage> {
                 _abrirImportarExport();
               } else if (valor == 'casar') {
                 _abrirCasarLote();
+              } else if (valor == 'referencias') {
+                _abrirReferencias();
               } else {
                 _adicionarCifra();
               }
@@ -902,6 +911,10 @@ class _LibraryPageState extends State<LibraryPage> {
               PopupMenuItem<String>(
                 value: 'importar',
                 child: Text(l10n.bibliotecaImportarCifra),
+              ),
+              PopupMenuItem<String>(
+                value: 'referencias',
+                child: Text(l10n.referenciasTitulo),
               ),
               PopupMenuItem<String>(
                 value: 'pasta',

@@ -2815,6 +2815,33 @@
   "bandaVotacaoEmpate": "Tie: the leader present decides",
   "bandaVotacaoEleito": "Elected: {nome}",
   "@bandaVotacaoEleito": {"placeholders": {"nome": {"type": "String"}}},
-  "bandaVotacaoPrazoEsgotado": "The vote deadline ended without a change."
+  "bandaVotacaoPrazoEsgotado": "The vote deadline ended without a change.",
+  "referenciasTitulo": "Links as references",
+  "referenciasAjuda": "Paste a YouTube video link. The app looks up title, artist, duration and version from the official API; audio is not downloaded.",
+  "referenciasCampo": "YouTube link",
+  "referenciasAdicionar": "Add link",
+  "referenciasResolvendo": "Checking the official API…",
+  "referenciasAdicionada": "Reference added: {titulo} — {artista}",
+  "@referenciasAdicionada": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      },
+      "artista": {
+        "type": "String"
+      }
+    }
+  },
+  "referenciasJaExistia": "This link was already in the list; the identity was updated.",
+  "referenciasVazia": "No references yet. Paste the first link above.",
+  "referenciasErroResolver": "Could not resolve this link",
+  "referenciasErroCarregar": "Could not load the references",
+  "referenciasErroSalvar": "Could not save the reference playlist",
+  "referenciasRemover": "Remove reference",
+  "referenciasRemovida": "Reference removed.",
+  "referenciasAbrir": "Open on YouTube",
+  "referenciasMoverCima": "Move up",
+  "referenciasMoverBaixo": "Move down",
+  "ajustesLicencas": "Third-party licenses"
 
 }
