@@ -2,7 +2,7 @@
 
 **Aberto em 2026-12-25** a pedido do dono (*"Sim, registre o plano como épico E-016, sem push."*). Repositório: `kentron-music`. A sessão de engenharia executa as entregas; o dono decide o que mudar no plano.
 
-**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a Fase 1 começa depois do ensaio.
+**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a **Fase 1 começou em 2026-12-25**, antes do ensaio, por decisão do dono (*"Sim, e prossiga com a próxima fase"*).
 
 ## Resultado e escopo
 
@@ -96,7 +96,7 @@ Nada no app pode mentir, apagar ou sumir no meio de um ensaio. Começa antes do 
 
 ### Fase 1 · Palco
 
-Ler e conduzir sem mirar na tela. Começa depois do ensaio, com o que ele mostrar. São 8 entregas e 15 achados.
+Ler e conduzir sem mirar na tela. Começou antes do ensaio, por decisão do dono em 2026-12-25. São 8 entregas e 15 achados.
 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
@@ -207,7 +207,7 @@ A Fase 0 trata de confiança, não de atalho: as tarefas longas caem nas Fases 2
 ## Pausa e retomada
 
 - Se o ensaio for marcado antes do fim da Fase 0, entram primeiro as entregas que o roteiro usa: F0.1, F0.2, F0.3, F0.4, F0.5 e F0.8.
-- A Fase 1 começa depois do ensaio. O que ele mostrar pode mudar a ordem dentro dela.
+- A Fase 1 ia começar depois do ensaio. Em 2026-12-25 o dono mandou prosseguir (*"Sim, e prossiga com a próxima fase"*). O que o ensaio mostrar entra como ajuste do que já estiver pronto.
 - Nenhuma entrega espera decisão do dono. A F3.1 espera o fim do alpha.
 
 ## Riscos abertos
