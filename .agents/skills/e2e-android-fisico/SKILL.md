@@ -33,6 +33,13 @@ aparelho, dados reais); não é requisito para todo `integration_test`.
   quando sobrou build release/de outra ABI (medido em 2026-12-24: o Gradle
   juntou `copyJniLibsflutterBuildRelease` antigo com o debug novo). Resolve sem
   `flutter clean`, preservando o cache do Rust.
+- **Prova de tela que não apaga:** o AVD `kentron` vem com `stay_on_while_plugged_in=1`
+  e tempo de tela no máximo, então a tela **nunca** apaga e qualquer resultado
+  passa (medido em 2026-12-25). Antes: `settings put global stay_on_while_plugged_in 0`
+  e `settings put system screen_off_timeout 30000`; veja a tela apagar **sem** o
+  recurso; abra com ela acesa; amostre `dumpsys power | grep mWakefulness=`; e
+  restaure os dois valores. O simulador iOS nunca apaga sozinho: lá se lê
+  `isIdleTimerDisabled` do app com `lldb -p <pid>`.
 - iOS: `xcrun simctl boot <UDID>` + `xcrun simctl bootstatus <UDID> -b` +
   `flutter test integration_test/<teste>.dart -d <UDID>`.
 - Fechar tudo com `scripts/encerrar-dispositivos.sh` e conferir `adb devices` /

@@ -9,16 +9,28 @@
 - **Auditoria:** [`docs/audit/2026-12-25-e011-c2-c3.pdf`](audit/2026-12-25-e011-c2-c3.pdf) — 0 achados; P3 declaram que assistido não é nativo, que o termo não deve ser reintroduzido sem nova decisão e que o contato na Política de Privacidade deve permanecer coerente.
 - **Registros:** PENDING, ROADMAP, CHANGELOG e as menções da E-016 atualizados em 2026-12-25 depois que a sessão de E-016 liberou os arquivos.
 
+## E-016 · Fase 0 encerrada e medida (2026-12-25)
+
+**Status:** 🟢 13 de 13 entregas. A Fase 1 começa depois do ensaio
+
+- **Testes de aparelho depois das mudanças de tela:** 27 no emulador Android e 28 no simulador iOS (iPhone 18 Pro, iOS 27.2), todos passando, contando o da tela acesa. Rodaram num pacote único por sistema, com o núcleo reiniciado entre um arquivo e outro.
+- **Fora da rodada:** quatro testes que pedem gravações ou o acervo de seis obras; três que pedem outra máquina ou aparelho na rede; e o que navega pela biblioteca de quem roda, feito para o Mac.
+- **As sete tarefas, recontadas:** achar uma música, de 42 para 25 ações; aprovar um músico, de 4 para 3. Quatro não mudaram, porque são das fases seguintes. “Áudio até a cifra” é contada à mão e não foi refeita.
+- **Espaço da cifra:** Estudo no celular de 28% para 40%, e no iPhone 8 de 8% para 24%; Palco no iPhone 8 de 50% para 58%. No Palco do celular e do notebook, igual.
+- **Medidor:** 153 testes passando. O único número que subiu foi um texto de baixo contraste em “Editar dados”: é o Salvar, apagado enquanto nada mudou.
+
 ## E-016 · F0.2: tela acesa (2026-12-25)
 
-**Status:** 🟡 no código; falta a prova de quinze minutos no Android e no iOS
+**Status:** 🟢 entregue; conferir nos aparelhos da banda durante o ensaio
 
 - **O que mudou:** Palco, Ensaio, projeção e monitor pedem ao sistema que a tela não apague. O pedido sai ao fechar a última dessas telas ou quando o app some da frente. Abrir o Palco a partir do Ensaio e voltar não apaga nada.
 - **Sem pacote novo:** o previsto era `wakelock_plus`. Ele depende do `dbus`, de licença MPL-2.0, que `tools/verificar_licencas_dart.py` recusa. O app já tinha um canal nativo no Android e no iOS; o pedido entrou nele e no macOS. O Windows usa uma função do sistema; o navegador, a Screen Wake Lock.
 - **Se o sistema recusar,** a tela só apaga como antes, e a recusa vai para o registro do app.
 - **Achado no caminho, corrigido:** a projeção mostrava o erro técnico no telão. O verificador da F0.12 não conhecia `snapshot.error`; agora conhece.
 - **Provas:** no macOS, com o app rodando, `pmset -g assertions` mostrou o pedido por 12 s e o viu sair ao fechar a tela. O código do Android e o do iOS compilam. Suíte com 1588 testes passando; 8 mutações, todas pegas.
-- **Limites:** nada foi visto em celular. No Windows, só a análise do Dart. No navegador, a sequência foi conferida com um substituto, porque o embutido nega a permissão. No Linux a tela ainda apaga.
+- **Quinze minutos sem toque, com o Palco de verdade aberto:** no emulador Android, com a tela programada para apagar em 30 s, 61 consultas ao sistema em 15 min 20 s, todas com a tela acesa; entre 24 e 39 s depois de sair do Palco, ela apagou. No simulador iOS, oito consultas a `isIdleTimerDisabled` deram “sim” com o Palco aberto, e a de depois deu “não”.
+- **Cuidado na prova:** o emulador `kentron` vem com a tela que nunca apaga (`stay_on_while_plugged_in=1`), e assim qualquer resultado passaria. A regra entrou na skill `e2e-android-fisico`.
+- **Limites:** nenhum aparelho físico. O simulador iOS nunca apaga sozinho, então lá a prova é do pedido, não da tela. No Windows, só a análise do Dart. No navegador, a sequência foi conferida com um substituto, porque o embutido nega a permissão. No Linux a tela ainda apaga.
 
 ## E-016 · auditoria de segurança da fase 0 (2026-12-25)
 

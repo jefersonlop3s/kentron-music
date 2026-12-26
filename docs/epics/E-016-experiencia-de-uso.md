@@ -2,7 +2,7 @@
 
 **Aberto em 2026-12-25** a pedido do dono (*"Sim, registre o plano como épico E-016, sem push."*). Repositório: `kentron-music`. A sessão de engenharia executa as entregas; o dono decide o que mudar no plano.
 
-**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A Fase 0 vem primeiro.
+**Situação:** **em andamento** desde 2026-12-25, a pedido do dono (*"Já crie e inicie este épico"*). As dez perguntas estão respondidas, e nenhuma entrega espera decisão. A **Fase 0 está entregue** (13 de 13); a Fase 1 começa depois do ensaio.
 
 ## Resultado e escopo
 
@@ -77,7 +77,7 @@ Nada no app pode mentir, apagar ou sumir no meio de um ensaio. Começa antes do 
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
 | ✅ **F0.1** Acorde preso à sílaba | PAL-1 | `linha_da_cifra.dart`, usado no Palco, no Estudo, no editor e na importação | M | De 320 a 1440 px de largura e com letra de 100% a 200%, cada acorde começa na mesma posição da sua sílaba. Vira teste automático. **Medido em 2026-12-25:** ao lado da sílaba, 1.186 de 2.580 posições antes e 0 depois ([conclusão](../CONCLUSION.md)). | — |
-| 🟡 **F0.2** Tela acesa | PAL-2 | Palco, Ensaio, projeção e monitor; canal nativo do app, sem pacote novo | P | Quinze minutos sem toque nos aparelhos da banda e a tela continua acesa. Ao sair, ela volta a apagar no tempo do aparelho. **Em 2026-12-25:** no código, e provado no macOS (o sistema registra o pedido enquanto a tela está aberta e o solta ao fechar). Falta a prova de quinze minutos no Android e no iOS ([conclusão](../CONCLUSION.md)). | O pacote previsto (`wakelock_plus`) puxa o `dbus`, de licença MPL-2.0, que a regra do repositório recusa; por isso as chamadas são do próprio sistema |
+| ✅ **F0.2** Tela acesa | PAL-2 | Palco, Ensaio, projeção e monitor; canal nativo do app, sem pacote novo | P | Quinze minutos sem toque nos aparelhos da banda e a tela continua acesa. Ao sair, ela volta a apagar no tempo do aparelho. **Em 2026-12-25:** quinze minutos com o Palco aberto e sem toque. No emulador Android, programado para apagar em 30 s, a tela ficou acesa o tempo todo e apagou até 39 s depois de sair. No simulador iOS, que nunca apaga sozinho, o sistema registrou o pedido até o fim e o soltou ao sair. No macOS, o pedido também entra e sai. Falta conferir nos aparelhos da banda, no ensaio ([conclusão](../CONCLUSION.md)). | O pacote previsto (`wakelock_plus`) puxa o `dbus`, de licença MPL-2.0, que a regra do repositório recusa; por isso as chamadas são do próprio sistema |
 | ✅ **F0.3** Nome da música e estado verdadeiro | PAL-3, PAL-4, PAL-10, PAL-12 | `song_reader_page.dart` | P | O nome aparece inteiro em 360, 375 e 393 px. Sem sessão, nenhum texto diz “Sincronizado”. **Em 2026-12-25:** o nome tinha 0 px nas três larguras e agora aparece inteiro, em até duas linhas e com letra de até 200%; sem rede, a barra diz “Só neste aparelho” ([conclusão](../CONCLUSION.md)). | — |
 | ✅ **F0.4** Eventos na ordem da data | AGE-1, AGE-4, INI-1 | `agenda_page.dart`, `home_page.dart`, `bridge.rs` | M | O primeiro cartão é sempre o próximo evento. Repetir pergunta qual e quando, e nunca cria evento sem data. **Em 2026-12-25:** em 24 de dezembro o primeiro cartão era um casamento de fevereiro; agora é o próximo evento, também no Início e no Ensaio. Repetir pergunta qual e para quando, e o núcleo recusa cópia sem data ([conclusão](../CONCLUSION.md)). | — |
 | ✅ **F0.5** Ensaio com os dados do evento | ENS-1 | `ensaio_page.dart` | P | Evento com capo 2 e 92 BPM abre no ensaio com capo 2 e 92 BPM. **Em 2026-12-25:** a prova ENS-1 foi de “capo null e BPM null” para “capo 2 e BPM 92” ([conclusão](../CONCLUSION.md)). | — |
@@ -173,25 +173,27 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 
 ## Ganho esperado
 
-“Hoje” foi contado no app em execução, num celular de 393×851 com 313 músicas inventadas. “Proposta” foi contada nos mocks, então é projeção até a fase ser medida no app. Uma ação é um toque, uma rolagem ou uma palavra digitada.
+“Hoje” foi contado no app em execução, num celular de 393×851 com 313 músicas inventadas. “Proposta” foi contada nos mocks, então é projeção até a fase ser medida no app. “Fase 0” foi medida em 2026-12-25 com o mesmo instrumento. Uma ação é um toque, uma rolagem ou uma palavra digitada.
 
-| Tarefa | Ações hoje | Proposta |
-|---|---|---|
-| Achar uma música no meio da lista | 42 | 3 |
-| Fazer um backup | 54 | 4 |
-| Ensaio avulso com 5 músicas | 47 | 9 |
-| Montar evento com 6 músicas | 36 | 18 |
-| Áudio até a cifra salva | 16 | 8 |
-| Abrir o próximo evento seguindo a banda | 6 | 2 |
-| Aprovar um músico | 4 | 2 |
+| Tarefa | Ações hoje | Fase 0 | Proposta |
+|---|---|---|---|
+| Achar uma música no meio da lista | 42 | 25 | 3 |
+| Fazer um backup | 54 | 54 | 4 |
+| Ensaio avulso com 5 músicas | 47 | 47 | 9 |
+| Montar evento com 6 músicas | 36 | 36 | 18 |
+| Áudio até a cifra salva | 16 | não recontada | 8 |
+| Abrir o próximo evento seguindo a banda | 6 | 6 | 2 |
+| Aprovar um músico | 4 | 3 | 2 |
 
-| Quanto da tela mostra a cifra | Hoje | Proposta |
-|---|---|---|
-| Palco no celular (393×851) | 67% | 71% |
-| Palco no iPhone 8 (375×667) | 50% | 69% |
-| Palco no notebook (1440×900) | 75% | 83% |
-| Estudo no celular (393×851) | 28% | 66% |
-| Estudo no iPhone 8 (375×667) | 8% | 57% |
+A Fase 0 trata de confiança, não de atalho: as tarefas longas caem nas Fases 2 e 3. “Áudio até a cifra” é contada à mão no fluxo e fica para a fase que mexe nela (F4).
+
+| Quanto da tela mostra a cifra | Hoje | Fase 0 | Proposta |
+|---|---|---|---|
+| Palco no celular (393×851) | 67% | 67% | 71% |
+| Palco no iPhone 8 (375×667) | 50% | 58% | 69% |
+| Palco no notebook (1440×900) | 75% | 75% | 83% |
+| Estudo no celular (393×851) | 28% | 40% | 66% |
+| Estudo no iPhone 8 (375×667) | 8% | 24% | 57% |
 
 ## Aceites
 
@@ -214,7 +216,7 @@ As telas de consulta no mesmo nível das outras. Corre em paralelo, quando sobra
 - Dez entregas mexem em `song_reader_page.dart` (F0.1, F0.3 e F1.1 a F1.8). Precisam ir uma de cada vez.
 - Palco, Estudo, editor e importação desenham a cifra com o mesmo componente desde a F0.1. Um erro nele aparece em todas.
 - F0.4, F0.7, F2.3 e F5.3 mexem no núcleo em Rust: pedem bindings novos e auditoria de segurança da ponte.
-- A F0.2 usa um pacote novo. Ele precisa passar na regra de licenças, e o download pede autorização do dono.
+- A tela acesa (F0.2) foi provada em emulador e simulador, não nos aparelhos da banda. No Linux a tela ainda apaga, e no Windows só o código foi analisado.
 
 ## Como medir de novo
 

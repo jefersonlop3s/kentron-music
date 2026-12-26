@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] E-016: Fase 0 entregue (2026-12-25)
+
+- A tela acesa foi provada por quinze minutos no emulador Android e no simulador iOS. Com isso, as 13 entregas da Fase 0 estão prontas; falta conferir nos aparelhos da banda, no ensaio.
+- Achar uma música no meio da lista pede 25 ações (eram 42). No Estudo, a cifra ocupa 40% da tela do celular (eram 28%).
+
 ## [docs] E-011: l10n por aceite assistido e termo de uso dispensado (2026-12-25)
 
 - **E-011 C2:** revisão assistida das 610 chaves novas (pt-BR/en-US/es-419) desde `3249ec4`; 43 correções em es e 2 em pt, 0 em en. Não é revisão nativa: en-US/es-419 seguem sem falante nativo declarado; runbook `docs/runbooks/2026-12-25-revisao-assistida-l10n.md`.
