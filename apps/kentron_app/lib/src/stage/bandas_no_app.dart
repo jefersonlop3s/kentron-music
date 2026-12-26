@@ -143,6 +143,10 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
 
   // ------------------------------------------------------------ o que a tela vê
 
+  /// O vínculo que espera a aprovação. Ainda não é o ativo, mas é dele o número
+  /// que a pessoa diz a quem a convidou.
+  BandaNoApp? _entrando;
+
   BandaNoApp? get _ativo {
     final id = _ativoId;
     return id == null ? null : _links[id];
@@ -202,7 +206,7 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
   @override
   ConviteGerado? get convite => _ativo?.convite;
   @override
-  EntradaEmCurso? get entrada => _ativo?.entrada;
+  EntradaEmCurso? get entrada => _entrando?.entrada ?? _ativo?.entrada;
   @override
   MotivoDaSaida? get saida => _saidaDoGerenciador ?? _ativo?.saida;
   @override
@@ -606,12 +610,19 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
       caixaPorBanda: true,
       conferirVinculoNovo: _conferirVinculoNovo,
     );
+    _entrando = link..addListener(_aoMudarLink);
     try {
       await link.entrar(convite: convite, nomeDoAparelho: nomeDoAparelho);
     } on Object {
-      link.dispose();
+      _entrando = null;
+      link
+        ..removeListener(_aoMudarLink)
+        ..dispose();
+      _aoMudarLink();
       rethrow;
     }
+    _entrando = null;
+    link.removeListener(_aoMudarLink);
     final id = link.bandaId!;
     final vinculo = VinculoDaBanda(
       bandaId: id,

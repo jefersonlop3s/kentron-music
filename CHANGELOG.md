@@ -1,5 +1,10 @@
 # Changelog
 
+## [fix] O número de quem entra na banda aparece (2026-12-26)
+
+- Ao pedir para entrar numa banda, o número de quatro dígitos aparece também no aparelho de quem pede. Antes só quem aprovava o via, e não dava para comparar.
+- Quem já está numa banda continua a vê-la enquanto espera a aprovação de outra.
+
 ## [feat] E-016 F3.5: Nomes dos papéis (2026-12-26)
 
 - Os papéis da banda têm nome e explicação: aparelho principal, quem conduz e reserva.

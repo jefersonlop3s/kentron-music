@@ -411,14 +411,17 @@ class _Corpo extends StatelessWidget {
     final filhos = <Widget>[
       if (banda.saida != null) _AvisoDeSaida(banda: banda),
       if (banda.erro != null) _AvisoDeErro(banda: banda),
-      if (banda.papel != PapelNaBanda.nenhum && banda.entrada == null) palco,
+      if (banda.entrada case final entrada?) ...<Widget>[
+        CartaoDeEspera(entrada: entrada),
+        const SizedBox(height: 12),
+      ],
+      if (banda.papel != PapelNaBanda.nenhum) palco,
       // Com uma banda só, o nome dela já é o título.
       if (bandas != null && _comLista(bandas))
         _ListaDeGrupos(bandas: bandas),
       if (bandas != null && _comLista(bandas)) const SizedBox(height: 12),
-      if (banda.entrada != null)
-        CartaoDeEspera(entrada: banda.entrada!)
-      else
+      // Quem já está numa banda continua nela enquanto espera a outra.
+      if (banda.entrada == null || banda.papel != PapelNaBanda.nenhum)
         ...switch (banda.papel) {
           PapelNaBanda.nenhum => <Widget>[
             if (bandas == null || bandas.grupos.isEmpty) comecar,
@@ -453,7 +456,7 @@ class _Corpo extends StatelessWidget {
           ],
         },
     ];
-    final naPorta = banda.papel == PapelNaBanda.ancora && banda.entrada == null
+    final naPorta = banda.papel == PapelNaBanda.ancora
         ? banda.pedidos
         : const <PedidoVisto>[];
     // Com letra grande, um pedido só já pede mais que a metade da tela.

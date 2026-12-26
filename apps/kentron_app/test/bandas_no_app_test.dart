@@ -75,8 +75,19 @@ Future<_Dispositivo> _entrar(
     isTrue,
     reason: 'o pedido chega ao líder',
   );
-  await lider.bandas.aprovar(lider.bandas.pedidos.last.id);
+  // Quem entra ainda não está nesta banda, e é agora que precisa do número.
+  final pedido = lider.bandas.pedidos.last;
+  expect(
+    await esperar(
+      () => musico.bandas.entrada?.codigo == pedido.codigo,
+      limite: limiteDaRedeDeTeste,
+    ),
+    isTrue,
+    reason: 'o mesmo número nos dois aparelhos',
+  );
+  await lider.bandas.aprovar(pedido.id);
   await entrada;
+  expect(musico.bandas.entrada, isNull);
   return musico;
 }
 
@@ -216,6 +227,41 @@ void main() {
       expect(a.bandas.papel, PapelNaBanda.ancora);
     },
   );
+
+  test('recusado: a espera some da tela e dá para tentar de novo', () async {
+    final lider = await aparelho('lider');
+    final musico = await aparelho('musico');
+    await lider.bandas.criarGrupo(
+      nome: 'Louvor',
+      nomeDoAparelho: 'Android',
+      tipo: TipoDeGrupo.banda,
+    );
+    final convite = await lider.bandas.convidar();
+    var avisos = 0;
+    musico.bandas.addListener(() => avisos++);
+    final entrada = expectLater(
+      musico.bandas.entrarEmGrupo(
+        convite: convite.texto,
+        nomeDoAparelho: 'Teclado',
+      ),
+      throwsA(isA<ErroDePareamento>()),
+    );
+    expect(
+      await esperar(
+        () =>
+            lider.bandas.pedidos.isNotEmpty &&
+            musico.bandas.entrada?.codigo != null,
+        limite: limiteDaRedeDeTeste,
+      ),
+      isTrue,
+    );
+    expect(avisos, greaterThan(0), reason: 'a tela redesenha com o número');
+    await lider.bandas.recusar(lider.bandas.pedidos.single.id);
+    await entrada;
+    expect(musico.bandas.entrada, isNull);
+    await _entrar(lider, musico, 'Teclado');
+    expect(musico.bandas.papel, PapelNaBanda.membro);
+  });
 
   test('entrar de novo na mesma banda é recusado e não sobrescreve o estado', () async {
     final lider = await aparelho('lider');

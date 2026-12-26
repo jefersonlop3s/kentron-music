@@ -132,6 +132,16 @@ void main() {
     );
   });
 
+  testWidgets('à espera de outra banda, a atual continua na tela', (
+    tester,
+  ) async {
+    final bandas = await _montar(tester);
+    bandas.mudar(() => bandas.entrada = const EntradaEmCurso(codigo: '4821'));
+    await tester.pumpAndSettle();
+    expect(find.text('4821'), findsOneWidget);
+    expect(find.byKey(const Key('banda-gerar-convite')), findsOneWidget);
+  });
+
   group('à espera de quem conduz', () {
     Future<BandaQueEspera> pedir(WidgetTester tester) async {
       areaDeTransferencia('kentron://banda/1/abc');
