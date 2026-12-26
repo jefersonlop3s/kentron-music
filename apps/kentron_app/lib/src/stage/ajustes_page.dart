@@ -402,6 +402,10 @@ class _AjustesPageState extends State<AjustesPage> {
                   aoEscolher: (letra) =>
                       _ajustarPalco(_palco.copyWith(letra: letra)),
                 ),
+                Text(
+                  l10n.settingsTurnHelp,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),

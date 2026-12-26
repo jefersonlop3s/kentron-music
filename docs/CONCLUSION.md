@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F1.2: virar sem mirar (2026-12-25)
+
+**Status:** 🟢 entregue; o pedal de verdade falta conferir com a banda
+
+- **O que mudou:** a cifra anda meia página por toque ou tecla, e a última linha lida continua na tela. Dois toques seguidos somam. A próxima música abre do alto.
+- **A música da foto,** que passa 696 px da tela no celular e 880 px no iPhone 8, se lê inteira com três e quatro toques.
+- **Pedais** se apresentam ao aparelho como teclado e mandam setas, Page Up, Page Down ou espaço. As seis teclas foram testadas; nenhum pedal físico foi ligado.
+- **Com um botão em foco,** o espaço continua sendo dele.
+- **Onde se descobre:** uma frase na seção “No palco” de Ajustes.
+- **Testes:** `palco_virar_test.dart` lê 96 linhas do começo ao fim em três telas e cobra que nenhuma fique sem aparecer.
+
 ## E-016 · F1.1: tamanho da letra (2026-12-25)
 
 **Status:** 🟢 entregue

@@ -76,6 +76,10 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "settingsTurnHelp": "On stage, tap the lower half of the chart to move on. Arrow keys and pedals work too.",
+  "@settingsTurnHelp": {
+    "description": "Hint in the stage settings about turning the page without aiming."
+  },
   "stageLetterSize": "Text size",
   "@stageLetterSize": {
     "description": "Button in the stage bar, title of its sheet and setting: how big the chord chart is."

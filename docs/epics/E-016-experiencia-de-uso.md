@@ -101,7 +101,7 @@ Ler e conduzir sem mirar na tela. Começou antes do ensaio, por decisão do dono
 | Entrega | Achados | Onde | Porte | Pronto quando | Depende de |
 |---|---|---|---|---|---|
 | ✅ **F1.1** Tamanho da letra | PAL-5, AJU-2 | `song_reader_page.dart`, `ajustes_page.dart` | M | Cinco tamanhos, com a letra em IBM Plex Sans e o acorde em JetBrains Mono, iguais em todo aparelho. A escolha continua depois de fechar o app. **Em 2026-12-25:** 16, 18, 21, 25 e 30 px; a escolha volta ao reabrir ([conclusão](../CONCLUSION.md)). | F0.1, acorde preso à sílaba |
-| ⬜ **F1.2** Virar sem mirar | PAL-6 | `song_reader_page.dart` | M | Tocar na metade de baixo, seta ou pedal avança meia página, e a última linha lida continua visível. | — |
+| ✅ **F1.2** Virar sem mirar | PAL-6 | `song_reader_page.dart` | M | Tocar na metade de baixo, seta ou pedal avança meia página, e a última linha lida continua visível. **Em 2026-12-25:** toque, setas e teclas de pedal; 96 linhas lidas em três telas sem pular nenhuma. Falta um pedal físico ([conclusão](../CONCLUSION.md)). | — |
 | ✅ **F1.3** Mais cifra na tela | PAL-7, PAL-9 | `song_reader_page.dart` | P | A cifra ocupa 70% da altura ou mais em 393×851 e 65% ou mais em 375×667. **Em 2026-12-25:** 74% e 67%; eram 67% e 58% ([conclusão](../CONCLUSION.md)). | — |
 | ⬜ **F1.4** Seguir com um toque | PAL-8 | `song_reader_page.dart`, `banda_page.dart` | M | Do Início ao palco, seguindo quem conduz, em 2 toques. | — |
 | ⬜ **F1.5** Avisar sem esconder a cifra | LID-1, LID-2, LID-3 | `song_reader_page.dart` | M | A folha de avisos cobre no máximo 40% da tela, e a estrofe em uso continua visível, em 393×851 e em 375×667. | — |

@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
+import 'package:kentron_app/src/stage/cifra_do_palco.dart';
 import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
@@ -268,6 +269,7 @@ class _SongReaderPageState extends State<SongReaderPage>
   Object? _erro;
   late bool _palco = widget.fundoPreto;
   bool _trocandoTom = false;
+  final _leitura = GlobalKey<CifraDoPalcoState>();
   PreferenciasDoPalco _preferencias = const PreferenciasDoPalco();
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
 
@@ -1135,51 +1137,57 @@ class _SongReaderPageState extends State<SongReaderPage>
     final altura = MediaQuery.textScalerOf(
       context,
     ).clamp(minScaleFactor: 1, maxScaleFactor: 1.34).scale(kToolbarHeight);
-    return Scaffold(
-      backgroundColor: _palco ? _pretoDoPalco : null,
-      appBar: AppBar(
+    return TeclasDoPalco(
+      avancar: () => _leitura.currentState?.avancar(),
+      voltar: () => _leitura.currentState?.voltar(),
+      child: Scaffold(
         backgroundColor: _palco ? _pretoDoPalco : null,
-        foregroundColor: _palco ? _paperWhite : null,
-        toolbarHeight: altura,
-        centerTitle: false,
-        // Só a largura do botão: o resto é do nome.
-        leadingWidth: kMinInteractiveDimension,
-        titleSpacing: Navigator.canPop(context) ? 0 : null,
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              titulo,
-              key: const Key('leitura-nome'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                height: 1.25,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (detalhe.isNotEmpty)
+        appBar: AppBar(
+          backgroundColor: _palco ? _pretoDoPalco : null,
+          foregroundColor: _palco ? _paperWhite : null,
+          toolbarHeight: altura,
+          centerTitle: false,
+          // Só a largura do botão: o resto é do nome.
+          leadingWidth: kMinInteractiveDimension,
+          titleSpacing: Navigator.canPop(context) ? 0 : null,
+          title: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
               Text(
-                detalhe,
-                key: const Key('leitura-estado'),
-                maxLines: 1,
+                titulo,
+                key: const Key('leitura-nome'),
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.3,
-                  color: _semSync ? Theme.of(context).colorScheme.error : null,
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-          ],
+              if (detalhe.isNotEmpty)
+                Text(
+                  detalhe,
+                  key: const Key('leitura-estado'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    color: _semSync
+                        ? Theme.of(context).colorScheme.error
+                        : null,
+                  ),
+                ),
+            ],
+          ),
+          actions: _acoes(context, l10n),
         ),
-        actions: _acoes(context, l10n),
+        body: _erro != null
+            ? _ErroDoNucleo(erro: _erro!)
+            : _corpo(cifra, dividido: dividido),
+        bottomNavigationBar: _rodape(l10n, dividido: dividido),
       ),
-      body: _erro != null
-          ? _ErroDoNucleo(erro: _erro!)
-          : _corpo(cifra, dividido: dividido),
-      bottomNavigationBar: _rodape(l10n, dividido: dividido),
     );
   }
 
@@ -1448,22 +1456,17 @@ class _SongReaderPageState extends State<SongReaderPage>
           ),
         if (_trocandoTom) const LinearProgressIndicator(minHeight: 2),
         Expanded(
-          child: SingleChildScrollView(
-            key: const Key('leitura-janela'),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (final secao in cifra.sections)
-                  _SecaoDaCifra(
-                    secao: secao,
-                    cor: cor,
-                    letra: _preferencias.letra.px,
-                    sistema: _sistema,
-                    tom: cifra.key,
-                  ),
-              ],
+          child: CifraDoPalco(
+            key: _leitura,
+            musica: _indiceBiblioteca,
+            secoes: cifra.sections,
+            estilo: EstiloDaCifra(
+              tamanho: _preferencias.letra.px,
+              corDaLetra: cor,
+              corDoAcorde: _vibrantGold,
             ),
+            sistema: _sistema,
+            tom: cifra.key,
           ),
         ),
       ],
@@ -1676,58 +1679,6 @@ class _SongReaderPageState extends State<SongReaderPage>
     } else {
       sessao.retomar();
     }
-  }
-}
-
-/// Uma seção: o nome entre colchetes e as linhas com acorde sobre a letra.
-class _SecaoDaCifra extends StatelessWidget {
-  const _SecaoDaCifra({
-    required this.secao,
-    required this.cor,
-    required this.letra,
-    required this.sistema,
-    required this.tom,
-  });
-
-  final SongSection secao;
-  final Color cor;
-  final double letra;
-  final SistemaDeNotacao sistema;
-  final String? tom;
-
-  @override
-  Widget build(BuildContext context) {
-    final nome = secao.name;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          if (nome != null && nome.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                nome,
-                style: _mono.copyWith(
-                  color: _vibrantGold,
-                  fontSize: letra * .9,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          LinhasDaCifra(
-            linhas: secao.lines,
-            estilo: EstiloDaCifra(
-              tamanho: letra,
-              corDaLetra: cor,
-              corDoAcorde: _vibrantGold,
-            ),
-            sistema: sistema,
-            tom: tom,
-          ),
-        ],
-      ),
-    );
   }
 }
 

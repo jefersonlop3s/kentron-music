@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F1.2: virar sem mirar (2026-12-25)
+
+- No Palco, tocar na metade de baixo da cifra avança meia página; na de cima, volta. Setas, Page Up, Page Down, espaço e pedal fazem o mesmo.
+- No fim da música o toque não faz nada: trocar de música continua sendo um botão.
+
 ## [feat] E-016 F1.1: tamanho da letra (2026-12-25)
 
 - A letra da cifra no Palco tem cinco tamanhos. A escolha fica guardada no aparelho.
