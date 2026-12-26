@@ -84,3 +84,13 @@ n=5 em estúdio (4 de Oficina G3), 3 em inglês (1 ao vivo); letra de site/PDF n
 ## Fecho
 
 Fica aberto até Depois da Guerra e a medição de tempo no aparelho; o teste do stem com separador melhor. Cada fase fecha com a medição repetida na mesma amostra e registro no CONCLUSION.
+
+## Sonda do fim de Depois da Guerra (2026-12-26)
+
+Rodada só de diagnóstico, com a gravação local `~/Downloads/Oficina G3 ｜ Depois da Guerra (Animação)-(132k).mp3` e `whisper-cli` + `ggml-large-v3-turbo-q5_0`, língua `pt`, `-np -sns -mc 0` (o mesmo do app). Nada de código novo foi adotado:
+
+- **`-tp 0.4` no arquivo inteiro piora:** os últimos ~100 s colapsam em `"O amor é só isso."` + `"E aí"` (24 segmentos contra 28 do cru). Não resolve o bloco perdido; reforça que `-tp 0.4` não deve virar padrão sem esta troca na conta.
+- **A janela exata do fim (253,16–277,74 s, com a margem de 0,5 s do reparo: `-ot 252660 -d 25580`) devolve laço:** `"Eu não sei, eu não sei, eu não sei, eu não sei, eu não sei."`. Com `-tp 0.2`, `0.3` e `0.4` vira outro laço (`"Eu não me engano…"`). Em pedaços de 15 s e de 8 s (a escada do reparo) saem laços e frases inventadas (`"Eu já sou o meu Deus…"`), nenhuma leitura recupera a letra.
+- **O fim isolado não ajuda:** só o trecho final, `-ot 245000 -d 35000`, devolve duas frases esparsas (`"Eu vou mais para mim."`, `"E aí"`). A hipótese de marcar repetição consecutiva como suspeita já tinha sido refutada e continua fora do código.
+
+**Conclusão:** não há correção segura de código aqui. O que fecharia a frente exige decisão/insumo: (a) trocar/medir outro modelo ou VAD antes do decodificador (licença, peso e hash no `MANIFEST`), (b) medir o tempo no aparelho e (c) medir a união mix ∪ MIMO com F6, que segue não medida. Enquanto isso, a cobertura da faixa fica registrada em ~0,749 no mix (e 0,879 no MIMO com F6), com o aviso de voz sem texto e a conferência humana.
