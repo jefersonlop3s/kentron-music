@@ -1,5 +1,24 @@
 # Changelog
 
+## [feat] E-007 B1: Referências por link e playlist local (2026-12-26)
+
+- **Biblioteca → "+" → Referências por link:** cola um link do YouTube, a API oficial resolve título, artista, duração e versão e a referência entra na playlist local (`referencias.json`), sem baixar áudio.
+- A lista permite remover com **Desfazer**, mover, abrir no YouTube e avisa quando o link já existia (atualiza a identidade no lugar). Falha de resolução ou de arquivo aparece na tela (texto técnico recolhido).
+- **Limites:** chamada ao vivo com a chave real do dono não foi feita; criar playlist remota no YouTube (OAuth) e Spotify seguem fora desta entrega.
+
+## [feat] Licenças de terceiros: OFL das fontes no app (2026-12-26)
+
+- `assets/fonts/OFL.txt` entrou no bundle e no `LicenseRegistry` (chamado no `main`).
+- **Ajustes → Sobre → Licenças de terceiros** abre a página de licenças com nome e versão do app; a OFL das fontes IBM Plex/JetBrains Mono aparece nela.
+
+## [test] banda_no_app_test: espera o papel voltar do cofre (2026-12-26)
+
+- O teste de reabertura do membro espera `PapelNaBanda.membro` (até `limiteDaRedeDeTeste`) em vez de ler imediatamente; 5/5 isolado e a mutação que remove a atribuição do papel reprova em 15 s.
+
+## [docs] GAP da transcrição: sonda do fim de Depois da Guerra (2026-12-26)
+
+- Só diagnóstico: `-tp 0.4` no arquivo inteiro piora o fim; a janela final e os pedaços de 15/8 s devolvem laços; o fim isolado devolve frases esparsas. Nenhuma correção segura de código entrou; seguem decisões de modelo/VAD, tempo no aparelho e união mix ∪ MIMO.
+
 ## [feat] E-016 F1.8: detalhes do palco (2026-12-25)
 
 - “Ouvir” mostra primeiro “Neste aparelho” quando a gravação da música está no aparelho, no Palco e no evento.

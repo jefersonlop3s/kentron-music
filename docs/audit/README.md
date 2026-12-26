@@ -51,6 +51,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-25-e016-fase-0.pdf` (E-016 F0.4, F0.7 e F0.9 — repetir evento, remover com volta e pessoas no backup; **1 médio e 1 baixo achados e corrigidos na entrega**: arquivo das pessoas com outra grafia num backup forjado e obra com o nome da pasta das removidas; 0 em aberto; P2: avisar que o backup não é cifrado; o gerador usa o WebKit do macOS, sem `reportlab`).
 
+`2026-12-26-e007-b1-ofl-transcricao.pdf` (E-007 B1 `ReferenciasPorLinkPage` + playlist local `referencias.json`, OFL das fontes no bundle/`LicenseRegistry` + Ajustes → Licenças, correção do flake de reabertura em `banda_no_app_test` e sonda do GAP da transcrição; 0 achados; P3: chamada ao vivo à API com a chave do dono, playlist remota/Spotify fora do escopo, OFL não reconferida em pacote de release, flake residual sob suíte cheia e decisões de modelo/VAD/tempo no aparelho; `flutter test` e `medicoes/ux` registrados).
+
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
 
