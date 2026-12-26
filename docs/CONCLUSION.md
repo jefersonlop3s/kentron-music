@@ -1,5 +1,37 @@
 # Conclusões · Kentron Music Hub
 
+## Defeito · erro de escrita que escapava na conexão da banda (2026-12-26)
+
+**Status:** 🟢 corrigido
+
+- **Como apareceu:** a suíte completa reprovou uma vez em “quem não foi designado não tem cópia e não assume”, com `Write failed (Broken pipe)`. Sozinho, o arquivo passou cinco vezes em cinco.
+- **Causa:** `_Quadros`, em `pareamento_da_banda.dart`, ouvia só a leitura. Quando o outro lado fecha antes, o erro da escrita sai por `Socket.done`, que ninguém ouvia. Vale para pedir a cópia, falar com a caixa de cifras e entrar na banda.
+- **Correção:** ouvir `Socket.done` e tratar como conexão encerrada.
+- **Teste:** `banda_ancora_test.dart`, “a escrita recusada vira erro da banda e não escapa sozinha”: 20 conexões já derrubadas. Sem o conserto, reprova com o mesmo erro.
+- **Relação com o passado:** a entrada de 2026-12-17 do PENDING deixou um `Connection reset/closed` sem causa provada. O caminho é o mesmo; que seja o mesmo defeito é provável, não provado.
+
+## Defeito · o número não aparecia para quem entra na banda (2026-12-26)
+
+**Status:** 🟢 corrigido
+
+- **O que acontecia:** quem pedia para entrar ficava em “Enviando o pedido…” até a aprovação. O número de quatro dígitos só aparecia para quem aprova, e a conferência entre os dois aparelhos não podia ser feita.
+- **Causa:** desde a [ADR-0063](adr/0063-varias-bandas-por-musico.md) (várias bandas por músico), `BandasNoApp.entrada` lia só a banda ativa. A banda em que se está entrando só vira ativa depois de aprovada.
+- **Por que passou:** os testes de tela usavam uma banda falsa, já com o número. A prova com duas bandas de verdade, no simulador de iPhone, mostrou o defeito.
+- **Correção:** o gerenciador guarda a entrada em curso, avisa a tela e a limpa na aprovação ou na recusa.
+- **Teste:** `bandas_no_app_test.dart` compara o número nos dois aparelhos em toda entrada. Sem o conserto, seis casos reprovam.
+
+## E-016 · Fase 3 (Entrar e não perder): 8 de 9 (2026-12-26)
+
+**Status:** 🟢 8 de 9 entregas; a F3.1 espera o fim do alpha, e falta conferir com a banda
+
+- **Tarefas, contadas no app em 393×851:** fazer um backup foi de 51 para 4 ações, e aprovar um músico, de 3 para 2. As outras quatro medidas ficaram como estavam. São os números do desenho.
+- **Entrar numa banda:** ler o QR (ou colar a mensagem do convite) e confirmar o nome.
+- **Nas 167 cenas comparáveis com 2026-12-24:** textos cortados, de 41 para 0; estouros, de 3 para 0; botões sem nome, de 19 para 4, os quatro no editor de cifra; textos abaixo de 12 px, de 668 para 391, como na Fase 2.
+- **Fora desta fase:** F3.1, “Entrar na minha banda” na primeira tela. O dono decidiu que entra depois do alpha ([ADR-0070](adr/0070-portao-e-escopo-do-alpha-da-banda.md), emenda 1).
+- **Testes:** 1.737 do app, em três rodadas completas seguidas, e 172 medições de tela.
+- **Nos aparelhos:** 12 arquivos de prova passaram no simulador de iPhone e no emulador Android. O novo, `entrar_fase3_plataforma_test.dart`, vai do convite colado até seguir quem conduz, com duas bandas de verdade no mesmo aparelho. Foi ele que achou o defeito do número, descrito acima.
+- **Não provado:** câmera lendo o QR, convite por aplicativo de mensagem, contatos do celular e dois aparelhos no mesmo Wi-Fi. Fica para o ensaio.
+
 ## E-016 · F3.5: Nomes dos papéis (2026-12-26)
 
 **Status:** 🟢 entregue

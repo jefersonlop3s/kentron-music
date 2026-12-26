@@ -115,6 +115,14 @@ Use estas antes de desenhar outra; cada uma já cumpre a regra e tem teste.
 | Trazer uma música | `perguntarOrigemDaMusica`: “O que você tem em mãos?” |
 | Texto de cifra que vem de fora | `LeitorDeCifra` (`reconhecerCifra`): acorde em cima da letra ou ChordPro, nunca `parseSong` direto |
 | Botão principal embaixo | `KentronRodape` |
+| Escolha que fica no aparelho | `lerAjuste` e `gravarAjuste` (`ajuste_local.dart`); no teste, sempre com `raiz` própria |
+| Menu ou barra embaixo | `TrocaDeAreaScope`: a pessoa escolhe em Ajustes; a tela não decide |
+| Data do último backup | `lerUltimoBackup` com `fraseDoUltimoBackup`: a mesma frase em Backup, Ajustes e Início |
+| O que a pessoa abriu por último | `ultimasAbertas` |
+| Escolher ou cadastrar gente | `ComunidadePage` e `PessoaPage`: só o nome é obrigatório |
+| Convite da banda | `ConvitePage` (QR e mensagem) e `conviteNoTexto`, que acha o convite no meio do texto colado |
+| Quem está no palco, com “Seguir” | `BandaNoPalco` na tela; `FaixaDeSeguir` sobre a cifra |
+| Papel de alguém na banda | “Aparelho principal”, “Conduz” ou “Reserva”, com a linha que explica; nunca âncora, sucessor ou condutor |
 
 ## Como conferir
 

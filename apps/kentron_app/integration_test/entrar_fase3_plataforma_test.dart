@@ -4,6 +4,11 @@
 //! apagada no fim.
 //!
 //!   flutter test integration_test/entrar_fase3_plataforma_test.dart -d <device>
+//!
+//! No Android, conceda a câmera antes: o teste a abre, e o pedido de permissão que
+//! sobra na tela impede o próximo teste de abrir o app.
+//!
+//!   adb -s <device> shell pm grant com.kentron.kentron_app android.permission.CAMERA
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

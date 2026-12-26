@@ -45,7 +45,7 @@ O **R2+** (ADR-0022 + S4/S1/S6) permanece parqueado até depois do R1-D — o **
 
 ### Experiência de uso (E-016), aberta em 2026-12-25
 
-O [E-016](epics/E-016-experiencia-de-uso.md) leva ao app o plano da [auditoria de UX](audits/2026-12-24-auditoria-de-ux.md): 55 entregas em seis fases, sem mudar o escopo de nenhuma release. **Iniciado em 2026-12-25 por decisão do dono** (*"Já crie e inicie este épico"*). A Fase 0 (entregue em 2026-12-25) vem antes do ensaio assistido do alpha ([ADR-0070](adr/0070-portao-e-escopo-do-alpha-da-banda.md)), porque ela limpa dois dos seis passos do roteiro e melhora outros dois. A Fase 1 (Palco), entregue em 2026-12-25, também veio antes do ensaio, por decisão do dono (*"Sim, e prossiga com a próxima fase"*). A Fase 2 (Achar e preparar) foi entregue no mesmo dia, a pedido dele.
+O [E-016](epics/E-016-experiencia-de-uso.md) leva ao app o plano da [auditoria de UX](audits/2026-12-24-auditoria-de-ux.md): 55 entregas em seis fases, sem mudar o escopo de nenhuma release. **Iniciado em 2026-12-25 por decisão do dono** (*"Já crie e inicie este épico"*). A Fase 0 (entregue em 2026-12-25) vem antes do ensaio assistido do alpha ([ADR-0070](adr/0070-portao-e-escopo-do-alpha-da-banda.md)), porque ela limpa dois dos seis passos do roteiro e melhora outros dois. A Fase 1 (Palco), entregue em 2026-12-25, também veio antes do ensaio, por decisão do dono (*"Sim, e prossiga com a próxima fase"*). A Fase 2 (Achar e preparar) foi entregue no mesmo dia, a pedido dele, e a Fase 3 (Entrar e não perder) em 2026-12-26, menos a F3.1, que espera o fim do alpha.
 
 ---
 
