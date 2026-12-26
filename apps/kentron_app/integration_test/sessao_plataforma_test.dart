@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 de 2 · Só neste aparelho'), findsOneWidget);
 
-    await tester.tap(find.text('Rede'));
+    await tester.tap(find.byKey(const Key('sessao-rede')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Entrar na sessão da banda'));
     await tester.pumpAndSettle();
@@ -138,7 +138,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Rede'));
+    await tester.tap(find.byKey(const Key('sessao-rede')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Publicar esta sessão'));
     await tester.pump();

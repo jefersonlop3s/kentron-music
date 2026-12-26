@@ -65,8 +65,8 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('leitura-compasso'))).data,
       '6/8',
     );
-    expect(tester.widget<Text>(find.byKey(const Key('leitura-bpm'))).data, '72');
-    expect(tester.widget<Text>(find.byKey(const Key('leitura-capo'))).data, '2');
+    expect(find.text('72 BPM'), findsOneWidget);
+    expect(find.text('Capo 2'), findsOneWidget);
   });
 
   testWidgets('sem dados do evento usa o compasso da cifra e não inventa BPM/capo', (

@@ -76,6 +76,36 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "stageUpNext": "Up next",
+  "@stageUpNext": {
+    "description": "Small label above the name of the next song, in the stage footer button."
+  },
+  "stageLastSong": "Last song",
+  "@stageLastSong": {
+    "description": "Stage footer button, disabled, when there is no next song."
+  },
+  "stageCapo": "Capo",
+  "@stageCapo": {
+    "description": "Short label for the capo, followed by the fret number."
+  },
+  "stageOriginalKey": "orig. {tom}",
+  "@stageOriginalKey": {
+    "description": "Beside the current key when the chart is transposed: the key it was saved in.",
+    "placeholders": {
+      "tom": {
+        "type": "String"
+      }
+    }
+  },
+  "stageBackToOriginal": "Back to original ({tom})",
+  "@stageBackToOriginal": {
+    "description": "First item of the key list when the chart is transposed.",
+    "placeholders": {
+      "tom": {
+        "type": "String"
+      }
+    }
+  },
   "stageGray": "Gray background",
   "@stageGray": {
     "description": "Action that leaves the black stage background and goes back to the app background."

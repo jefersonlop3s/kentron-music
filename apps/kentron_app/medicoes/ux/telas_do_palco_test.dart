@@ -117,7 +117,7 @@ void main() {
       final (lider, seguidor) = TransporteEmMemoria.par();
       seguidor.recebidas.listen((_) {});
       await _abrirPalco(tester, tamanho, transporte: lider);
-      await tocar(tester, find.text('Rede').first);
+      await tocar(tester, find.byKey(const Key('sessao-rede')).first);
       await foto(tester, 'palco-lider-$nome-rede');
       await tocar(tester, find.textContaining('Publicar esta').first);
       await foto(tester, 'palco-lider-$nome');

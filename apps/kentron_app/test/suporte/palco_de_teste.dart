@@ -1,0 +1,129 @@
+//! O Palco montado para os testes da E-016: seis músicas, a cifra em memória e
+//! nada lido do disco nem da ponte.
+import 'package:core_l10n/core_l10n.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/sessao_de_palco.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
+import 'package:kentron_app/src/stage/song_reader_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+const celular = Size(393, 851);
+const iphone8 = Size(375, 667);
+const tablet = Size(1280, 800);
+const notebook = Size(1440, 900);
+
+const idsDoPalco = <String>['a', 'b', 'c', 'd', 'e', 'f'];
+
+/// Uma cifra de [secoes] seções com [linhas] linhas cada, numeradas: o teste
+/// sabe qual linha está vendo.
+SongDetail cifraDeTeste({
+  String titulo = 'Rua da Estação',
+  String tom = 'A',
+  int secoes = 6,
+  int linhas = 4,
+}) => SongDetail(
+  title: titulo,
+  key: tom,
+  time: '4/4',
+  sections: <SongSection>[
+    for (var s = 0; s < secoes; s++)
+      SongSection(
+        name: 'Parte ${s + 1}',
+        lines: <SongLine>[
+          for (var l = 0; l < linhas; l++)
+            SongLine(
+              text: 'linha ${s * linhas + l + 1} da letra',
+              chords: <ChordMark>[
+                ChordMark(chord: tom, position: 0),
+                const ChordMark(chord: 'E', position: 9),
+              ],
+            ),
+        ],
+      ),
+  ],
+  core: 'teste',
+);
+
+SongReaderPage palcoDeTeste({
+  SongDetail? cifra,
+  SessaoDePalco? sessao,
+  TransporteDeSessao? rede,
+  Duration tempoSemSync = const Duration(hours: 1),
+}) => SongReaderPage(
+  input: '',
+  ler: (id) async => cifra ?? cifraDeTeste(titulo: 'Música $id'),
+  transpor: (_, tom) async => cifraDeTeste(tom: tom),
+  tons: () async => const <String>['A', 'D', 'G'],
+  idsBiblioteca: idsDoPalco,
+  caposDoEvento: const <int?>[2],
+  bpmsDoEvento: const <int?>[92],
+  compassosDoEvento: const <String?>['4/4'],
+  diretorioBase: '/tmp/biblioteca',
+  carregarCifra: (_, id) async => id,
+  carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+  lerContagemDeCue: () async => false,
+  sessao: sessao,
+  abrirTransporte: rede == null ? null : () async => rede,
+  intervaloRede: const Duration(hours: 1),
+  tempoSemSync: tempoSemSync,
+  fundoPreto: true,
+);
+
+/// Monta [tela] no [tamanho], com as bordas do sistema quando for celular.
+Future<void> montarPalco(
+  WidgetTester tester,
+  Widget tela, {
+  Size tamanho = celular,
+  double texto = 1,
+  String idioma = 'pt',
+  BandaDaTela? banda,
+}) async {
+  final deMao = tamanho.shortestSide < 600;
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = tamanho
+    ..padding = FakeViewPadding(top: deMao ? 28 : 0, bottom: deMao ? 16 : 0)
+    ..viewPadding = FakeViewPadding(
+      top: deMao ? 28 : 0,
+      bottom: deMao ? 16 : 0,
+    );
+  tester.platformDispatcher.textScaleFactorTestValue = texto;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+  final app = MaterialApp(
+    theme: KentronTheme.dark(),
+    locale: Locale(idioma),
+    localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+      CoreL10n.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ],
+    supportedLocales: CoreL10n.supportedLocales,
+    home: tela,
+  );
+  await tester.pumpWidget(
+    banda == null ? app : BandaScope(banda: banda, child: app),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// As fontes do app: sem elas o texto sai com largura falsa.
+Future<void> carregarFontesDoPalco() async {
+  for (final (familia, arquivo) in <(String, String)>[
+    ('IBMPlexSans', 'IBMPlexSans-Regular'),
+    ('JetBrainsMono', 'JetBrainsMono-Regular'),
+  ]) {
+    await (FontLoader(
+      familia,
+    )..addFont(rootBundle.load('assets/fonts/$arquivo.ttf'))).load();
+  }
+}
+
+/// A janela por onde se lê a cifra.
+Rect janelaDaCifra(WidgetTester tester) =>
+    tester.getRect(find.byKey(const Key('leitura-janela')));

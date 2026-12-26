@@ -509,7 +509,7 @@ void main() {
       expect(tomMostrado(tester), 'D');
 
       // A segunda não tem tom no evento: abre como está salva.
-      await tester.tap(find.widgetWithText(TextButton, 'Next'));
+      await tester.tap(find.byKey(const Key('palco-proxima')));
       await tester.pumpAndSettle();
       expect(pedidos, <String>['D']);
       expect(tomMostrado(tester), 'C');
@@ -528,7 +528,7 @@ void main() {
         montarComTons(tonsDoEvento: const <String?>['C', ''], transpor: espiao),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Next'));
+      await tester.tap(find.byKey(const Key('palco-proxima')));
       await tester.pumpAndSettle();
 
       expect(pedidos, isEmpty);
@@ -550,7 +550,7 @@ void main() {
 
       // A primeira obra ainda espera o núcleo transpor para D; o músico já
       // passou para a segunda, que não tem tom no evento.
-      await tester.tap(find.widgetWithText(TextButton, 'Next'));
+      await tester.tap(find.byKey(const Key('palco-proxima')));
       await tester.pumpAndSettle();
       expect(tomMostrado(tester), 'C');
 
@@ -574,7 +574,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Santo'), findsOneWidget);
+      expect(find.byKey(const Key('leitura-nome')), findsOneWidget);
       expect(tomMostrado(tester), 'C');
       await esperarDetalheDoErro(tester, 'tom sem escala: Z#');
     });
@@ -604,13 +604,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('1 / 2'), findsWidgets);
-    await tester.tap(find.widgetWithText(TextButton, 'Next'));
+    expect(find.text('1 of 2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('palco-proxima')));
     await tester.pumpAndSettle();
 
-    // A segunda leitura da abertura é o título da próxima, no topo.
+    // A segunda leitura da abertura é o título da próxima, no rodapé.
     expect(pedidos, <String>['santo', 'arranjo-coral', 'arranjo-coral']);
-    expect(find.text('2 / 2'), findsWidgets);
+    expect(find.text('2 of 2'), findsOneWidget);
   });
 
   testWidgets('transpõe a obra aberta do disco, não o input vazio', (
@@ -991,14 +991,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('1 / 2'), findsWidgets);
+    expect(find.text('1 of 2'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Next'));
+    await tester.tap(find.byKey(const Key('palco-proxima')));
     await tester.pumpAndSettle();
     expect(pedidos, <String>['santo', 'arranjo-coral', 'arranjo-coral']);
-    expect(find.text('2 / 2'), findsWidgets);
+    expect(find.text('2 of 2'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Previous'));
+    await tester.tap(find.byKey(const Key('palco-anterior')));
     await tester.pumpAndSettle();
     expect(pedidos, <String>[
       'santo', 'arranjo-coral', // abre e lê o título da próxima
@@ -1077,7 +1077,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 of 2 · On your own'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Next'));
+    await tester.tap(find.byKey(const Key('palco-proxima')));
     await tester.pumpAndSettle();
     expect(sessao.local, 1);
     expect(sessao.canonico, 0, reason: 'a banda ficou onde estava');

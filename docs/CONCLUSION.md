@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F1.3: mais cifra na tela (2026-12-25)
+
+**Status:** 🟢 entregue
+
+- **Medido, com o mesmo instrumento da auditoria:** 393×851, de 569 para 631 px (67% → 74%); 375×667, de 385 para 447 px (58% → 67%); 1440×900, de 674 para 724 px (75% → 80%); celular deitado, de 139 para 189 px (35% → 48%). O pedido era 70% e 65%.
+- **O que mudou:** `rodape_do_palco.dart` junta em uma linha o que eram duas fileiras. Os comandos da E-006 F2.6 continuam: escritos na tela larga, numa folha no celular. Fora do sync, “ReSync com a banda” ou “Retomar com sync” aparece acima da cifra, a um toque.
+- **Custo aceito:** no celular, Pausar e Desligar sync passam de um para dois toques.
+- **PAL-9:** com o tom trocado, a linha mostra o tom em que a música está salva, e o primeiro item da lista volta a ele.
+- **Achado no caminho, corrigido:** o rodapé sumia enquanto a cifra carregava e quando ela falhava, e um aviso do sistema cobria os botões. Agora ele é da tela, não da cifra.
+- **Testes:** `palco_mais_cifra_test.dart` cobra os dois números e percorre sete tamanhos, três línguas e letra de 100% e 200%.
+
 ## E-011 · Fechamento: l10n por aceite assistido e termo de uso dispensado (2026-12-25)
 
 **Status:** 🟢 E-011 fechado — C1 em 2026-12-20, C4 em 2026-12-24, **C2 por aceite assistido** e **C3 dispensado** em 2026-12-25.

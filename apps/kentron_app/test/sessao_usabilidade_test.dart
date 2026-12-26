@@ -72,23 +72,31 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('1 de 2 · Só neste aparelho'), findsOneWidget);
-      await tester.tap(find.text('Rede'));
+      await tester.tap(find.byKey(const Key('sessao-rede')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Entrar na sessão da banda'));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull, reason: 'sem estouro no $nome');
       expect(find.text('1 de 2 · Esperando a banda'), findsOneWidget);
-      expect(find.text('Pausar'), findsOneWidget);
-      expect(find.text('Desligar sync'), findsOneWidget);
-      expect(find.text('Anterior'), findsOneWidget);
-      expect(find.text('Próxima'), findsOneWidget);
 
       // O dedo acerta: 48 px de altura, com a folga que o botão já traz.
-      for (final rotulo in <String>['Pausar', 'Desligar sync', 'Próxima']) {
-        final alvo = tester.getSize(find.widgetWithText(TextButton, rotulo));
-        expect(alvo.height, greaterThanOrEqualTo(48), reason: rotulo);
+      void acerta(String chave) {
+        final alvo = find.byKey(Key(chave));
+        expect(alvo, findsOneWidget, reason: chave);
+        expect(tester.getSize(alvo).height, greaterThanOrEqualTo(48));
       }
+
+      acerta('palco-anterior');
+      acerta('palco-proxima');
+      // No celular os comandos da banda estão na folha (E-016, F1.3).
+      final folha = find.byKey(const Key('palco-banda'));
+      if (folha.evaluate().isNotEmpty) {
+        await tester.tap(folha);
+        await tester.pumpAndSettle();
+      }
+      acerta('sessao-pausar');
+      acerta('sessao-desligar-sync');
     });
   }
 }

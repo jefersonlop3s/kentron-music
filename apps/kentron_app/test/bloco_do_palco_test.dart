@@ -139,16 +139,13 @@ void main() {
     await ladoSeguidor.fechar();
   });
 
-  testWidgets('o topo diz qual é a próxima música', (tester) async {
+  testWidgets('o rodapé diz qual é a próxima música', (tester) async {
     await tester.pumpWidget(_app(_leitor()));
     await tester.pumpAndSettle();
 
     final proxima = find.byKey(const Key('leitura-proxima'));
-    expect(tester.widget<Text>(proxima).data, 'Next: Glória');
-    expect(
-      tester.getBottomLeft(proxima).dy,
-      lessThanOrEqualTo(_topoDaLetra(tester)),
-    );
+    expect(tester.widget<Text>(proxima).data, 'Glória');
+    expect(find.text('Up next'), findsOneWidget);
   });
 
   testWidgets('pela agenda, o título da próxima vem da cifra', (tester) async {
@@ -174,7 +171,7 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const Key('leitura-proxima'))).data,
-      'Next: Glória',
+      'Glória',
     );
   });
 
@@ -182,6 +179,7 @@ void main() {
     await tester.pumpWidget(_app(_leitor(indice: 1)));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('leitura-proxima')), findsNothing);
+    expect(find.text('Up next'), findsNothing);
+    expect(find.text('Last song'), findsOneWidget);
   });
 }

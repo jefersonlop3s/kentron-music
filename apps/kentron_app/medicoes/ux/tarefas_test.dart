@@ -104,7 +104,7 @@ void main() {
     await mao.rolaAte(dia);
     await mao.toca(dia);
     await mao.toca(find.byKey(const Key('agenda-abrir-palco')));
-    await mao.toca(find.text('Rede'));
+    await mao.toca(find.byKey(const Key('sessao-rede')));
     mao.toques++; // entrar na sessão
   });
 

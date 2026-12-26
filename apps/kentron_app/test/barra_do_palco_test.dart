@@ -172,7 +172,11 @@ void main() {
             tela: tela,
           );
           final onde = '$idioma, letra ${(letra * 100).round()}%';
-          expect(find.text(_nome), findsOneWidget, reason: onde);
+          expect(
+            tester.widget<Text>(find.byKey(const Key('leitura-nome'))).data,
+            _nome,
+            reason: onde,
+          );
           _inteiro(tester, find.byKey(const Key('leitura-nome')), onde);
           _inteiro(tester, _estado, onde);
           // O que cabe em “Só neste aparelho” tem de caber em todo estado.

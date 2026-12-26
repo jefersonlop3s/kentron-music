@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-016 F1.3: mais cifra na tela (2026-12-25)
+
+- No celular, a cifra ocupa 74% da altura da tela (eram 67%); no iPhone 8, 67% (eram 58%).
+- O rodapé tem uma linha: voltar, a banda e a próxima música pelo nome. A posição e o “Próxima” não aparecem mais duas vezes.
+- Tom, capotraste, BPM e compasso cabem em uma linha. Trocar o tom deixa a marca “orig. G”, e a lista começa por “Voltar ao original”.
+- No celular, Rede, Pausar e Desligar sync ficam numa folha; voltar à banda continua a um toque.
+- Se a música de uma posição não abre, dá para passar à próxima.
+
 ## [docs] E-016: Fase 0 entregue (2026-12-25)
 
 - A tela acesa foi provada por quinze minutos no emulador Android e no simulador iOS. Com isso, as 13 entregas da Fase 0 estão prontas; falta conferir nos aparelhos da banda, no ensaio.

@@ -22,6 +22,7 @@ import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
 import 'package:kentron_app/src/stage/painel_do_maestro.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
+import 'package:kentron_app/src/stage/rodape_do_palco.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -298,6 +299,10 @@ class _SongReaderPageState extends State<SongReaderPage>
   /// `input` chega vazio — o texto vem do disco.
   late String _fonteAtual = widget.input;
 
+  /// O tom em que a obra aberta está salva, antes do tom do evento e de qualquer
+  /// troca. É para onde “Voltar ao original” leva.
+  String? _tomOriginal;
+
   @override
   void initState() {
     super.initState();
@@ -558,6 +563,7 @@ class _SongReaderPageState extends State<SongReaderPage>
       if (!mounted) return;
       setState(() {
         _cifra = cifra;
+        _tomOriginal = cifra.key;
         _tons = tons;
         _erro = null;
         _fonteAtual = chordpro;
@@ -1003,11 +1009,14 @@ class _SongReaderPageState extends State<SongReaderPage>
     );
   }
 
-  Future<void> _transporPara(String tom) async {
+  /// [tom] `null` volta à cifra como está salva.
+  Future<void> _transporPara(String? tom) async {
     if (_trocandoTom) return;
     setState(() => _trocandoTom = true);
     try {
-      final cifra = await widget.transpor(_fonteAtual, tom);
+      final cifra = tom == null
+          ? await widget.ler(_fonteAtual)
+          : await widget.transpor(_fonteAtual, tom);
       if (!mounted) return;
       setState(() {
         _cifra = cifra;
@@ -1061,6 +1070,9 @@ class _SongReaderPageState extends State<SongReaderPage>
         ? cifra!.title
         : l10n.docChordChart;
     final estado = _estado(l10n);
+    final dividido =
+        _publicador != null &&
+        MediaQuery.sizeOf(context).width >= larguraDaDivisaoDoMaestro;
     final detalhe = <String>[
       if (_mostraNavegacao) l10n.stagePosition(_indiceBiblioteca + 1, _total),
       ?estado,
@@ -1113,14 +1125,8 @@ class _SongReaderPageState extends State<SongReaderPage>
       ),
       body: _erro != null
           ? _ErroDoNucleo(erro: _erro!)
-          : LayoutBuilder(
-              builder: (context, limites) => _corpo(
-                cifra,
-                dividido:
-                    _publicador != null &&
-                    limites.maxWidth >= larguraDaDivisaoDoMaestro,
-              ),
-            ),
+          : _corpo(cifra, dividido: dividido),
+      bottomNavigationBar: _rodape(l10n, dividido: dividido),
     );
   }
 
@@ -1174,209 +1180,218 @@ class _SongReaderPageState extends State<SongReaderPage>
     final id = _idDaObra(_indiceBiblioteca);
     final pronta = _cifra != null;
     final cifras = cifrasDaBandaDaTela(context);
-    return acoesDaBarra(context, chaveDoMenu: const Key('leitura-mais'), <AcaoDaBarra>[
-      if (pronta &&
-          id != null &&
-          widget.biblioteca != null &&
-          widget.diretorioBase != null)
+    return acoesDaBarra(
+      context,
+      chaveDoMenu: const Key('leitura-mais'),
+      <AcaoDaBarra>[
+        if (pronta &&
+            id != null &&
+            widget.biblioteca != null &&
+            widget.diretorioBase != null)
+          AcaoDaBarra(
+            chave: const Key('leitura-editar-cifra'),
+            icone: Icons.edit_note,
+            nome: l10n.cifraEditar,
+            fazer: _editarCifra,
+          ),
+        if (id != null)
+          AcaoDaBarra(
+            chave: const Key('leitura-ouvir'),
+            icone: Icons.play_circle_outline,
+            nome: l10n.ouvirTitulo,
+            fazer: pronta ? _ouvir : null,
+          ),
+        if (id != null && cifras != null)
+          AcaoDaBarra(
+            chave: const Key('leitura-enviar-a-banda'),
+            icone: Icons.send_outlined,
+            nome: l10n.bandaEnviarCifra,
+            fazer: pronta ? () => enviarObraAaBanda(context, cifras, id) : null,
+          ),
         AcaoDaBarra(
-          chave: const Key('leitura-editar-cifra'),
-          icone: Icons.edit_note,
-          nome: l10n.cifraEditar,
-          fazer: _editarCifra,
+          chave: const Key('leitura-monitor-projecao'),
+          icone: Icons.monitor_outlined,
+          nome: l10n.fohMonitor,
+          fazer: pronta ? _abrirMonitor : null,
         ),
-      if (id != null)
         AcaoDaBarra(
-          chave: const Key('leitura-ouvir'),
-          icone: Icons.play_circle_outline,
-          nome: l10n.ouvirTitulo,
-          fazer: pronta ? _ouvir : null,
+          chave: const Key('leitura-projetar'),
+          icone: Icons.slideshow,
+          nome: l10n.stageProject,
+          fazer: pronta ? _abrirProjecao : null,
         ),
-      if (id != null && cifras != null)
+        if (kIsWeb)
+          AcaoDaBarra(
+            chave: const Key('leitura-copiar-link'),
+            icone: Icons.link,
+            nome: l10n.stageCopyProjectionLink,
+            fazer: pronta ? _copiarLink : null,
+          ),
         AcaoDaBarra(
-          chave: const Key('leitura-enviar-a-banda'),
-          icone: Icons.send_outlined,
-          nome: l10n.bandaEnviarCifra,
-          fazer: pronta ? () => enviarObraAaBanda(context, cifras, id) : null,
+          chave: const Key('leitura-fundo-preto'),
+          icone: _palco ? Icons.light_mode : Icons.dark_mode,
+          nome: _palco ? l10n.stageGray : l10n.stageContrast,
+          fazer: () => setState(() => _palco = !_palco),
         ),
-      AcaoDaBarra(
-        chave: const Key('leitura-monitor-projecao'),
-        icone: Icons.monitor_outlined,
-        nome: l10n.fohMonitor,
-        fazer: pronta ? _abrirMonitor : null,
-      ),
-      AcaoDaBarra(
-        chave: const Key('leitura-projetar'),
-        icone: Icons.slideshow,
-        nome: l10n.stageProject,
-        fazer: pronta ? _abrirProjecao : null,
-      ),
-      if (kIsWeb)
-        AcaoDaBarra(
-          chave: const Key('leitura-copiar-link'),
-          icone: Icons.link,
-          nome: l10n.stageCopyProjectionLink,
-          fazer: pronta ? _copiarLink : null,
-        ),
-      AcaoDaBarra(
-        chave: const Key('leitura-fundo-preto'),
-        icone: _palco ? Icons.light_mode : Icons.dark_mode,
-        nome: _palco ? l10n.stageGray : l10n.stageContrast,
-        fazer: () => setState(() => _palco = !_palco),
-      ),
-    ]);
+      ],
+    );
+  }
+
+  /// Os dois fundos são escuros: a letra é clara nos dois (E2E de 2026-12-06).
+  Color _corDaLetra(BuildContext context) =>
+      _palco ? _paperWhite : Theme.of(context).colorScheme.onSurface;
+
+  /// Quem conduz a banda agora, em texto; `null` fora de banda.
+  String? _conducao(CoreL10n l10n, BandaDaTela? banda) {
+    if (banda == null || banda.papel == PapelNaBanda.nenhum) return null;
+    if (banda.possoPublicar) return l10n.sessaoVoceConduz;
+    final nome = _quemConduz(banda);
+    return nome == null ? null : l10n.sessaoConducao(nome);
+  }
+
+  /// A **barra da playlist** (pedido do dono, 2026-12-11): o músico pode estar
+  /// fora do sync da banda e precisa andar a cifra sozinho. Fica no `Scaffold`,
+  /// e não junto da cifra, para um aviso do sistema nunca cobrir os botões e para
+  /// dar para passar à próxima quando a música desta posição não abre.
+  Widget? _rodape(CoreL10n l10n, {required bool dividido}) {
+    if (!_mostraNavegacao && widget.sessao == null) return null;
+    final cor = _corDaLetra(context);
+    // `maybeOf` inscreve o leitor para refletir a troca de condução (F3.3)
+    // assim que a banda avisa.
+    final banda = BandaScope.maybeOf(context);
+    final conducao = dividido ? null : _conducao(l10n, banda);
+    final failovers = banda == null || banda.papel == PapelNaBanda.nenhum
+        ? 0
+        : banda.failovers;
+    return RodapeDoPalco(
+      cor: cor,
+      navega: _mostraNavegacao,
+      anterior: _temAnterior ? _anterior : null,
+      proxima: _temProxima ? _proxima : null,
+      tituloDaProxima: _proximaTitulo,
+      comandos: _comandosDaBanda(l10n, dividido: dividido),
+      estado: <Widget>[
+        if (conducao != null)
+          Text(
+            conducao,
+            key: const Key('sessao-conducao'),
+            style: _mono.copyWith(color: cor, fontSize: 12),
+          ),
+        if (failovers > 0)
+          Text(
+            l10n.sessaoFailover(failovers),
+            key: const Key('sessao-failover'),
+            style: _mono.copyWith(
+              color: Theme.of(context).colorScheme.secondary,
+              fontSize: 12,
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _corpo(SongDetail? cifra, {required bool dividido}) {
     final l10n = CoreL10n.of(context);
-    // A regência (F3.3): quem conduz e se houve failover vêm da banda real.
-    // `maybeOf` inscreve o leitor para refletir a troca assim que a banda avisa.
-    final banda = BandaScope.maybeOf(context);
-    String? conducaoTexto;
-    String? failoverTexto;
-    if (banda != null && banda.papel != PapelNaBanda.nenhum) {
-      if (banda.possoPublicar) {
-        conducaoTexto = l10n.sessaoVoceConduz;
-      } else if (_quemConduz(banda) case final String nome) {
-        conducaoTexto = l10n.sessaoConducao(nome);
-      }
-      if (banda.failovers > 0) {
-        failoverTexto = l10n.sessaoFailover(banda.failovers);
-      }
-    }
     if (cifra == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    // Os dois fundos são escuros: a letra é clara nos dois (E2E de 2026-12-06).
-    final cor = _palco ? _paperWhite : Theme.of(context).colorScheme.onSurface;
-    final tom = cifra.key;
-    final compassoEvento = _compassoDoEvento(_indiceBiblioteca);
-    final tempo = compassoEvento ?? cifra.time;
-    final bpmEvento = _bpmDoEvento(_indiceBiblioteca);
-    final capoEvento = _capoDoEvento(_indiceBiblioteca);
+    final cor = _corDaLetra(context);
+    final esquema = Theme.of(context).colorScheme;
+    final sessao = widget.sessao;
+    Widget aviso(
+      String? chave,
+      String texto,
+      Color corDoTexto, {
+      bool forte = false,
+    }) => Text(
+      texto,
+      key: chave == null ? null : Key(chave),
+      style: _mono.copyWith(
+        color: corDoTexto,
+        fontWeight: forte ? FontWeight.bold : null,
+      ),
+    );
+    final cue = _publicador?.ultimoCue ?? _seguidor?.ultimoCue;
+    final recado = _publicador?.ultimoTalkback ?? _seguidor?.ultimoTalkback;
+    final semAObra = _publicador?.semAObra ?? const <String>[];
+    final avisos = <Widget>[
+      // Na tela dividida, o cue e o recado já estão no painel do maestro.
+      if (!dividido && cue != null)
+        aviso(
+          'sessao-cue-ativo',
+          '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, cue.cue)}'
+              '${_publicador != null ? ' · ${l10n.sessaoCueAck(_publicador!.emSyncCue)}' : ''}',
+          esquema.secondary,
+        ),
+      if (!dividido && _cueContagem != null)
+        aviso(
+          'sessao-cue-contagem',
+          '${l10n.studyCountIn} $_cueContagem',
+          esquema.primary,
+          forte: true,
+        ),
+      if (sessao?.contagem case final contagem?)
+        aviso(
+          'sessao-contagem',
+          '${l10n.studyCountIn} $contagem',
+          esquema.primary,
+          forte: true,
+        ),
+      if (!dividido && recado != null)
+        aviso(
+          'sessao-talkback',
+          '${l10n.sessaoTalkback}: ${recado.texto}',
+          esquema.tertiary,
+        ),
+      if (semAObra.isNotEmpty)
+        Tooltip(
+          message: _nomesDeQuemFalta(semAObra),
+          child: aviso(
+            null,
+            l10n.sessaoSemAObra(semAObra.length),
+            esquema.error,
+          ),
+        ),
+      if (_seguidor?.faltaA != null)
+        aviso(null, l10n.sessaoFaltaAMusica, esquema.error),
+      // Voltar à banda fica a um toque também no celular, onde os outros
+      // comandos estão na folha.
+      if (sessao != null &&
+          sessao.emRede &&
+          !sessao.sincronizado &&
+          MediaQuery.sizeOf(context).width < 600)
+        TextButton(
+          onPressed: sessao.livre ? sessao.reSync : _retomarComSync,
+          child: Text(
+            sessao.livre ? l10n.sessaoReSync : l10n.sessaoRetomarSync,
+          ),
+        ),
+    ];
     final colunaDaCifra = Column(
       key: const Key('leitura-cifra'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // Tom e compasso na **mesma linha** (revisão do dono, 2026-12-11): o
-        // cabeçalho encolhe e o espaço que sobra é da cifra.
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 4,
-            children: <Widget>[
-              Text('${l10n.stageKey}: ', style: _mono.copyWith(color: cor)),
-              DropdownButton<String>(
-                value: _tons.contains(tom) ? tom : null,
-                hint: Text(tom ?? '—', style: _mono.copyWith(color: cor)),
-                items: <DropdownMenuItem<String>>[
-                  for (final t in _tons)
-                    DropdownMenuItem<String>(value: t, child: Text(t)),
-                ],
-                onChanged: _trocandoTom
-                    ? null
-                    : (t) {
-                        if (t != null) _transporPara(t);
-                      },
-              ),
-              if (tempo != null && tempo.isNotEmpty) ...<Widget>[
-                const SizedBox(width: 20),
-                Text('${l10n.stageTime}: ', style: _mono.copyWith(color: cor)),
-                Text(
-                  tempo,
-                  key: const Key('leitura-compasso'),
-                  style: _mono.copyWith(color: _vibrantGold),
-                ),
-              ],
-              if (bpmEvento != null) ...<Widget>[
-                const SizedBox(width: 20),
-                Text(
-                  '${l10n.agendaExecutionBpm}: ',
-                  style: _mono.copyWith(color: cor),
-                ),
-                Text(
-                  '$bpmEvento',
-                  key: const Key('leitura-bpm'),
-                  style: _mono.copyWith(color: _vibrantGold),
-                ),
-              ],
-              if (capoEvento != null) ...<Widget>[
-                const SizedBox(width: 20),
-                Text(
-                  '${l10n.agendaExecutionCapo}: ',
-                  style: _mono.copyWith(color: cor),
-                ),
-                Text(
-                  '$capoEvento',
-                  key: const Key('leitura-capo'),
-                  style: _mono.copyWith(color: _vibrantGold),
-                ),
-              ],
-            ],
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _linhaDoTom(cifra, cor),
         ),
         // O **bloco único** do palco (revisão F8.1): o que o músico precisa ler
-        // sem tirar o olho do topo. Na tela dividida, o cue e o recado do líder
-        // já estão no painel do maestro.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-          child: Wrap(
-            spacing: 16,
-            runSpacing: 2,
-            children: <Widget>[
-              if (!dividido)
-                if (_publicador?.ultimoCue ?? _seguidor?.ultimoCue
-                    case final cue?)
-                  Text(
-                    '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, cue.cue)}'
-                    '${_publicador != null ? ' · ${l10n.sessaoCueAck(_publicador!.emSyncCue)}' : ''}',
-                    key: const Key('sessao-cue-ativo'),
-                    style: _mono.copyWith(
-                      color: Theme.of(context).colorScheme.secondary,
-                    ),
-                  ),
-              if (!dividido && _cueContagem != null)
-                Text(
-                  '${l10n.studyCountIn} $_cueContagem',
-                  key: const Key('sessao-cue-contagem'),
-                  style: _mono.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              if (widget.sessao?.contagem case final contagem?)
-                Text(
-                  '${l10n.studyCountIn} $contagem',
-                  key: const Key('sessao-contagem'),
-                  style: _mono.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              if (!dividido)
-                if (_publicador?.ultimoTalkback ?? _seguidor?.ultimoTalkback
-                    case final recado?)
-                  Text(
-                    '${l10n.sessaoTalkback}: ${recado.texto}',
-                    key: const Key('sessao-talkback'),
-                    style: _mono.copyWith(
-                      color: Theme.of(context).colorScheme.tertiary,
-                    ),
-                  ),
-              if (_proximaTitulo case final titulo?)
-                Text(
-                  '${l10n.stageNextSong}: $titulo',
-                  key: const Key('leitura-proxima'),
-                  style: _mono.copyWith(color: cor),
-                ),
-            ],
+        // sem tirar o olho do topo. Só ocupa espaço quando há o que dizer.
+        if (avisos.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: avisos,
+            ),
           ),
-        ),
         if (_trocandoTom) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            key: const Key('leitura-janela'),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -1391,134 +1406,9 @@ class _SongReaderPageState extends State<SongReaderPage>
             ),
           ),
         ),
-        // A **barra da playlist**: o músico pode estar fora do sync da banda e
-        // precisa andar a cifra sozinho (pedido do dono, 2026-12-11). Fica no
-        // rodapé, fina, para não roubar o espaço da cifra.
-        if (_mostraNavegacao)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-            child: Row(
-              children: <Widget>[
-                TextButton.icon(
-                  onPressed: _temAnterior ? _anterior : null,
-                  icon: Icon(Icons.chevron_left, color: cor),
-                  label: Text(
-                    l10n.stagePreviousSong,
-                    style: _mono.copyWith(color: cor, fontSize: 12),
-                  ),
-                ),
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      '${_indiceBiblioteca + 1} / $_total',
-                      style: _mono.copyWith(color: cor, fontSize: 12),
-                    ),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _temProxima ? _proxima : null,
-                  icon: Icon(Icons.chevron_right, color: cor),
-                  label: Text(
-                    l10n.stageNextSong,
-                    style: _mono.copyWith(color: cor, fontSize: 12),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (widget.sessao != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                Icon(Icons.hub_outlined, size: 14, color: cor),
-                if (!dividido && conducaoTexto != null)
-                  Text(
-                    conducaoTexto,
-                    key: const Key('sessao-conducao'),
-                    style: _mono.copyWith(color: cor, fontSize: 12),
-                  ),
-                if (failoverTexto != null)
-                  Text(
-                    failoverTexto,
-                    key: const Key('sessao-failover'),
-                    style: _mono.copyWith(
-                      color: Theme.of(context).colorScheme.secondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                if (_publicador != null && _publicador!.semAObra.isNotEmpty)
-                  Tooltip(
-                    message: _nomesDeQuemFalta(_publicador!.semAObra),
-                    child: Text(
-                      l10n.sessaoSemAObra(_publicador!.semAObra.length),
-                      style: _mono.copyWith(
-                        color: Theme.of(context).colorScheme.error,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                if (_seguidor != null && _seguidor!.faltaA != null)
-                  Text(
-                    l10n.sessaoFaltaAMusica,
-                    style: _mono.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                      fontSize: 12,
-                    ),
-                  ),
-                TextButton(
-                  onPressed: _menuDaRede,
-                  child: Text(l10n.sessaoRede),
-                ),
-                if (_publicador != null && !dividido)
-                  TextButton(
-                    key: const Key('sessao-cues'),
-                    onPressed: _abrirDialogoDeCues,
-                    child: Text(l10n.sessaoCue),
-                  ),
-                if (_publicador != null && !dividido)
-                  TextButton(
-                    key: const Key('sessao-talkback-enviar'),
-                    onPressed: _abrirDialogoDeTalkback,
-                    child: Text(l10n.sessaoTalkback),
-                  ),
-                // Sem rede não há de quem sair nem a quem voltar.
-                if (!widget.sessao!.emRede)
-                  const SizedBox.shrink()
-                else if (widget.sessao!.sincronizado) ...<Widget>[
-                  TextButton(
-                    onPressed: widget.sessao!.pausar,
-                    child: Text(l10n.sessaoPausar),
-                  ),
-                  TextButton(
-                    onPressed: widget.sessao!.desligarSync,
-                    child: Text(l10n.sessaoDesligarSync),
-                  ),
-                ] else if (widget.sessao!.livre) ...<Widget>[
-                  TextButton(
-                    onPressed: widget.sessao!.pausar,
-                    child: Text(l10n.sessaoPausar),
-                  ),
-                  TextButton(
-                    onPressed: widget.sessao!.reSync,
-                    child: Text(l10n.sessaoReSync),
-                  ),
-                ] else ...<Widget>[
-                  TextButton(
-                    onPressed: _retomarComSync,
-                    child: Text(l10n.sessaoRetomarSync),
-                  ),
-                ],
-              ],
-            ),
-          ),
       ],
     );
     if (!dividido) return colunaDaCifra;
-    final esquema = Theme.of(context).colorScheme;
     final publicador = _publicador!;
     Widget linha(String chave, String texto, Color corDoTexto) => Text(
       texto,
@@ -1534,8 +1424,9 @@ class _SongReaderPageState extends State<SongReaderPage>
             key: const Key('painel-do-maestro'),
             cor: cor,
             estado: <Widget>[
-              if (conducaoTexto != null)
-                linha('sessao-conducao', conducaoTexto, cor),
+              if (_conducao(l10n, BandaScope.maybeOf(context))
+                  case final conducao?)
+                linha('sessao-conducao', conducao, cor),
               if (publicador.ultimoCue case final cue?)
                 linha(
                   'sessao-cue-ativo',
@@ -1565,6 +1456,154 @@ class _SongReaderPageState extends State<SongReaderPage>
         Expanded(flex: 6, child: colunaDaCifra),
       ],
     );
+  }
+
+  /// Tom, capotraste, BPM e compasso em **uma linha** (revisão do dono,
+  /// 2026-12-11): o cabeçalho encolhe e o espaço que sobra é da cifra.
+  Widget _linhaDoTom(SongDetail cifra, Color cor) {
+    final l10n = CoreL10n.of(context);
+    final base = _mono.copyWith(color: cor, fontSize: 15);
+    final valor = base.copyWith(color: _vibrantGold);
+    final tom = cifra.key;
+    final original = _tomOriginal;
+    final trocado = tom != null && original != null && tom != original;
+    final tempo = _compassoDoEvento(_indiceBiblioteca) ?? cifra.time;
+    final bpm = _bpmDoEvento(_indiceBiblioteca);
+    final capo = _capoDoEvento(_indiceBiblioteca);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 14,
+      children: <Widget>[
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text('${l10n.stageKey} ', style: base),
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: kMinInteractiveDimension,
+              ),
+              child: DropdownButton<String>(
+                value: _tons.contains(tom) ? tom : null,
+                hint: Text(tom ?? '—', style: valor),
+                style: valor.copyWith(fontWeight: FontWeight.w700),
+                underline: const SizedBox.shrink(),
+                items: <DropdownMenuItem<String>>[
+                  if (trocado)
+                    DropdownMenuItem<String>(
+                      value: '',
+                      child: Text(l10n.stageBackToOriginal(original)),
+                    ),
+                  for (final t in _tons)
+                    DropdownMenuItem<String>(value: t, child: Text(t)),
+                ],
+                selectedItemBuilder: (_) => <Widget>[
+                  for (var i = trocado ? -1 : 0; i < _tons.length; i++)
+                    Center(widthFactor: 1, child: Text(tom ?? '—')),
+                ],
+                onChanged: _trocandoTom
+                    ? null
+                    : (t) {
+                        if (t != null) _transporPara(t.isEmpty ? null : t);
+                      },
+              ),
+            ),
+            if (trocado)
+              Text(
+                l10n.stageOriginalKey(original),
+                key: const Key('leitura-tom-original'),
+                style: base.copyWith(fontSize: 12),
+              ),
+          ],
+        ),
+        if (capo != null)
+          Text.rich(
+            TextSpan(
+              text: '${l10n.stageCapo} ',
+              children: <InlineSpan>[TextSpan(text: '$capo', style: valor)],
+            ),
+            key: const Key('leitura-capo'),
+            style: base,
+          ),
+        if (bpm != null)
+          Text.rich(
+            TextSpan(
+              children: <InlineSpan>[
+                TextSpan(text: '$bpm', style: valor),
+                TextSpan(text: ' ${l10n.agendaExecutionBpm}'),
+              ],
+            ),
+            key: const Key('leitura-bpm'),
+            style: base,
+          ),
+        if (tempo != null && tempo.isNotEmpty)
+          Text(
+            tempo,
+            key: const Key('leitura-compasso'),
+            semanticsLabel: '${l10n.stageTime} $tempo',
+            style: valor,
+          ),
+      ],
+    );
+  }
+
+  /// O que este aparelho pode fazer com a banda agora (E-006 F2.6).
+  List<AcaoDaBarra> _comandosDaBanda(CoreL10n l10n, {required bool dividido}) {
+    final sessao = widget.sessao;
+    if (sessao == null) return const <AcaoDaBarra>[];
+    AcaoDaBarra comando(
+      String chave,
+      IconData icone,
+      String nome,
+      VoidCallback fazer,
+    ) => AcaoDaBarra(chave: Key(chave), icone: icone, nome: nome, fazer: fazer);
+    return <AcaoDaBarra>[
+      comando('sessao-rede', Icons.hub_outlined, l10n.sessaoRede, _menuDaRede),
+      if (_publicador != null && !dividido) ...<AcaoDaBarra>[
+        comando(
+          'sessao-cues',
+          Icons.campaign_outlined,
+          l10n.sessaoCue,
+          _abrirDialogoDeCues,
+        ),
+        comando(
+          'sessao-talkback-enviar',
+          Icons.chat_outlined,
+          l10n.sessaoTalkback,
+          _abrirDialogoDeTalkback,
+        ),
+      ],
+      // Sem rede não há de quem sair nem a quem voltar.
+      if (sessao.emRede) ...<AcaoDaBarra>[
+        if (!sessao.pausado)
+          comando(
+            'sessao-pausar',
+            Icons.pause,
+            l10n.sessaoPausar,
+            sessao.pausar,
+          ),
+        if (sessao.sincronizado)
+          comando(
+            'sessao-desligar-sync',
+            Icons.sync_disabled,
+            l10n.sessaoDesligarSync,
+            sessao.desligarSync,
+          ),
+        if (sessao.livre)
+          comando(
+            'sessao-resync',
+            Icons.sync,
+            l10n.sessaoReSync,
+            sessao.reSync,
+          ),
+        if (sessao.pausado)
+          comando(
+            'sessao-retomar',
+            Icons.play_arrow,
+            l10n.sessaoRetomarSync,
+            _retomarComSync,
+          ),
+      ],
+    ];
   }
 
   /// Retomar com sync: com a rede publicando (o líder), a contagem regressiva
