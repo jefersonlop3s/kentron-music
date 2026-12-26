@@ -363,10 +363,9 @@ void main() {
 
     expect(find.byType(EventoDaAgendaPage), findsOneWidget);
     expect(find.text('No song in this event yet.'), findsOneWidget);
-    final botao = tester.widget<FilledButton>(
-      find.byKey(const Key('agenda-abrir-palco')),
-    );
-    expect(botao.onPressed, isNull, reason: 'sem música não há setlist');
+    // No lugar do palco, o botão que resolve o que falta (E-016 F2.5).
+    expect(find.byKey(const Key('agenda-abrir-palco')), findsNothing);
+    expect(find.byKey(const Key('agenda-montar')), findsOneWidget);
     expect(abriu, isFalse);
     expect(find.text('Modo Palco'), findsNothing);
   });

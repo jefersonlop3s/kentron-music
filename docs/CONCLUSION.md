@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.6: evento legível no celular (2026-12-25)
+
+- **Feito:** `MusicaDoEvento` substitui a tabela de 620 px. `quem_sou.dart` guarda o nome no `ajustes.json`; aceita mais de um, porque a mesma pessoa pode ter nomes diferentes em duas bandas. A lista de quem toca foi para depois das músicas.
+- **Privacidade:** o nome fica só neste aparelho. Não vai no pacote do evento nem para a banda.
+- **Medido em 393×851:** nenhum texto abaixo de 12 px (eram 9), nenhum cortado, e a folha cabe quase inteira na tela.
+- **Prova:** `evento_da_agenda_page_test.dart`, com 360×640 e a reabertura do evento.
+
 ## E-016 · F2.8: ensaio avulso (2026-12-25)
 
 - **Medido em 393×851, com 313 músicas:** ensaio avulso de cinco músicas em 9 ações. Eram 47, das quais 38 rolagens.

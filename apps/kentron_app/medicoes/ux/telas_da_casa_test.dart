@@ -98,6 +98,7 @@ void main() {
     'evento': () => EventoDaAgendaPage(
       evento: _culto(),
       todosOsEventos: _eventos,
+      raiz: raiz,
       diretorioBase: acervo,
       relogio: relogio,
     ),

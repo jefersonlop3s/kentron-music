@@ -76,6 +76,36 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "eventoPessoaNaoGuardada": "Could not remember who you are. The choice lasts until you close the event.",
+  "@eventoPessoaNaoGuardada": {
+    "description": "Error when the app cannot save the person's name for events."
+  },
+  "eventoCapo": "capo {n}",
+  "@eventoCapo": {
+    "description": "Capo fret on a song line of an event, next to key and BPM.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "eventoMedley": "part of a medley",
+  "@eventoMedley": {
+    "description": "Note under a song of an event that is played as part of a medley."
+  },
+  "eventoVoceNaMusica": "you: {papeis}",
+  "@eventoVoceNaMusica": {
+    "description": "What the person using this device plays in that song of the event.",
+    "placeholders": {
+      "papeis": {
+        "type": "String"
+      }
+    }
+  },
+  "eventoTrocarPessoa": "Change",
+  "@eventoTrocarPessoa": {
+    "description": "Button next to the person's name on an event; asks again who they are."
+  },
   "buscaDeMusicas": "{n, plural, =1{Search your song} other{Search {n} songs}}",
   "@buscaDeMusicas": {
     "description": "Hint of the search field over the song list. The search looks at title and artist.",
@@ -2748,17 +2778,8 @@
   "agendaShareImportHint": "To import in Kentron Music Hub: open the app, tap Agenda › Import schedule and choose this file.",
   "agendaTableTitle": "What will be played",
   "agendaTableLoadFailed": "Could not load the event table.",
-  "agendaColNumero": "#",
-  "agendaColMusica": "Song",
-  "agendaColTom": "Key",
-  "agendaColCifra": "Chord chart",
-  "agendaColAudio": "Audio",
-  "agendaColOuvir": "Listen",
   "agendaAudioGravacao": "recording",
-  "agendaAudioLink": "link",
-  "agendaAudioNone": "—",
-  "agendaCifraPresent": "chart present",
-  "agendaCifraMissing": "chart missing",
+  "agendaCifraMissing": "no chart",
   "paginaDeTotal": "Page {atual} of {total}",
   "@paginaDeTotal": {
     "placeholders": {

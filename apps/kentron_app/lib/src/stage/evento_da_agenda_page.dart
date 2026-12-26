@@ -14,12 +14,14 @@ import 'package:kentron_app/src/stage/agenda_page.dart'
 import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/data_do_evento.dart';
+import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
-import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
+import 'package:kentron_app/src/stage/evento_na_lista.dart' show estiloDaAgenda;
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
-import 'package:kentron_app/src/stage/links_de_audio.dart';
+import 'package:kentron_app/src/stage/musica_do_evento.dart';
+import 'package:kentron_app/src/stage/quem_sou.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -59,13 +61,10 @@ Future<void> excluirEventoDaAgendaNoNucleo({
   required String eventoId,
 }) => removerEventoAgenda(baseDir: baseDir, id: eventoId);
 
-/// A **tabela** de um evento: uma linha por execução, com o tom daquele culto,
-/// a cifra, o áudio e o botão "Ouvir".
+/// Um evento: quando é, quem toca e a ordem das músicas, cada uma com o tom, o
+/// capotraste, o BPM e o compasso daquele dia (E-012 B2, E-016 F2.6).
 ///
-/// É a "playlist do que será executado" (E-012 B2): a ordem do evento, o tom
-/// declarado, se a cifra está na biblioteca, se há gravação do acervo ou link da
-/// obra e o botão que abre o link exato (ou a busca por título e artista).
-/// Ações: abrir no Modo Palco, editar o evento e **compartilhar a agenda** (o
+/// Ações: ensaiar e abrir no Modo Palco, presas embaixo; editar o evento e **compartilhar a agenda** (o
 /// pacote `.zip` com o evento, as cifras e os links).
 class EventoDaAgendaPage extends StatefulWidget {
   const EventoDaAgendaPage({
@@ -80,6 +79,7 @@ class EventoDaAgendaPage extends StatefulWidget {
     this.salvarPacote = salvarPacotePadrao,
     this.excluirEvento = excluirEventoDaAgendaNoNucleo,
     this.relogio = agora,
+    this.raiz,
   });
 
   final EventoAgenda evento;
@@ -96,6 +96,9 @@ class EventoDaAgendaPage extends StatefulWidget {
   final ExcluirEventoDaAgenda excluirEvento;
   final DateTime Function() relogio;
 
+  /// Onde fica o `ajustes.json`; `null` usa a pasta do app.
+  final String? raiz;
+
   @override
   State<EventoDaAgendaPage> createState() => _EventoDaAgendaPageState();
 }
@@ -108,6 +111,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
   bool _compartilhando = false;
   bool _excluindo = false;
   String? _pessoaSelecionada;
+  String? _pessoaAnterior;
   bool _soMinhas = false;
 
   String get _diretorio => widget.diretorioBase ?? bibliotecaDir();
@@ -116,6 +120,12 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
   void initState() {
     super.initState();
     _evento = widget.evento;
+    if (_evento.participantes.isNotEmpty) {
+      _pessoaSelecionada = quemSouEntre(
+        _evento.participantes.map((pessoa) => pessoa.nome),
+        raiz: widget.raiz,
+      );
+    }
     _carregar();
   }
 
@@ -152,6 +162,36 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
             abrirEventoNoPalco(widget.abrirSetlist, _evento, _diretorio),
       ),
     );
+  }
+
+  /// Abre o ensaio com este evento em primeiro lugar.
+  void _ensaiar() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EnsaioPage(
+        diretorioBase: _diretorio,
+        evento: _evento,
+        carregarAgenda: (_) async => <EventoAgenda>[
+          _evento,
+          ...widget.todosOsEventos.where((outro) => outro.id != _evento.id),
+        ],
+        abrirSetlist: widget.abrirSetlist,
+        relogio: widget.relogio,
+      ),
+    ),
+  );
+
+  void _souEu(String nome) {
+    setState(() => _pessoaSelecionada = nome);
+    try {
+      guardarQuemSou(nome, antes: _pessoaAnterior, raiz: widget.raiz);
+      _pessoaAnterior = null;
+    } on Object catch (erro) {
+      avisarErro(
+        ScaffoldMessenger.of(context),
+        CoreL10n.of(context).eventoPessoaNaoGuardada,
+        erro,
+      );
+    }
   }
 
   Future<void> _editar() async {
@@ -336,46 +376,75 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
           ],
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      body: Column(
         children: <Widget>[
-          _CabecalhoDoEvento(
-            evento: _evento,
-            todos: widget.todosOsEventos,
-            l10n: l10n,
-            hoje: widget.relogio(),
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              key: const Key('agenda-abrir-palco'),
-              onPressed: _evento.execucoes.isEmpty ? null : _abrirNoPalco,
-              icon: const Icon(Icons.play_arrow, size: 18),
-              label: Text(l10n.agendaOpenInStage),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: <Widget>[
+                _CabecalhoDoEvento(
+                  evento: _evento,
+                  todos: widget.todosOsEventos,
+                  l10n: l10n,
+                  hoje: widget.relogio(),
+                ),
+                if (_evento.participantes.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 12),
+                  _VoceNoEvento(
+                    evento: _evento,
+                    selecionada: _pessoaSelecionada,
+                    soMinhas: _soMinhas,
+                    onPessoa: _souEu,
+                    onTrocar: () => setState(() {
+                      _pessoaAnterior = _pessoaSelecionada;
+                      _pessoaSelecionada = null;
+                      _soMinhas = false;
+                    }),
+                    onSoMinhas: (bool valor) =>
+                        setState(() => _soMinhas = valor),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                KentronSectionTitle(l10n.agendaTableTitle),
+                const SizedBox(height: 4),
+                _corpoDaTabela(l10n),
+                if (_evento.participantes.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 20),
+                  _QuemToca(evento: _evento),
+                ],
+              ],
             ),
           ),
-          if (_evento.participantes.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 16),
-            _VoceNoEvento(
-              evento: _evento,
-              selecionada: _pessoaSelecionada,
-              soMinhas: _soMinhas,
-              l10n: l10n,
-              onPessoa: (String? nome) => setState(() {
-                _pessoaSelecionada = nome;
-                if (nome == null) _soMinhas = false;
-              }),
-              onSoMinhas: (bool valor) => setState(() => _soMinhas = valor),
+          if (_evento.execucoes.isNotEmpty)
+            KentronRodape(
+              child: Row(
+                children: <Widget>[
+                  OutlinedButton(
+                    key: const Key('agenda-evento-ensaiar'),
+                    onPressed: _ensaiar,
+                    child: Text(l10n.agendaEnsaiar),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const Key('agenda-abrir-palco'),
+                      onPressed: _abrirNoPalco,
+                      icon: const Icon(Icons.play_arrow, size: 18),
+                      label: Text(l10n.agendaOpenInStage),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
-          const SizedBox(height: 20),
-          KentronSectionTitle(l10n.agendaTableTitle),
-          const SizedBox(height: 8),
-          _corpoDaTabela(l10n),
         ],
       ),
     );
+  }
+
+  /// O que o evento declara para a música daquela linha.
+  ExecucaoAgenda? _execucaoDa(LinhaDaTabelaAgenda linha) {
+    final execucao = _evento.execucoes.elementAtOrNull(linha.indice - 1);
+    return execucao?.songId == linha.songId ? execucao : null;
   }
 
   Widget _corpoDaTabela(CoreL10n l10n) {
@@ -424,14 +493,48 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     if (linhas.isEmpty) {
       return KentronCard(child: Text(l10n.agendaNoExecutions));
     }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 620),
-        child: _TabelaDoEvento(linhas: linhas, l10n: l10n),
-      ),
+    final papeis = pessoa == null
+        ? const <String, List<String>>{}
+        : papeisDaPessoaNoEvento(evento: _evento, nome: pessoa);
+    return Column(
+      children: <Widget>[
+        for (final linha in linhas)
+          MusicaDoEvento(
+            linha: linha,
+            execucao: _execucaoDa(linha),
+            meusPapeis: papeis[linha.songId] ?? const <String>[],
+          ),
+      ],
     );
   }
+}
+
+/// Quem toca no evento e com que papel.
+class _QuemToca extends StatelessWidget {
+  const _QuemToca({required this.evento});
+
+  final EventoAgenda evento;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 8,
+    children: <Widget>[
+      KentronSectionTitle(CoreL10n.of(context).agendaParticipants),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: <Widget>[
+          for (final pessoa in evento.participantes)
+            KentronTag(
+              pessoa.papeis.isEmpty
+                  ? pessoa.nome
+                  : '${pessoa.nome} · ${pessoa.papeis.join(', ')}',
+            ),
+        ],
+      ),
+    ],
+  );
 }
 
 class _CabecalhoDoEvento extends StatelessWidget {
@@ -466,23 +569,16 @@ class _CabecalhoDoEvento extends StatelessWidget {
           ),
           const SizedBox(height: 6),
         ],
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: <Widget>[
-            if (nomeDoTipoDeEvento(l10n, evento.tipo) case final tipo?)
-              KentronTag(tipo),
-            KentronTag(l10n.setlistSongCount(evento.execucoes.length)),
-          ],
+        Text(
+          <String>[
+            ?nomeDoTipoDeEvento(l10n, evento.tipo),
+            l10n.setlistSongCount(evento.execucoes.length),
+          ].join(' · '),
+          style: estiloDaAgenda,
         ),
         if (motivo != null) ...<Widget>[
           const SizedBox(height: 6),
-          Text(
-            motivo,
-            style: KentronType.labelSm.copyWith(
-              color: KentronColors.onSurfaceVariant,
-            ),
-          ),
+          Text(motivo, style: estiloDaAgenda),
         ],
         if ((evento.linksReuniao ?? '').trim().isNotEmpty) ...<Widget>[
           const SizedBox(height: 6),
@@ -511,26 +607,7 @@ class _CabecalhoDoEvento extends StatelessWidget {
           Text(
             '${l10n.agendaAncora}: ${evento.ancora}'
             '${(evento.substitutos ?? '').trim().isEmpty ? '' : ' · ${evento.substitutos!.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).join(', ')}'}',
-            style: KentronType.labelSm.copyWith(
-              color: KentronColors.onSurfaceVariant,
-            ),
-          ),
-        ],
-        if (evento.participantes.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(l10n.agendaParticipants, style: KentronType.labelMd),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: <Widget>[
-              for (final ParticipanteAgenda pessoa in evento.participantes)
-                KentronTag(
-                  pessoa.papeis.isEmpty
-                      ? pessoa.nome
-                      : '${pessoa.nome} · ${pessoa.papeis.join(', ')}',
-                ),
-            ],
+            style: estiloDaAgenda,
           ),
         ],
       ],
@@ -538,239 +615,97 @@ class _CabecalhoDoEvento extends StatelessWidget {
   }
 }
 
+/// Quem é a pessoa, neste evento. Pergunta uma vez e lembra; “Trocar” pergunta de
+/// novo.
 class _VoceNoEvento extends StatelessWidget {
   const _VoceNoEvento({
     required this.evento,
     required this.selecionada,
     required this.soMinhas,
-    required this.l10n,
     required this.onPessoa,
+    required this.onTrocar,
     required this.onSoMinhas,
   });
 
   final EventoAgenda evento;
   final String? selecionada;
   final bool soMinhas;
-  final CoreL10n l10n;
-  final ValueChanged<String?> onPessoa;
+  final ValueChanged<String> onPessoa;
+  final VoidCallback onTrocar;
   final ValueChanged<bool> onSoMinhas;
 
   @override
   Widget build(BuildContext context) {
-    final papeis = selecionada == null
-        ? const <String, List<String>>{}
-        : papeisDaPessoaNoEvento(evento: evento, nome: selecionada!);
+    final l10n = CoreL10n.of(context);
+    final eu = selecionada;
+    if (eu == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: <Widget>[
+          Text(l10n.agendaYouPlayPick, style: KentronType.titleMd),
+          Wrap(
+            spacing: 6,
+            children: <Widget>[
+              for (final pessoa in evento.participantes)
+                ChoiceChip(
+                  key: Key('agenda-voce-${pessoa.nome}'),
+                  label: Text(pessoa.nome),
+                  selected: false,
+                  onSelected: (_) => onPessoa(pessoa.nome),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+    final papeis = <String>{
+      for (final naMusica in papeisDaPessoaNoEvento(
+        evento: evento,
+        nome: eu,
+      ).values)
+        ...naMusica,
+    };
     final titulo = switch ((evento.tipo ?? '').trim().toLowerCase()) {
       'culto' => l10n.agendaYouPlayTitleCulto,
       'ensaio' => l10n.agendaYouPlayTitleEnsaio,
       _ => l10n.agendaYouPlayTitle,
     };
-    return KentronCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            titulo,
-            key: const Key('agenda-voce-titulo'),
-            style: KentronType.titleMd,
-          ),
-          const SizedBox(height: 6),
-          Text(l10n.agendaYouPlayPick, style: KentronType.labelSm),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: <Widget>[
-              for (final ParticipanteAgenda pessoa in evento.participantes)
-                ChoiceChip(
-                  key: Key('agenda-voce-${pessoa.nome}'),
-                  label: Text(pessoa.nome),
-                  selected: selecionada == pessoa.nome,
-                  onSelected: (bool marcado) =>
-                      onPessoa(marcado ? pessoa.nome : null),
-                ),
-            ],
-          ),
-          if (selecionada != null) ...<Widget>[
-            const SizedBox(height: 8),
-            for (final ExecucaoAgenda execucao in evento.execucoes)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  '${execucao.titulo.isEmpty ? execucao.songId : execucao.titulo}'
-                  ' · ${(papeis[execucao.songId] ?? const <String>[]).isEmpty ? l10n.agendaYouPlayNone : papeis[execucao.songId]!.join(', ')}',
-                  key: Key('agenda-voce-musica-${execucao.songId}'),
-                  style: KentronType.bodyMd,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    titulo,
+                    key: const Key('agenda-voce-titulo'),
+                    style: estiloDaAgenda,
+                  ),
+                  Text(
+                    '$eu · ${papeis.isEmpty ? l10n.agendaYouPlayNone : papeis.join(', ')}',
+                    style: KentronType.titleMd,
+                  ),
+                ],
               ),
-            const SizedBox(height: 4),
-            FilterChip(
-              key: const Key('agenda-voce-so-minhas'),
-              label: Text(l10n.agendaYouPlayOnlyMine),
-              selected: soMinhas,
-              onSelected: onSoMinhas,
+            ),
+            TextButton(
+              key: const Key('agenda-voce-trocar'),
+              onPressed: onTrocar,
+              child: Text(l10n.eventoTrocarPessoa),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _TabelaDoEvento extends StatelessWidget {
-  const _TabelaDoEvento({required this.linhas, required this.l10n});
-
-  final List<LinhaDaTabelaAgenda> linhas;
-  final CoreL10n l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Table(
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      columnWidths: const <int, TableColumnWidth>{
-        0: FixedColumnWidth(32),
-        1: FlexColumnWidth(2.4),
-        2: FixedColumnWidth(64),
-        3: FixedColumnWidth(64),
-        4: FixedColumnWidth(96),
-        5: FixedColumnWidth(56),
-      },
-      children: <TableRow>[
-        TableRow(
-          children: <Widget>[
-            _CelulaDeCabecalho(l10n.agendaColNumero),
-            _CelulaDeCabecalho(l10n.agendaColMusica),
-            _CelulaDeCabecalho(l10n.agendaColTom, centro: true),
-            _CelulaDeCabecalho(l10n.agendaColCifra, centro: true),
-            _CelulaDeCabecalho(l10n.agendaColAudio, centro: true),
-            _CelulaDeCabecalho(l10n.agendaColOuvir, centro: true),
-          ],
         ),
-        for (final LinhaDaTabelaAgenda linha in linhas)
-          TableRow(children: _celulas(context, linha)),
+        FilterChip(
+          key: const Key('agenda-voce-so-minhas'),
+          label: Text(l10n.agendaYouPlayOnlyMine),
+          selected: soMinhas,
+          onSelected: onSoMinhas,
+        ),
       ],
-    );
-  }
-
-  List<Widget> _celulas(BuildContext context, LinhaDaTabelaAgenda linha) {
-    final links = resolverLinks(
-      titulo: linha.titulo,
-      artista: linha.artista,
-      metadados: metadadosDosLinks(linha.links),
-    );
-    final audio = linha.temGravacao
-        ? l10n.agendaAudioGravacao
-        : links.exato
-        ? l10n.agendaAudioLink
-        : l10n.agendaAudioNone;
-    final tom = linha.tom ?? linha.tomOriginal ?? l10n.agendaAudioNone;
-    return <Widget>[
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(
-          '${linha.indice}',
-          style: KentronType.notationMd,
-          textAlign: TextAlign.center,
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              linha.titulo.isEmpty ? linha.songId : linha.titulo,
-              style: KentronType.bodyMd,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if ((linha.versao ?? '').isNotEmpty)
-              Text(
-                linha.versao!,
-                style: KentronType.labelSm.copyWith(
-                  color: KentronColors.outline,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-          ],
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(
-          tom,
-          style: KentronType.notationMd,
-          textAlign: TextAlign.center,
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Tooltip(
-          message: linha.temCifra
-              ? l10n.agendaCifraPresent
-              : l10n.agendaCifraMissing,
-          child: Icon(
-            linha.temCifra ? Icons.check_circle_outline : Icons.error_outline,
-            size: 18,
-            color: linha.temCifra ? KentronColors.primary : KentronColors.error,
-          ),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(
-          audio,
-          style: KentronType.labelSm,
-          textAlign: TextAlign.center,
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: IconButton(
-          key: Key('agenda-ouvir-${linha.songId}'),
-          tooltip: l10n.ouvirTitulo,
-          icon: const Icon(Icons.play_circle_outline, size: 20),
-          onPressed: () async {
-            final aqui = await temGravacaoNoAparelho(linha.songId);
-            if (!context.mounted) return;
-            await escolherOndeOuvir(
-              context,
-              titulo: linha.titulo,
-              artista: linha.artista,
-              links: linha.links,
-              aoOuvirAqui: !aqui
-                  ? null
-                  : () => unawaited(
-                      abrirEstudoDaObra(
-                        context,
-                        id: linha.songId,
-                        titulo: linha.titulo,
-                      ),
-                    ),
-            );
-          },
-        ),
-      ),
-    ];
-  }
-}
-
-class _CelulaDeCabecalho extends StatelessWidget {
-  const _CelulaDeCabecalho(this.texto, {this.centro = false});
-
-  final String texto;
-  final bool centro;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-      child: Text(
-        texto,
-        textAlign: centro ? TextAlign.center : TextAlign.start,
-        style: KentronType.labelSm.copyWith(color: KentronColors.outline),
-      ),
     );
   }
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-016 F2.6: evento legível no celular (2026-12-25)
+
+- O evento mostra tom, capotraste, BPM e compasso de cada música sem rolar de lado, também a nota de transição e o medley.
+- “Ensaiar” e “Abrir no Modo Palco” ficam sempre à vista, embaixo.
+- O app lembra quem é você nos eventos. “Trocar” muda, e cada música diz o que você toca nela.
+- ▶ cheio quer dizer que há gravação neste aparelho; vazado, que se ouve pela internet.
+- As etiquetas do app cresceram de 10 para 12 px.
+
 ## [feat] E-016 F2.8: ensaio avulso (2026-12-25)
 
 - O Ensaio tem busca por nome ou artista, e “Iniciar ensaio” fica sempre à vista, embaixo.

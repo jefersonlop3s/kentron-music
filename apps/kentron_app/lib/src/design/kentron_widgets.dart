@@ -479,8 +479,8 @@ class KentronTag extends StatelessWidget {
       child: Text(
         texto,
         style: KentronType.labelSm.copyWith(
-          fontSize: 10,
-          letterSpacing: 0.6,
+          fontSize: 12,
+          letterSpacing: 0,
           color: cor,
         ),
       ),
