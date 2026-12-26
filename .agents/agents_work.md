@@ -27,15 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### e016/fase-5-acabamento — E-016, Fase 5 · Acabamento, e a F3.1 antecipada
-- **Início**: 2026-12-26 15:41 (UTC) · **Última atualização**: 2026-12-26 15:41 (UTC)
-- **Repositórios**: app-music
-- **Branches**: `e016/fase-5-acabamento` · **Worktrees**: `.claude/worktrees/ux-fase-5`
-- **Demanda**: "Sim, prossiga com a Fase 5. Mas podemos trabalhar a F3.1. prossiga com ela também" (dono, 2026-12-26)
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/` (primeiro uso, partitura, linha do baixo, dicionário, glossário, stems, uso, Biblioteca larga) e `lib/src/design/`; testes e `apps/kentron_app/medicoes/ux/`; `crates/mir_engine/src/shapes.rs`; `crates/kentron_ffi/src/` só se stems ou uso pedirem dado novo; os ARBs de `packages/core_l10n`; `docs/adr/0070-*` (emenda 2), `docs/epics/E-016-experiencia-de-uso.md` e registros centrais
-- **Status**: em andamento
-- **PRs**: nenhum
-
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
 - **Início**: 2026-12-26 14:08 (UTC) · **Última atualização**: 2026-12-26 15:51 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/adocao-cohere-asr` (worktree separado; commits `e1c67a7`, `bac637f`, `54bb9ac`, `99a96cf`, `ffb8061`) · **Worktrees**: `app-music-wt-adocao-cohere-asr`
@@ -60,6 +51,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e016/fase-5-acabamento — E-016, Fase 5 · Acabamento, e a F3.1 antecipada
+- **Início**: 2026-12-26 15:41 (UTC) · **Concluído**: 2026-12-26 17:08 (UTC)
+- **Repositórios**: app-music (`main` local, sem push)
+- **Demanda**: "Sim, prossiga com a Fase 5. Mas podemos trabalhar a F3.1. prossiga com ela também" (dono, 2026-12-26)
+- **Resultado**: F3.1 e 6 de 6 entregas da Fase 5; as 55 do épico estão prontas. Nenhum texto do app abaixo de 12 px. Suíte do app: 1.872 testes; Rust: 1.148; 181 medições; 11 arquivos de prova no iPhone e no Android simulados.
+- **Para quem vem depois**: `lib/src/stage/`, `lib/src/design/`, os ARBs e `crates/kentron_ffi/src/` estão livres. Os bindings da ponte mudaram (`bridge.rs`): trazer a `main` e regenerar. Dourado é só acorde, valor e aviso; teste reprova fonte menor que 12 px.
+- **Aberto**: ensaio com a banda.
+- **Máquinas de pé**: nenhuma. Emulador e simulador desligados.
+- **PRs**: nenhum
 
 ### claude/friendly-planck-7reo1r — teste de música para partitura por stems
 - **Início**: 2026-12-26 15:23 (UTC) · **Concluído**: 2026-12-26 15:42 (UTC)
