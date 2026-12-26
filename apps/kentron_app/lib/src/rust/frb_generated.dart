@@ -8123,15 +8123,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AcordeComPosicoes dco_decode_acorde_com_posicoes(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return AcordeComPosicoes(
       acorde: dco_decode_String(arr[0]),
       raiz: dco_decode_String(arr[1]),
       sufixo: dco_decode_String(arr[2]),
       notas: dco_decode_list_nota_do_acorde(arr[3]),
-      posicoes: dco_decode_list_posicao_acorde(arr[4]),
-      motivo: dco_decode_opt_String(arr[5]),
+      baixo: dco_decode_opt_String(arr[4]),
+      posicoes: dco_decode_list_posicao_acorde(arr[5]),
+      motivo: dco_decode_opt_String(arr[6]),
     );
   }
 
@@ -8472,9 +8473,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CompassoNotacao dco_decode_compasso_notacao(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 1)
-      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
-    return CompassoNotacao(eventos: dco_decode_list_evento_notacao(arr[0]));
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return CompassoNotacao(
+      inicioS: dco_decode_f_32(arr[0]),
+      eventos: dco_decode_list_evento_notacao(arr[1]),
+    );
   }
 
   @protected
@@ -9482,13 +9486,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NotaNotacao dco_decode_nota_notacao(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return NotaNotacao(
       midi: dco_decode_u_8(arr[0]),
       nota: dco_decode_String(arr[1]),
       corda: dco_decode_opt_box_autoadd_u_8(arr[2]),
       traste: dco_decode_opt_box_autoadd_u_8(arr[3]),
+      conferir: dco_decode_bool(arr[4]),
     );
   }
 
@@ -9496,8 +9501,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NotacaoResumo dco_decode_notacao_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return NotacaoResumo(
       titulo: dco_decode_String(arr[0]),
       tom: dco_decode_opt_String(arr[1]),
@@ -9507,11 +9512,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       instrumento: dco_decode_String(arr[5]),
       afinacao: dco_decode_list_prim_u_8_strict(arr[6]),
       compassos: dco_decode_list_compasso_notacao(arr[7]),
-      notasForaDaAfinacao: dco_decode_u_32(arr[8]),
-      notasForaDaGrade: dco_decode_u_32(arr[9]),
-      notasCortadasNoCompasso: dco_decode_u_32(arr[10]),
-      notasBaixaConfianca: dco_decode_u_32(arr[11]),
-      polifonica: dco_decode_bool(arr[12]),
+      fimS: dco_decode_f_32(arr[8]),
+      notasForaDaAfinacao: dco_decode_u_32(arr[9]),
+      notasForaDaGrade: dco_decode_u_32(arr[10]),
+      notasCortadasNoCompasso: dco_decode_u_32(arr[11]),
+      notasBaixaConfianca: dco_decode_u_32(arr[12]),
+      polifonica: dco_decode_bool(arr[13]),
     );
   }
 
@@ -10886,6 +10892,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_raiz = sse_decode_String(deserializer);
     var var_sufixo = sse_decode_String(deserializer);
     var var_notas = sse_decode_list_nota_do_acorde(deserializer);
+    var var_baixo = sse_decode_opt_String(deserializer);
     var var_posicoes = sse_decode_list_posicao_acorde(deserializer);
     var var_motivo = sse_decode_opt_String(deserializer);
     return AcordeComPosicoes(
@@ -10893,6 +10900,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       raiz: var_raiz,
       sufixo: var_sufixo,
       notas: var_notas,
+      baixo: var_baixo,
       posicoes: var_posicoes,
       motivo: var_motivo,
     );
@@ -11264,8 +11272,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   CompassoNotacao sse_decode_compasso_notacao(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_inicioS = sse_decode_f_32(deserializer);
     var var_eventos = sse_decode_list_evento_notacao(deserializer);
-    return CompassoNotacao(eventos: var_eventos);
+    return CompassoNotacao(inicioS: var_inicioS, eventos: var_eventos);
   }
 
   @protected
@@ -12710,11 +12719,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_nota = sse_decode_String(deserializer);
     var var_corda = sse_decode_opt_box_autoadd_u_8(deserializer);
     var var_traste = sse_decode_opt_box_autoadd_u_8(deserializer);
+    var var_conferir = sse_decode_bool(deserializer);
     return NotaNotacao(
       midi: var_midi,
       nota: var_nota,
       corda: var_corda,
       traste: var_traste,
+      conferir: var_conferir,
     );
   }
 
@@ -12729,6 +12740,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_instrumento = sse_decode_String(deserializer);
     var var_afinacao = sse_decode_list_prim_u_8_strict(deserializer);
     var var_compassos = sse_decode_list_compasso_notacao(deserializer);
+    var var_fimS = sse_decode_f_32(deserializer);
     var var_notasForaDaAfinacao = sse_decode_u_32(deserializer);
     var var_notasForaDaGrade = sse_decode_u_32(deserializer);
     var var_notasCortadasNoCompasso = sse_decode_u_32(deserializer);
@@ -12743,6 +12755,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       instrumento: var_instrumento,
       afinacao: var_afinacao,
       compassos: var_compassos,
+      fimS: var_fimS,
       notasForaDaAfinacao: var_notasForaDaAfinacao,
       notasForaDaGrade: var_notasForaDaGrade,
       notasCortadasNoCompasso: var_notasCortadasNoCompasso,
@@ -14463,6 +14476,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.raiz, serializer);
     sse_encode_String(self.sufixo, serializer);
     sse_encode_list_nota_do_acorde(self.notas, serializer);
+    sse_encode_opt_String(self.baixo, serializer);
     sse_encode_list_posicao_acorde(self.posicoes, serializer);
     sse_encode_opt_String(self.motivo, serializer);
   }
@@ -14812,6 +14826,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.inicioS, serializer);
     sse_encode_list_evento_notacao(self.eventos, serializer);
   }
 
@@ -15992,6 +16007,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.nota, serializer);
     sse_encode_opt_box_autoadd_u_8(self.corda, serializer);
     sse_encode_opt_box_autoadd_u_8(self.traste, serializer);
+    sse_encode_bool(self.conferir, serializer);
   }
 
   @protected
@@ -16005,6 +16021,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.instrumento, serializer);
     sse_encode_list_prim_u_8_strict(self.afinacao, serializer);
     sse_encode_list_compasso_notacao(self.compassos, serializer);
+    sse_encode_f_32(self.fimS, serializer);
     sse_encode_u_32(self.notasForaDaAfinacao, serializer);
     sse_encode_u_32(self.notasForaDaGrade, serializer);
     sse_encode_u_32(self.notasCortadasNoCompasso, serializer);

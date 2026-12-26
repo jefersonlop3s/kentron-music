@@ -977,6 +977,9 @@ pub struct NotaNotacao {
     pub corda: Option<u8>,
     /// Traste na corda; `None` sem afinação.
     pub traste: Option<u8>,
+    /// `true` quando o motor escreveu a nota com dúvida (soou fraca, ou não coube
+    /// inteira no compasso): a tela marca e leva o músico até ela.
+    pub conferir: bool,
 }
 
 /// Um evento no compasso: notas (e/ou o acorde acima do tempo).
@@ -995,6 +998,8 @@ pub struct EventoNotacao {
 /// Um compasso da partitura, em ordem.
 #[derive(Debug, Clone)]
 pub struct CompassoNotacao {
+    /// O segundo da gravação em que o compasso começa.
+    pub inicio_s: f32,
     /// Eventos posicionados dentro da barra.
     pub eventos: Vec<EventoNotacao>,
 }
@@ -1018,6 +1023,8 @@ pub struct NotacaoResumo {
     pub afinacao: Vec<u8>,
     /// Compassos completos.
     pub compassos: Vec<CompassoNotacao>,
+    /// O segundo da gravação em que o último compasso termina.
+    pub fim_s: f32,
     /// Notas da linha do baixo fora da afinação da tablatura.
     pub notas_fora_da_afinacao: u32,
     /// Notas fora dos compassos completos transcritos.
@@ -1062,6 +1069,7 @@ pub fn notacao_da_analise(caminho: String, titulo: String) -> Result<NotacaoResu
         transcricao.notas_cortadas_no_compasso as u32,
         0,
         false,
+        &transcricao.relogio,
     ))
 }
 
@@ -1083,7 +1091,10 @@ fn resumo_de_partitura(
     notas_cortadas_no_compasso: u32,
     notas_baixa_confianca: u32,
     polifonica: bool,
+    relogio: &mir_engine::notacao::RelogioDosCompassos,
 ) -> NotacaoResumo {
+    let borda = |indice: usize| relogio.bordas_s.get(indice).copied().unwrap_or_default();
+    let fim_s = borda(p.compassos.len());
     NotacaoResumo {
         titulo: p.titulo,
         tom: p.tom,
@@ -1095,7 +1106,9 @@ fn resumo_de_partitura(
         compassos: p
             .compassos
             .into_iter()
-            .map(|c| CompassoNotacao {
+            .enumerate()
+            .map(|(barra, c)| CompassoNotacao {
+                inicio_s: borda(barra),
                 eventos: c
                     .eventos
                     .into_iter()
@@ -1111,12 +1124,18 @@ fn resumo_de_partitura(
                                 nota: mir_engine::baixo::nome(n.midi),
                                 corda: n.corda,
                                 traste: n.traste,
+                                conferir: relogio.a_conferir.contains(&(
+                                    barra,
+                                    e.inicio_ticks,
+                                    n.midi,
+                                )),
                             })
                             .collect(),
                     })
                     .collect(),
             })
             .collect(),
+        fim_s,
         notas_fora_da_afinacao,
         notas_fora_da_grade,
         notas_cortadas_no_compasso,
@@ -1247,6 +1266,7 @@ pub fn notacao_polifonica_da_analise(
         transcricao.notas_cortadas_no_compasso as u32,
         transcricao.notas_baixa_confianca as u32,
         true,
+        &transcricao.relogio,
     ))
 }
 /// O portão de publicação da letra: o motor decide, o app obedece.
@@ -4224,6 +4244,8 @@ pub struct AcordeComPosicoes {
     pub raiz: String,
     pub sufixo: String,
     pub notas: Vec<NotaDoAcorde>,
+    /// A nota do baixo, quando a cifra escreve a barra (`F#` em `D/F#`).
+    pub baixo: Option<String>,
     pub posicoes: Vec<PosicaoAcorde>,
     /// Por que não há posição (abstenção) — `None` quando há.
     pub motivo: Option<String>,
@@ -4255,6 +4277,7 @@ pub fn dicionario_de_acordes(
                         grau: nota.grau.clone(),
                     })
                     .collect(),
+                baixo: desenhado.baixo,
                 posicoes: desenhado
                     .posicoes
                     .iter()

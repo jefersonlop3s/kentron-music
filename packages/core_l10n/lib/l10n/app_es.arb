@@ -319,7 +319,6 @@
   "audioImportAvancado": "Acordes, uno a uno",
   "audioImportObterPartitura": "Obtener partitura",
   "linhaDoBaixoTitulo": "Línea del bajo",
-  "linhaDoBaixoQuatroPorLinha": "4 notas por línea",
   "ajustesAcidentes": "Alteraciones de los cifrados",
   "ajustesAcidentesBemois": "bemoles (Eb, Ab, Bb)",
   "ajustesAcidentesSustenidos": "sostenidos (D#, G#, A#)",
@@ -347,7 +346,6 @@
   "studyBpmMenos": "bajar 1 BPM",
   "studyBpmMais": "subir 1 BPM",
   "studyClick": "Clic del metrónomo",
-  "studyLoop": "Bucle A-B",
   "studyListen": "Escuchar",
   "studyFocoMix": "Mezcla completa",
   "studyFocoCordas": "Guitarra acústica / eléctrica",
@@ -378,47 +376,15 @@
   "aderenciaTitle": "Comparar la letra con la grabación",
   "aderenciaLyrics": "Letra de la canción",
   "scoreTitle": "Partitura",
-  "scoreLoading": "Leyendo la notación del motor…",
+  "scoreLoading": "Escribiendo la partitura…",
   "scoreUnavailable": "La partitura no está disponible para esta grabación.",
-  "scoreAbstained": "El motor no tiene una cuadrícula de compás fiable para esta grabación, así que no dibuja compases.",
+  "scoreAbstained": "No se puede saber con certeza dónde empieza cada compás en esta grabación. Por eso no se escribió la partitura.",
   "scoreSourceMissing": "Abre la partitura a partir del análisis de una grabación.",
   "scoreViewScore": "Partitura",
   "scoreViewTab": "Tablatura",
-  "scoreTime": "Compás",
-  "scoreKey": "Tono",
-  "scoreBars": "Compases",
-  "scoreNotes": "Notas",
-  "scoreInstrument": "Instrumento",
-  "scoreNoEvents": "El motor no encontró notas ni acordes en esta grabación.",
-  "scorePolyphonicOpen": "Partitura polifónica (piano)",
-  "scorePolyphonicLoading": "Preparando la partitura polifónica…",
-  "scorePolyphonicUnavailable": "El motor no pudo transcribir la partitura polifónica de esta grabación.",
-  "scoreShowBassChart": "Cifrado y bajo",
-  "scorePolyphonicLowConfidence": "{n} nota(s) de baja confianza",
-  "@scorePolyphonicLowConfidence": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "scoreActiveBar": "Compás {atual} de {total}",
+  "scoreNoEvents": "No se encontraron notas ni acordes en esta grabación.",
   "scorePlayerError": "No se pudo abrir la grabación.",
-  "scorePrefsSaveFailed": "No se pudo guardar la velocidad de la partitura",
-  "scoreIssues": "{fora} fuera de afinación · {grade} fuera de la cuadrícula · {cortadas} cortada(s) en el compás",
-  "@scoreIssues": {
-    "placeholders": {
-      "fora": {
-        "type": "int"
-      },
-      "grade": {
-        "type": "int"
-      },
-      "cortadas": {
-        "type": "int"
-      }
-    }
-  },
+  "scorePrefsSaveFailed": "No se pudo guardar el tempo",
   "aderenciaCopiarLetra": "Copiar la letra aquí",
   "aderenciaTranscription": "Lo que se oye en la grabación",
   "aderenciaMeasure": "Comparar",
@@ -1907,5 +1873,54 @@
   "primeiroUsoLetrasComH": "Letras, con H en lugar de B (alemán)",
   "primeiroUsoNotacaoDepois": "Puedes cambiarlo cuando quieras, en Ajustes.",
   "licencaDeclaro": "Las cifras y letras que yo traiga son mi responsabilidad",
-  "licencaDeclaroAjuda": "La app anota de dónde vino cada una."
+  "licencaDeclaroAjuda": "La app anota de dónde vino cada una.",
+  "scoreViewPiano": "Piano",
+  "scoreBass": "Bajo",
+  "scorePianoLoading": "Buscando las notas del piano…",
+  "scorePianoUnavailable": "No se pudo escribir la partitura de piano de esta grabación.",
+  "scorePianoHint": "Funciona mejor cuando el piano toca solo. La primera vez, el dispositivo necesita internet.",
+  "scoreCheck": "{n, plural, one{1 nota para revisar} other{{n} notas para revisar}}",
+  "@scoreCheck": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreCheckAt": "{atual} de {total}: {nota}, compás {compasso}",
+  "@scoreCheckAt": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "nota": {
+        "type": "String"
+      },
+      "compasso": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreLeftOut": "{n, plural, one{1 nota no cupo en esta partitura} other{{n} notas no cupieron en esta partitura}}",
+  "@scoreLeftOut": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "linhaDoBaixoLegenda": "—  la nota sigue     ·  silencio",
+  "linhaDoBaixoParte": "Parte {nome}",
+  "@linhaDoBaixoParte": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "linhaDoBaixoSemCompasso": "El compás de esta grabación no quedó claro. Las notas están en el orden en que suenan.",
+  "linhaDoBaixoVazia": "No se encontraron notas de bajo en esta grabación."
 }

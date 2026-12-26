@@ -3134,6 +3134,15 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
   final CoreL10n l10n;
   final String? caminho;
 
+  /// O nome da música, quando a gravação o diz; vazio quando não diz.
+  String get _tituloDaGravacao {
+    final partes = partesDaGravacao(
+      metadados: resumo.metadados,
+      caminho: caminho ?? '',
+    );
+    return partes.vazia ? '' : partes.titulo;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
@@ -3303,44 +3312,36 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
           ),
         if (resumo.linhaBaixo.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
-          // A linha do baixo (texto + desenho) saiu da tela de análise: o
-          // botão "Obter partitura" leva à partitura limpa em compassos e o
-          // botão "Linha do baixo" à lista limpa de 4 notas por linha
-          // (decisão do dono, 2026-12-20).
+          // A linha do baixo saiu da tela de análise (dono, 2026-12-20): um botão
+          // leva à partitura e o outro à linha do baixo, compasso a compasso.
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: <Widget>[
               OutlinedButton.icon(
                 key: const Key('audio-import-obter-partitura'),
-                onPressed: () {
-                  final partes = partesDaGravacao(
-                    metadados: resumo.metadados,
-                    caminho: caminho ?? '',
-                  );
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ScorePage(
-                        caminho: caminho,
-                        titulo: partes.vazia ? '' : partes.titulo,
-                      ),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ScorePage(
+                      caminho: caminho,
+                      titulo: _tituloDaGravacao,
                     ),
-                  );
-                },
+                  ),
+                ),
                 icon: const Icon(Icons.music_note_outlined, size: 18),
                 label: Text(l10n.audioImportObterPartitura),
               ),
               OutlinedButton.icon(
                 key: const Key('audio-import-linha-do-baixo'),
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => LinhaDoBaixoPage(
-                        notas: resumo.linhaBaixo,
-                      ),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LinhaDoBaixoPage(
+                      resumo: resumo,
+                      caminho: caminho,
+                      titulo: _tituloDaGravacao,
                     ),
-                  );
-                },
+                  ),
+                ),
                 icon: const Icon(Icons.format_list_numbered, size: 18),
                 label: Text(l10n.linhaDoBaixoTitulo),
               ),

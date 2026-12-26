@@ -18,7 +18,7 @@
 //!    conferir. Nota fora do braço não é silenciada: é contada em
 //!    [`Transcricao::notas_fora_da_afinacao`].
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use notation_bundle::chordpro::metro_valido;
 use notation_bundle::notacao::{
@@ -50,6 +50,18 @@ pub struct Transcricao {
     /// Notas cuja duração foi cortada na borda do compasso (ou empurrada para
     /// não sobrepor a anterior na mesma barra).
     pub notas_cortadas_no_compasso: usize,
+    /// Quando, na gravação, cada compasso acontece.
+    pub relogio: RelogioDosCompassos,
+}
+
+/// Onde os compassos caem na gravação, e quais notas o músico deve conferir.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RelogioDosCompassos {
+    /// O segundo em que cada compasso começa, e por último o fim do derradeiro:
+    /// sempre um a mais que os compassos.
+    pub bordas_s: Vec<f32>,
+    /// As notas escritas com alguma dúvida: `(compasso, tick, altura)`.
+    pub a_conferir: BTreeSet<(usize, u32, u8)>,
 }
 
 /// Posição mais econômica de uma altura MIDI numa afinação de cordas soltas.
@@ -232,23 +244,31 @@ pub fn transcrever(relatorio: &Report, titulo: &str) -> Result<Transcricao, Stri
     }
 
     let mut tem_notas = false;
+    let mut a_conferir = BTreeSet::new();
     for (indice, mut lista) in por_barra.into_iter().enumerate() {
         lista.sort_by_key(|(inicio, _, _)| *inicio);
         let mut cursor = 0u32;
         for (inicio, mut duracao, nota) in lista {
+            let original = inicio;
             let mut inicio = inicio;
             if inicio < cursor {
                 inicio = cursor;
                 notas_cortadas_no_compasso += 1;
             }
             if inicio >= ticks_barra {
-                notas_cortadas_no_compasso += 1;
+                // Não sobrou lugar no compasso: a nota fica de fora, e é assim
+                // que ela conta.
+                notas_fora_da_grade += 1;
                 continue;
+            }
+            if inicio != original {
+                a_conferir.insert((indice, inicio, nota.midi));
             }
             let disponivel = ticks_barra - inicio;
             if duracao > disponivel {
                 duracao = disponivel;
                 notas_cortadas_no_compasso += 1;
+                a_conferir.insert((indice, inicio, nota.midi));
             }
             let duracao = duracao.max(1);
             barras[indice].push(EventoNotado {
@@ -300,6 +320,12 @@ pub fn transcrever(relatorio: &Report, titulo: &str) -> Result<Transcricao, Stri
         notas_fora_da_afinacao,
         notas_fora_da_grade,
         notas_cortadas_no_compasso,
+        relogio: RelogioDosCompassos {
+            bordas_s: (0..=n_barras)
+                .map(|barra| inicio_s + barra as f32 * compasso_s)
+                .collect(),
+            a_conferir,
+        },
     })
 }
 
@@ -336,6 +362,8 @@ pub struct TranscricaoPolifonica {
     /// Votos no compasso vencedor / total de blocos de 50 pulsos.
     pub votos_do_compasso: usize,
     pub total_de_blocos: usize,
+    /// Quando, na gravação, cada compasso acontece.
+    pub relogio: RelogioDosCompassos,
 }
 
 /// Portão de confiança da grade contínua (usado antes de rodar a inferência).
@@ -480,8 +508,10 @@ pub fn montar_partitura_polifonica(
     let mut notas_fora_da_grade = 0usize;
     let mut notas_cortadas_no_compasso = 0usize;
     let mut notas_baixa_confianca = 0usize;
+    let mut a_conferir = BTreeSet::new();
     for nota in notas {
-        if nota.ataque < ATAQUE_BAIXA_CONFIANCA {
+        let fraca = nota.ataque < ATAQUE_BAIXA_CONFIANCA;
+        if fraca {
             notas_baixa_confianca += 1;
         }
         let Some(pos_ini) = tempo_para_posicao_em_batidas(&tempos, nota.inicio_s) else {
@@ -502,6 +532,9 @@ pub fn montar_partitura_polifonica(
         let duracao = bruto.min(disponivel);
         if bruto > disponivel {
             notas_cortadas_no_compasso += 1;
+        }
+        if fraca || bruto > disponivel {
+            a_conferir.insert((barra, tick, nota.midi));
         }
         por_barra[barra].push((tick, duracao, nota.midi));
     }
@@ -574,6 +607,10 @@ pub fn montar_partitura_polifonica(
         margem_grade: grade.margem_compasso,
         votos_do_compasso,
         total_de_blocos: grade.votos_dos_blocos.len(),
+        relogio: RelogioDosCompassos {
+            bordas_s: (0..=n_barras).map(|barra| tempos[i0 + barra * k]).collect(),
+            a_conferir,
+        },
     })
 }
 
@@ -715,6 +752,15 @@ mod tests {
         assert_eq!(t.margem_grade, 0.2);
         assert_eq!(t.votos_do_compasso, 4);
         assert_eq!(t.total_de_blocos, 4);
+        // Cada compasso no segundo em que ele acontece, com o fim do último.
+        assert_eq!(t.relogio.bordas_s, vec![0.0, 2.5, 5.0, 7.5, 10.0]);
+        // A cortada na borda está marcada para conferir, no lugar onde foi escrita.
+        assert!(
+            t.relogio
+                .a_conferir
+                .iter()
+                .any(|&(barra, tick, _)| (barra, tick) == (0, 18))
+        );
     }
 
     #[test]

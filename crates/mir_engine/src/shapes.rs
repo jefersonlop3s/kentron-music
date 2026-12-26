@@ -20,10 +20,7 @@
 
 use std::str::FromStr;
 
-use notation_bundle::chord_naming::Chord;
-
-use crate::baixo;
-use crate::chords::nome_da_classe;
+use notation_bundle::chord_naming::{Chord, Note};
 
 /// A casa mais aguda que a busca considera.
 ///
@@ -83,6 +80,8 @@ pub struct AcordeDesenhado {
     pub sufixo: String,
     /// As notas que formam o acorde, da fundamental para cima.
     pub notas: Vec<NotaDoAcorde>,
+    /// A nota do baixo, quando a cifra escreve a barra (`F#` em `D/F#`).
+    pub baixo: Option<String>,
     /// As posições, da mais fácil para a mais difícil.
     pub posicoes: Vec<Posicao>,
     /// Por que não há posição — `None` quando há.
@@ -100,11 +99,11 @@ fn intervalos(sufixo: &str) -> Option<&'static [u8]> {
         "m" | "min" => &[0, 3, 7],
         "7" => &[0, 4, 7, 10],
         "m7" | "min7" => &[0, 3, 7, 10],
-        "maj7" | "M7" | "Δ7" | "Δ" => &[0, 4, 7, 11],
+        "maj7" | "M7" | "7M" | "Δ7" | "Δ" => &[0, 4, 7, 11],
         "6" => &[0, 4, 7, 9],
         "m6" | "min6" => &[0, 3, 7, 9],
         "sus2" => &[0, 2, 7],
-        "sus4" | "sus" => &[0, 5, 7],
+        "sus4" | "sus" | "4" => &[0, 5, 7],
         "7sus4" => &[0, 5, 7, 10],
         "dim" | "°" => &[0, 3, 6],
         "dim7" | "°7" => &[0, 3, 6, 9],
@@ -136,6 +135,54 @@ fn grau(intervalo: u8) -> &'static str {
         11 => "7",
         14 => "9",
         _ => "?",
+    }
+}
+
+/// Quantas letras acima da fundamental o grau fica (terça = 2, quinta = 4).
+fn letras_do_grau(intervalo: u8) -> usize {
+    match intervalo {
+        0 => 0,
+        1 | 2 | 14 => 1,
+        3 | 4 => 2,
+        5 => 3,
+        6..=8 => 4,
+        9 => 5,
+        _ => 6,
+    }
+}
+
+/// Como cada altura se escreve **neste** acorde: as notas dele, e o baixo da
+/// barra como a cifra o escreveu.
+struct Grafia {
+    fundamental: Note,
+    notas: Vec<Note>,
+    baixo: Option<Note>,
+}
+
+impl Grafia {
+    fn nova(fundamental: Note, intervalos: &[u8], baixo: Option<Note>) -> Self {
+        Self {
+            fundamental,
+            notas: intervalos
+                .iter()
+                .map(|&i| fundamental.acima(i32::from(i), letras_do_grau(i)))
+                .collect(),
+            baixo,
+        }
+    }
+
+    /// O nome com oitava da nota que a corda toca (`F#2`).
+    fn com_oitava(&self, midi: u8) -> String {
+        let classe = i32::from(midi) % 12;
+        let nota = self
+            .baixo
+            .iter()
+            .chain(&self.notas)
+            .find(|nota| nota.pitch_class() == classe)
+            .copied()
+            .unwrap_or(self.fundamental);
+        let oitava = (i32::from(midi) - i32::from(nota.accidental)).div_euclid(12) - 1;
+        format!("{nota}{oitava}")
     }
 }
 
@@ -171,6 +218,7 @@ pub fn desenhar(acorde: &str, abertura_hz: &[f32]) -> AcordeDesenhado {
         raiz: String::new(),
         sufixo: String::new(),
         notas: Vec::new(),
+        baixo: None,
         posicoes: Vec::new(),
         motivo: None,
     };
@@ -188,23 +236,28 @@ pub fn desenhar(acorde: &str, abertura_hz: &[f32]) -> AcordeDesenhado {
         .bass
         .map(|nota| usize::try_from(nota.pitch_class()).unwrap_or(0) % 12);
 
-    resultado.raiz = nome_da_classe(raiz).to_owned();
+    resultado.raiz = parsed.root.to_string();
+    resultado.baixo = parsed.bass.map(|nota| nota.to_string());
     resultado.sufixo = sufixo.clone();
 
     let Some(intervalos) = intervalos(&sufixo) else {
         resultado.notas = vec![NotaDoAcorde {
-            nota: nome_da_classe(raiz).to_owned(),
+            nota: parsed.root.to_string(),
             grau: grau(0).to_owned(),
         }];
         resultado.motivo = Some(format!("sufixo não reconhecido: {sufixo:?}"));
         return resultado;
     };
 
-    // As notas do acorde, na grafia da cifra (bemóis), com o grau de cada uma.
-    resultado.notas = intervalos
+    // As notas do acorde escritas como a cifra o escreveu: a terça de `D` é `F#`,
+    // a de `Db` é `F`, e nunca uma tabela só de bemóis.
+    let grafia = Grafia::nova(parsed.root, intervalos, parsed.bass);
+    resultado.notas = grafia
+        .notas
         .iter()
-        .map(|&intervalo| NotaDoAcorde {
-            nota: nome_da_classe((raiz + usize::from(intervalo)) % 12).to_owned(),
+        .zip(intervalos)
+        .map(|(nota, &intervalo)| NotaDoAcorde {
+            nota: nota.to_string(),
             grau: grau(intervalo).to_owned(),
         })
         .collect();
@@ -224,7 +277,7 @@ pub fn desenhar(acorde: &str, abertura_hz: &[f32]) -> AcordeDesenhado {
         return resultado;
     }
 
-    resultado.posicoes = posicoes(raiz, intervalos, baixo, &abertura);
+    resultado.posicoes = posicoes(raiz, intervalos, baixo, &abertura, &grafia);
     if resultado.posicoes.is_empty() {
         resultado.motivo = Some(format!(
             "sem posição com a fundamental no baixo em {} casas",
@@ -371,7 +424,13 @@ fn pontuar(
 pub const POSICOES_POR_ACORDE: usize = 3;
 
 /// A busca: todas as combinações válidas, ordenadas pelo esforço.
-fn posicoes(raiz: usize, intervalos: &[u8], baixo: Option<usize>, abertura: &[u8]) -> Vec<Posicao> {
+fn posicoes(
+    raiz: usize,
+    intervalos: &[u8],
+    baixo: Option<usize>,
+    abertura: &[u8],
+    grafia: &Grafia,
+) -> Vec<Posicao> {
     let classes_do_acorde = classes(raiz, intervalos);
     let essenciais = essenciais(raiz, intervalos);
     let baixo_alvo = baixo.unwrap_or(raiz);
@@ -386,7 +445,10 @@ fn posicoes(raiz: usize, intervalos: &[u8], baixo: Option<usize>, abertura: &[u8
                 let Some(nota) = nota_da_corda(aberta, casa) else {
                     continue;
                 };
-                if classes_do_acorde.contains(&(usize::from(nota) % 12)) {
+                // O baixo da barra pode ser de fora do acorde (`G/A`): ele entra
+                // como opção, e `avaliar` só o aceita na corda mais grave.
+                let classe = usize::from(nota) % 12;
+                if classes_do_acorde.contains(&classe) || classe == baixo_alvo {
                     casas.push(Some(casa));
                 }
             }
@@ -401,7 +463,9 @@ fn posicoes(raiz: usize, intervalos: &[u8], baixo: Option<usize>, abertura: &[u8
         opcoes: &opcoes,
         abertura,
         essenciais: &essenciais,
+        do_acorde: &classes_do_acorde,
         baixo_alvo,
+        grafia,
         quinta: (raiz + 7) % 12,
         tem_quinta: intervalos.contains(&7),
         candidatas: &mut candidatas,
@@ -440,7 +504,10 @@ struct Estado<'a> {
     opcoes: &'a [Vec<Option<u8>>],
     abertura: &'a [u8],
     essenciais: &'a [usize],
+    /// As classes do acorde, sem o baixo da barra.
+    do_acorde: &'a [usize],
     baixo_alvo: usize,
+    grafia: &'a Grafia,
     quinta: usize,
     /// O acorde tem quinta justa na composição? Sem ela (potência, diminuto) não
     /// faz sentido cobrar a quinta na posição.
@@ -513,6 +580,9 @@ impl Estado<'_> {
         if classes[0] != self.baixo_alvo {
             return;
         }
+        if !classes[1..].iter().all(|c| self.do_acorde.contains(c)) {
+            return;
+        }
         let (dedos, pestana) = dedos_e_pestana(self.casas);
         if dedos > 4 {
             return;
@@ -525,7 +595,7 @@ impl Estado<'_> {
             .enumerate()
             .map(|(corda, casa)| {
                 casa.and_then(|casa| nota_da_corda(self.abertura[corda], casa))
-                    .map(baixo::nome)
+                    .map(|midi| self.grafia.com_oitava(midi))
             })
             .collect();
         let casa_min = self
@@ -736,9 +806,8 @@ mod tests {
 
     fn nome_para_classe(nota: &str) -> usize {
         let sem_oitava = nota.trim_end_matches(|c: char| c.is_ascii_digit());
-        (0..12)
-            .find(|classe| nome_da_classe(*classe) == sem_oitava)
-            .expect("nota do dicionário")
+        let acorde = Chord::from_str(sem_oitava).expect("nota do dicionário");
+        usize::try_from(acorde.root.pitch_class()).expect("classe de altura")
     }
 
     #[test]
@@ -751,12 +820,61 @@ mod tests {
             .collect();
         assert_eq!(
             notas,
-            vec![("Db", "1"), ("E", "♭3"), ("Ab", "5"), ("B", "♭7")]
+            vec![("C#", "1"), ("E", "♭3"), ("G#", "5"), ("B", "♭7")]
         );
-        // A grafia acompanha a fundamental (bemóis na tecla preta) — é a mesma
-        // convenção do nome do acorde no motor.
-        assert_eq!(desenhado.raiz, "Db");
+        // A grafia é a da cifra (E-016 F5.3): quem escreveu C# lê C#.
+        assert_eq!(desenhado.raiz, "C#");
         assert_eq!(desenhado.sufixo, "m7");
+    }
+
+    fn nomes(acorde: &str) -> Vec<String> {
+        desenhar(acorde, &E_STANDARD)
+            .notas
+            .into_iter()
+            .map(|nota| nota.nota)
+            .collect()
+    }
+
+    #[test]
+    fn as_notas_saem_na_grafia_da_cifra() {
+        assert_eq!(nomes("D/F#"), ["D", "F#", "A"]);
+        assert_eq!(nomes("Db"), ["Db", "F", "Ab"]);
+        assert_eq!(nomes("E7"), ["E", "G#", "B", "D"]);
+        assert_eq!(nomes("Bbm"), ["Bb", "Db", "F"]);
+        assert_eq!(nomes("F#maj7"), ["F#", "A#", "C#", "E#"]);
+        assert_eq!(nomes("Cadd9"), ["C", "E", "G", "D"]);
+        // Dobrado acidente vira a grafia que se lê.
+        assert_eq!(nomes("Cdim7"), ["C", "Eb", "Gb", "A"]);
+        assert_eq!(nomes("G#aug"), ["G#", "B#", "E"]);
+    }
+
+    #[test]
+    fn o_baixo_da_barra_vem_como_na_cifra() {
+        let desenhado = primeira("D/F#", &E_STANDARD);
+        assert_eq!(desenhado.baixo.as_deref(), Some("F#"));
+        assert_eq!(
+            desenhado.posicoes[0].notas.iter().flatten().next().unwrap(),
+            "F#2"
+        );
+        assert_eq!(desenhar("D", &E_STANDARD).baixo, None);
+    }
+
+    #[test]
+    fn baixo_de_fora_do_acorde_tambem_tem_desenho() {
+        let desenhado = primeira("G/A", &E_STANDARD);
+        for posicao in &desenhado.posicoes {
+            let classes: Vec<usize> = posicao
+                .notas
+                .iter()
+                .flatten()
+                .map(|nota| nome_para_classe(nota))
+                .collect();
+            assert_eq!(classes[0], 9, "G/A sem o lá no baixo");
+            assert!(
+                classes[1..].iter().all(|c| [7, 11, 2].contains(c)),
+                "o baixo da barra só entra na corda mais grave: {classes:?}"
+            );
+        }
     }
 
     #[test]

@@ -143,6 +143,52 @@ class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
+/// Uma escolha entre poucas opções, todas à vista: botões lado a lado, com 48 px
+/// de altura e a largura da tela. O nome que não cabe diminui, não corta.
+class EscolhaEmLinha<T extends Object> extends StatelessWidget {
+  const EscolhaEmLinha({
+    super.key,
+    required this.opcoes,
+    required this.valor,
+    required this.aoEscolher,
+  });
+
+  /// O valor, a chave do botão e o nome escrito nele.
+  final List<(T, String, String)> opcoes;
+  final T valor;
+  final ValueChanged<T> aoEscolher;
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<T>(
+    expandedInsets: EdgeInsets.zero,
+    showSelectedIcon: false,
+    style: SegmentedButton.styleFrom(
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      // Escolha é verde: o tema do Material pintaria a escolhida de dourado.
+      selectedBackgroundColor: KentronColors.primaryContainer,
+      selectedForegroundColor: KentronColors.textPrimary,
+      textStyle: const TextStyle(
+        fontFamily: KentronType.sans,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    segments: <ButtonSegment<T>>[
+      for (final (opcao, chave, nome) in opcoes)
+        ButtonSegment<T>(
+          value: opcao,
+          label: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(nome, key: Key(chave), maxLines: 1),
+          ),
+        ),
+    ],
+    selected: <T>{valor},
+    onSelectionChanged: (escolha) => aoEscolher(escolha.first),
+  );
+}
+
 /// O nome da tela na barra, **sempre inteiro**: quebra em duas linhas quando
 /// precisa e só diminui quando nem assim cabe. Nunca termina em reticências.
 ///

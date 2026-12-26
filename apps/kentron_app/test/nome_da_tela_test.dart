@@ -39,6 +39,8 @@ import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'suporte/analise_de_teste.dart';
+
 const _musica = 'Quando a Manhã Chegar Outra Vez na Cidade';
 
 const _evento = EventoAgenda(
@@ -89,7 +91,7 @@ final Map<String, Widget Function(CoreL10n)> _telas =
       'evento': (_) => const EventoDaAgendaPage(evento: _evento),
       'monitor': (_) => const MonitorDeProjecaoPage(song: _cifra),
       'linha-do-baixo': (_) =>
-          const LinhaDoBaixoPage(notas: <NotaLinhaBaixo>[]),
+          LinhaDoBaixoPage(resumo: analiseDeTeste()),
       'importar-export': (_) => const ImportarExportPage(),
       'editor-de-evento': (_) => const AgendaEditorPage(),
       'importar-agenda': (_) => const ImportarAgendaPage(arquivo: '/x'),

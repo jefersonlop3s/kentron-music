@@ -8385,6 +8385,7 @@ impl SseDecode for crate::bridge::AcordeComPosicoes {
         let mut var_raiz = <String>::sse_decode(deserializer);
         let mut var_sufixo = <String>::sse_decode(deserializer);
         let mut var_notas = <Vec<crate::bridge::NotaDoAcorde>>::sse_decode(deserializer);
+        let mut var_baixo = <Option<String>>::sse_decode(deserializer);
         let mut var_posicoes = <Vec<crate::bridge::PosicaoAcorde>>::sse_decode(deserializer);
         let mut var_motivo = <Option<String>>::sse_decode(deserializer);
         return crate::bridge::AcordeComPosicoes {
@@ -8392,6 +8393,7 @@ impl SseDecode for crate::bridge::AcordeComPosicoes {
             raiz: var_raiz,
             sufixo: var_sufixo,
             notas: var_notas,
+            baixo: var_baixo,
             posicoes: var_posicoes,
             motivo: var_motivo,
         };
@@ -8636,8 +8638,10 @@ impl SseDecode for crate::revisoes::ClasseDaRecebida {
 impl SseDecode for crate::bridge::CompassoNotacao {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_inicioS = <f32>::sse_decode(deserializer);
         let mut var_eventos = <Vec<crate::bridge::EventoNotacao>>::sse_decode(deserializer);
         return crate::bridge::CompassoNotacao {
+            inicio_s: var_inicioS,
             eventos: var_eventos,
         };
     }
@@ -10139,11 +10143,13 @@ impl SseDecode for crate::bridge::NotaNotacao {
         let mut var_nota = <String>::sse_decode(deserializer);
         let mut var_corda = <Option<u8>>::sse_decode(deserializer);
         let mut var_traste = <Option<u8>>::sse_decode(deserializer);
+        let mut var_conferir = <bool>::sse_decode(deserializer);
         return crate::bridge::NotaNotacao {
             midi: var_midi,
             nota: var_nota,
             corda: var_corda,
             traste: var_traste,
+            conferir: var_conferir,
         };
     }
 }
@@ -10159,6 +10165,7 @@ impl SseDecode for crate::bridge::NotacaoResumo {
         let mut var_instrumento = <String>::sse_decode(deserializer);
         let mut var_afinacao = <Vec<u8>>::sse_decode(deserializer);
         let mut var_compassos = <Vec<crate::bridge::CompassoNotacao>>::sse_decode(deserializer);
+        let mut var_fimS = <f32>::sse_decode(deserializer);
         let mut var_notasForaDaAfinacao = <u32>::sse_decode(deserializer);
         let mut var_notasForaDaGrade = <u32>::sse_decode(deserializer);
         let mut var_notasCortadasNoCompasso = <u32>::sse_decode(deserializer);
@@ -10173,6 +10180,7 @@ impl SseDecode for crate::bridge::NotacaoResumo {
             instrumento: var_instrumento,
             afinacao: var_afinacao,
             compassos: var_compassos,
+            fim_s: var_fimS,
             notas_fora_da_afinacao: var_notasForaDaAfinacao,
             notas_fora_da_grade: var_notasForaDaGrade,
             notas_cortadas_no_compasso: var_notasCortadasNoCompasso,
@@ -11962,6 +11970,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::AcordeComPosicoes {
             self.raiz.into_into_dart().into_dart(),
             self.sufixo.into_into_dart().into_dart(),
             self.notas.into_into_dart().into_dart(),
+            self.baixo.into_into_dart().into_dart(),
             self.posicoes.into_into_dart().into_dart(),
             self.motivo.into_into_dart().into_dart(),
         ]
@@ -12282,7 +12291,11 @@ impl flutter_rust_bridge::IntoIntoDart<crate::revisoes::ClasseDaRecebida>
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::CompassoNotacao {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [self.eventos.into_into_dart().into_dart()].into_dart()
+        [
+            self.inicio_s.into_into_dart().into_dart(),
+            self.eventos.into_into_dart().into_dart(),
+        ]
+        .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
@@ -13323,6 +13336,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::NotaNotacao {
             self.nota.into_into_dart().into_dart(),
             self.corda.into_into_dart().into_dart(),
             self.traste.into_into_dart().into_dart(),
+            self.conferir.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -13345,6 +13359,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::NotacaoResumo {
             self.instrumento.into_into_dart().into_dart(),
             self.afinacao.into_into_dart().into_dart(),
             self.compassos.into_into_dart().into_dart(),
+            self.fim_s.into_into_dart().into_dart(),
             self.notas_fora_da_afinacao.into_into_dart().into_dart(),
             self.notas_fora_da_grade.into_into_dart().into_dart(),
             self.notas_cortadas_no_compasso.into_into_dart().into_dart(),
@@ -14742,6 +14757,7 @@ impl SseEncode for crate::bridge::AcordeComPosicoes {
         <String>::sse_encode(self.raiz, serializer);
         <String>::sse_encode(self.sufixo, serializer);
         <Vec<crate::bridge::NotaDoAcorde>>::sse_encode(self.notas, serializer);
+        <Option<String>>::sse_encode(self.baixo, serializer);
         <Vec<crate::bridge::PosicaoAcorde>>::sse_encode(self.posicoes, serializer);
         <Option<String>>::sse_encode(self.motivo, serializer);
     }
@@ -14909,6 +14925,7 @@ impl SseEncode for crate::revisoes::ClasseDaRecebida {
 impl SseEncode for crate::bridge::CompassoNotacao {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.inicio_s, serializer);
         <Vec<crate::bridge::EventoNotacao>>::sse_encode(self.eventos, serializer);
     }
 }
@@ -16039,6 +16056,7 @@ impl SseEncode for crate::bridge::NotaNotacao {
         <String>::sse_encode(self.nota, serializer);
         <Option<u8>>::sse_encode(self.corda, serializer);
         <Option<u8>>::sse_encode(self.traste, serializer);
+        <bool>::sse_encode(self.conferir, serializer);
     }
 }
 
@@ -16053,6 +16071,7 @@ impl SseEncode for crate::bridge::NotacaoResumo {
         <String>::sse_encode(self.instrumento, serializer);
         <Vec<u8>>::sse_encode(self.afinacao, serializer);
         <Vec<crate::bridge::CompassoNotacao>>::sse_encode(self.compassos, serializer);
+        <f32>::sse_encode(self.fim_s, serializer);
         <u32>::sse_encode(self.notas_fora_da_afinacao, serializer);
         <u32>::sse_encode(self.notas_fora_da_grade, serializer);
         <u32>::sse_encode(self.notas_cortadas_no_compasso, serializer);

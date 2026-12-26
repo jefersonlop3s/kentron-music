@@ -134,6 +134,32 @@ impl Note {
         (self.letter.pitch_class() + i32::from(self.accidental)).rem_euclid(12)
     }
 
+    /// A nota `semitons` acima desta, escrita na letra que o grau pede.
+    ///
+    /// `letras` é a distância entre as letras (terça = 2, quinta = 4). É o que faz a
+    /// terça de `D` ser `F#`, e não `Gb`. Quando a letra certa pediria dobrado
+    /// sustenido ou dobrado bemol, sai a grafia de um acidente só: `A`, e não `Bbb`.
+    #[must_use]
+    pub fn acima(self, semitons: i32, letras: usize) -> Self {
+        let classe = (self.pitch_class() + semitons).rem_euclid(12);
+        let letra = Letter::from_index(self.letter.index() + letras);
+        let mut acidente = (classe - letra.pitch_class()).rem_euclid(12);
+        if acidente > 6 {
+            acidente -= 12;
+        }
+        if acidente.abs() <= 1 {
+            return Self::new(letra, i8::try_from(acidente).unwrap_or(0));
+        }
+        // A letra vizinha, na direção do acidente, escreve a mesma altura.
+        let vizinha = if acidente > 0 { 1 } else { 6 };
+        let letra = Letter::from_index(letra.index() + vizinha);
+        let mut resto = (classe - letra.pitch_class()).rem_euclid(12);
+        if resto > 6 {
+            resto -= 12;
+        }
+        Self::new(letra, i8::try_from(resto).unwrap_or(0))
+    }
+
     /// Writes the note in `system`.
     ///
     /// `key` is the tonic of the major scale used as reference by

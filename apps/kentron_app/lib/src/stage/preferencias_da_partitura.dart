@@ -3,23 +3,23 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kentron_app/src/stage/idioma.dart' show arquivoDeAjustes;
 
-/// As velocidades que o player da partitura oferece (0,5×, 0,75× e 1×).
-const List<double> kVelocidadesDaPartitura = <double>[0.5, 0.75, 1.0];
+/// Até onde o andamento da partitura e da linha do baixo vai: da quarta parte ao
+/// dobro da gravação.
+const double kVelocidadeMinima = 0.25;
+const double kVelocidadeMaxima = 2;
 
 /// A chave no `ajustes.json` — nome estável, separado das outras telas.
 const String chaveVelocidadeDaPartitura = 'score_velocidade';
 
 double normalizarVelocidadeDaPartitura(Object? valor) {
-  if (valor is num) {
-    for (final conhecida in kVelocidadesDaPartitura) {
-      if ((valor - conhecida).abs() < 1e-9) return conhecida;
-    }
+  if (valor is num && valor >= kVelocidadeMinima && valor <= kVelocidadeMaxima) {
+    return valor.toDouble();
   }
   return 1.0;
 }
 
 /// Lê a velocidade da partitura do `ajustes.json` de [raiz] (ou da pasta do
-/// app). Ausente, corrompido ou fora do catálogo cai em **1×**, sem derrubar a
+/// app). Ausente, corrompido ou fora da faixa cai em **1×**, sem derrubar a
 /// tela — um ajuste inválido não pode impedir o músico de tocar.
 double carregarVelocidadeDaPartitura({String? raiz}) {
   if (kIsWeb) return 1.0;

@@ -15,6 +15,7 @@ import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
+import 'package:kentron_app/src/stage/score_renderer.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// WAV PCM 16-bit mono com um tom de 440 Hz.
@@ -49,13 +50,20 @@ Uint8List _wav(double segundos, int taxa) {
 
 NotacaoResumo _notacao() {
   const compasso = CompassoNotacao(
+    inicioS: 0,
     eventos: <EventoNotacao>[
       EventoNotacao(
         inicioTicks: 0,
         duracaoTicks: 4,
         acorde: 'C',
         notas: <NotaNotacao>[
-          NotaNotacao(midi: 43, nota: 'G2', corda: 1, traste: 0),
+          NotaNotacao(
+            midi: 43,
+            nota: 'G2',
+            corda: 1,
+            traste: 0,
+            conferir: false,
+          ),
         ],
       ),
       EventoNotacao(
@@ -63,7 +71,13 @@ NotacaoResumo _notacao() {
         duracaoTicks: 4,
         acorde: 'G',
         notas: <NotaNotacao>[
-          NotaNotacao(midi: 47, nota: 'B2', corda: 2, traste: 2),
+          NotaNotacao(
+            midi: 47,
+            nota: 'B2',
+            corda: 2,
+            traste: 2,
+            conferir: false,
+          ),
         ],
       ),
     ],
@@ -76,7 +90,11 @@ NotacaoResumo _notacao() {
     bpm: 120,
     instrumento: 'Contrabaixo (4 cordas)',
     afinacao: Uint8List.fromList(<int>[28, 33, 38, 43]),
-    compassos: List<CompassoNotacao>.generate(4, (_) => compasso),
+    compassos: List<CompassoNotacao>.generate(
+      4,
+      (i) => CompassoNotacao(inicioS: i * 2.0, eventos: compasso.eventos),
+    ),
+    fimS: 8,
     notasForaDaAfinacao: 0,
     notasForaDaGrade: 0,
     notasCortadasNoCompasso: 0,
@@ -125,68 +143,69 @@ void main() {
         ),
       ),
     );
-    await esperar(tester, find.byKey(const Key('score-play')));
-    expect(
-      find.byKey(const ValueKey<String>('score-cursor-0')),
-      findsOneWidget,
-    );
+    final tocar = find.byKey(const Key('estudo-tocar'));
+    final trecho = find.byKey(const Key('estudo-trecho'));
+    int? aceso() =>
+        tester.widget<ScoreRenderer>(find.byType(ScoreRenderer)).compassoAtivo;
+    Future<void> esperarCompasso(int n) async {
+      for (var i = 0; i < 500 && aceso() != n; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump();
+      }
+      expect(aceso(), n);
+    }
+
+    await esperar(tester, tocar);
+    expect(aceso(), 0);
     if (Platform.isAndroid) {
       await binding.convertFlutterSurfaceToImage();
       await tester.pumpAndSettle();
     }
     await binding.takeScreenshot('score-01-inicio');
 
-    await tester.tap(find.byKey(const Key('score-play')));
-    await tester.pump();
-    await esperar(tester, find.byKey(const ValueKey<String>('score-cursor-1')));
-    expect(find.text('Compasso 2 de 4'), findsOneWidget);
+    await tester.tap(tocar);
+    await esperarCompasso(1);
     await binding.takeScreenshot('score-02-compasso-2');
-
-    await tester.tap(find.byKey(const Key('score-play')));
-    await tester.pump();
+    await tester.tap(tocar);
     await esperar(tester, find.byTooltip('Tocar'));
 
-    // A velocidade escolhida grava no ajustes.json da raiz injetada e volta ao
+    // O andamento escolhido grava no ajustes.json da raiz injetada e volta ao
     // reabrir a partitura.
-    await tester.tap(find.byKey(const Key('score-velocidade')));
+    await tester.tap(find.byKey(const Key('estudo-andamento')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('0.75×').last);
+    await tester.tap(find.byKey(const Key('estudo-metade')));
     await tester.pumpAndSettle();
-    final ajustes = File('${pasta.path}/ajustes.json');
-    expect(ajustes.existsSync(), isTrue);
     final gravado =
-        jsonDecode(ajustes.readAsStringSync()) as Map<String, dynamic>;
-    expect(gravado['score_velocidade'], 0.75);
+        jsonDecode(File('${pasta.path}/ajustes.json').readAsStringSync())
+            as Map<String, dynamic>;
+    expect(gravado['score_velocidade'], 0.5);
+    await tester.tap(find.byKey(const Key('estudo-painel-fechar')));
+    await tester.pumpAndSettle();
 
-    // Loop A-B marcado no áudio real e a contagem de um compasso antes de
-    // retomar a reprodução.
-    await tester.tap(find.byKey(const Key('score-loop-a')));
+    // Um trecho marcado no áudio real, e a contagem antes de ele tocar.
+    void buscar(double ms) =>
+        tester.widget<Slider>(find.byType(Slider)).onChanged!(ms);
+    buscar(1000);
+    await esperar(tester, find.text('0:01'));
+    await tester.tap(trecho);
     await tester.pump();
-    await tester.tap(find.byKey(const Key('score-play')));
+    buscar(3000);
+    await esperar(tester, find.text('0:03'));
+    await tester.tap(trecho);
+    await tester.pump();
+    expect(find.text('0:01–0:03'), findsOneWidget);
+    await tester.tap(tocar);
+    await tester.pump();
+    expect(find.byKey(const Key('estudo-contagem')), findsOneWidget);
     await esperar(tester, find.byTooltip('Pausar'));
-    await tester.tap(find.byKey(const Key('score-play')));
+    expect(find.byKey(const Key('estudo-contagem')), findsNothing);
+    await tester.tap(tocar);
     await esperar(tester, find.byTooltip('Tocar'));
-    // Busca para 3 s enquanto pausado: o B fica depois do A (2 s) mesmo que o
-    // stream de posição do áudio real não tenha emitido um quadro novo.
-    tester
-        .widget<Slider>(find.byKey(const Key('score-progresso')))
-        .onChanged!(3000);
-    await esperar(tester, find.textContaining('0:03 /'));
-    await tester.tap(find.byKey(const Key('score-loop-b')));
+    await tester.tap(trecho);
     await tester.pump();
-    expect(find.textContaining('Loop A-B:'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('score-play')));
-    await tester.pump();
-    expect(find.byKey(const Key('score-contagem')), findsOneWidget);
-    await esperar(tester, find.byTooltip('Pausar'));
-    expect(find.byKey(const Key('score-contagem')), findsNothing);
-    await tester.tap(find.byKey(const Key('score-play')));
-    await esperar(tester, find.byTooltip('Tocar'));
-
-    await tester.tap(find.byKey(const Key('score-loop-clear')));
-    await tester.pump();
-    expect(find.text('Loop A-B'), findsOneWidget);
+    expect(find.text('Trecho'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
@@ -200,7 +219,7 @@ void main() {
         ),
       ),
     );
-    await esperar(tester, find.byKey(const Key('score-play')));
-    expect(find.text('0.75×'), findsOneWidget);
+    await esperar(tester, tocar);
+    expect(find.text('50%'), findsOneWidget);
   });
 }

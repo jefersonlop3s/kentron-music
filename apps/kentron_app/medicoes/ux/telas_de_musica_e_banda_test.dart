@@ -195,6 +195,7 @@ NotacaoResumo _notacao() {
     compassos: <CompassoNotacao>[
       for (var i = 0; i < 16; i++)
         CompassoNotacao(
+          inicioS: .4 + i * 2.5,
           eventos: <EventoNotacao>[
             for (var j = 0; j < 4; j++)
               EventoNotacao(
@@ -207,12 +208,14 @@ NotacaoResumo _notacao() {
                     nota: graves[i % 4].$2,
                     corda: graves[i % 4].$3,
                     traste: graves[i % 4].$4,
+                    conferir: i % 6 == 3 && j == 2,
                   ),
                 ],
               ),
           ],
         ),
     ],
+    fimS: .4 + 16 * 2.5,
     notasForaDaAfinacao: 0,
     notasForaDaGrade: 2,
     notasCortadasNoCompasso: 1,
@@ -540,7 +543,13 @@ void main() {
           criarEngine: (_) => _Player(),
         ),
       ),
-      ('linha-baixo', () => LinhaDoBaixoPage(notas: _linhaDoBaixo)),
+      ('linha-baixo', () => LinhaDoBaixoPage(
+          resumo: _analise,
+          caminho: '/tmp/mix.wav',
+          titulo: 'Rua da Estação',
+          raiz: raiz,
+          criarEngine: (_) => _Player(),
+        )),
       (
         'dicionario',
         () => const ChordDictionaryPage(

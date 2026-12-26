@@ -1459,7 +1459,6 @@
   "audioImportAvancado": "Chords, one by one",
   "audioImportObterPartitura": "Get sheet music",
   "linhaDoBaixoTitulo": "Bass line",
-  "linhaDoBaixoQuatroPorLinha": "4 notes per line",
   "ajustesAcidentes": "Chord accidentals",
   "ajustesAcidentesBemois": "flats (Eb, Ab, Bb)",
   "ajustesAcidentesSustenidos": "sharps (D#, G#, A#)",
@@ -1507,7 +1506,6 @@
   "studyBpmMenos": "decrease 1 BPM",
   "studyBpmMais": "increase 1 BPM",
   "studyClick": "Metronome click",
-  "studyLoop": "A-B loop",
   "studyListen": "Listen",
   "studyFocoMix": "Full mix",
   "studyFocoCordas": "Acoustic / electric guitar",
@@ -1555,59 +1553,17 @@
   "aderenciaTitle": "Compare the lyrics with the recording",
   "aderenciaLyrics": "Song lyrics",
   "scoreTitle": "Score",
-  "scoreLoading": "Reading the notation from the engine…",
+  "scoreLoading": "Writing the score…",
   "scoreUnavailable": "The score is not available for this recording.",
-  "scoreAbstained": "The engine has no reliable bar grid for this recording, so it does not draw bars.",
+  "scoreAbstained": "It is not possible to tell for sure where each bar starts in this recording, so the score was not written.",
   "scoreSourceMissing": "Open the score from the analysis of a recording.",
   "scoreViewScore": "Score",
   "scoreViewTab": "Tablature",
-  "scoreTime": "Time",
-  "scoreKey": "Key",
-  "scoreBars": "Bars",
-  "scoreNotes": "Notes",
-  "scoreInstrument": "Instrument",
-  "scoreNoEvents": "The engine found no notes or chords in this recording.",
-  "scorePolyphonicOpen": "Polyphonic score (piano)",
-  "scorePolyphonicLoading": "Preparing the polyphonic score…",
-  "scorePolyphonicUnavailable": "The engine could not transcribe the polyphonic score for this recording.",
-  "scoreShowBassChart": "Chart and bass",
-  "scorePolyphonicLowConfidence": "{n} low-confidence note(s)",
-  "@scorePolyphonicLowConfidence": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "scoreActiveBar": "Bar {atual} of {total}",
+  "scoreNoEvents": "No notes or chords were found in this recording.",
   "scorePlayerError": "Could not open the recording.",
-  "scorePrefsSaveFailed": "Could not save the score speed",
-  "@scoreActiveBar": {
-    "placeholders": {
-      "atual": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
+  "scorePrefsSaveFailed": "The tempo could not be saved",
   "@scorePlayerError": {
     "description": "Score and Study: the audio player could not open the recording."
-  },
-  "scoreIssues": "{fora} outside tuning · {grade} outside the grid · {cortadas} clipped at the bar",
-  "@scoreIssues": {
-    "placeholders": {
-      "fora": {
-        "type": "int"
-      },
-      "grade": {
-        "type": "int"
-      },
-      "cortadas": {
-        "type": "int"
-      }
-    }
   },
   "aderenciaCopiarLetra": "Copy the lyrics here",
   "aderenciaTranscription": "What the recording says",
@@ -3903,5 +3859,54 @@
   "primeiroUsoLetrasComH": "Letters, with H in place of B (German)",
   "primeiroUsoNotacaoDepois": "You can change it anytime in Settings.",
   "licencaDeclaro": "I am responsible for the charts and lyrics I bring in",
-  "licencaDeclaroAjuda": "The app records where each one came from."
+  "licencaDeclaroAjuda": "The app records where each one came from.",
+  "scoreViewPiano": "Piano",
+  "scoreBass": "Bass",
+  "scorePianoLoading": "Looking for the piano notes…",
+  "scorePianoUnavailable": "The piano score could not be written for this recording.",
+  "scorePianoHint": "It works best when the piano plays alone. The first time, the device needs internet.",
+  "scoreCheck": "{n, plural, one{1 note for you to check} other{{n} notes for you to check}}",
+  "@scoreCheck": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreCheckAt": "{atual} of {total}: {nota}, bar {compasso}",
+  "@scoreCheckAt": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "nota": {
+        "type": "String"
+      },
+      "compasso": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreLeftOut": "{n, plural, one{1 note did not fit in this score} other{{n} notes did not fit in this score}}",
+  "@scoreLeftOut": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "linhaDoBaixoLegenda": "—  the note goes on     ·  silence",
+  "linhaDoBaixoParte": "Part {nome}",
+  "@linhaDoBaixoParte": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "linhaDoBaixoSemCompasso": "The time signature of this recording is not clear. The notes are in the order they sound.",
+  "linhaDoBaixoVazia": "No bass notes were found in this recording."
 }

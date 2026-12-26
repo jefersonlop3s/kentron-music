@@ -444,16 +444,18 @@ class AjusteDoAndamento extends StatelessWidget {
     super.key,
     required this.bpm,
     required this.bpmPedido,
-    required this.cliqueLigado,
     required this.aoMudar,
-    required this.aoLigarClique,
+    this.cliqueLigado = false,
+    this.aoLigarClique,
   });
 
   final double bpm;
   final double bpmPedido;
   final bool cliqueLigado;
   final ValueChanged<double> aoMudar;
-  final ValueChanged<bool> aoLigarClique;
+
+  /// `null` onde não há clique para ligar: a chave não aparece.
+  final ValueChanged<bool>? aoLigarClique;
 
   @override
   Widget build(BuildContext context) {
@@ -509,13 +511,14 @@ class AjusteDoAndamento extends StatelessWidget {
               opcao(const Key('estudo-original'), l10n.studyTempoOriginal, bpm),
           ],
         ),
-        SwitchListTile(
-          key: const Key('estudo-clique'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.studyClick),
-          value: cliqueLigado,
-          onChanged: aoLigarClique,
-        ),
+        if (aoLigarClique != null)
+          SwitchListTile(
+            key: const Key('estudo-clique'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.studyClick),
+            value: cliqueLigado,
+            onChanged: aoLigarClique,
+          ),
       ],
     );
   }

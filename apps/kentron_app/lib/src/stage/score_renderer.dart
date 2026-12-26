@@ -18,47 +18,53 @@ int ticksDaBarra(int numerador, int denominador) {
   return math.max(1, (16 * numerador) ~/ denominador);
 }
 
-/// Duração de um compasso em segundos, a partir do BPM da notação.
-///
-/// O BPM é o da semínima (a mesma unidade do relatório do motor): cada
-/// semicolcheia dura `60 / bpm / 4` s, e um compasso tem [ticksDaBarra]
-/// semicolcheias. `null` quando o BPM ou o compasso não são válidos.
-double? duracaoDoCompassoEmSegundos(NotacaoResumo resumo) {
-  final bpm = resumo.bpm;
-  if (!bpm.isFinite || bpm <= 0) return null;
-  if (resumo.compassoNum <= 0 || resumo.compassoDen <= 0) return null;
-  final ticks = ticksDaBarra(resumo.compassoNum, resumo.compassoDen);
-  if (ticks <= 0) return null;
-  return ticks * (60.0 / bpm) / 4.0;
-}
-
 /// O índice do compasso que **soa** em [posicao]; `null` fora dos compassos.
+///
+/// Quem diz onde cada compasso começa é o motor: a gravação pode ter introdução
+/// solta e o andamento pode variar, e uma conta pelo BPM acenderia o errado.
 int? compassoEm(NotacaoResumo resumo, Duration posicao) {
-  final duracao = duracaoDoCompassoEmSegundos(resumo);
-  if (duracao == null || resumo.compassos.isEmpty) return null;
-  final segundos = posicao.inMicroseconds / 1000000.0;
-  if (segundos < 0) return null;
-  final indice = (segundos / duracao).floor();
-  return indice < resumo.compassos.length ? indice : null;
+  final segundos = posicao.inMicroseconds / 1000000;
+  final compassos = resumo.compassos;
+  if (compassos.isEmpty || segundos >= resumo.fimS) return null;
+  final indice = compassos.lastIndexWhere((c) => c.inicioS <= segundos);
+  return indice < 0 ? null : indice;
 }
 
-/// A fração `[0, 1]` do compasso corrente em [posicao]; `null` fora dos compassos.
+/// A fração `[0, 1]` do compasso corrente em [posicao]; `null` fora deles.
 double? fracaoNoCompassoEm(NotacaoResumo resumo, Duration posicao) {
-  final duracao = duracaoDoCompassoEmSegundos(resumo);
-  if (duracao == null || resumo.compassos.isEmpty) return null;
-  final segundos = posicao.inMicroseconds / 1000000.0;
-  if (segundos < 0) return null;
-  final posicaoNoCompasso = segundos / duracao;
-  final indice = posicaoNoCompasso.floor();
-  if (indice >= resumo.compassos.length) return null;
-  return posicaoNoCompasso - indice;
+  final indice = compassoEm(resumo, posicao);
+  if (indice == null) return null;
+  final inicio = resumo.compassos[indice].inicioS;
+  final fim = indice + 1 < resumo.compassos.length
+      ? resumo.compassos[indice + 1].inicioS
+      : resumo.fimS;
+  if (fim <= inicio) return null;
+  return (posicao.inMicroseconds / 1000000 - inicio) / (fim - inicio);
 }
 
-/// Quantos compassos cabem numa linha (sistema) para a largura disponível.
-int compassosPorSistema(double largura) {
-  if (!largura.isFinite || largura <= 0) return 1;
-  return math.max(1, math.min(4, ((largura - 80) / 170).floor()));
-}
+/// Quantos compassos cabem numa linha: dois com o celular em pé, quatro deitado
+/// ou numa tela larga. Um só quando nem dois cabem sem encavalar as notas.
+int compassosPorSistema(double largura) => switch (largura) {
+  < 300 => 1,
+  < 600 => 2,
+  _ => 4,
+};
+
+/// Uma nota que o motor escreveu com dúvida, e o compasso onde ela está.
+typedef NotaParaConferir = ({int compasso, String nota});
+
+/// As notas para o músico conferir, na ordem em que soam.
+List<NotaParaConferir> notasParaConferir(NotacaoResumo resumo) =>
+    <NotaParaConferir>[
+      for (final (indice, compasso) in resumo.compassos.indexed)
+        for (final evento in _emOrdem(compasso))
+          for (final nota in evento.notas)
+            if (nota.conferir) (compasso: indice, nota: nota.nota),
+    ];
+
+List<EventoNotacao> _emOrdem(CompassoNotacao compasso) =>
+    <EventoNotacao>[...compasso.eventos]
+      ..sort((a, b) => a.inicioTicks.compareTo(b.inicioTicks));
 
 /// Se a notação tem tablatura desenhável (afinação + notas com corda/traste).
 bool temTablatura(NotacaoResumo resumo) {
@@ -73,17 +79,6 @@ bool temTablatura(NotacaoResumo resumo) {
   return false;
 }
 
-/// Quantas notas a notação carrega.
-int totalDeNotas(NotacaoResumo resumo) {
-  var total = 0;
-  for (final compasso in resumo.compassos) {
-    for (final evento in compasso.eventos) {
-      total += evento.notas.length;
-    }
-  }
-  return total;
-}
-
 /// Se a notação tem algum acorde ou nota (senão a tela diz que o motor não
 /// encontrou eventos, em vez de desenhar compassos vazios).
 bool temEventos(NotacaoResumo resumo) {
@@ -95,541 +90,396 @@ bool temEventos(NotacaoResumo resumo) {
   return false;
 }
 
-class _Tintas {
-  const _Tintas({
-    required this.pauta,
-    required this.nota,
-    required this.acorde,
-    required this.fundo,
-    required this.aviso,
-  });
-
-  final Color pauta;
-  final Color nota;
-  final Color acorde;
-  final Color fundo;
-  final Color aviso;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _Tintas &&
-      other.pauta == pauta &&
-      other.nota == nota &&
-      other.acorde == acorde &&
-      other.fundo == fundo &&
-      other.aviso == aviso;
-
-  @override
-  int get hashCode => Object.hash(pauta, nota, acorde, fundo, aviso);
-}
-
-TextPainter _texto(String texto, TextStyle estilo) => TextPainter(
-  text: TextSpan(text: texto, style: estilo),
+/// Uma nota da pauta ou da tablatura, no estilo do app.
+TextPainter _texto(
+  String texto,
+  Color cor, {
+  double tamanho = 12,
+  FontWeight peso = FontWeight.w500,
+}) => TextPainter(
+  text: TextSpan(
+    text: texto,
+    style: TextStyle(
+      color: cor,
+      fontFamily: KentronType.mono,
+      fontSize: tamanho,
+      fontWeight: peso,
+      height: 1,
+    ),
+  ),
   textDirection: TextDirection.ltr,
 )..layout();
 
-double _xNoCompasso(
-  double xBarra,
-  double larguraBarra,
-  int ticks,
-  int inicioTicks,
-) {
-  final fracao = (inicioTicks / ticks).clamp(0.0, 1.0);
-  return xBarra + 5 + fracao * math.max(1, larguraBarra - 10);
-}
-
-/// Desenha a partitura: pauta de fá (a linha do baixo), compassos, acordes
-/// acima e notas quantizadas do motor.
-class _ScoreStaffPainter extends CustomPainter {
-  const _ScoreStaffPainter({
+/// O que a pauta e a tablatura têm em comum: as linhas de compassos, o número e
+/// os acordes de cada um, o compasso aceso, o que se confere e o cursor.
+abstract class _Pintor extends CustomPainter {
+  const _Pintor({
     required this.resumo,
-    required this.tintas,
-    this.compassoAtivo,
-    this.fracaoNoCompasso,
+    required this.compassoAtivo,
+    required this.fracaoNoCompasso,
+    required this.foco,
   });
 
   final NotacaoResumo resumo;
-  final _Tintas tintas;
   final int? compassoAtivo;
   final double? fracaoNoCompasso;
 
-  static const double _margemEsq = 64;
-  static const double _margemDir = 16;
-  static const double _espaco = 7;
-  static const double _alturaSistema = 128;
+  /// O compasso da nota que a pessoa pediu para conferir.
+  final int? foco;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (resumo.compassos.isEmpty || size.width <= _margemEsq + _margemDir) {
-      return;
-    }
-    final ticks = ticksDaBarra(resumo.compassoNum, resumo.compassoDen);
-    final porSistema = compassosPorSistema(size.width);
-    final total = resumo.compassos.length;
-    final sistemas = (total + porSistema - 1) ~/ porSistema;
-    final larguraBarra = (size.width - _margemEsq - _margemDir) / porSistema;
-    const xIni = _margemEsq;
-    final xFim = size.width - _margemDir;
+  static const Color tinta = KentronColors.textPrimary;
+  static const Color pauta = Color(0xFF7B868C);
 
-    final midis = <int>[
-      for (final c in resumo.compassos)
-        for (final e in c.eventos)
-          for (final n in e.notas) n.midi,
-    ];
-    final deslocamento = BassChart.deslocamentoDaOitava(midis);
-    final linhaPauta = Paint()
-      ..color = tintas.pauta
-      ..strokeWidth = 1;
+  /// O espaço à esquerda, onde ficam a clave ou o nome das cordas. A primeira
+  /// linha leva também a fórmula de compasso.
+  double margem(int sistema);
 
-    for (var s = 0; s < sistemas; s++) {
-      final topo = 6.0 + s * _alturaSistema;
-      final pautaTopo = topo + 48;
-      final pautaBase = pautaTopo + 4 * _espaco;
-      final n = math.min(porSistema, total - s * porSistema);
-      final barraAtiva = _barraAtivaNoSistema(s, porSistema, n);
+  /// De onde a onde vão as linhas, a partir do topo do sistema.
+  (double, double) get faixa;
 
-      if (barraAtiva >= 0) {
-        final xAtivo = xIni + barraAtiva * larguraBarra;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTRB(
-              xAtivo + 1,
-              topo + 12,
-              xAtivo + larguraBarra - 1,
-              pautaBase + 8,
-            ),
-            const Radius.circular(6),
-          ),
-          Paint()..color = tintas.nota.withValues(alpha: 0.14),
-        );
-      }
+  double get alturaDoSistema;
 
-      for (var i = 0; i < 5; i++) {
-        final y = pautaTopo + i * _espaco;
-        canvas.drawLine(Offset(xIni - 12, y), Offset(xFim, y), linhaPauta);
-      }
+  void linhas(Canvas canvas, double x1, double x2, double topo, int sistema);
 
-      // Clave de fá e a fórmula de compasso no começo do sistema.
-      final clave = _texto(
-        '𝄢',
-        TextStyle(color: tintas.pauta, fontSize: 26, height: 1),
-      );
-      clave.paint(
-        canvas,
-        Offset(4, pautaTopo - 4 - clave.height / 2 + _espaco),
-      );
-      final numerador = _texto(
-        '${resumo.compassoNum}',
-        TextStyle(
-          color: tintas.nota,
-          fontFamily: KentronType.mono,
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          height: 1,
-        ),
-      );
-      final denominador = _texto(
-        '${resumo.compassoDen}',
-        TextStyle(
-          color: tintas.nota,
-          fontFamily: KentronType.mono,
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          height: 1,
-        ),
-      );
-      const xFormula = xIni - 24;
-      numerador.paint(canvas, Offset(xFormula, pautaTopo + 1));
-      denominador.paint(canvas, Offset(xFormula, pautaTopo + 2 * _espaco - 1));
-
-      for (var j = 0; j <= n; j++) {
-        final x = xIni + j * larguraBarra;
-        canvas.drawLine(Offset(x, pautaTopo), Offset(x, pautaBase), linhaPauta);
-      }
-
-      for (var j = 0; j < n; j++) {
-        final indice = s * porSistema + j;
-        final compasso = resumo.compassos[indice];
-        final xBarra = xIni + j * larguraBarra;
-
-        final numero = _texto(
-          '${indice + 1}',
-          TextStyle(
-            color: tintas.aviso,
-            fontSize: 9,
-            fontFamily: KentronType.mono,
-          ),
-        );
-        numero.paint(canvas, Offset(xBarra + 2, topo));
-
-        final eventos = <EventoNotacao>[...compasso.eventos]
-          ..sort((a, b) => a.inicioTicks.compareTo(b.inicioTicks));
-        var ultimoXAcorde = -1000.0;
-        for (final evento in eventos) {
-          final x = _xNoCompasso(
-            xBarra,
-            larguraBarra,
-            ticks,
-            evento.inicioTicks,
-          );
-          if (evento.acorde != null) {
-            final tp = _texto(
-              evento.acorde!,
-              TextStyle(
-                color: tintas.acorde,
-                fontFamily: KentronType.mono,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            );
-            var xTexto = x + 2;
-            if (xTexto < ultimoXAcorde + 4) xTexto = ultimoXAcorde + 4;
-            final limite = xBarra + larguraBarra - tp.width - 2;
-            if (xTexto > limite) {
-              xTexto = math.max(xBarra + 2, limite);
-            }
-            tp.paint(canvas, Offset(xTexto, topo + 18));
-            ultimoXAcorde = xTexto + tp.width;
-          }
-          for (final nota in evento.notas) {
-            final meio = BassChart.meiosEspacos(nota.midi) + deslocamento;
-            final y = pautaBase - meio * (_espaco / 2);
-            _linhasSuplementares(canvas, pautaBase, meio, x, linhaPauta);
-            final oval = Rect.fromCenter(
-              center: Offset(x, y),
-              width: 8.5,
-              height: 5.8,
-            );
-            final longa = evento.duracaoTicks >= ticks ~/ 2;
-            if (longa) {
-              canvas.drawOval(
-                oval,
-                Paint()
-                  ..color = tintas.nota
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = 1.4,
-              );
-            } else {
-              canvas.drawOval(oval, Paint()..color = tintas.nota);
-            }
-            if (evento.duracaoTicks < ticks) {
-              final paraCima = y > pautaTopo + 2 * _espaco;
-              final xHaste = paraCima ? x + 3.7 : x - 3.7;
-              final yHaste = paraCima ? y - 22 : y + 22;
-              canvas.drawLine(
-                Offset(xHaste, y),
-                Offset(xHaste, yHaste),
-                Paint()
-                  ..color = tintas.nota
-                  ..strokeWidth = 1.2,
-              );
-            }
-          }
-        }
-      }
-
-      if (barraAtiva >= 0 && fracaoNoCompasso != null) {
-        _desenharCursor(
-          canvas,
-          xIni + barraAtiva * larguraBarra,
-          larguraBarra,
-          ticks,
-          topo + 8,
-          pautaBase + 8,
-        );
-      }
-
-      if (deslocamento != 0) {
-        final marca = _texto(
-          deslocamento > 0 ? '8vb' : '8va',
-          TextStyle(
-            color: tintas.aviso,
-            fontSize: 10,
-            fontFamily: KentronType.mono,
-          ),
-        );
-        marca.paint(canvas, Offset(xFim - marca.width - 2, pautaBase + 8));
-      }
-    }
-  }
-
-  void _linhasSuplementares(
+  void evento(
     Canvas canvas,
-    double pautaBase,
-    int meio,
+    EventoNotacao evento,
     double x,
-    Paint linha,
-  ) {
-    if (meio < 0) {
-      for (var nivel = -2; nivel >= meio; nivel -= 2) {
-        final yLinha = pautaBase - nivel * (_espaco / 2);
-        canvas.drawLine(Offset(x - 5, yLinha), Offset(x + 5, yLinha), linha);
-      }
-    } else if (meio > 8) {
-      for (var nivel = 10; nivel <= meio; nivel += 2) {
-        final yLinha = pautaBase - nivel * (_espaco / 2);
-        canvas.drawLine(Offset(x - 5, yLinha), Offset(x + 5, yLinha), linha);
-      }
-    }
-  }
-
-  int _barraAtivaNoSistema(int sistema, int porSistema, int n) {
-    final ativo = compassoAtivo;
-    if (ativo == null || ativo < 0) return -1;
-    if (ativo ~/ porSistema != sistema) return -1;
-    final j = ativo % porSistema;
-    return j < n ? j : -1;
-  }
-
-  void _desenharCursor(
-    Canvas canvas,
-    double xBarra,
-    double larguraBarra,
+    double topo,
     int ticks,
-    double yTopo,
-    double yBase,
-  ) {
-    final fracao = fracaoNoCompasso!.clamp(0.0, 1.0);
-    final x = _xNoCompasso(
-      xBarra,
-      larguraBarra,
-      ticks,
-      (fracao * ticks).round(),
-    );
-    canvas.drawLine(
-      Offset(x, yTopo),
-      Offset(x, yBase),
-      Paint()
-        ..color = tintas.nota
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ScoreStaffPainter oldDelegate) =>
-      oldDelegate.resumo != resumo ||
-      oldDelegate.tintas != tintas ||
-      oldDelegate.compassoAtivo != compassoAtivo ||
-      oldDelegate.fracaoNoCompasso != fracaoNoCompasso;
-}
-
-/// Desenha a tablatura: uma linha por corda (da aguda no topo à grave embaixo),
-/// o número do traste no tempo e os acordes acima.
-class _ScoreTabPainter extends CustomPainter {
-  const _ScoreTabPainter({
-    required this.resumo,
-    required this.tintas,
-    this.compassoAtivo,
-    this.fracaoNoCompasso,
-  });
-
-  final NotacaoResumo resumo;
-  final _Tintas tintas;
-  final int? compassoAtivo;
-  final double? fracaoNoCompasso;
-
-  static const double _margemEsq = 38;
-  static const double _margemDir = 16;
-  static const double _espaco = 12;
-  static const double _alturaSistema = 108;
-
-  static const List<String> _nomes = <String>[
-    'C',
-    'Db',
-    'D',
-    'Eb',
-    'E',
-    'F',
-    'Gb',
-    'G',
-    'Ab',
-    'A',
-    'Bb',
-    'B',
-  ];
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (resumo.compassos.isEmpty || size.width <= _margemEsq + _margemDir) {
-      return;
-    }
     final ticks = ticksDaBarra(resumo.compassoNum, resumo.compassoDen);
     final porSistema = compassosPorSistema(size.width);
-    final total = resumo.compassos.length;
-    final sistemas = (total + porSistema - 1) ~/ porSistema;
-    final larguraBarra = (size.width - _margemEsq - _margemDir) / porSistema;
-    const xIni = _margemEsq;
-    final xFim = size.width - _margemDir;
-    final nCordas = math.max(
-      1,
-      resumo.afinacao.isEmpty ? 4 : resumo.afinacao.length,
-    );
-    final linha = Paint()
-      ..color = tintas.pauta
+    final risco = Paint()
+      ..color = pauta
       ..strokeWidth = 1;
-
-    for (var s = 0; s < sistemas; s++) {
-      final topo = 6.0 + s * _alturaSistema;
-      final linhaTopo = topo + 36;
-      final linhaBase = linhaTopo + (nCordas - 1) * _espaco;
-      final n = math.min(porSistema, total - s * porSistema);
-      final barraAtiva = _barraAtivaNoSistema(s, porSistema, n);
-
-      if (barraAtiva >= 0) {
-        final xAtivo = xIni + barraAtiva * larguraBarra;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTRB(
-              xAtivo + 1,
-              topo + 8,
-              xAtivo + larguraBarra - 1,
-              linhaBase + 8,
-            ),
-            const Radius.circular(6),
-          ),
-          Paint()..color = tintas.nota.withValues(alpha: 0.14),
-        );
-      }
-
-      for (var i = 0; i < nCordas; i++) {
-        final y = linhaTopo + i * _espaco;
-        canvas.drawLine(Offset(xIni, y), Offset(xFim, y), linha);
-        if (resumo.afinacao.isNotEmpty) {
-          final midi =
-              resumo.afinacao[resumo.afinacao.length -
-                  1 -
-                  i % resumo.afinacao.length];
-          final nome = _texto(
-            _nomes[midi % 12],
-            TextStyle(
-              color: tintas.aviso,
-              fontSize: 9,
-              fontFamily: KentronType.mono,
-            ),
-          );
-          nome.paint(canvas, Offset(8, y - nome.height / 2));
-        }
-      }
-
-      for (var j = 0; j <= n; j++) {
-        final x = xIni + j * larguraBarra;
-        canvas.drawLine(
-          Offset(x, linhaTopo - 3),
-          Offset(x, linhaBase + 3),
-          linha,
-        );
-      }
-
-      for (var j = 0; j < n; j++) {
+    final (cima, baixo) = faixa;
+    for (var s = 0; s * porSistema < resumo.compassos.length; s++) {
+      final topo = s * alturaDoSistema;
+      final esquerda = margem(s);
+      final largura = (size.width - esquerda - 1) / porSistema;
+      final quantos = math.min(
+        porSistema,
+        resumo.compassos.length - s * porSistema,
+      );
+      final fim = esquerda + quantos * largura;
+      double xDe(int coluna, double fracao) =>
+          esquerda + coluna * largura + 10 + fracao * (largura - 16);
+      for (var j = 0; j < quantos; j++) {
         final indice = s * porSistema + j;
-        final compasso = resumo.compassos[indice];
-        final xBarra = xIni + j * larguraBarra;
-        final numero = _texto(
-          '${indice + 1}',
-          TextStyle(
-            color: tintas.aviso,
-            fontSize: 9,
-            fontFamily: KentronType.mono,
-          ),
+        final caixa = RRect.fromLTRBR(
+          esquerda + j * largura + 1,
+          topo + 2,
+          esquerda + (j + 1) * largura - 1,
+          topo + baixo + 16,
+          const Radius.circular(6),
         );
-        numero.paint(canvas, Offset(xBarra + 2, topo));
-
-        final eventos = <EventoNotacao>[...compasso.eventos]
-          ..sort((a, b) => a.inicioTicks.compareTo(b.inicioTicks));
-        var ultimoXAcorde = -1000.0;
-        for (final evento in eventos) {
-          final x = _xNoCompasso(
-            xBarra,
-            larguraBarra,
-            ticks,
-            evento.inicioTicks,
+        if (indice == compassoAtivo) {
+          canvas.drawRRect(
+            caixa,
+            Paint()
+              ..color = KentronColors.primaryContainer.withValues(alpha: .45),
           );
-          if (evento.acorde != null) {
-            final tp = _texto(
-              evento.acorde!,
-              TextStyle(
-                color: tintas.acorde,
-                fontFamily: KentronType.mono,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            );
-            var xTexto = x + 2;
-            if (xTexto < ultimoXAcorde + 4) xTexto = ultimoXAcorde + 4;
-            final limite = xBarra + larguraBarra - tp.width - 2;
-            if (xTexto > limite) {
-              xTexto = math.max(xBarra + 2, limite);
-            }
-            tp.paint(canvas, Offset(xTexto, topo + 15));
-            ultimoXAcorde = xTexto + tp.width;
-          }
-          for (final nota in evento.notas) {
-            final corda = nota.corda;
-            final traste = nota.traste;
-            if (corda == null || traste == null) continue;
-            final indiceCorda = (corda - 1).clamp(0, nCordas - 1);
-            final y = linhaTopo + indiceCorda * _espaco;
-            final tp = _texto(
-              '$traste',
-              TextStyle(
-                color: tintas.nota,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                fontFamily: KentronType.mono,
-                height: 1,
-              ),
-            );
-            final fundo = RRect.fromRectAndRadius(
-              Rect.fromCenter(
-                center: Offset(x, y),
-                width: tp.width + 5,
-                height: tp.height + 3,
-              ),
-              const Radius.circular(2),
-            );
-            canvas.drawRRect(fundo, Paint()..color = tintas.fundo);
-            tp.paint(canvas, Offset(x - tp.width / 2, y - tp.height / 2));
-          }
+        }
+        if (indice == foco) {
+          canvas.drawRRect(
+            caixa,
+            Paint()
+              ..color = KentronColors.secondary
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2,
+          );
         }
       }
-
-      if (barraAtiva >= 0 && fracaoNoCompasso != null) {
-        final fracao = fracaoNoCompasso!.clamp(0.0, 1.0);
-        final xCursor = _xNoCompasso(
-          xIni + barraAtiva * larguraBarra,
-          larguraBarra,
-          ticks,
-          (fracao * ticks).round(),
-        );
+      linhas(canvas, 0, fim, topo, s);
+      for (var j = 0; j <= quantos; j++) {
+        final x = esquerda + j * largura;
+        canvas.drawLine(Offset(x, topo + cima), Offset(x, topo + baixo), risco);
+      }
+      for (var j = 0; j < quantos; j++) {
+        final indice = s * porSistema + j;
+        final xBarra = esquerda + j * largura;
+        final numero = _texto('${indice + 1}', KentronColors.onSurfaceVariant)
+          ..paint(canvas, Offset(xBarra + 4, topo + 8));
+        var livre = xBarra + 4 + numero.width + 6;
+        for (final e in _emOrdem(resumo.compassos[indice])) {
+          final x = xDe(j, (e.inicioTicks / ticks).clamp(0.0, 1.0));
+          if (e.acorde case final nome?) {
+            // O acorde fica em cima do tempo dele; só anda para não encavalar no
+            // anterior, e volta para não sair do compasso.
+            final acorde = _texto(
+              nome,
+              KentronColors.secondary,
+              tamanho: 15,
+              peso: FontWeight.w700,
+            );
+            final teto = xBarra + largura - acorde.width - 3;
+            final xNome = math.max(livre, math.min(x - 4, teto));
+            acorde.paint(canvas, Offset(xNome, topo + 6));
+            livre = xNome + acorde.width + 6;
+          }
+          evento(canvas, e, x, topo, ticks);
+        }
+      }
+      final ativo = compassoAtivo;
+      final fracao = fracaoNoCompasso;
+      if (ativo != null && fracao != null && ativo ~/ porSistema == s) {
+        final x = xDe(ativo % porSistema, fracao.clamp(0.0, 1.0));
         canvas.drawLine(
-          Offset(xCursor, topo + 8),
-          Offset(xCursor, linhaBase + 8),
+          Offset(x, topo + cima - 4),
+          Offset(x, topo + baixo + 4),
           Paint()
-            ..color = tintas.nota
+            ..color = KentronColors.primary
             ..strokeWidth = 2,
         );
       }
     }
   }
 
-  int _barraAtivaNoSistema(int sistema, int porSistema, int n) {
-    final ativo = compassoAtivo;
-    if (ativo == null || ativo < 0) return -1;
-    if (ativo ~/ porSistema != sistema) return -1;
-    final j = ativo % porSistema;
-    return j < n ? j : -1;
+  @override
+  bool shouldRepaint(covariant _Pintor antes) =>
+      antes.resumo != resumo ||
+      antes.compassoAtivo != compassoAtivo ||
+      antes.fracaoNoCompasso != fracaoNoCompasso ||
+      antes.foco != foco;
+}
+
+/// A partitura: pauta de fá, com as notas que o motor quantizou.
+class _PintorDaPauta extends _Pintor {
+  _PintorDaPauta({
+    required super.resumo,
+    required super.compassoAtivo,
+    required super.fracaoNoCompasso,
+    required super.foco,
+  }) : _oitava = BassChart.deslocamentoDaOitava(<int>[
+         for (final c in resumo.compassos)
+           for (final e in c.eventos)
+             for (final n in e.notas) n.midi,
+       ]);
+
+  /// Quanto a escrita sobe ou desce para caber na pauta.
+  final int _oitava;
+
+  static const double altura = 124;
+  static const double _espaco = 8;
+  static const double _topoDaPauta = 46;
+
+  @override
+  double get alturaDoSistema => altura;
+
+  @override
+  (double, double) get faixa => (_topoDaPauta, _topoDaPauta + 4 * _espaco);
+
+  @override
+  double margem(int sistema) => sistema == 0 ? 44 : 28;
+
+  @override
+  void linhas(Canvas canvas, double x1, double x2, double topo, int sistema) {
+    final risco = Paint()
+      ..color = _Pintor.pauta
+      ..strokeWidth = 1;
+    final y = topo + _topoDaPauta;
+    for (var i = 0; i < 5; i++) {
+      canvas.drawLine(
+        Offset(x1, y + i * _espaco),
+        Offset(x2, y + i * _espaco),
+        risco,
+      );
+    }
+    // A clave de fá, desenhada: nem toda fonte de aparelho tem a letra dela.
+    final cheio = Paint()..color = _Pintor.tinta;
+    canvas
+      ..drawCircle(Offset(7, y + _espaco), 3, cheio)
+      ..drawCircle(Offset(23, y + _espaco / 2), 1.7, cheio)
+      ..drawCircle(Offset(23, y + _espaco * 1.5), 1.7, cheio)
+      ..drawPath(
+        Path()
+          ..moveTo(6, y + _espaco)
+          ..cubicTo(5, y - 2, 18, y - 2, 18, y + _espaco)
+          ..cubicTo(18, y + 18, 12, y + 24, 4, y + 29),
+        Paint()
+          ..color = _Pintor.tinta
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4,
+      );
+    if (sistema == 0) {
+      for (final (i, n) in <int>[
+        resumo.compassoNum,
+        resumo.compassoDen,
+      ].indexed) {
+        _texto(
+          '$n',
+          _Pintor.tinta,
+          tamanho: 16,
+          peso: FontWeight.w700,
+        ).paint(canvas, Offset(30, y + i * 2 * _espaco));
+      }
+    }
+    if (_oitava != 0) {
+      _texto(
+        _oitava > 0 ? '8vb' : '8va',
+        KentronColors.onSurfaceVariant,
+      ).paint(canvas, Offset(2, y + 4 * _espaco + 6));
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _ScoreTabPainter oldDelegate) =>
-      oldDelegate.resumo != resumo ||
-      oldDelegate.tintas != tintas ||
-      oldDelegate.compassoAtivo != compassoAtivo ||
-      oldDelegate.fracaoNoCompasso != fracaoNoCompasso;
+  void evento(
+    Canvas canvas,
+    EventoNotacao evento,
+    double x,
+    double topo,
+    int ticks,
+  ) {
+    final base = topo + _topoDaPauta + 4 * _espaco;
+    for (final nota in evento.notas) {
+      final meio = BassChart.meiosEspacos(nota.midi) + _oitava;
+      final y = base - meio * (_espaco / 2);
+      final risco = Paint()
+        ..color = _Pintor.pauta
+        ..strokeWidth = 1;
+      void suplementar(int nivel) {
+        final yLinha = base - nivel * (_espaco / 2);
+        canvas.drawLine(Offset(x - 8, yLinha), Offset(x + 8, yLinha), risco);
+      }
+
+      for (var nivel = -2; nivel >= meio; nivel -= 2) {
+        suplementar(nivel);
+      }
+      for (var nivel = 10; nivel <= meio; nivel += 2) {
+        suplementar(nivel);
+      }
+      final cor = nota.conferir ? KentronColors.secondary : _Pintor.tinta;
+      canvas
+        ..save()
+        ..translate(x, y)
+        ..rotate(-.3)
+        ..drawOval(
+          Rect.fromCenter(center: Offset.zero, width: 10, height: 7.4),
+          Paint()
+            ..color = cor
+            ..style = evento.duracaoTicks >= ticks ~/ 2
+                ? PaintingStyle.stroke
+                : PaintingStyle.fill
+            ..strokeWidth = 1.6,
+        )
+        ..restore();
+      final paraCima = meio < 4;
+      if (evento.duracaoTicks < ticks) {
+        final xHaste = paraCima ? x + 4.6 : x - 4.6;
+        canvas.drawLine(
+          Offset(xHaste, y),
+          Offset(xHaste, y + (paraCima ? -25 : 25)),
+          Paint()
+            ..color = cor
+            ..strokeWidth = 1.4,
+        );
+      }
+      if (nota.conferir) {
+        // A cor nunca é o único sinal: a dúvida leva também o ponto de
+        // interrogação, do lado oposto ao da haste.
+        final duvida = _texto('?', cor, peso: FontWeight.w700);
+        duvida.paint(
+          canvas,
+          Offset(
+            x - duvida.width / 2,
+            paraCima ? y + 7 : y - 7 - duvida.height,
+          ),
+        );
+      }
+    }
+  }
 }
 
-/// O widget que escolhe o painter, dá a altura da rolagem vertical e rola
-/// até o sistema do compasso ativo quando ele muda.
+/// A tablatura: uma linha por corda (a aguda em cima) e o traste no tempo dele.
+class _PintorDaTablatura extends _Pintor {
+  const _PintorDaTablatura({
+    required super.resumo,
+    required super.compassoAtivo,
+    required super.fracaoNoCompasso,
+    required super.foco,
+  });
+
+  static const double _espaco = 14;
+  static const double _topoDasCordas = 38;
+
+  static const List<String> _nomes = <String>[
+    'C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B', //
+  ];
+
+  int get _cordas => math.max(1, resumo.afinacao.length);
+
+  @override
+  double get alturaDoSistema => _topoDasCordas + (_cordas - 1) * _espaco + 32;
+
+  @override
+  (double, double) get faixa => (
+    _topoDasCordas,
+    _topoDasCordas + (_cordas - 1) * _espaco,
+  );
+
+  @override
+  double margem(int sistema) => 24;
+
+  @override
+  void linhas(Canvas canvas, double x1, double x2, double topo, int sistema) {
+    final risco = Paint()
+      ..color = _Pintor.pauta
+      ..strokeWidth = 1;
+    for (var i = 0; i < _cordas; i++) {
+      final y = topo + _topoDasCordas + i * _espaco;
+      canvas.drawLine(Offset(margem(sistema), y), Offset(x2, y), risco);
+      if (resumo.afinacao.isEmpty) continue;
+      final nome = _texto(
+        _nomes[resumo.afinacao[_cordas - 1 - i] % 12],
+        KentronColors.onSurfaceVariant,
+      );
+      nome.paint(canvas, Offset(2, y - nome.height / 2));
+    }
+  }
+
+  @override
+  void evento(
+    Canvas canvas,
+    EventoNotacao evento,
+    double x,
+    double topo,
+    int ticks,
+  ) {
+    for (final nota in evento.notas) {
+      final corda = nota.corda;
+      final traste = nota.traste;
+      if (corda == null || traste == null) continue;
+      final y =
+          topo + _topoDasCordas + (corda - 1).clamp(0, _cordas - 1) * _espaco;
+      final numero = _texto(
+        nota.conferir ? '$traste?' : '$traste',
+        nota.conferir ? KentronColors.secondary : _Pintor.tinta,
+        tamanho: 14,
+        peso: FontWeight.w700,
+      );
+      final meio = Offset(numero.width / 2, numero.height / 2);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(x, y),
+            width: numero.width + 4,
+            height: numero.height + 1,
+          ),
+          const Radius.circular(3),
+        ),
+        Paint()..color = KentronColors.surface,
+      );
+      numero.paint(canvas, Offset(x, y) - meio);
+    }
+  }
+}
+
+/// Desenha a notação e rola sozinho até a linha do compasso que toca, ou até a
+/// do que a pessoa pediu para conferir.
 class ScoreRenderer extends StatefulWidget {
   const ScoreRenderer({
     super.key,
@@ -637,12 +487,14 @@ class ScoreRenderer extends StatefulWidget {
     required this.mode,
     this.compassoAtivo,
     this.fracaoNoCompasso,
+    this.foco,
   });
 
   final NotacaoResumo resumo;
   final ScoreMode mode;
   final int? compassoAtivo;
   final double? fracaoNoCompasso;
+  final int? foco;
 
   @override
   State<ScoreRenderer> createState() => _ScoreRendererState();
@@ -650,49 +502,53 @@ class ScoreRenderer extends StatefulWidget {
 
 class _ScoreRendererState extends State<ScoreRenderer> {
   final ScrollController _rolagem = ScrollController();
-  int? _ultimoCompasso;
-  double? _largura;
-  double _alturaSistema = 128;
+
+  _Pintor get _pintor => widget.mode == ScoreMode.staff
+      ? _PintorDaPauta(
+          resumo: widget.resumo,
+          compassoAtivo: widget.compassoAtivo,
+          fracaoNoCompasso: widget.fracaoNoCompasso,
+          foco: widget.foco,
+        )
+      : _PintorDaTablatura(
+          resumo: widget.resumo,
+          compassoAtivo: widget.compassoAtivo,
+          fracaoNoCompasso: widget.fracaoNoCompasso,
+          foco: widget.foco,
+        );
 
   @override
-  void initState() {
-    super.initState();
-    _ultimoCompasso = widget.compassoAtivo;
+  void didUpdateWidget(ScoreRenderer antes) {
+    super.didUpdateWidget(antes);
+    final alvo = antes.foco != widget.foco && widget.foco != null
+        ? widget.foco
+        : widget.compassoAtivo;
+    final mudou =
+        antes.foco != widget.foco ||
+        antes.compassoAtivo != widget.compassoAtivo ||
+        antes.mode != widget.mode;
+    if (alvo == null || !mudou) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _mostrar(alvo));
   }
 
-  @override
-  void didUpdateWidget(ScoreRenderer anterior) {
-    super.didUpdateWidget(anterior);
-    if (anterior.resumo != widget.resumo || anterior.mode != widget.mode) {
-      _ultimoCompasso = null;
-    }
-    if (anterior.mode != widget.mode ||
-        anterior.compassoAtivo != widget.compassoAtivo) {
-      _agendarRolagem();
-    }
-  }
-
-  void _agendarRolagem() {
-    final ativo = widget.compassoAtivo;
-    if (ativo == null || ativo == _ultimoCompasso) return;
-    _ultimoCompasso = ativo;
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _rolarParaMedida(ativo),
-    );
-  }
-
-  void _rolarParaMedida(int indice) {
-    if (!mounted || !_rolagem.hasClients || _largura == null) return;
-    final porSistema = compassosPorSistema(_largura!);
-    final sistema = indice ~/ porSistema;
-    final alvo = (sistema * _alturaSistema).clamp(
-      0.0,
-      _rolagem.position.maxScrollExtent,
-    );
-    if ((alvo - _rolagem.offset).abs() < 1) return;
+  void _mostrar(int compasso) {
+    if (!mounted || !_rolagem.hasClients) return;
+    final posicao = _rolagem.position;
+    final largura = context.size?.width ?? 0;
+    final linha = compasso ~/ compassosPorSistema(largura);
+    final altura = _pintor.alturaDoSistema;
+    final topo = linha * altura;
+    // A linha que toca fica em cima e a seguinte continua à vista. Se já está
+    // tudo à vista, a tela não se mexe.
+    final aVista =
+        topo >= posicao.pixels &&
+        topo + 2 * altura <= posicao.pixels + posicao.viewportDimension;
+    if (aVista) return;
+    final alvo = topo.clamp(0.0, posicao.maxScrollExtent);
+    if ((alvo - posicao.pixels).abs() < 1) return;
     unawaited(
       _rolagem.animateTo(
-        alvo.toDouble(),
+        alvo,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       ),
@@ -706,56 +562,23 @@ class _ScoreRendererState extends State<ScoreRenderer> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    final tintas = _Tintas(
-      pauta: cores.onSurface.withValues(alpha: 0.45),
-      nota: cores.primary,
-      acorde: cores.tertiary,
-      fundo: cores.surface,
-      aviso: cores.onSurfaceVariant,
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final largura = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : 720.0;
-        final porSistema = compassosPorSistema(largura);
-        final sistemas = math.max(
-          1,
-          (widget.resumo.compassos.length + porSistema - 1) ~/ porSistema,
-        );
-        final alturaSistema = widget.mode == ScoreMode.staff ? 128.0 : 108.0;
-        final altura = 6 + sistemas * alturaSistema;
-        _largura = largura;
-        _alturaSistema = alturaSistema;
-        return SingleChildScrollView(
-          key: const Key('score-scroll'),
-          controller: _rolagem,
-          child: SizedBox(
-            width: largura,
-            height: altura,
-            child: CustomPaint(
-              key: ValueKey<String>(
-                widget.mode == ScoreMode.staff ? 'score-staff' : 'score-tab',
-              ),
-              painter: widget.mode == ScoreMode.staff
-                  ? _ScoreStaffPainter(
-                      resumo: widget.resumo,
-                      tintas: tintas,
-                      compassoAtivo: widget.compassoAtivo,
-                      fracaoNoCompasso: widget.fracaoNoCompasso,
-                    )
-                  : _ScoreTabPainter(
-                      resumo: widget.resumo,
-                      tintas: tintas,
-                      compassoAtivo: widget.compassoAtivo,
-                      fracaoNoCompasso: widget.fracaoNoCompasso,
-                    ),
-            ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, limites) {
+      final porSistema = compassosPorSistema(limites.maxWidth);
+      final sistemas =
+          (widget.resumo.compassos.length + porSistema - 1) ~/ porSistema;
+      final pintor = _pintor;
+      return SingleChildScrollView(
+        key: const Key('score-scroll'),
+        controller: _rolagem,
+        child: CustomPaint(
+          key: Key(
+            widget.mode == ScoreMode.staff ? 'score-staff' : 'score-tab',
           ),
-        );
-      },
-    );
-  }
+          size: Size(limites.maxWidth, sistemas * pintor.alturaDoSistema),
+          painter: pintor,
+        ),
+      );
+    },
+  );
 }

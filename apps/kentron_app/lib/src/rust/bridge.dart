@@ -1429,6 +1429,9 @@ class AcordeComPosicoes {
   final String raiz;
   final String sufixo;
   final List<NotaDoAcorde> notas;
+
+  /// A nota do baixo, quando a cifra escreve a barra (`F#` em `D/F#`).
+  final String? baixo;
   final List<PosicaoAcorde> posicoes;
 
   /// Por que não há posição (abstenção) — `None` quando há.
@@ -1439,6 +1442,7 @@ class AcordeComPosicoes {
     required this.raiz,
     required this.sufixo,
     required this.notas,
+    this.baixo,
     required this.posicoes,
     this.motivo,
   });
@@ -1449,6 +1453,7 @@ class AcordeComPosicoes {
       raiz.hashCode ^
       sufixo.hashCode ^
       notas.hashCode ^
+      baixo.hashCode ^
       posicoes.hashCode ^
       motivo.hashCode;
 
@@ -1461,6 +1466,7 @@ class AcordeComPosicoes {
           raiz == other.raiz &&
           sufixo == other.sufixo &&
           notas == other.notas &&
+          baixo == other.baixo &&
           posicoes == other.posicoes &&
           motivo == other.motivo;
 }
@@ -1791,19 +1797,23 @@ class CifraReconhecida {
 
 /// Um compasso da partitura, em ordem.
 class CompassoNotacao {
+  /// O segundo da gravação em que o compasso começa.
+  final double inicioS;
+
   /// Eventos posicionados dentro da barra.
   final List<EventoNotacao> eventos;
 
-  const CompassoNotacao({required this.eventos});
+  const CompassoNotacao({required this.inicioS, required this.eventos});
 
   @override
-  int get hashCode => eventos.hashCode;
+  int get hashCode => inicioS.hashCode ^ eventos.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CompassoNotacao &&
           runtimeType == other.runtimeType &&
+          inicioS == other.inicioS &&
           eventos == other.eventos;
 }
 
@@ -3215,16 +3225,25 @@ class NotaNotacao {
   /// Traste na corda; `None` sem afinação.
   final int? traste;
 
+  /// `true` quando o motor escreveu a nota com dúvida (soou fraca, ou não coube
+  /// inteira no compasso): a tela marca e leva o músico até ela.
+  final bool conferir;
+
   const NotaNotacao({
     required this.midi,
     required this.nota,
     this.corda,
     this.traste,
+    required this.conferir,
   });
 
   @override
   int get hashCode =>
-      midi.hashCode ^ nota.hashCode ^ corda.hashCode ^ traste.hashCode;
+      midi.hashCode ^
+      nota.hashCode ^
+      corda.hashCode ^
+      traste.hashCode ^
+      conferir.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3234,7 +3253,8 @@ class NotaNotacao {
           midi == other.midi &&
           nota == other.nota &&
           corda == other.corda &&
-          traste == other.traste;
+          traste == other.traste &&
+          conferir == other.conferir;
 }
 
 /// A notação que a tela desenha: o resultado de `mir_engine::notacao::transcrever`.
@@ -3263,6 +3283,9 @@ class NotacaoResumo {
   /// Compassos completos.
   final List<CompassoNotacao> compassos;
 
+  /// O segundo da gravação em que o último compasso termina.
+  final double fimS;
+
   /// Notas da linha do baixo fora da afinação da tablatura.
   final int notasForaDaAfinacao;
 
@@ -3290,6 +3313,7 @@ class NotacaoResumo {
     required this.instrumento,
     required this.afinacao,
     required this.compassos,
+    required this.fimS,
     required this.notasForaDaAfinacao,
     required this.notasForaDaGrade,
     required this.notasCortadasNoCompasso,
@@ -3307,6 +3331,7 @@ class NotacaoResumo {
       instrumento.hashCode ^
       afinacao.hashCode ^
       compassos.hashCode ^
+      fimS.hashCode ^
       notasForaDaAfinacao.hashCode ^
       notasForaDaGrade.hashCode ^
       notasCortadasNoCompasso.hashCode ^
@@ -3326,6 +3351,7 @@ class NotacaoResumo {
           instrumento == other.instrumento &&
           afinacao == other.afinacao &&
           compassos == other.compassos &&
+          fimS == other.fimS &&
           notasForaDaAfinacao == other.notasForaDaAfinacao &&
           notasForaDaGrade == other.notasForaDaGrade &&
           notasCortadasNoCompasso == other.notasCortadasNoCompasso &&
