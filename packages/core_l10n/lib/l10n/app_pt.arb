@@ -364,7 +364,7 @@
   "studyCapoFret": "{casa}",
   "studyCapoShape": "forma {acorde}",
   "studyCapoShapeNote": "Os diagramas mostram a forma relativa ao capotraste; a gravação não muda de tom.",
-  "studyDiagramView": "Visualização",
+  "studyDiagramView": "Ver como",
   "studyDiagramFretboard": "Violão",
   "studyDiagramKeyboard": "Teclado",
   "studyDiagramHidden": "Ocultar",

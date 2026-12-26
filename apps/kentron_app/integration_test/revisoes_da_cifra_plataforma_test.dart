@@ -104,7 +104,6 @@ void main() {
     // A pendente oferece "Comparar", "Usar esta" e "Manter a minha", à vista.
     expect(find.text('Manter a minha'), findsOneWidget);
     expect(find.text('Usar esta'), findsOneWidget);
-    await binding.takeScreenshot('revisoes-02-pendente');
 
     // "Manter a minha" tira a etiqueta de pendente, sem
     // trocar a em uso.
@@ -122,7 +121,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await binding.takeScreenshot('revisoes-03-mantida');
+    await binding.takeScreenshot('revisoes-02-mantida');
 
     // O disco confirma: a pendente foi decidida e a em uso não mudou.
     final historico = await tester.runAsync(

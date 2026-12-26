@@ -234,7 +234,7 @@ SongSummary _obra(String titulo) => SongSummary(
 );
 
 /// A importação com o motor de mentira: cada etapa responde na hora.
-Widget _importar(SongDetail cifra, {required bool desktop}) => AudioImportPage(
+Widget importarDeMentira(SongDetail cifra, {required bool desktop}) => AudioImportPage(
   escolher: () async => '/Musicas/Rua da Estacao.m4a',
   analisar: (_) => Stream<ProgressoAnalise>.value(
     ProgressoAnalise(
@@ -456,7 +456,7 @@ void main() {
       final cifra = await _cifra(tester);
       await montar(
         tester,
-        _importar(cifra, desktop: nome == 'mac'),
+        importarDeMentira(cifra, desktop: nome == 'mac'),
         tamanho: tamanho,
       );
       await etapa('1a');

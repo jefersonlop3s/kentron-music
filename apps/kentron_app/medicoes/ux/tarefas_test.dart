@@ -2,8 +2,8 @@
 //! uma rolagem de 70% da janela ou uma palavra digitada. O último passo é
 //! contado sem ser dado quando gravaria algo ou pediria rede.
 //!
-//! “Áudio até a cifra” (13 toques e 3 rolagens) foi contado à mão no fluxo que
-//! `telas_de_musica_e_banda_test.dart` fotografa. Como rodar: `medidor.dart`.
+//! “Áudio até a cifra” foi contado à mão em 2026-12-24 (13 toques e 3 rolagens);
+//! da Fase 4 em diante, conta-se aqui. Como rodar: `medidor.dart`.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../test/suporte/banda_falsa.dart';
 import 'exemplos.dart';
 import 'medidor.dart';
+import 'telas_de_musica_e_banda_test.dart' show importarDeMentira;
 
 /// A mão de quem usa: age e conta.
 class _Mao {
@@ -160,6 +161,40 @@ void main() {
     }
     expect(await mao.rolaAte(find.byType(FilledButton)), isTrue);
     mao.toques++; // iniciar
+  });
+
+  // Da Biblioteca, com a letra para depois. O motor é de mentira: responde na hora.
+  cena('áudio até a cifra salva', (tester) async {
+    final mao = _Mao(tester);
+    await montar(tester, const LibraryPage(), tamanho: redmi);
+    await mao.toca(find.byKey(const Key('biblioteca-adicionar')));
+    expect(find.text('Um áudio').hitTestable(), findsOneWidget);
+    mao.toques++; // um áudio
+    late SongDetail cifra;
+    await tester.runAsync(() async {
+      cifra = await readSong(
+        input: await carregarDaBiblioteca(baseDir: acervo, id: rua),
+      );
+    });
+    await montar(
+      tester,
+      importarDeMentira(cifra, desktop: false),
+      tamanho: redmi,
+    );
+    await mao.toca(find.text('Escolher arquivo de áudio'));
+    mao.toques++; // o arquivo, no seletor do aparelho
+    final avancar = find.byKey(const Key('fluxo-avancar'));
+    await mao.toca(avancar); // conferir
+    await mao.toca(avancar); // a letra
+    await mao.toca(avancar); // “Deixar para depois” já vem escolhido
+    expect(find.text('Salvar cifra').hitTestable(), findsOneWidget);
+    await mao.toca(avancar);
+    expect(find.textContaining('Parabéns'), findsOneWidget);
+    registrar('áudio até a cifra salva', <Object>[
+      mao.toques,
+      mao.rolagens,
+      mao.digitacoes,
+    ]);
   });
 
   cena('montar um evento com 6 músicas', (tester) async {
