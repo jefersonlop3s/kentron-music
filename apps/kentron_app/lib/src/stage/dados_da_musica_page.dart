@@ -10,7 +10,8 @@ import 'package:kentron_app/src/stage/sair_sem_salvar.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// “Editar dados”: título, artista e tom preferido em cima, o resto embaixo.
+/// “Editar dados”: título, artista e tom preferido em cima; o que se usa pouco fica
+/// recolhido em “Mais dados” (F2.12).
 ///
 /// Era uma janela de altura fixa, e no celular os campos de baixo saíam da tela
 /// (E-016 F0.13, DAD-1). Aqui a página rola e o Salvar fica à vista, com o
@@ -26,8 +27,7 @@ class DadosDaMusicaPage extends StatefulWidget {
   final DadosDaObra dados;
   final Future<void> Function(DadosDaObra dados) salvar;
 
-  /// Com gravação, o nome do arquivo pode preencher os campos: é o conserto de
-  /// quem importou com título e artista trocados (2026-12-02).
+  /// Com gravação, o nome do arquivo pode preencher os campos vazios.
   final String? caminhoDaGravacao;
 
   @override
@@ -88,16 +88,61 @@ class _DadosDaMusicaPageState extends State<DadosDaMusicaPage> {
     super.dispose();
   }
 
-  void _sugerirDoArquivo(String caminho) {
-    final partes = partesDaGravacao(
+  /// O que o nome do arquivo diz da música; `null` sem gravação.
+  late final PartesDaGravacao? _doArquivo = switch (widget.caminhoDaGravacao) {
+    final caminho? => partesDaGravacao(
       metadados: const <String, String>{},
       caminho: caminho,
-    );
-    _titulo.text = partes.titulo;
-    _artista.text = partes.artista ?? '';
-    _album.text = partes.album ?? '';
-    _ano.text = partes.ano?.toString() ?? '';
-    _faixa.text = partes.faixa?.toString() ?? '';
+    ),
+    null => null,
+  };
+
+  /// Os campos que o último “Completar” preencheu, para a tela dizer.
+  List<String> _completados = const <String>[];
+
+  /// Os campos **vazios** que o arquivo sabe preencher. O que a pessoa digitou não
+  /// entra aqui: nada escrito é trocado sem ela pedir (DAD-2).
+  List<({String nome, TextEditingController campo, String valor})>
+  _paraCompletar(CoreL10n l10n) {
+    final partes = _doArquivo;
+    if (partes == null) return const [];
+    return [
+      for (final (nome, campo, valor)
+          in <(String, TextEditingController, String?)>[
+            (l10n.obraTitulo, _titulo, partes.titulo),
+            (l10n.obraCampoArtista, _artista, partes.artista),
+            (l10n.obraCampoAlbum, _album, partes.album),
+            (l10n.obraCampoAno, _ano, partes.ano?.toString()),
+            (l10n.obraCampoFaixa, _faixa, partes.faixa?.toString()),
+          ])
+        if (campo.text.trim().isEmpty && valor != null && valor.isNotEmpty)
+          (nome: nome, campo: campo, valor: valor),
+    ];
+  }
+
+  void _completar(CoreL10n l10n) {
+    final vazios = _paraCompletar(l10n);
+    for (final v in vazios) {
+      v.campo.text = v.valor;
+    }
+    setState(() => _completados = <String>[for (final v in vazios) v.nome]);
+  }
+
+  /// O arquivo traz título **e** artista, e os dois campos preenchidos dizem outra
+  /// coisa: é o conserto de quem importou com os dois trocados (2026-12-02).
+  bool get _arquivoDizOutro {
+    final partes = _doArquivo;
+    final artista = partes?.artista ?? '';
+    if (partes == null || partes.vazia || artista.isEmpty) return false;
+    final (atual, atualArtista) = (_titulo.text.trim(), _artista.text.trim());
+    return atual.isNotEmpty &&
+        atualArtista.isNotEmpty &&
+        (atual != partes.titulo || atualArtista != artista);
+  }
+
+  void _usarDoArquivo() {
+    _titulo.text = _doArquivo!.titulo;
+    _artista.text = _doArquivo.artista ?? '';
   }
 
   Future<void> _salvar() async {
@@ -184,7 +229,7 @@ class _DadosDaMusicaPageState extends State<DadosDaMusicaPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    final caminho = widget.caminhoDaGravacao;
+    final completar = _paraCompletar(l10n);
     return PopScope(
       canPop: !_mudou && !_salvando,
       onPopInvokedWithResult: (saiu, _) {
@@ -221,38 +266,34 @@ class _DadosDaMusicaPageState extends State<DadosDaMusicaPage> {
                         ),
                         _campo(l10n.obraCampoArtista, _artista),
                         _campo(l10n.obraCampoTomPreferido, _tomPreferido),
-                        if (caminho != null)
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: TextButton.icon(
-                                onPressed: () => _sugerirDoArquivo(caminho),
-                                icon: const Icon(Icons.auto_fix_high, size: 18),
-                                label: Text(l10n.obraSugerirDoArquivo),
-                              ),
+                        if (completar.isNotEmpty)
+                          _ofertaDoArquivo(
+                            titulo: l10n.dadosArquivoTemMais,
+                            texto: l10n.dadosSoPreencheVazio(
+                              completar.map((c) => c.nome).join(', '),
+                            ),
+                            acao: l10n.dadosCompletar,
+                            aoTocar: () => _completar(l10n),
+                          )
+                        else if (_completados.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              l10n.dadosCompletei(_completados.join(', ')),
+                              key: const Key('dados-completados'),
                             ),
                           ),
-                        _campo(l10n.obraCampoAlbum, _album),
-                        _campo(l10n.obraCampoAno, _ano, digitos: 4),
-                        _campo(l10n.obraCampoFaixa, _faixa, digitos: 3),
-                        _campo(
-                          l10n.obraCampoIdioma,
-                          _idioma,
-                          chave: 'obra-campo-idioma',
-                          dica: l10n.obraIdiomaDica,
-                        ),
-                        _campo(
-                          l10n.obraCampoAdaptador,
-                          _adaptador,
-                          chave: 'obra-campo-adaptador',
-                        ),
-                        _campo(
-                          l10n.obraCampoObraOriginal,
-                          _obraOriginal,
-                          chave: 'obra-campo-obra-original',
-                          ultimo: true,
-                        ),
+                        if (_arquivoDizOutro)
+                          _ofertaDoArquivo(
+                            titulo: l10n.dadosArquivoDizOutro,
+                            texto: l10n.dadosArquivoDiz(
+                              _doArquivo!.titulo,
+                              _doArquivo.artista!,
+                            ),
+                            acao: l10n.dadosUsarDoArquivo,
+                            aoTocar: _usarDoArquivo,
+                          ),
+                        _maisDados(l10n),
                       ],
                     ),
                   ),
@@ -278,6 +319,90 @@ class _DadosDaMusicaPageState extends State<DadosDaMusicaPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _ofertaDoArquivo({
+    required String titulo,
+    required String texto,
+    required String acao,
+    required VoidCallback aoTocar,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: KentronCard(
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(titulo, style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(texto),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(onPressed: aoTocar, child: Text(acao)),
+        ],
+      ),
+    ),
+  );
+
+  /// O que se usa pouco, recolhido. Fechado, mostra o que já está preenchido; sem
+  /// nada, diz o que há ali dentro (DAD-3).
+  Widget _maisDados(CoreL10n l10n) {
+    final preenchidos = <String>[
+      for (final c in <TextEditingController>[
+        _album,
+        _ano,
+        _faixa,
+        _idioma,
+        _adaptador,
+        _obraOriginal,
+      ])
+        if (c.text.trim().isNotEmpty) c.text.trim(),
+    ];
+    return ExpansionTile(
+      key: const Key('dados-mais'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(top: 8),
+      shape: const Border(),
+      title: Text(l10n.dadosMais),
+      subtitle: Text(
+        preenchidos.isNotEmpty
+            ? preenchidos.join(' · ')
+            : <String>[
+                l10n.obraCampoAlbum,
+                l10n.obraCampoAno,
+                l10n.obraCampoFaixa,
+                l10n.obraCampoIdioma,
+                l10n.obraCampoAdaptador,
+                l10n.obraCampoObraOriginal,
+              ].join(', '),
+      ),
+      children: <Widget>[
+        _campo(l10n.obraCampoAlbum, _album),
+        _campo(l10n.obraCampoAno, _ano, digitos: 4),
+        _campo(l10n.obraCampoFaixa, _faixa, digitos: 3),
+        _campo(
+          l10n.obraCampoIdioma,
+          _idioma,
+          chave: 'obra-campo-idioma',
+          dica: l10n.obraIdiomaDica,
+        ),
+        _campo(
+          l10n.obraCampoAdaptador,
+          _adaptador,
+          chave: 'obra-campo-adaptador',
+        ),
+        _campo(
+          l10n.obraCampoObraOriginal,
+          _obraOriginal,
+          chave: 'obra-campo-obra-original',
+          ultimo: true,
+        ),
+      ],
     );
   }
 }

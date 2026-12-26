@@ -1,5 +1,11 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F2.12: Dados da música sem trocar o que foi digitado (2026-12-25)
+
+- **Medido no iPhone 8:** os alvos na tela foram de 13 para 6, o estouro acabou e nada rola (eram 1369 px).
+- **Contraste:** o único texto abaixo de 4,5 é o Salvar apagado enquanto nada mudou. Botão inativo fica fora da regra da WCAG, e não foi mexido.
+- **Prova:** `dados_da_musica_page_test.dart`; o teste antigo, que aceitava a troca do que foi digitado, foi substituído por dois que a proíbem.
+
 ## E-016 · F2.3: Colar a cifra do jeito que vier (2026-12-25)
 
 - **Núcleo:** `notation_bundle::texto_colado` reconhece acorde, seção, tom, capotraste e cabeçalho; o que não reconhece fica no texto. Onze testes, entre eles a mesma música nas duas formas dando o mesmo modelo, posição por posição.

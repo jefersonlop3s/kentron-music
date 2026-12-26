@@ -76,6 +76,56 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "dadosArquivoTemMais": "The audio file has more details",
+  "@dadosArquivoTemMais": {
+    "description": "Card title when the file name can fill empty fields."
+  },
+  "dadosSoPreencheVazio": "{campos}. Only fills what is empty.",
+  "@dadosSoPreencheVazio": {
+    "description": "Which empty fields would be filled.",
+    "placeholders": {
+      "campos": {
+        "type": "String"
+      }
+    }
+  },
+  "dadosCompletar": "Fill in",
+  "@dadosCompletar": {
+    "description": "Button that fills the empty fields."
+  },
+  "dadosCompletei": "Just filled in: {campos}.",
+  "@dadosCompletei": {
+    "description": "What the fill action changed.",
+    "placeholders": {
+      "campos": {
+        "type": "String"
+      }
+    }
+  },
+  "dadosArquivoDizOutro": "The file has another name",
+  "@dadosArquivoDizOutro": {
+    "description": "Card title when title or artist differ from the file."
+  },
+  "dadosArquivoDiz": "“{titulo}”, by {artista}",
+  "@dadosArquivoDiz": {
+    "description": "Title and artist read from the file.",
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      },
+      "artista": {
+        "type": "String"
+      }
+    }
+  },
+  "dadosUsarDoArquivo": "Use these",
+  "@dadosUsarDoArquivo": {
+    "description": "Button that replaces title and artist with those of the file."
+  },
+  "dadosMais": "More details",
+  "@dadosMais": {
+    "description": "Collapsed section with the less used fields."
+  },
   "colarTitulo": "Paste a chart",
   "@colarTitulo": {
     "description": "Title of the paste screen."
@@ -1853,7 +1903,6 @@
   "libraryColKey": "Key",
   "libraryColPreferredKey": "Pref. key",
   "libraryColActions": "Actions",
-  "obraSugerirDoArquivo": "Suggest from file",
   "cifraSalvaNaObra": "Chart saved to the work",
   "stemsCincoTitulo": "The five stems",
   "stemsBateria": "Drums",

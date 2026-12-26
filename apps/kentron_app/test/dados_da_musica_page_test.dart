@@ -45,6 +45,8 @@ void main() {
     double teclado = 0,
     double escala = 1,
     String? caminho,
+    DadosDaObra dados = _dados,
+    bool maisDados = true,
   }) async {
     tester.view.physicalSize = tamanho;
     tester.view.devicePixelRatio = 1;
@@ -61,7 +63,7 @@ void main() {
               await Navigator.of(context).push<bool>(
                 MaterialPageRoute<bool>(
                   builder: (_) => DadosDaMusicaPage(
-                    dados: _dados,
+                    dados: dados,
                     caminhoDaGravacao: caminho,
                     salvar: (novos) async {
                       if (falha != null) throw falha!;
@@ -77,6 +79,11 @@ void main() {
       ),
     );
     await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    if (!maisDados) return;
+    await tester.ensureVisible(find.text('Mais dados'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mais dados'));
     await tester.pumpAndSettle();
   }
 
@@ -243,18 +250,61 @@ void main() {
     expect(gravados.single.titulo, 'Outra');
   });
 
-  testWidgets('sugerir do arquivo preenche, e só aparece com gravação', (
+  testWidgets('o raro começa recolhido e diz o que já está preenchido', (
     tester,
   ) async {
-    await abrir(tester);
-    expect(find.text('Sugerir do arquivo'), findsNothing);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
+    await abrir(tester, maisDados: false);
+    expect(campo('Tom preferido').hitTestable(), findsOneWidget);
+    expect(campo('Álbum').hitTestable(), findsNothing);
+    expect(find.text('Ensaios · 2024 · 3 · pt-BR'), findsOneWidget);
+  });
 
-    await abrir(tester, caminho: '/x/Bia Farias - Varanda.mp3');
-    await tester.tap(find.text('Sugerir do arquivo'));
-    await tester.pump();
-    expect(find.widgetWithText(TextField, 'Varanda'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Bia Farias'), findsOneWidget);
+  group('os dados do arquivo', () {
+    const arquivo = '/x/Bia Farias - Varanda.mp3';
+
+    testWidgets('sem gravação não há oferta', (tester) async {
+      await abrir(tester, maisDados: false);
+      expect(find.text('Completar'), findsNothing);
+      expect(find.text('Usar estes'), findsNothing);
+    });
+
+    testWidgets('Completar só preenche o vazio, e diz o que mudou', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        caminho: arquivo,
+        dados: const DadosDaObra(titulo: 'Minha Varanda'),
+        maisDados: false,
+      );
+      expect(
+        find.text('Artista. Só preenche o que está vazio.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Completar'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Minha Varanda'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Bia Farias'), findsOneWidget);
+      expect(find.text('Preenchido agora: Artista.'), findsOneWidget);
+      expect(find.text('Completar'), findsNothing);
+    });
+
+    testWidgets('título e artista trocados: só mudam no toque que diz isso', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        caminho: arquivo,
+        dados: const DadosDaObra(titulo: 'Bia Farias', artista: 'Varanda'),
+        maisDados: false,
+      );
+      expect(find.text('“Varanda”, de Bia Farias'), findsOneWidget);
+      await tester.tap(find.text('Usar estes'));
+      await tester.pumpAndSettle();
+      await tester.tap(salvar);
+      await tester.pumpAndSettle();
+      expect(gravados.single.titulo, 'Varanda');
+      expect(gravados.single.artista, 'Bia Farias');
+    });
   });
 }

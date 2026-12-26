@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-016 F2.12: Dados da música sem trocar o que foi digitado (2026-12-25)
+
+- Em “Editar dados”, completar pelo arquivo não apaga mais o que você digitou, e a tela diz o que foi preenchido.
+- Os dados que se usa pouco ficam recolhidos em “Mais dados”.
+
 ## [feat] E-016 F2.3: Colar a cifra do jeito que vier (2026-12-25)
 
 - Colar uma cifra copiada de um site funciona do jeito que ela vem, com o acorde em cima da letra. O app diz o que reconheceu e mostra como vai ficar antes de salvar.
