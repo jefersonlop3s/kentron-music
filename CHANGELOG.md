@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] E-016 F1.8: detalhes do palco (2026-12-25)
+
+- “Ouvir” mostra primeiro “Neste aparelho” quando a gravação da música está no aparelho, no Palco e no evento.
+- Avisar a banda, virar de música e aprovar alguém respondem com uma vibração leve.
+- Sua anotação do Estudo pode aparecer em uma linha acima da cifra. Nasce desligada, fica em Ajustes, “No palco”, e não aparece enquanto você conduz.
+
 ## [feat] E-016 F1.4: seguir com um toque (2026-12-25)
 
 - Quando alguém conduz a banda, o Palco mostra “Ana está no palco” com o botão “Seguir”. Um toque e a página acompanha. “Agora não” fecha a faixa até a próxima vez.

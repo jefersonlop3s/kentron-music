@@ -76,6 +76,22 @@
   "@stageMore": {
     "description": "Tooltip of the menu that holds the actions of the open song on phones."
   },
+  "ouvirNesteAparelho": "On this device",
+  "@ouvirNesteAparelho": {
+    "description": "First option of the listen sheet: the recording already imported on this device."
+  },
+  "ouvirSemInternet": "the recording you imported, no internet needed",
+  "@ouvirSemInternet": {
+    "description": "Detail of the option that plays the imported recording."
+  },
+  "settingsNoteOnStage": "My notes in stage mode",
+  "@settingsNoteOnStage": {
+    "description": "Switch in settings that shows the personal note above the chart in stage mode."
+  },
+  "settingsNoteOnStageHelp": "One line above the chart, with what you wrote in Study. Only you see it, and it stays hidden while you lead the band.",
+  "@settingsNoteOnStageHelp": {
+    "description": "Help of the switch that shows the personal note in stage mode."
+  },
   "stageIsLive": "{nome} is on stage",
   "@stageIsLive": {
     "description": "Strip in stage mode: the person leading the band is publishing right now, and this device is not following yet.",

@@ -6,8 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/banda.dart' show MembroVisto;
+import 'package:kentron_app/src/stage/anotacao_da_obra.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
@@ -19,6 +21,7 @@ import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/folha_de_avisos.dart';
+import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
@@ -134,6 +137,9 @@ class SongReaderPage extends StatefulWidget {
     this.escreverLinksNoArquivo = escreverLinksNoAudioDoNucleo,
     this.escolherArquivoAudio = escolherArquivoDeAudio,
     this.abrirUrl = abrirUrlExterna,
+    this.temGravacao = temGravacaoNoAparelho,
+    this.abrirEstudo = abrirEstudoDaObra,
+    this.lerAnotacao = lerAnotacaoDaObra,
     this.carregarSistemaDeNotacao = carregarSistema,
     this.sessao,
     this.abrirTransporte,
@@ -226,6 +232,20 @@ class SongReaderPage extends StatefulWidget {
   /// Como o link escolhido é aberto. Injetável para o teste não usar canal.
   final AbrirUrl abrirUrl;
 
+  /// Diz se a gravação da obra está neste aparelho.
+  final Future<bool> Function(String id) temGravacao;
+
+  /// Abre o Estudo com a gravação da obra.
+  final Future<void> Function(
+    BuildContext context, {
+    required String id,
+    required String titulo,
+  })
+  abrirEstudo;
+
+  /// Lê a anotação pessoal da obra, que só este aparelho tem (ADR-0060).
+  final LerAnotacao lerAnotacao;
+
   /// O sistema de notação (Ajustes). Injetável para o teste ser hermético.
   final Future<SistemaDeNotacao> Function() carregarSistemaDeNotacao;
 
@@ -300,6 +320,9 @@ class _SongReaderPageState extends State<SongReaderPage>
 
   /// O título da obra seguinte, para o músico saber o que vem.
   final Map<String, String> _titulos = <String, String>{};
+
+  /// A anotação pessoal da obra aberta (E-016, F1.8).
+  ({String id, String texto})? _anotacao;
   int? _cueContagem;
   Timer? _cueTimer;
   bool _contagemDeCue = false;
@@ -324,7 +347,9 @@ class _SongReaderPageState extends State<SongReaderPage>
       if (mounted) setState(() => _contagemDeCue = valor);
     }, onError: (Object _) {});
     widget.carregarPreferencias().then((valor) {
-      if (mounted) setState(() => _preferencias = valor);
+      if (!mounted) return;
+      setState(() => _preferencias = valor);
+      unawaited(_carregarAnotacao(_idDaObra(_indiceBiblioteca)));
     }, onError: (Object _) {});
     widget.sessao?.addListener(_aoMudarSessao);
     widget.carregarSistemaDeNotacao().then((valor) {
@@ -404,6 +429,7 @@ class _SongReaderPageState extends State<SongReaderPage>
     if (id == null || base == null || cifra == null) return;
     try {
       final links = await widget.lerLinks(base, id);
+      final aqui = await widget.temGravacao(id);
       if (!mounted) return;
       await escolherOndeOuvir(
         context,
@@ -411,6 +437,7 @@ class _SongReaderPageState extends State<SongReaderPage>
         artista: cifra.artist,
         links: links,
         abrir: widget.abrirUrl,
+        aoOuvirAqui: aqui ? () => _ouvirAqui(id, cifra.title) : null,
         aoEditar: () => _editarLinks(id, base, links),
       );
     } on Object catch (erro) {
@@ -418,6 +445,87 @@ class _SongReaderPageState extends State<SongReaderPage>
       avisarErro(ScaffoldMessenger.of(context), l10n.ouvirFalhou, erro);
     }
   }
+
+  Future<void> _ouvirAqui(String id, String titulo) async {
+    await widget.abrirEstudo(context, id: id, titulo: titulo);
+    // No Estudo dá para mudar a anotação.
+    await _carregarAnotacao(id);
+  }
+
+  /// Lê a anotação da obra aberta, se a pessoa quer vê-la aqui. Sem conseguir
+  /// ler, a linha não aparece: é no Estudo que se vê e se resolve o erro.
+  Future<void> _carregarAnotacao(String? id) async {
+    final base = widget.diretorioBase;
+    if (!_preferencias.anotacao || id == null || base == null) return;
+    String texto;
+    try {
+      texto = (await widget.lerAnotacao(baseDir: base, id: id)).texto.trim();
+    } on Object {
+      texto = '';
+    }
+    if (!mounted || id != _idDaObra(_indiceBiblioteca)) return;
+    setState(() => _anotacao = (id: id, texto: texto));
+  }
+
+  /// A anotação pessoal, em uma linha; o toque mostra o texto inteiro. É de quem
+  /// toca: quem conduz não a vê (ADR-0060, emenda 1).
+  Widget? _linhaDaAnotacao(CoreL10n l10n, Color cor) {
+    final anotacao = _anotacao;
+    if (!_preferencias.anotacao ||
+        _publicador != null ||
+        anotacao == null ||
+        anotacao.texto.isEmpty ||
+        anotacao.id != _idDaObra(_indiceBiblioteca)) {
+      return null;
+    }
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: const Key('leitura-anotacao'),
+        onTap: () => _abrirAnotacao(l10n, anotacao.texto),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              spacing: 8,
+              children: <Widget>[
+                Icon(
+                  Icons.sticky_note_2_outlined,
+                  size: 18,
+                  color: cor,
+                  semanticLabel: l10n.studyNotesTitle,
+                ),
+                Expanded(
+                  child: Text(
+                    anotacao.texto.replaceAll(RegExp(r'\s*\n\s*'), ' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: cor, fontSize: 16),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _abrirAnotacao(CoreL10n l10n, String texto) => unawaited(
+    abrirFolhaDoPalco<void>(
+      context,
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: <Widget>[
+          Text(l10n.studyNotesTitle, style: KentronType.titleMd),
+          Text(texto, style: const TextStyle(fontSize: 18, height: 1.4)),
+        ],
+      ),
+    ),
+  );
 
   /// Edita os `{audio_*}` da obra aberta e grava pelo núcleo.
   ///
@@ -507,7 +615,9 @@ class _SongReaderPageState extends State<SongReaderPage>
       final chordpro = await widget.carregarCifra(widget.diretorioBase!, id);
       await _carregar(chordpro);
       await _aplicarTomDoEvento(indice);
-      if (mounted) unawaited(_carregarProximas(indice));
+      if (!mounted) return;
+      unawaited(_carregarAnotacao(id));
+      unawaited(_carregarProximas(indice));
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _erro = e);
@@ -643,7 +753,19 @@ class _SongReaderPageState extends State<SongReaderPage>
     }
   }
 
-  void _anterior() {
+  /// Vira de música e responde ao dedo com uma vibração leve. Só quando a música
+  /// muda mesmo, e nunca quando foi a banda que virou.
+  void _virar(VoidCallback virar) {
+    final antes = _indiceBiblioteca;
+    virar();
+    if (_indiceBiblioteca != antes) unawaited(HapticFeedback.lightImpact());
+  }
+
+  void _anterior() => _virar(_irParaAnterior);
+
+  void _proxima() => _virar(_irParaProxima);
+
+  void _irParaAnterior() {
     final sessao = widget.sessao;
     if (sessao != null) {
       sessao.anterior();
@@ -658,7 +780,7 @@ class _SongReaderPageState extends State<SongReaderPage>
     _carregarDaLista(_indiceBiblioteca);
   }
 
-  void _proxima() {
+  void _irParaProxima() {
     final sessao = widget.sessao;
     if (sessao != null) {
       sessao.proxima();
@@ -1054,6 +1176,7 @@ class _SongReaderPageState extends State<SongReaderPage>
   }
 
   void _dispararCue(TipoDeCue tipo) {
+    unawaited(HapticFeedback.lightImpact());
     _publicador?.enviarCue(tipo, contagem: _contagemDeCue ? 4 : null);
   }
 
@@ -1570,6 +1693,7 @@ class _SongReaderPageState extends State<SongReaderPage>
               children: avisos,
             ),
           ),
+        ?_linhaDaAnotacao(l10n, cor),
         if (_trocandoTom) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child: CifraDoPalco(
@@ -1635,7 +1759,8 @@ class _SongReaderPageState extends State<SongReaderPage>
                 if (_tituloNa(_indiceBiblioteca + i) case final titulo?)
                   (
                     titulo: titulo,
-                    ir: () => sessao?.irPara(_indiceBiblioteca + i),
+                    ir: () =>
+                        _virar(() => sessao?.irPara(_indiceBiblioteca + i)),
                   ),
             ],
           ),

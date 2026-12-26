@@ -30,16 +30,28 @@ enum TamanhoDaLetra {
 /// O que cada pessoa ajusta no Palco. Vale para o aparelho, não para a banda.
 @immutable
 class PreferenciasDoPalco {
-  const PreferenciasDoPalco({this.letra = TamanhoDaLetra.normal});
+  const PreferenciasDoPalco({
+    this.letra = TamanhoDaLetra.normal,
+    this.anotacao = false,
+  });
 
   final TamanhoDaLetra letra;
 
-  PreferenciasDoPalco copyWith({TamanhoDaLetra? letra}) =>
-      PreferenciasDoPalco(letra: letra ?? this.letra);
+  /// Mostrar a anotação pessoal acima da cifra (ADR-0060, emenda 1).
+  final bool anotacao;
+
+  PreferenciasDoPalco copyWith({TamanhoDaLetra? letra, bool? anotacao}) =>
+      PreferenciasDoPalco(
+        letra: letra ?? this.letra,
+        anotacao: anotacao ?? this.anotacao,
+      );
 }
 
 /// A chave, no `ajustes.json`, do tamanho da letra. O valor é o nome.
 const String chaveDaLetraDoPalco = 'palco_letra';
+
+/// A chave, no `ajustes.json`, da anotação no Palco (`true`/`false`).
+const String chaveDaAnotacaoNoPalco = 'palco_anotacao';
 
 /// Lê as escolhas. Arquivo ausente, ilegível ou com valor desconhecido dá o
 /// padrão: ajuste estragado não pode impedir a cifra de abrir.
@@ -55,6 +67,7 @@ Future<PreferenciasDoPalco> carregarPreferenciasDoPalco({String? raiz}) async {
       letra:
           TamanhoDaLetra.values.asNameMap()[json[chaveDaLetraDoPalco]] ??
           padrao.letra,
+      anotacao: json[chaveDaAnotacaoNoPalco] == true,
     );
   } on Object {
     return padrao;
@@ -78,6 +91,7 @@ Future<void> salvarPreferenciasDoPalco(
     }
   }
   json[chaveDaLetraDoPalco] = valor.letra.name;
+  json[chaveDaAnotacaoNoPalco] = valor.anotacao;
   arquivo.parent.createSync(recursive: true);
   arquivo.writeAsStringSync(
     '${const JsonEncoder.withIndent('  ').convert(json)}\n',

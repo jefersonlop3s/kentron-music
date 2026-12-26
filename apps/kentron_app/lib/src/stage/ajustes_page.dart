@@ -409,6 +409,14 @@ class _AjustesPageState extends State<AjustesPage> {
               ],
             ),
           ),
+          SwitchListTile(
+            key: const Key('ajustes-anotacao-no-palco'),
+            title: Text(l10n.settingsNoteOnStage),
+            subtitle: Text(l10n.settingsNoteOnStageHelp),
+            value: _palco.anotacao,
+            onChanged: (ligada) =>
+                _ajustarPalco(_palco.copyWith(anotacao: ligada)),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
             child: Text(

@@ -4,6 +4,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
@@ -63,6 +64,9 @@ SongReaderPage palcoDeTeste({
   PreferenciasDoPalco preferencias = const PreferenciasDoPalco(),
   Future<PreferenciasDoPalco> Function()? carregarPreferencias,
   Future<void> Function(PreferenciasDoPalco)? salvarPreferencias,
+  Map<String, String> anotacoes = const <String, String>{},
+  Set<String> gravadas = const <String>{},
+  void Function(String id)? aoAbrirEstudo,
 }) => SongReaderPage(
   input: '',
   ler: (id) async => cifra ?? cifraDeTeste(titulo: 'Música $id'),
@@ -83,6 +87,12 @@ SongReaderPage palcoDeTeste({
   fundoPreto: true,
   carregarPreferencias: carregarPreferencias ?? () async => preferencias,
   salvarPreferencias: salvarPreferencias ?? (_) async {},
+  lerAnotacao: ({required baseDir, required id}) async =>
+      AnotacaoDaObra(texto: anotacoes[id] ?? '', arquivoIlegivel: false),
+  temGravacao: (id) async => gravadas.contains(id),
+  lerLinks: (_, _) async => const LinksDaObra(),
+  abrirEstudo: (_, {required id, required titulo}) async =>
+      aoAbrirEstudo?.call(id),
 );
 
 /// Monta [tela] no [tamanho], com as bordas do sistema quando for celular.
@@ -171,3 +181,19 @@ BandaFalsa bandaDaAna(TransporteDeSessao rede) => BandaFalsa()
     membroDeTeste('Davi'),
     membroDeTeste('Edu'),
   ];
+
+/// Conta as vibrações pedidas ao aparelho.
+List<String> contarVibracoes(WidgetTester tester) {
+  final pedidas = <String>[];
+  final canal = tester.binding.defaultBinaryMessenger;
+  canal.setMockMethodCallHandler(SystemChannels.platform, (chamada) async {
+    if (chamada.method == 'HapticFeedback.vibrate') {
+      pedidas.add('${chamada.arguments}');
+    }
+    return null;
+  });
+  addTearDown(
+    () => canal.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return pedidas;
+}

@@ -50,6 +50,8 @@ espaço com ela e perde.
 ## 3. O dedo acerta
 
 - Alvo de toque de **48×48 px** ou mais, também em ícone de linha de lista e em controle de partitura.
+- Uma vibração leve responde a três toques: avisar a banda, virar de música e aprovar alguém. O que chega
+  pela rede não vibra.
 - O que se repete fica onde o polegar alcança: embaixo, no celular.
 - **Um botão cheio por etapa**, com verbo no nome: “Salvar cifra”, não “OK” nem “Continuar”.
 - O que apaga fica longe do que se usa toda hora, e nunca é o maior botão da tela.

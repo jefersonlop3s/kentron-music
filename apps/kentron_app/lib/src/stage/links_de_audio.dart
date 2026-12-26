@@ -119,6 +119,7 @@ Future<void> escolherOndeOuvir(
   String? artista,
   LinksDaObra? links,
   AbrirUrl abrir = abrirUrlExterna,
+  VoidCallback? aoOuvirAqui,
   Future<void> Function()? aoEditar,
 }) async {
   final l10n = CoreL10n.of(context);
@@ -158,6 +159,18 @@ Future<void> escolherOndeOuvir(
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            // A gravação do aparelho vem primeiro: não gasta dados nem tira a
+            // pessoa do app (E-016, F1.8).
+            if (aoOuvirAqui != null)
+              _OpcaoDeAudio(
+                icone: Icons.play_circle_outline,
+                nome: l10n.ouvirNesteAparelho,
+                detalhe: l10n.ouvirSemInternet,
+                aoTocar: () {
+                  Navigator.of(folha).pop();
+                  aoOuvirAqui();
+                },
+              ),
             _OpcaoDeAudio(
               icone: Icons.smart_display_outlined,
               nome: l10n.ouvirYoutube,
@@ -354,8 +367,7 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
     } on Object catch (erro) {
       if (!mounted) return;
       setState(
-        () =>
-            _recado = (frase: widget.l10n.linksGravarFalhou, erro: '$erro'),
+        () => _recado = (frase: widget.l10n.linksGravarFalhou, erro: '$erro'),
       );
     }
   }

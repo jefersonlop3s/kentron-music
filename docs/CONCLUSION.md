@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · F1.8: detalhes do palco (2026-12-25)
+
+**Status:** 🟢 entregue; a vibração precisa ser sentida em um aparelho físico
+
+- **Ouvir:** a linha só aparece quando o arquivo existe no aparelho. O toque abre o Estudo com a gravação.
+- **Vibração:** só quando a música muda mesmo e foi a pessoa que virou. Quando é a banda que vira, o aparelho fica quieto. O teste conta os pedidos de vibração; se ela é sentida, só um celular diz.
+- **Anotação:** 48 px, uma linha; o toque mostra o texto inteiro, em até 40% da tela. Some enquanto a pessoa conduz, no celular e na tela dividida. Um teste confere que o texto não vai nas mensagens da banda.
+- **Se a anotação não puder ser lida,** a linha não aparece; o erro continua sendo mostrado no Estudo.
+- **Testes:** `palco_detalhes_test.dart`, e casos novos em `palco_letra_test.dart` e `banda_page_test.dart`.
+
 ## E-016 · F1.4: seguir com um toque (2026-12-25)
 
 **Status:** 🟢 entregue; falta conferir com a banda, em aparelhos de verdade

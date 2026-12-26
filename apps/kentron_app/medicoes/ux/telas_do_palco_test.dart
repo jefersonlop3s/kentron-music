@@ -1,9 +1,11 @@
 //! Palco, palco de quem lidera, projeção e monitor. Como rodar: `medidor.dart`.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
+import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -20,6 +22,7 @@ Future<void> _abrirPalco(
   double texto = 1,
   TransporteDeSessao? transporte,
   BandaDaTela? banda,
+  String? anotacao,
 }) async {
   late EventoAgenda e;
   await tester.runAsync(() async {
@@ -42,6 +45,10 @@ Future<void> _abrirPalco(
       tempoSemSync: const Duration(hours: 2),
       lerContagemDeCue: () async => false,
       fundoPreto: true,
+      carregarPreferencias: () async =>
+          PreferenciasDoPalco(anotacao: anotacao != null),
+      lerAnotacao: ({required baseDir, required id}) async =>
+          AnotacaoDaObra(texto: anotacao ?? '', arquivoIlegivel: false),
     ),
     tamanho: tamanho,
     texto: texto,
@@ -93,6 +100,19 @@ void main() {
       );
       await assentar(tester);
       await foto(tester, 'palco-seguir-$nome');
+    });
+  }
+  for (final (nome, tamanho) in <(String, Size)>[
+    ('cel', redmi),
+    ('i8', iphone8),
+  ]) {
+    cena('palco-anotacao-$nome', (tester) async {
+      await _abrirPalco(
+        tester,
+        tamanho,
+        anotacao: 'Entrar só no refrão, com o pedal ligado\nVoltar no 2º verso',
+      );
+      await foto(tester, 'palco-anotacao-$nome');
     });
   }
   cena('palco-inteira-cel', (tester) async {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:io' show Platform;
 
@@ -861,9 +862,7 @@ class _Pedido extends StatelessWidget {
     final codigo = Text(
       pedido.codigo,
       key: Key('banda-pedido-codigo-${pedido.id}'),
-      semanticsLabel: l10n.bandaPedidoCodigo(
-        pedido.codigo.split('').join(' '),
-      ),
+      semanticsLabel: l10n.bandaPedidoCodigo(pedido.codigo.split('').join(' ')),
       style: KentronType.headlineLg.copyWith(
         fontFamily: KentronType.mono,
         color: KentronColors.secondary,
@@ -909,7 +908,10 @@ class _Pedido extends StatelessWidget {
             ),
             FilledButton(
               key: Key('banda-aprovar-${pedido.id}'),
-              onPressed: () => _agir(context, () => banda.aprovar(pedido.id)),
+              onPressed: () {
+                unawaited(HapticFeedback.lightImpact());
+                unawaited(_agir(context, () => banda.aprovar(pedido.id)));
+              },
               child: Text(l10n.bandaAprovar),
             ),
           ],
@@ -1092,10 +1094,8 @@ class _CartaoAbrirVotacao extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const Key('banda-votacao-abrir'),
-            onPressed: () => _agir(
-              context,
-              () => banda.abrirVotacaoDeEmergencia(),
-            ),
+            onPressed: () =>
+                _agir(context, () => banda.abrirVotacaoDeEmergencia()),
             icon: const Icon(Icons.how_to_vote_outlined),
             label: Text(l10n.bandaVotacaoAbrir),
           ),
@@ -1179,10 +1179,8 @@ class _CartaoDeVotacao extends StatelessWidget {
                     key: Key('banda-votacao-candidato-$candidato'),
                     label: Text(_nome(candidato)),
                     selected: vista.meuVoto == candidato,
-                    onSelected: (_) => _agir(
-                      context,
-                      () => banda.votarNaVotacao(candidato),
-                    ),
+                    onSelected: (_) =>
+                        _agir(context, () => banda.votarNaVotacao(candidato)),
                   ),
               ],
             ),
@@ -1363,10 +1361,7 @@ Future<void> _criarGrupo(
 ) async {
   final dados = await showDialog<(String, String, TipoDeGrupo)>(
     context: context,
-    builder: (_) => _DialogoDeCriar(
-      nomeSugerido: nomeSugerido,
-      comTipo: true,
-    ),
+    builder: (_) => _DialogoDeCriar(nomeSugerido: nomeSugerido, comTipo: true),
   );
   if (dados == null || !context.mounted) return;
   await _agir(
@@ -1412,10 +1407,7 @@ Future<void> _entrar(
 }
 
 class _DialogoDeCriar extends StatefulWidget {
-  const _DialogoDeCriar({
-    required this.nomeSugerido,
-    this.comTipo = false,
-  });
+  const _DialogoDeCriar({required this.nomeSugerido, this.comTipo = false});
 
   final String nomeSugerido;
   final bool comTipo;
@@ -1632,11 +1624,9 @@ class _DialogoDeEntrarState extends State<_DialogoDeEntrar> {
         FilledButton(
           key: const Key('banda-entrar-confirmar'),
           onPressed: _valido
-              ? () => Navigator.of(context).pop((
-                  _convite.text.trim(),
-                  _aparelho.text.trim(),
-                  _tipo,
-                ))
+              ? () => Navigator.of(
+                  context,
+                ).pop((_convite.text.trim(), _aparelho.text.trim(), _tipo))
               : null,
           child: Text(l10n.bandaEntrarConfirmar),
         ),

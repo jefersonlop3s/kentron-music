@@ -21,6 +21,19 @@ import 'package:material_ui/material_ui.dart';
 Future<GravacaoDaVersao?> gravacaoDaObra(String id) =>
     gravacaoDaVersao(baseDir: bibliotecaDir(), versaoId: id);
 
+/// Diz se a gravação da obra está neste aparelho e pode tocar agora. Sem
+/// conseguir ler, responde que não: a pessoa ainda ouve pelos serviços.
+Future<bool> temGravacaoNoAparelho(
+  String id, {
+  Future<GravacaoDaVersao?> Function(String id) ler = gravacaoDaObra,
+}) async {
+  try {
+    return (await ler(id))?.existe ?? false;
+  } on Object {
+    return false;
+  }
+}
+
 /// Relocaliza a gravação depois de o arquivo mudar de lugar.
 ///
 /// O núcleo **recusa** arquivo com sha256 diferente: relocalizar não é trocar a

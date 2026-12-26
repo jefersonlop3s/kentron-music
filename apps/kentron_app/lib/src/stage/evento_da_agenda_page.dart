@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
@@ -13,6 +15,7 @@ import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
+import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
@@ -180,9 +183,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
       );
       if (caminho == null || !mounted) return;
       mensageiro.showSnackBar(
-        SnackBar(
-          content: Text(l10n.agendaShareDone(nomeDoArquivo(caminho))),
-        ),
+        SnackBar(content: Text(l10n.agendaShareDone(nomeDoArquivo(caminho)))),
       );
     } on Object catch (erro) {
       if (!mounted) return;
@@ -704,12 +705,25 @@ class _TabelaDoEvento extends StatelessWidget {
           key: Key('agenda-ouvir-${linha.songId}'),
           tooltip: l10n.ouvirTitulo,
           icon: const Icon(Icons.play_circle_outline, size: 20),
-          onPressed: () => escolherOndeOuvir(
-            context,
-            titulo: linha.titulo,
-            artista: linha.artista,
-            links: linha.links,
-          ),
+          onPressed: () async {
+            final aqui = await temGravacaoNoAparelho(linha.songId);
+            if (!context.mounted) return;
+            await escolherOndeOuvir(
+              context,
+              titulo: linha.titulo,
+              artista: linha.artista,
+              links: linha.links,
+              aoOuvirAqui: !aqui
+                  ? null
+                  : () => unawaited(
+                      abrirEstudoDaObra(
+                        context,
+                        id: linha.songId,
+                        titulo: linha.titulo,
+                      ),
+                    ),
+            );
+          },
         ),
       ),
     ];

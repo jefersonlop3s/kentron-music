@@ -14,6 +14,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'apoio_de_erro.dart';
 import 'suporte/banda_falsa.dart';
+import 'suporte/palco_de_teste.dart' show contarVibracoes;
 
 /// A tela **Banda** (ADR-0037, fatia E). O controlador é provado em
 /// `banda_no_app_test.dart`, sobre a ponte real; aqui se prova a **tela**, com uma
@@ -617,11 +618,13 @@ void main() {
       );
       expect(codigo.style!.fontFamily, 'JetBrainsMono');
 
+      final vibracoes = contarVibracoes(tester);
       await tester.tap(find.byKey(const Key('banda-aprovar-p1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-recusar-p2')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, <String>['aprovar(p1)', 'recusar(p2)']);
+      expect(vibracoes, hasLength(1), reason: 'só aprovar vibra');
     });
 
     testWidgets('sem pedidos diz que não há nenhum', (tester) async {

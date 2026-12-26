@@ -119,6 +119,19 @@ void main() {
         jsonDecode(File('$raiz/ajustes.json').readAsStringSync()) as Map;
     expect(guardado['idioma'], 'pt');
     expect(guardado['outra'], 1, reason: 'as outras escolhas ficam');
+
+    final anotacao = find.byKey(const Key('ajustes-anotacao-no-palco'));
+    await tester.scrollUntilVisible(
+      anotacao,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.widget<SwitchListTile>(anotacao).value, isFalse);
+    await tester.tap(anotacao);
+    await tester.pumpAndSettle();
+    final lida = await carregarPreferenciasDoPalco(raiz: raiz);
+    expect(lida.anotacao, isTrue);
+    expect(lida.letra, TamanhoDaLetra.grande);
   });
 
   testWidgets('quando não dá para guardar, vale na tela e o app diz', (
