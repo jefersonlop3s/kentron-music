@@ -28,11 +28,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### e016/fase-2-preparar — E-016, Fase 2 · Achar e preparar: treze entregas
-- **Início**: 2026-12-26 01:39 (UTC) · **Última atualização**: 2026-12-26 01:39 (UTC)
+- **Início**: 2026-12-26 01:39 (UTC) · **Última atualização**: 2026-12-26 02:36 (UTC)
 - **Repositórios**: app-music · **Branches**: `e016/fase-2-preparar` · **Worktrees**: `.claude/worktrees/ux-fase-2`
 - **Demanda**: dono, em 2026-12-25: "Autorizo o push, e prossiga com a Fase 2".
 - **Paths sob edição (1ª parte)**: `apps/kentron_app/lib/src/stage/` (`projection_page.dart`, `agenda_page.dart`, `agenda_editor_page.dart`, `evento_da_agenda_page.dart`, `ensaio_page.dart`, `importar_agenda_page.dart`, `ajustes_page.dart` e arquivos novos de data e de escolha de músicas), testes delas, `medicoes/ux/`, os cinco ARBs (chaves novas no topo, junto de `stageMore`) e, no fim de cada entrega, `docs/epics/E-016-*`, PENDING, CONCLUSION e CHANGELOG. **2ª parte, só depois que `opencode/e007-fontes-flake-transcricao` integrar:** `library_page.dart` (F2.1, F2.2, F2.3, F2.12), o leitor de cifra no núcleo e a troca de "obra" por "música" nos textos (F2.13).
-- **Status**: em andamento
+- **Aparelhos**: emulador `kentron` e simulador iPhone 18 Pro **em uso** para as provas da fase.
+- **Status**: em andamento; 13 de 13 entregas na branch, falta a prova nos aparelhos e integrar
 - **PRs**: nenhum (integração por fast-forward na `main` local)
 
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
