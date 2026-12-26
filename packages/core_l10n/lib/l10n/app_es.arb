@@ -1321,7 +1321,7 @@
   "referenciasAjuda": "Pega el enlace de un video de YouTube. La app consulta título, artista, duración y versión en la API oficial; el audio no se descarga.",
   "referenciasCampo": "Enlace de YouTube",
   "referenciasAdicionar": "Agregar enlace",
-  "referenciasResolviendo": "Consultando la API oficial…",
+  "referenciasResolvendo": "Consultando la API oficial…",
   "referenciasAdicionada": "Referencia agregada: {titulo} — {artista}",
   "referenciasJaExistia": "Este enlace ya estaba en la lista; la identidad se actualizó.",
   "referenciasVazia": "Aún no hay referencias. Pega el primer enlace arriba.",
