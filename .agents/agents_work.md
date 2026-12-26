@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/adr0072-cohere-asr — ADR de adoção do Cohere Transcribe e correção de esforço
+- **Início**: 2026-12-26 14:03 (UTC) · **Última atualização**: 2026-12-26 14:03 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/adr0072-cohere-asr` (worktree separado) · **Worktrees**: `app-music-wt-adr0072`
+- **Demanda**: dono (2026-12-26): *"Vamos adotar .. os números são melhores do que temos hoje"* e correção de calibração: planejamento dizia 24 semanas até a V1, o projeto está com ~6 semanas e próximo da V1. Preparar a ADR de adoção (proposta para aceite do dono) e registrar a correção de esforço no insight.
+- **Paths sob edição**: `docs/adr/0072-cohere-transcribe-como-asr-do-produto.md` (novo), `docs/adr/ADR-INDEX.md`, `docs/insights/2026-12-26-qwen3-asr-e-cohere-transcribe-2b-contra-whisper.md`, `docs/epics/E-008-transcricao-de-letra-cantada-asr.md`. **Não tocar** em `apps/`, `crates/`, ARBs, `models/MANIFEST.toml`, `docs/PENDING.md`/CONCLUSION/CHANGELOG nem nos paths da `e016/fase-4-estudar`.
+- **Status**: em andamento — criar ADR-0072 (Proposto, aguardando aceite), atualizar índice/insight (esforço recalibrado pela velocidade real de 24→6 semanas) e linkar E-008; sem código de produto.
+- **PRs**: nenhum
+
 ### e016/fase-4-estudar — E-016, Fase 4 · Estudar e importar: seis entregas
 - **Início**: 2026-12-26 13:58 (UTC) · **Última atualização**: 2026-12-26 13:58 (UTC)
 - **Repositórios**: app-music
