@@ -21,6 +21,9 @@ import 'package:kentron_app/src/stage/importar_export_page.dart';
 import 'package:kentron_app/src/stage/importar_pasta_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/onboarding_page.dart';
+import 'package:kentron_app/src/stage/identidade_do_link.dart' show ProvedorDeLink;
+import 'package:kentron_app/src/stage/referencias_de_musica.dart';
+import 'package:kentron_app/src/stage/referencias_por_link_page.dart';
 import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/stems_page.dart';
@@ -36,6 +39,28 @@ Future<void> _lerAgenda(WidgetTester tester) =>
     tester.runAsync(() async => _eventos = await listarAgenda(baseDir: acervo));
 
 EventoAgenda _culto() => _eventos.firstWhere((e) => e.id == culto);
+
+List<ReferenciaDeMusica> _referenciasDeAmostra() => <ReferenciaDeMusica>[
+  ReferenciaDeMusica(
+    provedor: ProvedorDeLink.youtube,
+    id: 'dQw4w9WgXcQ',
+    urlCanonica: Uri.parse('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+    titulo: 'Santo (Ao Vivo)',
+    artista: 'Banda X',
+    duracaoSegundos: 253,
+    fonte: 'YouTube Data API v3',
+    versao: 'Ao Vivo',
+  ),
+  ReferenciaDeMusica(
+    provedor: ProvedorDeLink.youtube,
+    id: 'abcdefghijk',
+    urlCanonica: Uri.parse('https://www.youtube.com/watch?v=abcdefghijk'),
+    titulo: 'Outra canção da playlist',
+    artista: 'Banda Y',
+    duracaoSegundos: 612,
+    fonte: 'YouTube Data API v3',
+  ),
+];
 
 /// Uma cena simples: monta, faz [antes] e fotografa.
 void _tela(
@@ -64,6 +89,11 @@ void main() {
   final telas = <String, Widget Function()>{
     'inicio-cheio': () => HomePage(diretorioBase: acervo, relogio: relogio),
     'biblioteca': () => const LibraryPage(),
+    'referencias': () => ReferenciasPorLinkPage(
+      raiz: raiz,
+      carregar: ({raiz}) async => _referenciasDeAmostra(),
+      salvar: (lista, {raiz}) async {},
+    ),
     'agenda': () => AgendaPage(diretorioBase: acervo, relogio: relogio),
     'evento': () => EventoDaAgendaPage(
       evento: _culto(),
@@ -98,7 +128,7 @@ void main() {
     'mac': macbook,
   };
   const emQuatro = <String>{
-    'inicio-cheio', 'biblioteca', 'agenda', 'evento', 'ajustes', //
+    'inicio-cheio', 'biblioteca', 'referencias', 'agenda', 'evento', 'ajustes', //
   };
   const soNoCelular = <String>{'editor-novo', 'historico-evento'};
   for (final tela in telas.entries) {
