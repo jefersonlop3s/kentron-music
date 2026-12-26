@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/exp-asr-qwen-cohere — experimento ASR: Qwen3-ASR e Cohere Transcribe 2 (sem trocar o app)
-- **Início**: 2026-12-26 12:03 (UTC) · **Última atualização**: 2026-12-26 13:51 (UTC)
-- **Repositórios**: app-music (`main` local em `cb5b40ce`; worktree separado `/Users/jefersonlopes/Develop/Projects/app-music-wt-experimento-asr`) · **Branches**: `opencode/exp-asr-qwen-cohere` (commit `cc10819`, **não integrada** — só o insight com 2B, Nano, esforço de implantação e regra de ADR) · **Worktrees**: `app-music-wt-experimento-asr`
-- **Demanda**: dono (2026-12-26): *"Explore, faça o download e realize os testes, branch apartada, outro worktree e testar.. é experimentação ... Não estamos trocando nada, quero os números para decidir algo ou mante como está"* — testar Qwen3-ASR e Cohere Transcribe 2 (pesos <4–5B) contra a verdade das 5 faixas de estúdio, medindo cobertura/precisão/WER/créditos/tempo/memória; sem alterar código do app nem escolher modelo. **Amp. 13:12 UTC:** dono pediu baixar e testar também o **Cohere Transcribe 2.0 Nano (450M)**, depois que o Claude Code liberar os emuladores/simuladores Android/iOS. **Amp. 13:51 UTC:** dono pediu documentar o esforço de implantação e perguntou se precisa de ADR.
-- **Paths sob edição**: nenhum no app/main. Scripts e dados brutos fora do repositório em `~/.cache/asr-exp/` (letras de terceiros fora do repo); na branch só `docs/insights/2026-12-26-qwen3-asr-e-cohere-transcribe-2b-contra-whisper.md` (com o adendo do Nano e a análise de esforço/ADR). **Não tocar** em `apps/`, `crates/`, ARBs, `models/MANIFEST.toml`, `docs/PENDING.md`/CONCLUSION/CHANGELOG.
-- **Status**: aguardando decisão do dono — medição completa: **Cohere 2B 0,947 · 0,888 · WER 0,172**; **Cohere Nano 450M 0,913 · 0,859 · WER 0,203** (1,12 s/faixa, 912 MB); **Qwen 1.7B 0,879 · 0,863 · 0,221**; **Whisper turbo 0,897 · 0,758 · 0,422** (baseline 2026-12-22: 0,901 · 0,772 · 0,323). O Nano rodou em 13:28 UTC, após o emulador Android e o simulador iOS ficarem livres por 90 s (13:27:09–13:28:39 UTC; ambos desligados agora, nada neles foi tocado). Documentado o esforço de implantação (4 caminhos, 3–50 dias úteis, estimativa) e a regra: **sem ADR agora; ADR proposta antes de implementar se o dono decidir adotar o Cohere**. Sem integração na `main`; branch/worktree preservados.
-- **PRs**: nenhum
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -51,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/exp-asr-qwen-cohere — experimento ASR: Qwen3-ASR e Cohere Transcribe 2 (sem trocar o app)
+- **Início**: 2026-12-26 12:03 (UTC) · **Conclusão**: 2026-12-26 13:57 (UTC)
+- **Repositórios**: app-music (`main` local em `474990b4`, sem push) · **Branches**: `opencode/exp-asr-qwen-cohere`, integrada por ff em `474990b4` e apagada (`git cherry main` vazio, `git diff` vazio) · **Worktrees**: removido
+- **Demanda**: dono (2026-12-26): *"Explore, faça o download e realize os testes, branch apartada, outro worktree e testar.. é experimentação ... Não estamos trocando nada, quero os números para decidir algo ou mante como está"*; depois pediu baixar e testar o Cohere Transcribe 2.0 Nano (450M) após o Claude Code liberar os emuladores/simuladores Android/iOS, documentar o esforço de implantação e responder se precisa de ADR; por fim autorizou integrar só o documento na `main` local.
+- **Resultado**: `docs/insights/2026-12-26-qwen3-asr-e-cohere-transcribe-2b-contra-whisper.md` na `main` local em `474990b4` (3 commits, merge ff). Medição no mix das 5 faixas: **Cohere 2B 0,947 · 0,888 · WER 0,172**; **Cohere Nano 450M 0,913 · 0,859 · WER 0,203** (1,12 s/faixa, 912 MB); **Qwen 1.7B 0,879 · 0,863 · 0,221**; **Whisper turbo 0,897 · 0,758 · 0,422** (baseline 2026-12-22: 0,901 · 0,772 · 0,323). Inclui a estimativa de esforço de implantação (4 caminhos, 3–50 dias úteis) e a regra de governança: **sem ADR agora; ADR proposta antes de implementar se o dono decidir adotar o Cohere**.
+- **Aberto**: decisão do dono sobre adotar Cohere Nano (mobile) e/ou 2B (desktop) ou manter Whisper; nenhum código, ARB, `MANIFEST`, PENDING/CONCLUSION/CHANGELOG ou ADR tocado. Scripts e dados brutos fora do repo em `~/.cache/asr-exp/`.
+- **PRs**: nenhum
 
 ### e016/fase-3-entrar — E-016, Fase 3 · Entrar e não perder: oito entregas
 - **Início**: 2026-12-26 11:29 (UTC) · **Concluído**: 2026-12-26 13:49 (UTC)
