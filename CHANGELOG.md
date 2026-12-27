@@ -6,6 +6,10 @@
 - O convite do líder de louvor ou do evento, de uma pessoa e uso único, já aprova a entrada, e o convidado sai de 4 a 6 horas depois do evento.
 - Emendas também na ADR-0037 (convidado) e na ADR-0067 (tabela de funções). Nada implementado.
 
+## [fix] Partitura em MusicXML com clave (2026-12-26)
+
+- A partitura exportada passa a dizer a clave: baixo em clave de Fá e violão ou guitarra em clave de Sol, as duas com o 8 embaixo. Antes, o editor assumia clave de Sol para o baixo. As alturas que soam não mudaram.
+
 ## [fix] E-006: cancelar o pedido de entrada na banda (2026-12-26)
 
 - “Cancelar pedido” aparece embaixo do número, na tela de entrada e na Banda. O pedido some do aparelho de quem convidou, e dá para pedir de novo em seguida.
