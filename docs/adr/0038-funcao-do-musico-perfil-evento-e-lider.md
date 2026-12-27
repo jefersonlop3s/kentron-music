@@ -1,10 +1,11 @@
 # ADR-0038: A função do músico e a liderança da banda: o perfil dá o padrão, o evento define, os líderes restringem
 
-**Status**: **Aceito** pelo dono em 2026-12-15 ("ADR-0038, aceita"); proposto em 2026-12-14 e ampliado no mesmo dia com a regra dos vários líderes. As **regras** são do dono, ditas em conversa e transcritas abaixo. **O aceite cobre as regras e a Decisão (itens 1 a 3); os nove pontos de "O que esta ADR ainda não decide" seguem em aberto: o dono não os respondeu**, e as "minhas leituras, a confirmar" continuam sendo só leituras. Nada foi implementado.
+**Status**: **Aceito** pelo dono em 2026-12-15 ("ADR-0038, aceita"); proposto em 2026-12-14 e ampliado no mesmo dia com a regra dos vários líderes. As **regras** são do dono, ditas em conversa e transcritas abaixo. O aceite de 2026-12-15 cobriu as regras e a Decisão (itens 1 a 3). **Os nove pontos que ficaram em aberto foram respondidos pelo dono em 2026-12-27: ver a emenda 2.** Função por evento e por música e liderança plural ainda não foram implementadas.
 **Emenda 1 (decisão do dono, 2026-12-25):** só nomes de tela. “Líder” continua sendo a função desta ADR; o aparelho que hospeda a sessão passa a aparecer como **“Aparelho principal”**, e quem o substitui, como **“Reserva”**. Regras, código e protocolo não mudam. Detalhe na [ADR-0067](0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md), emenda 1.
+**Emenda 2 (decisão do dono, 2026-12-27):** as respostas aos nove pontos, na seção “Emenda 2”.
 **Data**: 2026-12-14
 **Repositório(s) afetado(s)**: kentron-music
-**Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md)
+**Épicos**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md) · [E-012 · Banda](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md)
 **Relaciona-se com:** [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) (quem entra na banda; o que está implementado **não muda**, mas **dois papéis e um host único não bastam para a regra dos vários líderes**: ponto 9), [ADR-0035](0035-sessao-ao-vivo-na-lan.md) (a sessão que leva o estado) e [ADR-0022](0022-identidade-sincronizacao-e-backup.md) (identidade por perfil; papéis como "power levels").
 
 ## Contexto
@@ -69,6 +70,8 @@ Com o pareamento e a sessão cifrada de pé (ADR-0037, fatia B), a banda de 7 ou
 
 ## O que esta ADR ainda não decide
 
+> **Respondido em 2026-12-27 (emenda 2, abaixo).** O texto desta seção é o de 2026-12-14, preservado.
+
 Pontos que as regras do dono deixam em aberto e que eu **não** resolvi por conta própria:
 
 1. **O "convite do evento".** É o mesmo QR da banda? Pela leitura da regra, **não**: o QR faz entrar na banda (ADR-0037) e o convite do evento atribui função a quem já é membro. Resta saber **onde ele mora** (no pacote de agenda do evento, que o app já tem, ou em estrutura nova) e se o músico **aceita ou recusa** a função proposta.
@@ -85,7 +88,7 @@ Pontos que as regras do dono deixam em aberto e que eu **não** resolvi por cont
 
 ### Folha de decisão dos nove pontos (2026-12-15)
 
-O que eu recomendo para cada ponto, para o dono responder de uma vez. **Nenhuma destas linhas foi decidida.**
+O que eu recomendo para cada ponto, para o dono responder de uma vez. **Em 2026-12-15, nenhuma destas linhas estava decidida; o dono respondeu em 2026-12-27, com mudanças: ver a emenda 2.**
 
 | # | Recomendação | O que ela custa |
 |---|---|---|
@@ -100,6 +103,53 @@ O que eu recomendo para cada ponto, para o dono responder de uma vez. **Nenhuma 
 | 9 | Manter os três graus da ADR-0022 como **piso** e as responsabilidades com escopo como a camada acima; reconciliar quando a sincronização por Matrix for desenhada. | Nada agora; não bloqueia o alpha. |
 
 **O que já pode andar com respostas parciais:** a **função em três níveis** (perfil, evento, música) só precisa dos pontos 1, 2 e 5. A **liderança plural** precisa dos pontos 6, 7 e 8.
+
+## Emenda 2 (2026-12-27) — as respostas do dono aos nove pontos
+
+**Status da emenda: decidida pelo dono em 2026-12-27** ("Sim, registre as nove recomendações na ADR-0038"). Vale a folha de decisão acima, com as mudanças desta tabela. Onde as duas diferem, vale a tabela. **Nada foi implementado.**
+
+| # | Resposta do dono | O que fica valendo |
+|---|---|---|
+| 1 | *"A função vai junto com a agenda. Se líder ou admin que criou a agenda não decidir, a função seguirá sempre o default que é a função principal do integrante."* | A função viaja no pacote da agenda. Sem escolha de quem criou a agenda, vale a **função principal** do integrante. |
+| 1 | *"Recomendo que tenhamos uma tabela para cadastro de funções, das quais são selecionáveis no cadastro de integrantes da banda. Isto em ajustes / pessoas"* | **Tabela de funções** cadastrável em Ajustes › Pessoas. O cadastro do integrante escolhe dela. |
+| 1 | *"Sobre a recusa, significa que não estará presente no evento. Se não entrou no modo Palco também, significa que faltou ou não participou. Não trava o evento se um músico faltar."* | Recusar a função é avisar **ausência no evento**. Quem não entrou no Palco conta como quem faltou ou não participou. Nenhum dos dois trava o evento. |
+| 2 | *"Vê as duas, se só canta, vê a letra, se canta e toca, vê a cifra completa, se toca e faz backing vocal, vê a cifra completa"* | Só canta: **letra**. Canta e toca, ou toca e faz backing vocal: **cifra completa**. |
+| 3 | *"Não é o ideal, mas pode... Sem problemas"* | O líder pode trocar a função no meio do show, a partir da música seguinte. Na música em curso, só se o músico aceitar. |
+| 4 | *"Não .. segue na sua ideia"* | A função não esconde conteúdo de quem é da banda. |
+| 5 | *"No perfil do músico, compartilhado com a banda."* | O perfil é do músico, e a banda o vê. |
+| 6 | *"[Vice] do grupo pode nomear com parecer ou ok do lider"*; *"Líder do louvor ou musical, parte musical e ok, porém pode convidar músicos"*; *"Lider do evento pode convidar músicos"*; *"O restante dos 6 pontos, é isso aí"* | A tabela de quem pode o quê, abaixo. |
+| 7 | *"Mostrar o conflito porém respeitar a hierarquia.. sempre prevalece quem está a frente do evento."* | O app mostra o conflito e vale a ordem do **líder do evento**. **Muda a recomendação**, que punha o líder do grupo primeiro. |
+| 8 | *"Ok"* | Nomeia e tira líderes o líder do grupo ou quem ele autorizar. O líder do evento sai do convite do evento. Toda mudança fica registrada e visível. |
+| 9 | *"Ok.. um convidado, com o Kentron pode tocar com a banda. Ao fim do evento, um agradecimento especial e a saída automática da banda"* | Os três graus da ADR-0022 ficam como base. O **convidado** toca com a banda e sai sozinho dela no fim do evento, com um agradecimento na tela. |
+
+### Quem pode o quê
+
+| Quem | Pode | Não pode |
+|---|---|---|
+| **Líder do grupo** | tudo | — |
+| **Vice do grupo** | tudo do líder; **nomear líderes com o ok do líder** | nomear sem esse ok |
+| **Líder de louvor ou musical** | a parte musical; **convidar músicos** | aprovar entrada e remover gente |
+| **Líder do evento** | definir as funções no evento e nas músicas dele; **convidar músicos** | — |
+| **Responsável por uma área** | definir as funções dos músicos da área; os de agenda criam eventos e os de playlist montam playlists | agir fora da área |
+
+Uma pessoa pode acumular lideranças. Conduzir a sessão continua com quem tem essa capacidade no núcleo (ADR-0037, emenda 2).
+
+### Leituras minhas, a confirmar
+
+Não foram ditas pelo dono. Cada uma se confirma antes da fatia que depender dela.
+
+1. **"Você do grupo"**, no texto dele, foi lido como **"Vice do grupo"**: era a única linha da folha que tratava de não poder nomear.
+2. **Convidar não é aprovar.** O líder de louvor e o do evento chamam o músico, e a entrada segue com quem pode aprovar. Se o convite deles já valer como aprovação, muda a segurança do pareamento (ADR-0037).
+3. **Quem só toca** vê a cifra completa. A resposta 2 não cita esse caso.
+4. **Ver e editar o perfil.** O líder vê e não edita, como na recomendação 5. O cadastro que o administrador já faz (ADR-0067) vale enquanto o músico não compartilha o próprio perfil.
+
+### O que a implementação precisa resolver
+
+- **Presença pelo Palco pode errar.** Quem tocou sem abrir o Palco apareceria como ausente. O app deve dizer o que sabe ("não entrou no Palco"), sem afirmar que a pessoa faltou.
+- **Fim do evento para o convidado.** Evento sem hora de fim não termina sozinho (ADR-0066), e um culto pode passar da hora. A saída automática precisa de um gatilho que não corte o convidado no meio de uma música.
+- **O que fica com o convidado.** Falta decidir se as cifras recebidas continuam no aparelho dele depois da saída.
+- **Integrante sem função principal.** O campo hoje é opcional, e o padrão da resposta 1 depende dele.
+- **Função fora da tabela.** As funções hoje são texto livre. As já cadastradas entram na tabela, sem perder nenhuma.
 
 ## Consequências
 
@@ -127,4 +177,4 @@ O que eu recomendo para cada ponto, para o dono responder de uma vez. **Nenhuma 
 
 ## Nota de 2026-12-24
 
-Para o **alpha da banda**, o dono indicou que o **líder presente** é a **pessoa marcada como líder/administração na formação local** ([ADR-0070](0070-portao-e-escopo-do-alpha-da-banda.md), resposta 6); os nove pontos desta ADR continuam em aberto para a frente [E-012](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md).
+Para o **alpha da banda**, o dono indicou que o **líder presente** é a **pessoa marcada como líder/administração na formação local** ([ADR-0070](0070-portao-e-escopo-do-alpha-da-banda.md), resposta 6); os nove pontos desta ADR continuavam em aberto nesse dia (respondidos em 2026-12-27, emenda 2) para a frente [E-012](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md).

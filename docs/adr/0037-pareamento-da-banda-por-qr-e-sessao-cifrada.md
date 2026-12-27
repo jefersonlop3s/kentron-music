@@ -2,6 +2,7 @@
 
 **Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Implementado até aqui só o núcleo Rust** (ver "Resultados da implementação do núcleo"); o resto segue em aberto. **Emenda 1 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"): chave de sessão **por par** host–membro, sem chave de grupo nem época — ver a seção "Emenda 1". **Emenda 2 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 2"; host, condutor e autoridade separados; sucessão do host): P3 e P8 deixam de ficar para depois do alpha e vêm **antes das telas** — ver a seção "Emenda 2"; a **fatia C (núcleo Rust) está feita** (ver "Resultados da fatia C"); a D (transporte) e a E (telas) não.
 **Emenda de escopo do alpha (2026-12-24, [ADR-0070](0070-portao-e-escopo-do-alpha-da-banda.md)):** o Bluetooth fica **fora do alpha**; o pareamento usa **Wi-Fi** (iPhone, quando compatível, 100% Wi-Fi; Android pode ter a opção Bluetooth depois, sem obrigação agora).
+**Emenda 3 (decisão do dono, 2026-12-27):** o **convidado** é temporário: entra para um evento e sai sozinho da banda no fim dele. Para os outros, quem entrou continua permanente até sair ou ser removido. Origem: [ADR-0038](0038-funcao-do-musico-perfil-evento-e-lider.md), emenda 2, resposta 9. Não implementada; o gatilho do fim do evento está em aberto lá.
 **Data**: 2026-12-13
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · F5](../epics/E-006-palco-conectado.md)
