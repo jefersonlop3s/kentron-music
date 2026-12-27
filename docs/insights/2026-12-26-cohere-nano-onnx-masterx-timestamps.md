@@ -278,23 +278,27 @@ neste par), e o gate de produção bloqueia antes mesmo da chamada (teste de tel
 `gate instrumental impede o Cohere de transcrever`). Limites: 2 faixas, 45 s,
 instrumental derivado de stems reais do mesmo separador, sem ouvir.
 
-**Mobile (emulador Android e simulador iOS, build debug):** a tela passou a
-oferecer o Cohere também no aparelho (o Whisper segue só desktop); o
-`integration_test/cohere_mobile_test.dart` carrega os 7 arquivos de
+**Mobile (emulador Android, simulador iOS e Android físico, build debug):** a
+tela passou a oferecer o Cohere também no aparelho (o Whisper segue só
+desktop); o `integration_test/cohere_mobile_test.dart` carrega os 7 arquivos de
 `<documentos>/.kentron/cohere/nano` e transcreve o trecho de 14 s de *A Ele*
 (46–60 s):
 
 | Alvo | Tempo | Saída | Memória |
 |---|---|---|---|
 | emulador Android `kentron` (arm64, API 36) | **2,384 s** | 16 palavras, texto igual ao desktop | pico VmHWM **1.019.240 kB (~1,0 GB)**; VmRSS final 376.344 kB |
+| **Motorola edge 50 neo físico** (Android 16, API 36, arm64) | **6,679 s** | 16 palavras, texto igual ao desktop | pico VmHWM **1.123.040 kB (~1,07 GiB)**; VmRSS final **472.732 kB (~462 MiB)** |
 | simulador iPhone 18 Pro (iOS 27.2) | **4,72 s** (1ª execução; 12,5 s sob amostragem `ps`) | 16 palavras, texto igual ao desktop | pico RSS do processo ~**548.736 kB (~536 MB)** |
 
 O tempo e a memória são do runtime real `ort` com os pesos int8; o Android lê
 `/proc/self/status` (VmHWM/VmRSS) dentro do teste; o iOS foi amostrado no host
-(`Runner.app/Runner`). Limites: só emulador/simulador, um trecho de 14 s, build
-debug, sem aparelho físico nem teste de download de 699 MB no aparelho; a
-transcrição pela tela no aparelho é coberta pelos testes de widget da mesma
-lógica, não pelo integration test.
+(`Runner.app/Runner`). No físico, o APK debug foi instalado com
+`--no-uninstall`, os pesos foram copiados por `adb push` + `run-as`, e depois a
+prova removeu `cohere`/`cohere-teste.wav`, reinstalou o APK regular
+(`firstInstallTime` 2026-12-22 23:23:44 preservado) e deixou o app na Biblioteca.
+Limites: um trecho de 14 s, build debug, sem exercitar o download de 699 MB no
+aparelho; a transcrição pela tela no aparelho é coberta pelos testes de widget
+da mesma lógica, não pelo integration test.
 
 ## Cohere 2.0 (2B) — opção desktop (2026-12-26)
 
