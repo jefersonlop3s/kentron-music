@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Funções da banda e Palco pela função (2026-12-27)
+
+- Ajustes › Pessoas ganhou a aba **Funções**, com vinte já prontas. Dá para criar, renomear e excluir; função em uso não se exclui.
+- Quem entra num evento leva a função principal. As outras se escolhem numa folha, sem digitar.
+- Com “Sou eu” marcado na pessoa, o Palco abre só com a letra para quem só canta e com a cifra completa para os outros. Um toque troca, e Ajustes › No palco permite fixar uma das duas.
+
 ## [feat] Partitura da banda (2026-12-27)
 
 - Com a gravação separada em instrumentos, “Gerar partitura da banda” entrega um arquivo MusicXML com voz, guitarra, solo, arranjo, harmonia com cifra, baixo e bateria.

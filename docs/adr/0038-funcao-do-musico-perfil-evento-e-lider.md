@@ -106,7 +106,7 @@ O que eu recomendo para cada ponto, para o dono responder de uma vez. **Em 2026-
 
 ## Emenda 2 (2026-12-27) — as respostas do dono aos nove pontos
 
-**Status da emenda: decidida pelo dono em 2026-12-27** ("Sim, registre as nove recomendações na ADR-0038"). Vale a folha de decisão acima, com as mudanças desta tabela. Onde as duas diferem, vale a tabela. **Nada foi implementado.**
+**Status da emenda: decidida pelo dono em 2026-12-27** ("Sim, registre as nove recomendações na ADR-0038"). Vale a folha de decisão acima, com as mudanças desta tabela. Onde as duas diferem, vale a tabela. A parte que não depende da rede foi implementada no mesmo dia (“Estado da implementação”, abaixo).
 
 | # | Resposta do dono | O que fica valendo |
 |---|---|---|
@@ -162,8 +162,23 @@ Não foram ditas pelo dono. Cada uma se confirma antes da fatia que depender del
 - **Término real do evento.** Evento sem hora de fim não termina sozinho (ADR-0066), e um culto pode passar da hora. Falta dizer de onde sai o término real nesses casos.
 - **Convite de quem não hospeda a sessão.** Hoje só o aparelho principal gera convite, e há um convite ativo por banda. O convite do líder precisa ser reconhecido pelo aparelho principal, com mais de um ativo, e a entrada precisa aparecer para a banda.
 - **O que fica com o convidado.** Falta decidir se as cifras recebidas continuam no aparelho dele depois da saída.
-- **Integrante sem função principal.** O campo hoje é opcional, e o padrão da resposta 1 depende dele.
-- **Função fora da tabela.** As funções hoje são texto livre. As já cadastradas entram na tabela, sem perder nenhuma.
+- **Integrante sem função principal.** *Resolvido (E-012 B1):* vale a primeira função da pessoa; sem nenhuma, a agenda fica em branco e o Palco abre na cifra completa.
+- **Função fora da tabela.** *Resolvido (E-012 B1):* as que já estavam cadastradas em texto livre entram na tabela, sem perder nenhuma.
+
+### Estado da implementação (2026-12-27, E-012 B1)
+
+| Regra | Como ficou |
+|---|---|
+| Tabela de funções | Ajustes › Pessoas, aba **Funções**: as vinte da lista acima já prontas, separadas em “Cantam” e “Tocam ou dirigem”. Dá para criar, renomear e excluir com Desfazer. Função em uso não se exclui, e a tela mostra quem a usa. Vai no backup |
+| Escolha no cadastro | A pessoa escolhe da tabela; “Outra” cria uma função nova |
+| Função principal | Quem entra num evento leva só a principal. Participante sem função no evento usa a principal ao gravar e ao ler |
+| Palco pela função | Com **Sou eu** marcado na pessoa, o Palco abre na letra para quem só canta, e na cifra completa para os outros. A função da música vence a do evento; a do evento vence a do perfil. Um toque troca |
+| Na dúvida | Cifra completa: sem “Sou eu”, sem função ou com função desconhecida |
+| Escolha de quem usa | Ajustes › No palco › O que aparece: pela função, sempre a cifra ou sempre a letra |
+
+- **Ministro de louvor, diretor musical e regente** abrem na cifra completa. Quem só canta nessa função muda isso na tabela.
+- **Renomear uma função** vale para as pessoas. Os eventos já salvos ficam com o nome antigo.
+- **Falta:** recusar a função e tudo o que depende da rede da banda (E-012 B3). “Sou eu” e o perfil ficam só no aparelho.
 
 ## Consequências
 

@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-012 · B1: funções da banda e Palco pela função (2026-12-27)
+
+**Status:** 🟢 entregue; falta a recusa da função. O que depende da rede segue na B3.
+
+- **Decisão:** [ADR-0038](adr/0038-funcao-do-musico-perfil-evento-e-lider.md), emenda 2. A seção “Estado da implementação” diz como cada regra ficou.
+- **Agora:** Ajustes › Pessoas tem a tabela de funções, com vinte prontas. Quem entra num evento leva a função principal. Com “Sou eu” marcado, o Palco abre na letra para quem só canta e na cifra completa para os outros. Na dúvida, cifra completa.
+- **Altura no Palco:** a cifra não perdeu nada (631 px em 393×851 e 447 em 375×667), e a letra tem a mesma altura.
+- **Achado na prova em aparelho:** quem espiava os acordes e voltava à letra ficava preso nela, até na música em que toca. Corrigido, com teste.
+- **Testes:** 1.189 em Rust e 1.923 do app, todos verdes. No emulador Android e no simulador de iPhone, seis provas em cada: a nova (`funcoes_e_palco`), escala, editor do evento, Palco, preparação do evento e backup.
+- **Não provado:** aparelho físico e ensaio com a banda.
+
 ## E-008 · Cohere Transcribe 2.0 Nano/2B como ASR experimental (ADR-0072) (2026-12-27)
 
 **Status:** 🟢 integrado à `main` local (branch `opencode/adocao-cohere-asr`, `c1e63931`); Whisper segue como reserva até fechar os portões do épico.
