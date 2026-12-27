@@ -60,11 +60,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🟢 Concluído recentemente
 
 ### e012/convite-que-aprova — E-012 B0: complemento das respostas do dono (convite, fim do evento, funções prontas)
-- **Início**: 2026-12-27 03:27 (UTC) · **Concluído**: 2026-12-27 03:27 (UTC)
+- **Início**: 2026-12-27 03:27 (UTC) · **Concluído**: 2026-12-27 03:31 (UTC)
 - **Repositórios**: app-music · **Branches**: `e012/convite-que-aprova` (apagada depois do merge) · **Worktrees**: nenhum
 - **Demanda**: "Entra direto, o convite do líder já vale como aprovação" e mais três respostas (dono, 2026-12-27)
 - **Paths sob edição**: `docs/adr/0038-*`, `0037-*`, `0067-*` e linhas delas no `ADR-INDEX.md`, `docs/epics/E-012-*`, item da ADR-0038 em `docs/PENDING.md`, topo de `docs/CONCLUSION.md` e `CHANGELOG.md`. Só documentos.
-- **Status**: **concluído e integrado na `main` local em `378a39d1` (sem push).** Complemento na ADR-0038 (emenda 2) e na ADR-0037 (emenda 3). Aberto: quatro leituras a confirmar com o dono, a primeira sobre o convite de uso único
+- **Status**: **concluído e integrado na `main` local em `378a39d1` (sem push).** Complemento na ADR-0038 (emenda 2) e na ADR-0037 (emenda 3). Depois, em `3d27f8ce`: *"Sim, uma pessoa e uso único"*, decidido. Aberto: três leituras a confirmar com o dono
 - **PRs**: nenhum
 
 ### e012/respostas-adr-0038 — E-012 B0: registrar as respostas do dono aos nove pontos da ADR-0038
