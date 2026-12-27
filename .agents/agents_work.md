@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e012/respostas-adr-0038 — E-012 B0: registrar as respostas do dono aos nove pontos da ADR-0038
+- **Início**: 2026-12-27 03:11 (UTC) · **Última atualização**: 2026-12-27 03:11 (UTC)
+- **Repositórios**: app-music · **Branches**: `e012/respostas-adr-0038` · **Worktrees**: `.claude/worktrees/respostas-adr-0038`
+- **Demanda**: "Sim, registre as nove recomendações na ADR-0038" (dono, 2026-12-27), com as mudanças dele em cada ponto
+- **Paths sob edição**: `docs/adr/0038-*`, `0037-*`, `0067-*` e `0070-*` (notas), linhas dessas ADRs no `ADR-INDEX.md`, `docs/epics/E-012-*`, `E-006-*` e `README.md`, `docs/ROADMAP.md` (linha do E-012), `docs/PENDING.md` (itens da ADR-0038 e de membros), topo de `docs/CONCLUSION.md` e `CHANGELOG.md`. Só documentos; nenhum código.
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ### claude/friendly-planck-7reo1r — melhorar o teste de partitura por stems
 - **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 03:02 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
