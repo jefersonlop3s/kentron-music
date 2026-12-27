@@ -342,3 +342,38 @@ rodado no mobile (é opção desktop) nem teve timestamps contra o gabarito
 sintético desta rodada (o teste de 14 s confirmou 16 palavras com tempos
 plausíveis; a cabeça exportada é a oficial); a medida de tempo por faixa sob
 carga precisa ser repetida limpa antes de virar promessa de desempenho.
+
+### Música longa do acervo do aparelho: física × emulador e pressão de memória (2026-12-26)
+
+**Pedido:** testar o Cohere com outra música do acervo em
+`/storage/emulated/0/Music/Kentron/MP3` do Motorola físico e analisar a pressão
+de memória; responder se o físico gasta menos RAM.
+
+**Material:** `Nada Mais - David Quinlan-(131k).mp3` (15.288.178 bytes,
+456,25 s = 7 min 36 s), convertido para WAV 16 kHz mono (o mesmo formato do
+teste de 14 s) e copiado para o aparelho; a transcrição foi feita no Motorola
+edge 50 neo físico (Android 16/API 36, arm64, 8 GB) e no emulador Android
+`kentron` (arm64/API 36, ~2,5 GB de RAM) com o mesmo teste e o mesmo WAV.
+
+| Alvo | Tempo (motor) | Palavras / texto | VmHWM pico | VmRSS final | PSS pico | RAM total | MemAvailable mín. durante | SwapFree |
+|---|---|---|---|---|---|---|---|---|
+| **Motorola edge 50 neo físico** | **47,57 s** | 380 / idêntico | **1.393.588 kB (~1,33 GiB)** | 479.324 kB | **1.195.749 kB (~1,14 GiB)** | 7,60 GB | **2.204.816 kB (~2,10 GiB)** | estável (2,45–2,76 GB livres) |
+| emulador `kentron` | 44,33 s | 380 / idêntico | 1.291.708 kB (~1,23 GiB) | 332.156 kB | 1.053.827 kB (~1,00 GiB) | 2,53 GB | **584.332 kB (~571 MiB)** | caiu (~600–800 MB usados) |
+
+**Resposta:** não — o Cohere **não gasta menos RAM no aparelho físico**; o
+pico por processo é ~100 MB *maior* no físico (VmHWM +101.880 kB; PSS +141.922
+kB), provavelmente por bibliotecas/allocator do Android real. O que o físico
+tem de melhor é **pressão de sistema**: sobrava ~2,1 GiB de MemAvailable e o
+swap não cresceu, enquanto no emulador (~2,5 GB de RAM) a disponibilidade caiu
+a 571 MiB e o swap foi consumido; em nenhum dos dois houve LMK/oom (o processo
+do teste foi encerrado pelo próprio runner). O texto saiu idêntico ao do
+emulador nas 380 palavras.
+
+**Efeito da duração:** contra o trecho de 14 s do mesmo aparelho (VmHWM
+1.123.040 kB / ~1,07 GiB; emulador 1.019.240 kB), a faixa de 7,6 min subiu o
+pico para 1.393.588 kB / 1.291.708 kB (~+270 MB nos dois), coerente com o
+número maior de chunks/allocations do ORT; o RSS do processo permaneceu
+~1,16 GB depois da transcrição até o processo terminar (o allocator retém
+memória no processo), então o pico de uma chamada longa é o número a guardar.
+O teste no físico foi limpo (dados removidos, APK regular reinstalado com
+`firstInstallTime` preservado, app na Biblioteca); o emulador foi desligado.
