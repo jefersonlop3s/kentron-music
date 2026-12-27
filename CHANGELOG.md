@@ -1,10 +1,21 @@
 # Changelog
 
+## [feat] Cifra revista pelas notas e pelo baixo (2026-12-27)
+
+- Com o leitor de notas instalado, a cifra sai com um acorde por compasso, pelas notas, pelo baixo e pelo detector. Acerta mais quando a música já foi separada em stems.
+- Sem o leitor de notas, ou com métrica instável, a cifra é a mesma de antes.
+- A nota e o baixo saem da revisão; a cor (sétima, nona, sexta, `sus`, `dim`) é a que o detector ouviu, quando não contradiz o acorde.
+- Com o compasso escolhido pelo músico, as barras não derivam mais ao longo da música.
+
 ## [docs] ADR-0038: funções e líderes da banda, com as respostas do dono (2026-12-27)
 
 - Os nove pontos em aberto foram decididos: função junto com a agenda, tabela de funções, Palco pela função, quem pode o quê entre os líderes e convidado temporário. No conflito vale o líder do evento.
-- O convite do líder de louvor ou do evento já aprova a entrada, e o convidado sai de 4 a 6 horas depois do evento.
+- O convite do líder de louvor ou do evento, de uma pessoa e uso único, já aprova a entrada, e o convidado sai de 4 a 6 horas depois do evento.
 - Emendas também na ADR-0037 (convidado) e na ADR-0067 (tabela de funções). Nada implementado.
+
+## [fix] Partitura em MusicXML com clave (2026-12-26)
+
+- A partitura exportada passa a dizer a clave: baixo em clave de Fá e violão ou guitarra em clave de Sol, as duas com o 8 embaixo. Antes, o editor assumia clave de Sol para o baixo. As alturas que soam não mudaram.
 
 ## [fix] E-006: cancelar o pedido de entrada na banda (2026-12-26)
 

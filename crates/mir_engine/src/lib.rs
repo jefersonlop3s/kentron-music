@@ -20,6 +20,7 @@ pub mod cadencia;
 pub mod cauda;
 pub mod chords;
 pub mod ciclo;
+pub mod cifra_harmonica;
 pub mod click;
 pub mod cohere;
 pub mod compasso;

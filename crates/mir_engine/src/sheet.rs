@@ -398,7 +398,7 @@ fn dividir_acorde(nome: &str) -> Option<(usize, &str)> {
 /// O tom que a **cifra** usa: o **ciclo** quando existe (medido: 0,744 contra
 /// 0,633 do perfil de croma), senão o perfil. Um tom errado renomeia a cifra
 /// inteira — é a razão de a escolha ser explícita e testada.
-fn tom_da_cifra(relatorio: &Report) -> String {
+pub(crate) fn tom_da_cifra(relatorio: &Report) -> String {
     relatorio.ciclo.as_ref().map_or_else(
         || relatorio.tonalidade.rotulo().to_owned(),
         |e| e.nome.clone(),

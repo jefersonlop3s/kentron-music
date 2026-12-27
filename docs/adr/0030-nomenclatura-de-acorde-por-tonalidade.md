@@ -2,6 +2,8 @@
 
 **Status**: **Aceito pelo dono em 2026-12-02** — decisão fechada; a
 implementação está pendente e a seção *Critérios de aceite* é a régua dela.
+**Exceção (2026-12-27)**: na cifra revista pelas notas, o baixo pesa na escolha
+da fundamental — [ADR-0073](0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md), contra o item 4.
 **Data**: 2026-12-02
 **Repositório(s) afetado(s)**: este repositório (`crates/mir_engine`, `crates/kentron_ffi`)
 

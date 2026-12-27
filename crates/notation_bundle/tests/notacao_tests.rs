@@ -124,6 +124,46 @@ fn musicxml_escreve_e_o_parser_le_de_volta() {
 }
 
 #[test]
+fn musicxml_escreve_a_clave_do_instrumento() {
+    let com = |cordas: Option<Vec<u8>>, midi: u8| {
+        let mut p = base();
+        p.instrumento.cordas = cordas;
+        p.compassos = vec![CompassoNotado {
+            eventos: vec![EventoNotado {
+                inicio_ticks: 0,
+                duracao_ticks: 4,
+                notas: vec![NotaNotada {
+                    midi,
+                    corda: None,
+                    traste: None,
+                }],
+                acorde: None,
+            }],
+        }];
+        musicxml::write(&p).expect("escrita MusicXML")
+    };
+    let oito_abaixo = "<clef-octave-change>-1</clef-octave-change>";
+
+    let baixo = com(contrabaixo().cordas, 34);
+    assert!(baixo.contains("<sign>F</sign>") && baixo.contains(oito_abaixo));
+    // A clave não mexe na altura: Si bemol 1 continua sendo oitava 1.
+    assert!(baixo.contains("<octave>1</octave>"));
+
+    let violao = com(Some(vec![40, 45, 50, 55, 59, 64]), 52);
+    assert!(violao.contains("<sign>G</sign>") && violao.contains(oito_abaixo));
+
+    let grave = com(None, 43);
+    assert!(grave.contains("<sign>F</sign>") && !grave.contains(oito_abaixo));
+    let agudo = com(None, 72);
+    assert!(agudo.contains("<sign>G</sign>") && !agudo.contains(oito_abaixo));
+
+    let mut vazia = base();
+    vazia.compassos = Vec::new();
+    let xml = musicxml::write(&vazia).expect("partitura sem compassos");
+    assert!(xml.contains("<sign>F</sign>"));
+}
+
+#[test]
 fn musicxml_recusa_cifra_fora_do_vocabulario() {
     let mut p = base();
     p.compassos = vec![CompassoNotado {

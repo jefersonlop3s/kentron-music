@@ -13,7 +13,7 @@
 
 ## Origem e decisões
 
-Triagem de 2026-12-19: itens 5, 7, 12, 22, 67, 84, 139, 140, 141, 142, 144, 156, 157, 158, 159, 160 e 181 da lista do [PENDING](../PENDING.md). Decisões existentes: [ADR-0014](../adr/0014-analise-harmonica-pos-extracao.md) (análise harmônica), [ADR-0030](../adr/0030-nomenclatura-de-acorde-por-tonalidade.md) (nomenclatura), [ADR-0041](../adr/0041-transcricao-polifonica-basic-pitch-onnx.md) (pitch polifônico), [ADR-0042](../adr/0042-tempo-expressivo-e-repertorio-popular.md) (tempo expressivo/repertório popular). O item 7 (`Bm7` → `G/B`) e a polifonia/tablatura dependem de separação/gabarito (E-002 congelado/material); as demais fases são locais e não dependem de rede.
+Triagem de 2026-12-19: itens 5, 7, 12, 22, 67, 84, 139, 140, 141, 142, 144, 156, 157, 158, 159, 160 e 181 da lista do [PENDING](../PENDING.md). Decisão aceita em 2026-12-27: [ADR-0073](../adr/0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md) (cifra revista pelas notas). Decisões existentes: [ADR-0014](../adr/0014-analise-harmonica-pos-extracao.md) (análise harmônica), [ADR-0030](../adr/0030-nomenclatura-de-acorde-por-tonalidade.md) (nomenclatura), [ADR-0041](../adr/0041-transcricao-polifonica-basic-pitch-onnx.md) (pitch polifônico), [ADR-0042](../adr/0042-tempo-expressivo-e-repertorio-popular.md) (tempo expressivo/repertório popular). O item 7 (`Bm7` → `G/B`) e a polifonia/tablatura dependem de separação/gabarito (E-002 congelado/material); as demais fases são locais e não dependem de rede.
 
 ## Fases e dependências
 
@@ -32,6 +32,7 @@ Triagem de 2026-12-19: itens 5, 7, 12, 22, 67, 84, 139, 140, 141, 142, 144, 156,
 
 ## Entregas
 
+- **2026-12-27 · H2 — cifra revista pelas notas ([ADR-0073](../adr/0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md)):** um acorde por compasso, pelas notas (stems ou mixagem) e pelo baixo, com a cor do detector; acerto médio de 58 para 71 sem separar e 79 com stems, nas quatro músicas em que os pesos foram ajustados. Falta conferir fora delas e pela tela do app.
 - **2026-12-21 · H2 (em parte) — limiar da terça reconferido:** `scripts/medir-mir-terca.py` em 42 músicas (MP3 raiz + GabaritoBennett + EstudoMetro; 5.646 trechos): o croma promove terça em 2% (102), a melodia em 213 e `ausente` é 27%; dos 102 promovidos pelo croma, 82 sem confirmação da melodia, 14 fora do tom e 44 colados ao limiar (razão < 0,45). Suspeita quantificada, sem verdade rotulada — o limiar segue **0,40** e `terca_razao` continua exposto; a amostra não é recursiva nem cobre o `Repertorio` de 263.
 - **2026-12-21 · H2 (em parte) — articulação na cifra renderizada:** `ChordMark.articulacao` (`"push"`, `"acento"`, `"let_ring"`) na ponte (`detail`, leitura/transposição/MusicXML); `chordLine`/`montarLinhaDeAcordes` escrevem `^C`/`>C`/`C<>` e `CifraRenderizada`/Modo Palco propagam (editor, Estudo, importação e leitor); transposição preserva. Testes Rust (`read_song_expoe_a_articulacao_e_a_transposicao_preserva`) e Dart (`chordLine`, widget); auditoria `docs/audit/2026-12-21-articulacao-na-cifra.pdf` (0 achados). O restante de H2 (limiar da terça, `Am` × A, tensão, duração na cifra, cores e restrição por acorde) segue aberto.
 

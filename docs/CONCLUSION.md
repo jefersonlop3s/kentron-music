@@ -1,14 +1,25 @@
 # Conclusões · Kentron Music Hub
 
+## E-009 · H2: cifra revista pelas notas e pelo baixo (2026-12-27)
+
+**Status:** 🟢 entregue; falta conferir com o ouvido em outras músicas
+
+- **Decisão:** [ADR-0073](adr/0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md), aceita pelo dono.
+- **Agora:** com o leitor de notas instalado, a cifra sai com um acorde por compasso. A nota e o baixo vêm dos stems, ou da mixagem quando a música não foi separada; a cor vem do detector. Sem o leitor de notas, ou com métrica instável, é a cifra de antes.
+- **Medido nas quatro músicas do ajuste:** média de 58 para 71 sem separar e 79 com os stems.
+- **Corrigido junto:** com o compasso escolhido pelo músico, a grade derivava; o tom usado na revisão é o mesmo do detector; a partitura em MusicXML passou a dizer a clave.
+- **Testes:** 1.161 em Rust e 1.886 do app, todos verdes.
+- **Não provado:** músicas fora das quatro; a geração pela tela do app.
+
 ## E-012 · B0: as respostas do dono sobre funções e líderes (2026-12-27)
 
 **Status:** 🟢 decidido e registrado; nada implementado
 
 - **Registro:** [ADR-0038](adr/0038-funcao-do-musico-perfil-evento-e-lider.md), emenda 2, com as palavras do dono e a tabela de quem pode o quê. A folha de recomendações de 2026-12-15 vale onde ele não mudou.
-- **O que ele mudou:** no conflito entre líderes vale o do **evento**, e não o do grupo; o vice nomeia com o ok do líder; líder de louvor e líder do evento convidam músicos, e o convite deles já aprova a entrada.
+- **O que ele mudou:** no conflito entre líderes vale o do **evento**, e não o do grupo; o vice nomeia com o ok do líder; líder de louvor e líder do evento convidam músicos, e o convite deles, de uma pessoa e uso único, já aprova a entrada.
 - **O que ele acrescentou:** tabela de funções em Ajustes › Pessoas, com as mais conhecidas prontas; função principal como padrão; recusa como ausência no evento; Palco pela função; convidado que sai da banda de 4 a 6 horas depois do evento, com agradecimento.
 - **Outras ADRs:** a [0037](adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) ganhou a emenda 3 (o convidado é temporário e o convite do líder aprova) e a [0067](adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md), a emenda 2 (tabela de funções).
-- **Em aberto:** quatro leituras a confirmar e seis questões de implementação, na emenda e no [PENDING](PENDING.md).
+- **Em aberto:** três leituras a confirmar e seis questões de implementação, na emenda e no [PENDING](PENDING.md).
 
 ## E-006 · Cancelar o pedido de entrada na banda (2026-12-26)
 

@@ -71,6 +71,39 @@ pub fn parse_part(input: &str, part_index: Option<usize>) -> Result<Song, String
 // Writer: Partitura -> MusicXML score-partwise
 // ---------------------------------------------------------------------------
 
+/// Clave da pauta. Baixo e violão/guitarra usam a clave com o 8 embaixo, que
+/// só muda o desenho: o `<pitch>` continua sendo a altura que soa. Sem cordas
+/// declaradas, decide o registro das notas.
+fn clave_xml(partitura: &crate::notacao::Partitura) -> &'static str {
+    const BAIXO: &str =
+        "<clef><sign>F</sign><line>4</line><clef-octave-change>-1</clef-octave-change></clef>";
+    const VIOLAO: &str =
+        "<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>";
+    const SOL: &str = "<clef><sign>G</sign><line>2</line></clef>";
+    const FA: &str = "<clef><sign>F</sign><line>4</line></clef>";
+    let corda_aguda = partitura
+        .instrumento
+        .cordas
+        .as_ref()
+        .and_then(|cordas| cordas.iter().max());
+    if let Some(&aguda) = corda_aguda {
+        // O baixo de seis cordas vai até o Dó3 (48); o violão começa acima.
+        return if aguda <= 48 { BAIXO } else { VIOLAO };
+    }
+    let mut alturas: Vec<u8> = partitura
+        .compassos
+        .iter()
+        .flat_map(|c| &c.eventos)
+        .flat_map(|e| &e.notas)
+        .map(|n| n.midi)
+        .collect();
+    alturas.sort_unstable();
+    match alturas.get(alturas.len() / 2) {
+        Some(&mediana) if mediana < 60 => FA,
+        _ => SOL,
+    }
+}
+
 /// Escreve uma [`Partitura`] em MusicXML 4.0 `score-partwise`.
 ///
 /// O que sai é uma pauta de **cifra com linha** (ou só cifra, quando os eventos
@@ -120,8 +153,10 @@ pub fn write(partitura: &crate::notacao::Partitura) -> Result<String, String> {
         let _ = writeln!(
             out,
             "    <measure number=\"1\"><attributes><divisions>{TICKS_POR_SEMINIMA}</divisions>\
-             <time><beats>{}</beats><beat-type>{}</beat-type></time></attributes></measure>",
-            partitura.compasso.0, partitura.compasso.1
+             <time><beats>{}</beats><beat-type>{}</beat-type></time>{}</attributes></measure>",
+            partitura.compasso.0,
+            partitura.compasso.1,
+            clave_xml(partitura)
         );
     }
     for (indice, compasso) in partitura.compassos.iter().enumerate() {
@@ -142,6 +177,7 @@ pub fn write(partitura: &crate::notacao::Partitura) -> Result<String, String> {
                 "        <time><beats>{}</beats><beat-type>{}</beat-type></time>",
                 partitura.compasso.0, partitura.compasso.1
             );
+            let _ = writeln!(out, "        {}", clave_xml(partitura));
             out.push_str("      </attributes>\n");
             let _ = writeln!(
                 out,

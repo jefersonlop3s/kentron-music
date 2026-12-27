@@ -5005,6 +5005,7 @@ fn wire__crate__bridge__cifra_com_grade_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base_dir = <String>::sse_decode(&mut deserializer);
             let api_caminho = <String>::sse_decode(&mut deserializer);
             let api_letra = <String>::sse_decode(&mut deserializer);
             let api_titulo = <String>::sse_decode(&mut deserializer);
@@ -5015,6 +5016,7 @@ fn wire__crate__bridge__cifra_com_grade_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::bridge::cifra_com_grade(
+                        api_base_dir,
                         api_caminho,
                         api_letra,
                         api_titulo,
