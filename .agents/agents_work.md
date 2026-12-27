@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### e012/convite-que-aprova — E-012 B0: complemento das respostas do dono (convite, fim do evento, funções prontas)
-- **Início**: 2026-12-27 03:27 (UTC) · **Última atualização**: 2026-12-27 03:27 (UTC)
-- **Repositórios**: app-music · **Branches**: `e012/convite-que-aprova` · **Worktrees**: `.claude/worktrees/convite-que-aprova`
-- **Demanda**: "Entra direto, o convite do líder já vale como aprovação" e mais três respostas (dono, 2026-12-27)
-- **Paths sob edição**: `docs/adr/0038-*`, `0037-*`, `0067-*` e linhas delas no `ADR-INDEX.md`, `docs/epics/E-012-*`, item da ADR-0038 em `docs/PENDING.md`, topo de `docs/CONCLUSION.md` e `CHANGELOG.md`. Só documentos.
-- **Status**: em andamento
-- **PRs**: nenhum
-
 ### claude/friendly-planck-7reo1r — melhorar o teste de partitura por stems
 - **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 03:02 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
@@ -66,6 +58,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e012/convite-que-aprova — E-012 B0: complemento das respostas do dono (convite, fim do evento, funções prontas)
+- **Início**: 2026-12-27 03:27 (UTC) · **Concluído**: 2026-12-27 03:27 (UTC)
+- **Repositórios**: app-music · **Branches**: `e012/convite-que-aprova` (apagada depois do merge) · **Worktrees**: nenhum
+- **Demanda**: "Entra direto, o convite do líder já vale como aprovação" e mais três respostas (dono, 2026-12-27)
+- **Paths sob edição**: `docs/adr/0038-*`, `0037-*`, `0067-*` e linhas delas no `ADR-INDEX.md`, `docs/epics/E-012-*`, item da ADR-0038 em `docs/PENDING.md`, topo de `docs/CONCLUSION.md` e `CHANGELOG.md`. Só documentos.
+- **Status**: **concluído e integrado na `main` local em `378a39d1` (sem push).** Complemento na ADR-0038 (emenda 2) e na ADR-0037 (emenda 3). Aberto: quatro leituras a confirmar com o dono, a primeira sobre o convite de uso único
+- **PRs**: nenhum
 
 ### e012/respostas-adr-0038 — E-012 B0: registrar as respostas do dono aos nove pontos da ADR-0038
 - **Início**: 2026-12-27 03:11 (UTC) · **Concluído**: 2026-12-27 03:13 (UTC)
