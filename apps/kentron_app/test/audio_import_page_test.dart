@@ -169,6 +169,13 @@ Widget _app({
   Future<String?> Function()? carregarModelo,
   Future<void> Function(String?)? salvarModelo,
   Future<void> Function(ModeloWhisper)? removerModelo,
+  Future<List<ArquivoCohere>> Function()? arquivosCohere,
+  Future<void> Function({void Function(int recebidos, int total)? aoProgredir})?
+  baixarCohere,
+  Future<void> Function()? removerCohere,
+  Future<({String texto, List<PalavraTempo> palavras, List<String> avisos})>
+  Function(String caminhoAudio, {String idioma})?
+  transcreverCohere,
   Future<List<String>?> Function()? escolherStems,
   Future<Stems> Function(String, List<String>)? importarStems,
   Future<SongSummary> Function(
@@ -352,6 +359,18 @@ Widget _app({
     carregarModelo: carregarModelo ?? () async => null,
     salvarModelo: salvarModelo ?? (_) async {},
     removerModelo: removerModelo ?? (_) async {},
+    arquivosCohere: arquivosCohere ?? () async => const <ArquivoCohere>[],
+    baixarCohere:
+        baixarCohere ??
+        ({void Function(int recebidos, int total)? aoProgredir}) async =>
+            throw StateError('download do Cohere não injetado'),
+    removerCohere:
+        removerCohere ??
+        () async => throw StateError('remoção do Cohere não injetada'),
+    transcreverCohere:
+        transcreverCohere ??
+        (String caminhoAudio, {String idioma = 'auto'}) async =>
+            throw StateError('transcrição Cohere não injetada'),
     escolherStems: escolherStems ?? () async => null,
     importarStems:
         importarStems ??
@@ -375,6 +394,31 @@ Future<void> _ateACifra(WidgetTester tester, {String? letra}) async {
     await tester.pump();
   }
   await toca(find.text('Continuar'));
+}
+
+/// Os sete arquivos do conjunto Cohere Nano com os tamanhos reais (699 MB):
+/// o catálogo de mentira da tela, sem tocar na pasta de dados do usuário.
+List<ArquivoCohere> arquivosDoCohereDeTeste({bool instalado = false}) {
+  const tamanhos = <(String, int)>[
+    ('encoder_model_int8.onnx', 1654637),
+    ('encoder_model_int8.onnx_data', 496539648),
+    ('decoder_model_merged_int8.onnx', 564381),
+    ('decoder_model_merged_int8.onnx_data', 142659584),
+    ('alignment_head.onnx', 53836550),
+    ('tokenizer.json', 1816684),
+    ('alignment_tokenizer/tokenizer.json', 1639617),
+  ];
+  return <ArquivoCohere>[
+    for (final (nome, bytes) in tamanhos)
+      ArquivoCohere(
+        nome: nome,
+        url: 'https://exemplo/$nome',
+        sha256: 'c' * 64,
+        bytes: BigInt.from(bytes),
+        instalado: instalado,
+        caminho: '/tmp/cohere/nano/$nome',
+      ),
+  ];
 }
 
 void main() {
@@ -3386,6 +3430,223 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(removidos, <String>['medium-q5_0']);
+  });
+
+  testWidgets('Cohere Nano baixa com progresso e transcreve sem whisper-cli', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    var instalado = false;
+    final liberar = Completer<void>();
+    addTearDown(() {
+      if (!liberar.isCompleted) liberar.complete();
+    });
+    String? caminhoUsado;
+    String? idiomaUsado;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => false,
+        modelosWhisper: () async => const <ModeloWhisper>[],
+        arquivosCohere: () async =>
+            arquivosDoCohereDeTeste(instalado: instalado),
+        baixarCohere:
+            ({void Function(int recebidos, int total)? aoProgredir}) async {
+              aoProgredir?.call(123000000, 698711101);
+              await liberar.future;
+              instalado = true;
+            },
+        transcreverCohere: (String caminho, {String idioma = 'auto'}) async {
+          caminhoUsado = caminho;
+          idiomaUsado = idioma;
+          return (
+            texto: 'Santo, santo',
+            palavras: const <PalavraTempo>[
+              PalavraTempo(texto: 'Santo', inicioS: 0, fimS: 1),
+            ],
+            avisos: const <String>[],
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cohere Transcribe 2.0 Nano'), findsOneWidget);
+    expect(
+      find.widgetWithText(OutlinedButton, 'Baixar modelo (699 MB)'),
+      findsOneWidget,
+    );
+    expect(find.text('Baixe um modelo para transcrever.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('cohere-baixar')));
+    await tester.pump();
+    expect(find.text('123 de 699 MB'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    liberar.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('instalado · em uso'), findsOneWidget);
+    expect(find.byKey(const Key('cohere-remover')), findsOneWidget);
+    expect(find.text('Baixe um modelo para transcrever.'), findsNothing);
+
+    await tester.tap(find.text('Transcrever (experimental)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever'));
+    await tester.pumpAndSettle();
+
+    expect(caminhoUsado, '/tmp/musica.wav');
+    expect(idiomaUsado, 'auto');
+    expect(find.text('Santo, santo'), findsNWidgets(2));
+    expect(
+      find.text('Transcrito com Cohere Transcribe 2.0 Nano.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Cohere pronto tem prioridade sobre o Whisper e avisa o alinhamento', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    var whisperChamou = false;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => true,
+        modelosWhisper: () async => doisModelos(),
+        carregarModelo: () async => 'small-q5_1',
+        arquivosCohere: () async =>
+            arquivosDoCohereDeTeste(instalado: true),
+        transcreverCohere: (String caminho, {String idioma = 'auto'}) async => (
+          texto: 'Santo, santo',
+          palavras: const <PalavraTempo>[],
+          avisos: const <String>[
+            'alinhador Cohere: refinamento de fronteira não posicionou todas as palavras; usei âncoras CTC',
+          ],
+        ),
+        transcrever:
+            (_, {String? caminhoModelo, PerfilVocal? perfilVocal}) async {
+              whisperChamou = true;
+              return (texto: 'não devia', palavras: const <PalavraTempo>[]);
+            },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('instalado · em uso'), findsOneWidget);
+    expect(
+      find.text('O Whisper fica como reserva; a escolha fica salva.'),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(DropdownButtonFormField<String>),
+        matching: find.textContaining('em uso'),
+      ),
+      findsNothing,
+      reason: 'com o Cohere pronto, o Whisper não está em uso',
+    );
+
+    await tester.tap(find.text('Transcrever (experimental)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever'));
+    await tester.pumpAndSettle();
+
+    expect(whisperChamou, isFalse);
+    expect(
+      find.text('Transcrito com Cohere Transcribe 2.0 Nano.'),
+      findsOneWidget,
+    );
+    final aviso = find.byKey(const Key('aviso-alinhamento-cohere'));
+    expect(aviso, findsOneWidget);
+    expect(
+      tester.widget<Text>(aviso).data,
+      'O tempo de algumas palavras pode estar aproximado; confira o alinhamento.',
+    );
+  });
+
+  testWidgets('remover o Cohere pede confirmação e chama o removedor', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    var instalado = true;
+    var removido = false;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => false,
+        modelosWhisper: () async => const <ModeloWhisper>[],
+        arquivosCohere: () async =>
+            arquivosDoCohereDeTeste(instalado: instalado),
+        removerCohere: () async {
+          removido = true;
+          instalado = false;
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cohere-remover')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Remover Cohere Transcribe 2.0 Nano?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Remover modelo'));
+    await tester.pumpAndSettle();
+
+    expect(removido, isTrue);
+    expect(find.byKey(const Key('cohere-baixar')), findsOneWidget);
+  });
+
+  testWidgets('falha ao baixar o Cohere aparece e deixa baixar de novo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => false,
+        modelosWhisper: () async => const <ModeloWhisper>[],
+        arquivosCohere: () async => arquivosDoCohereDeTeste(),
+        baixarCohere:
+            ({void Function(int recebidos, int total)? aoProgredir}) async =>
+                throw Exception('a origem respondeu 500'),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cohere-baixar')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Não foi possível baixar o modelo'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('erro-ver-detalhe')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('a origem respondeu 500'), findsOneWidget);
+    expect(find.byKey(const Key('cohere-baixar')), findsOneWidget);
   });
 
   testWidgets('copiar a letra preenche a transcrição em um clique', (

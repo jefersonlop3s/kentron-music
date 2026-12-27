@@ -375,6 +375,7 @@ void main() {
         AudioImportPage(
           consumirSeparacaoInterrompida: () async => false,
           ehDesktop: () => true,
+          arquivosCohere: () async => const <ArquivoCohere>[],
           // Sem a ponte não há salvamento; o retrato é da tela, não do erro.
           salvar: (_, _) async {},
           anexar: (_, _) async {},

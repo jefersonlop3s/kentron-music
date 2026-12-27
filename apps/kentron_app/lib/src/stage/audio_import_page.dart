@@ -26,6 +26,8 @@ import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/material_da_gravacao.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
+import 'package:kentron_app/src/stage/modelo_do_cohere.dart';
+import 'package:kentron_app/src/stage/transcricao_cohere.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/previa_de_compasso.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
@@ -347,6 +349,10 @@ class AudioImportPage extends StatefulWidget {
     this.carregarModelo = carregarModeloEscolhido,
     this.salvarModelo = salvarModeloEscolhido,
     this.removerModelo = removerModeloDoWhisper,
+    this.arquivosCohere = arquivosDoCohereNano,
+    this.baixarCohere = baixarModeloCohereNano,
+    this.removerCohere = apagarModeloCohereNano,
+    this.transcreverCohere = transcreverComCohere,
     this.escolherStems = escolherPacoteDeStems,
     this.importarStems = importarPacoteDeStems,
     this.classificar = classificarMaterialDaGravacao,
@@ -522,6 +528,23 @@ class AudioImportPage extends StatefulWidget {
   })
   baixarModeloWhisper;
 
+  /// O catálogo do Cohere Nano (ADR-0072), com estado de cada arquivo.
+  final Future<List<ArquivoCohere>> Function() arquivosCohere;
+
+  /// Baixa os arquivos que faltam do Cohere Nano (com progresso em bytes).
+  final Future<void> Function({
+    void Function(int recebidos, int total)? aoProgredir,
+  })
+  baixarCohere;
+
+  /// Remove os arquivos do Cohere Nano da pasta de dados do app.
+  final Future<void> Function() removerCohere;
+
+  /// Transcreve com o Cohere Nano local (texto + palavras com tempo + avisos).
+  final Future<({String texto, List<PalavraTempo> palavras, List<String> avisos})>
+  Function(String caminhoAudio, {String idioma})
+  transcreverCohere;
+
   /// Lê/grava/remove o **modelo em uso** (persistido no `ajustes.json`).
   final Future<String?> Function() carregarModelo;
   final Future<void> Function(String?) salvarModelo;
@@ -638,6 +661,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _modeloEscolhido;
   String? _modeloTranscritor;
   List<PalavraTempo> _palavrasTranscritas = const <PalavraTempo>[];
+  List<ArquivoCohere> _arquivosCohere = const <ArquivoCohere>[];
+  bool _baixandoCohere = false;
+  ({int recebidos, int total})? _progressoCohere;
+  String? _erroCohere;
+  List<String> _avisosTranscricao = const <String>[];
   bool _baixandoModelo = false;
   ProgressoDoModelo? _progressoModelo;
   String? _erroModelo;
@@ -668,6 +696,31 @@ class _AudioImportPageState extends State<AudioImportPage> {
 
   bool get _whisperDisponivel => _binarioWhisper && _modeloEmUso != null;
 
+  /// O Cohere Nano está pronto quando os sete arquivos do catálogo estão
+  /// instalados (hash conferido). Com ele pronto, é o transcritor usado; o
+  /// Whisper fica como fallback até os sete estarem presentes.
+  bool get _coherePronto =>
+      _arquivosCohere.isNotEmpty && _arquivosCohere.every((a) => a.instalado);
+
+  /// O modelo do Whisper só está **em uso** quando o Cohere não o substitui.
+  bool get _whisperEmUso => !_coherePronto && _modeloEmUso != null;
+
+  /// Há transcritor local disponível: o Cohere Nano pronto ou o Whisper com
+  /// binário e modelo em uso.
+  bool get _transcritorDisponivel => _coherePronto || _whisperDisponivel;
+
+  int get _totalCohereMb =>
+      (_arquivosCohere.fold<int>(0, (soma, a) => soma + a.bytes.toInt()) /
+              1000000)
+          .round();
+
+  /// O que falta para transcrever, sem culpar o `whisper-cli` quando o Cohere
+  /// só precisa ser baixado.
+  String _semTranscritor(CoreL10n l10n) =>
+      _binarioWhisper || _arquivosCohere.isNotEmpty
+      ? l10n.transcricaoSemModelo
+      : l10n.transcricaoSemWhisper;
+
   @override
   void initState() {
     super.initState();
@@ -676,7 +729,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
     carregarSistema().then((valor) {
       if (mounted) setState(() => _sistema = valor);
     });
-    if (_desktop) unawaited(_carregarModelos());
+    if (_desktop) {
+      unawaited(_carregarModelos());
+      unawaited(_carregarArquivosCohere());
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_verificarSeparacaoInterrompida());
     });
@@ -705,6 +761,81 @@ class _AudioImportPageState extends State<AudioImportPage> {
       });
     } on Object {
       // Sem catálogo a tela segue sem a seção; a transcrição falha alto.
+    }
+  }
+
+  Future<void> _carregarArquivosCohere() async {
+    try {
+      final arquivos = await widget.arquivosCohere();
+      if (!mounted) return;
+      setState(() => _arquivosCohere = arquivos);
+    } on Object {
+      if (mounted) setState(() => _arquivosCohere = const <ArquivoCohere>[]);
+    }
+  }
+
+  /// Baixa os arquivos que faltam do Cohere Nano, com progresso em bytes. A
+  /// ponte confere o sha256 de cada arquivo antes de promovê-lo.
+  Future<void> _baixarCohere() async {
+    if (_baixandoCohere) return;
+    setState(() {
+      _baixandoCohere = true;
+      _erroCohere = null;
+      _progressoCohere = null;
+    });
+    try {
+      await widget.baixarCohere(
+        aoProgredir: (recebidos, total) {
+          if (mounted) {
+            setState(() => _progressoCohere = (
+              recebidos: recebidos,
+              total: total,
+            ));
+          }
+        },
+      );
+      await _carregarArquivosCohere();
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroCohere = '$erro');
+    } finally {
+      if (mounted) setState(() => _baixandoCohere = false);
+    }
+  }
+
+  /// Remove os arquivos do Cohere Nano, com confirmação — são 699 MB.
+  Future<void> _removerCohere() async {
+    if (!_coherePronto) return;
+    final l10n = CoreL10n.of(context);
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.modeloWhisperRemover),
+        content: Text(
+          l10n.modeloWhisperRemoverConfirmar(l10n.modeloCohereRotulo),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.acaoCancelar),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.modeloWhisperRemover),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !mounted) return;
+    try {
+      await widget.removerCohere();
+      await _carregarArquivosCohere();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.modeloWhisperRemovido)));
+      }
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroCohere = '$erro');
     }
   }
 
@@ -940,17 +1071,20 @@ class _AudioImportPageState extends State<AudioImportPage> {
     return confirmou ?? false;
   }
 
-  /// Roda a transcrição experimental e preenche o campo (F4.3).
+  /// Roda a transcrição experimental e preenche o campo (F4.3). Com o Cohere
+  /// Nano instalado (ADR-0072), é ele o transcritor; sem ele, o Whisper.
   Future<void> _transcrever() async {
     final caminho = _caminho;
     if (caminho == null) return;
     final confirmado = await _confirmarTranscricao();
     if (!confirmado || !mounted) return;
+    final l10n = CoreL10n.of(context);
     setState(() {
       _transcrevendo = true;
       _erroTranscricao = null;
       _semVozNaGravacao = false;
       _trechosSemTexto = const <TrechoSemTexto>[];
+      _avisosTranscricao = const <String>[];
       _modeloTranscritor = null;
     });
     try {
@@ -964,6 +1098,28 @@ class _AudioImportPageState extends State<AudioImportPage> {
           setState(() => _semVozNaGravacao = true);
           return;
         }
+      }
+      if (_coherePronto) {
+        final resultado = await widget.transcreverCohere(
+          caminho,
+          idioma: 'auto',
+        );
+        if (!mounted) return;
+        if (_letra.text.trim().isEmpty) _letra.text = resultado.texto;
+        _transcricao.text = resultado.texto;
+        _transcricao.selection = TextSelection.collapsed(
+          offset: resultado.texto.length,
+        );
+        setState(() {
+          _modeloTranscritor = l10n.modeloCohereRotulo;
+          _palavrasTranscritas = resultado.palavras;
+          _avisosTranscricao = resultado.avisos;
+          _trechosSemTexto = perfilVocal == null
+              ? const <TrechoSemTexto>[]
+              : trechosComVozSemTexto(perfilVocal, resultado.palavras);
+        });
+        debugPrint('cohere: ${l10n.modeloCohereRotulo}');
+        return;
       }
       final modelo = _modeloEmUso;
       // A escolha explícita manda; o `whisper-cli` recebe o caminho, não deixa
@@ -2093,7 +2249,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   List<Widget> _etapaLetra(CoreL10n l10n) {
     final cores = Theme.of(context).colorScheme;
     final lista = !widget.emEtapas;
-    final podeTranscrever = _desktop && _binarioWhisper;
+    final podeTranscrever = _desktop && (_coherePronto || _binarioWhisper);
     final transcrever = _escolha == CaminhoDaLetra.transcrever;
     return <Widget>[
       if (lista)
@@ -2136,7 +2292,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
                       ? l10n.transcricaoDesktopOnly
                       : podeTranscrever
                       ? l10n.audioImportLetraTranscreverDica
-                      : l10n.transcricaoSemWhisper,
+                      : _semTranscritor(l10n),
                 ),
               ),
             ],
@@ -2145,93 +2301,176 @@ class _AudioImportPageState extends State<AudioImportPage> {
         const SizedBox(height: 12),
       ],
       if (lista || transcrever) ...<Widget>[
-        // O **modelo da transcrição** (F4.3): catálogo com o small como
-        // padrão — o de melhor erro medido — e o download na pasta de dados
-        // do app, não em /tmp. O turbo existe como opção, dizendo o tamanho.
-        if (_desktop && _modelosWhisper.isNotEmpty) ...<Widget>[
+        // Os **modelos da transcrição** (F4.3, ADR-0072): o Cohere Nano é
+        // usado quando os sete arquivos estão instalados; o Whisper fica como
+        // reserva, com o small como padrão — o de melhor erro medido. Os pesos
+        // vão para a pasta de dados do app, não para /tmp.
+        if (_desktop &&
+            (_arquivosCohere.isNotEmpty || _modelosWhisper.isNotEmpty)) ...<Widget>[
           KentronSectionTitle(l10n.modeloWhisperTitulo),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _modeloEscolhido,
-            isExpanded: true,
-            decoration: InputDecoration(
-              isDense: true,
-              helperText: l10n.modeloWhisperEscolhaDica,
-              helperMaxLines: 2,
-            ),
-            items: <DropdownMenuItem<String>>[
-              for (final m in _modelosWhisper)
-                DropdownMenuItem<String>(
-                  value: m.id,
-                  child: Text(
-                    '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
-                    '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}'
-                    '${m.id == _modeloEmUso?.id ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
-                    overflow: TextOverflow.ellipsis,
+          if (_arquivosCohere.isNotEmpty) ...<Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        l10n.modeloCohereRotulo,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _coherePronto
+                            ? '${l10n.modeloWhisperInstalado} · ${l10n.modeloWhisperEmUso}'
+                            : l10n.modeloCohereDica,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
                   ),
                 ),
-            ],
-            onChanged: _baixandoModelo ? null : _escolherModelo,
-          ),
-          if (_baixandoModelo) ...<Widget>[
-            const SizedBox(height: 6),
-            LinearProgressIndicator(value: _progressoModelo?.fracao),
-            if (_progressoModelo != null)
-              Text(
-                l10n.modeloWhisperBaixando(
-                  (_progressoModelo!.recebidos / 1000000).round(),
-                  (_progressoModelo!.total / 1000000).round(),
-                ),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-          ] else if (_modeloEmUso == null) ...<Widget>[
-            const SizedBox(height: 6),
-            OutlinedButton.icon(
-              onPressed: () {
-                final escolhido = _modelosWhisper.firstWhere(
-                  (m) => m.id == _modeloEscolhido,
-                  orElse: () => _modelosWhisper.first,
-                );
-                _baixarModelo(escolhido);
-              },
-              icon: const Icon(Icons.download_outlined, size: 18),
-              label: Text(
-                l10n.modeloWhisperBaixar(
-                  ((_modelosWhisper
-                              .firstWhere(
-                                (m) => m.id == _modeloEscolhido,
-                                orElse: () => _modelosWhisper.first,
-                              )
-                              .bytes
-                              .toInt()) /
-                          1000000)
-                      .round(),
-                ),
-              ),
-            ),
-          ] else ...<Widget>[
-            Row(
-              children: <Widget>[
-                Icon(Icons.check_circle_outline, size: 16, color: cores.primary),
-                const SizedBox(width: 6),
-                Text(l10n.modeloWhisperEmUso),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: _removerModelo,
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: Text(l10n.modeloWhisperRemover),
-                ),
+                if (_coherePronto)
+                  TextButton.icon(
+                    key: const Key('cohere-remover'),
+                    onPressed: _baixandoCohere ? null : _removerCohere,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(l10n.modeloWhisperRemover),
+                  ),
               ],
             ),
-          ],
-          if (_erroModelo != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: FraseDeErro(
-                l10n.modeloWhisperFalhou,
-                detalhe: _erroModelo!,
+            if (_baixandoCohere) ...<Widget>[
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value:
+                    _progressoCohere == null || _progressoCohere!.total <= 0
+                    ? null
+                    : (_progressoCohere!.recebidos / _progressoCohere!.total)
+                          .clamp(0.0, 1.0),
               ),
+              if (_progressoCohere != null)
+                Text(
+                  l10n.modeloWhisperBaixando(
+                    (_progressoCohere!.recebidos / 1000000).round(),
+                    (_progressoCohere!.total / 1000000).round(),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ] else if (!_coherePronto) ...<Widget>[
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                key: const Key('cohere-baixar'),
+                onPressed: _baixarCohere,
+                icon: const Icon(Icons.download_outlined, size: 18),
+                label: Text(l10n.modeloWhisperBaixar(_totalCohereMb)),
+              ),
+            ],
+            if (_erroCohere != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: FraseDeErro(
+                  l10n.modeloWhisperFalhou,
+                  detalhe: _erroCohere!,
+                ),
+              ),
+          ],
+          if (_arquivosCohere.isNotEmpty && _modelosWhisper.isNotEmpty)
+            const SizedBox(height: 12),
+          if (_modelosWhisper.isNotEmpty) ...<Widget>[
+            DropdownButtonFormField<String>(
+              initialValue: _modeloEscolhido,
+              isExpanded: true,
+              decoration: InputDecoration(
+                isDense: true,
+                helperText: _coherePronto
+                    ? l10n.modeloWhisperEscolhaDicaReserva
+                    : l10n.modeloWhisperEscolhaDica,
+                helperMaxLines: 2,
+              ),
+              items: <DropdownMenuItem<String>>[
+                for (final m in _modelosWhisper)
+                  DropdownMenuItem<String>(
+                    value: m.id,
+                    child: Text(
+                      '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
+                      '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}'
+                      '${m.id == _modeloEmUso?.id && !_coherePronto ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: _baixandoModelo ? null : _escolherModelo,
             ),
+            if (_baixandoModelo) ...<Widget>[
+              const SizedBox(height: 6),
+              LinearProgressIndicator(value: _progressoModelo?.fracao),
+              if (_progressoModelo != null)
+                Text(
+                  l10n.modeloWhisperBaixando(
+                    (_progressoModelo!.recebidos / 1000000).round(),
+                    (_progressoModelo!.total / 1000000).round(),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ] else if (_modeloEmUso == null) ...<Widget>[
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () {
+                  final escolhido = _modelosWhisper.firstWhere(
+                    (m) => m.id == _modeloEscolhido,
+                    orElse: () => _modelosWhisper.first,
+                  );
+                  _baixarModelo(escolhido);
+                },
+                icon: const Icon(Icons.download_outlined, size: 18),
+                label: Text(
+                  l10n.modeloWhisperBaixar(
+                    ((_modelosWhisper
+                                .firstWhere(
+                                  (m) => m.id == _modeloEscolhido,
+                                  orElse: () => _modelosWhisper.first,
+                                )
+                                .bytes
+                                .toInt()) /
+                            1000000)
+                        .round(),
+                  ),
+                ),
+              ),
+            ] else ...<Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.check_circle_outline,
+                    size: 16,
+                    color: cores.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _whisperEmUso
+                        ? l10n.modeloWhisperEmUso
+                        : l10n.modeloWhisperInstalado,
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    key: const Key('whisper-remover'),
+                    onPressed: _removerModelo,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(l10n.modeloWhisperRemover),
+                  ),
+                ],
+              ),
+            ],
+            if (_erroModelo != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: FraseDeErro(
+                  l10n.modeloWhisperFalhou,
+                  detalhe: _erroModelo!,
+                ),
+              ),
+          ],
         ],
         const SizedBox(height: 8),
         // A transcrição experimental (F4.3): só desktop, com `whisper-cli`
@@ -2242,7 +2481,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               !_desktop ||
                   _transcrevendo ||
                   _caminho == null ||
-                  !_whisperDisponivel
+                  !_transcritorDisponivel
               ? null
               : _transcrever,
           icon: const Icon(Icons.record_voice_over),
@@ -2256,17 +2495,16 @@ class _AudioImportPageState extends State<AudioImportPage> {
               style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
             ),
           )
-        else if (!_whisperDisponivel)
+        else if (!_transcritorDisponivel)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               // A mensagem diz **o que falta**: sem o binário é uma coisa;
               // com o binário e o modelo ainda baixando é outra (o dono viu
               // "whisper-cli não encontrado" com o binário no lugar e o
-              // modelo em 277/1625 MB, 2026-12-07).
-              _binarioWhisper
-                  ? l10n.transcricaoSemModelo
-                  : l10n.transcricaoSemWhisper,
+              // modelo em 277/1625 MB, 2026-12-07). Com o Cohere em jogo, diz
+              // para baixar o modelo, sem culpar o `whisper-cli`.
+              _semTranscritor(l10n),
               style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
             ),
           ),
@@ -2286,6 +2524,34 @@ class _AudioImportPageState extends State<AudioImportPage> {
             child: FraseDeErro(
               l10n.transcricaoFalhou,
               detalhe: _erroTranscricao!,
+            ),
+          ),
+        if (_avisosTranscricao.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: KentronColors.secondary,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.modeloCohereAvisoAlinhamento,
+                    key: const Key('aviso-alinhamento-cohere'),
+                    style: const TextStyle(
+                      color: KentronColors.secondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         if (_trechosSemTexto.isNotEmpty)

@@ -236,6 +236,19 @@ SongSummary _obra(String titulo) => SongSummary(
   temGravacao: true,
 );
 
+/// O catálogo do Cohere Nano para a foto da importação no desktop: não
+/// instalado, com o total real de 699 MB, para medir a seção nova dos modelos.
+List<ArquivoCohere> _cohereFalso() => <ArquivoCohere>[
+  ArquivoCohere(
+    nome: 'encoder_model_int8.onnx_data',
+    url: 'https://exemplo/encoder_model_int8.onnx_data',
+    sha256: 'c' * 64,
+    bytes: BigInt.from(698711101),
+    instalado: false,
+    caminho: '/tmp/cohere/nano/encoder_model_int8.onnx_data',
+  ),
+];
+
 /// A importação com o motor de mentira: cada etapa responde na hora.
 Widget importarDeMentira(SongDetail cifra, {required bool desktop}) => AudioImportPage(
   escolher: () async => '/Musicas/Rua da Estacao.m4a',
@@ -306,8 +319,10 @@ Widget importarDeMentira(SongDetail cifra, {required bool desktop}) => AudioImpo
     motivo: null,
   ),
   ehDesktop: () => desktop,
-  verWhisper: () => false,
+  verWhisper: () => desktop,
   modelosWhisper: () async => const <ModeloWhisper>[],
+  arquivosCohere: () async =>
+      desktop ? _cohereFalso() : const <ArquivoCohere>[],
   avaliarVoz: (_, _) async => const ResultadoGate(presente: true, fracao: 1),
 );
 
@@ -474,6 +489,13 @@ void main() {
       await etapa('2b');
       await continuar();
       await etapa('3a');
+      if (nome == 'mac') {
+        await tocar(
+          tester,
+          find.byKey(const Key('import-transcrever-letra')),
+        );
+        await etapa('3-modelo');
+      }
       await tocar(tester, find.byKey(const Key('import-colar-letra')));
       await etapa('3b');
       await tocar(tester, find.byKey(const Key('import-sem-letra')));

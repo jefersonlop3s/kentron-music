@@ -187,9 +187,43 @@ embrulha `transcreverComCohere` (pt/en/es). Dois testes novos na ponte (idioma
 fora de pt/en/es; pasta vazia + áudio inexistente), 331 testes da ponte verdes
 e clippy/fmt limpos.
 
-**Ainda fora:** UI que escolha o modelo e **origem de download** dos artefatos
-derivados (encoder com timestamps + cabeça de alinhamento exportados por nós
-ainda não têm URL pública/oficial — decisão do dono: publicar ou aceitar a via
-de dois encoders comunitários), `MANIFEST`, mobile/Android/iOS, gate
-vocal/instrumental e **acurácia de timestamp contra gabarito anotado**. Whisper
-segue como padrão/fallback; nada integrado à `main`.
+**Hospedagem, download e UI (2026-12-26, decisão do dono):** os artefatos
+derivados próprios foram publicados em
+`https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx`
+(revisão `1a81453dff35b4caac3d609d4dfaccada5b70dd9`, pública, Apache-2.0, 17
+arquivos = 699 MB, com `provenance.json`, `SHA256SUMS`, `LICENSE`,
+`NOTICE` e README; encoder+alignment exportados por nós e decoder int8 do
+Masterx). O `models/MANIFEST.toml` ganhou as **7 entradas** do conjunto
+(698.711.101 bytes no total), com URL na revisão pinada, sha256 e tamanho.
+
+- **Ponte:** `arquivos_cohere_nano` (catálogo com estado conferido por sha256),
+  `instalar_arquivo_cohere_nano` (confere o hash e promove) e
+  `remover_modelo_cohere_nano` (só dentro de `<raiz>/cohere/nano`, apaga
+  parciais `.part`); `idioma_cohere` aceita `pt`/`en`/`es`/`auto` (token 21,
+  `<|unklang|>` do config oficial; sanidade em *A Ele* manteve o texto em
+  português). Dois testes novos no bridge: catálogo/URLs pinadas/remoção sem
+  sair da pasta e recusa de nome desconhecido/hash errado.
+- **Downloader Dart (`stage/modelo_do_cohere.dart`):** um arquivo por vez com
+  `Range`, recomeço quando a origem ignora o `Range` (200), instalação de
+  `.part` já completo sem rebaixar, falha alta preservando o parcial e descarte
+  **só** quando o instalador recusa sha256; 6 testes herméticos contra
+  `HttpServer` local (sem FFI, em diretório temporário).
+- **Tela (`stage/audio_import_page.dart`):** seção do Cohere no desktop (baixar
+  com progresso em MB, remover com confirmação, erro com detalhe); quando os 7
+  arquivos estão instalados o Cohere é o transcritor e o Whisper fica como
+  reserva (o seletor do Whisper deixa de dizer "em uso" e a dica explica a
+  reserva); aviso de alinhamento no ARB (`modeloCohereAvisoAlinhamento`);
+  textos novos em pt/en/es. 4 testes novos de tela (download/uso sem
+  `whisper-cli`, prioridade + aviso, remoção, falha).
+- **Validação:** `cargo test -p mir_engine -p kentron_ffi --lib` = **633
+  passados, 4 ignorados**; clippy sem achados; `flutter analyze` limpo; testes
+  Flutter afetados **212 passados, 6 pulados** (golden de retrato sem
+  plataforma); `medicoes/ux` verde e foto
+  `importar-audio-mac-3-modelo` (1440×900) sem estouro/contraste abaixo de
+  4,5.
+
+**Ainda fora:** mobile/Android/iOS (memória/tempo), prova do gate
+vocal/instrumental com o Cohere em material real, **acurácia de timestamp
+contra gabarito anotado**, dither determinístico, 2B opcional desktop e o
+fechamento dos portões do épico. Whisper segue como reserva; nada integrado à
+`main`.

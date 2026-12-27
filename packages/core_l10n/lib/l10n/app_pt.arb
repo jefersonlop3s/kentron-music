@@ -2066,5 +2066,8 @@
   "bibliotecaEstudar": "Estudar com a gravação",
   "bibliotecaSemCifra": "Esta música ainda não tem cifra.",
   "bandaCancelarPedido": "Cancelar pedido",
-  "bandaPedidoCancelado": "Pedido cancelado."
-}
+  "bandaPedidoCancelado": "Pedido cancelado.",
+  "modeloCohereRotulo": "Cohere Transcribe 2.0 Nano",
+  "modeloCohereAvisoAlinhamento": "O tempo de algumas palavras pode estar aproximado; confira o alinhamento.",
+  "modeloCohereDica": "Transcreve português, inglês e espanhol; quando instalado, substitui o Whisper.",
+  "modeloWhisperEscolhaDicaReserva": "O Whisper fica como reserva; a escolha fica salva."}
