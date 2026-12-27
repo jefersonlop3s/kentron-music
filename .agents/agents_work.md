@@ -44,6 +44,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### claude/friendly-planck-7reo1r — partitura da banda: introdução, solo e arranjo (ADR-0074)
+- **Concluído**: 2026-12-27 04:18 (UTC)
+- **Entregue**: push da `main` com a cifra revista e o Cohere (`e69d8e3b..b2f01e12`, todos os gates verdes). Depois, `03c935a5` na `main` local: `mir_engine::partitura_banda`, ponte `partitura_da_banda`, botão "Gerar partitura da banda".
+- **Aberto**: ADR-0074 **proposta** (o dono conferir as notas de ouvido); push do `03c935a5` aguarda o dono.
+- **Cuidado para outras sessões**: worktrees e checkout principal dividem `target/`; depois de compilar a `main`, o Cargo pode tratar como atual uma compilação sem o código da branch (`touch` nos fontes resolve). Apaguei `target/debug/incremental` (12 GB, cache) por falta de disco.
+
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
 - **Início**: 2026-12-26 14:08 (UTC) · **Última atualização**: 2026-12-27 03:42 (UTC)
 - **Repositórios**: app-music (`main` local em `ff39de24`; `origin/main` ainda em `e69d8e3b`, push não feito; branch `opencode/adocao-cohere-asr` publicada em `c7a14f0d`) · **Branches**: `opencode/adocao-cohere-asr` (mergeada à `main`; preservada até o dono decidir sobre a remoção) · **Worktrees**: `app-music-wt-adocao-cohere-asr`
