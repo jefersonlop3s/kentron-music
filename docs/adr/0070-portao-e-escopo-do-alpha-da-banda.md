@@ -35,7 +35,7 @@ O mapa do alpha da banda ([ROADMAP · Alpha da banda](../ROADMAP.md), [E-006 · 
 - **iPhone 8 / iOS:** **decidido em 2026-12-24** — iPhone 8 é alvo por **sideload**; todo teste de iOS é **local no simulador** e o que o simulador registrar de pronto é o aceitável; **sem reescrita de compatibilidade iOS** por decisão do dono. O passo técnico de gerar/instalar o sideload pode ficar para depois, sem virar bloqueio de qualidade do alpha.
 - **Número final do ACK no ensaio:** o dono confirmou ("Ok") o critério registrado — referência 2 ms/200 ms, tolerância prática ~270 ms e expectativa de 7–35 ms em LAN; registrar mediana/p95 no ensaio e fechar o teto com o medido.
 - **Agenda do ensaio e do segundo aparelho:** o dono confirmou ("Ok") que o ensaio será em breve e que verá com familiares o segundo Android.
-- **Detalhes da liderança (ADR-0038):** os nove pontos seguem em aberto; para o alpha vale o líder indicado na formação/administração local.
+- **Detalhes da liderança (ADR-0038):** respondidos em 2026-12-27 ([ADR-0038](0038-funcao-do-musico-perfil-evento-e-lider.md), emenda 2). Para o alpha continua valendo o líder indicado na formação/administração local.
 
 ## Referências
 
