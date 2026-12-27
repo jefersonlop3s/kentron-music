@@ -9,7 +9,7 @@ import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `arquivo_cohere_por_nome`, `arquivos_cohere`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `cohere_faltando`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `instalar_arquivo_cohere`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `notas_para_a_cifra`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `remover_modelo_cohere`, `resumo_de_analise`, `resumo_de_partitura`, `rever_resumo`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `transcrever_cohere_em`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -108,6 +108,24 @@ Future<SongSummary> parseMusicxml({required String input}) =>
 /// Devolve erro quando o XML é inválido ou o formato não é score-partwise.
 Future<SongDetail> readMusicxml({required String input}) =>
     RustLib.instance.api.crateBridgeReadMusicxml(input: input);
+
+/// A partitura da banda (ADR-0074) de uma gravação **já separada**: voz,
+/// guitarra, solo, arranjo, harmonia com cifra, baixo e bateria. `compasso`
+/// vazio deixa o motor decidir.
+///
+/// # Errors
+///
+/// Arquivo inexistente, gravação sem stems, compasso inválido ou leitura que
+/// falha devolvem mensagem legível.
+Future<PartituraDaBanda> partituraDaBanda({
+  required String baseDir,
+  required String caminho,
+  required String compasso,
+}) => RustLib.instance.api.crateBridgePartituraDaBanda(
+  baseDir: baseDir,
+  caminho: caminho,
+  compasso: compasso,
+);
 
 /// Transcreve uma gravação para a partitura/tablatura que a `ScorePage` desenha.
 ///
@@ -3640,6 +3658,37 @@ class ParticipanteAgenda {
           runtimeType == other.runtimeType &&
           nome == other.nome &&
           papeis == other.papeis;
+}
+
+/// A partitura da banda, ou o que falta para ela sair.
+class PartituraDaBanda {
+  /// O MusicXML; vazio quando falta algo abaixo.
+  final String musicxml;
+
+  /// O leitor de notas não está instalado.
+  final bool faltaOLeitor;
+
+  /// O motor não tem certeza do compasso: o músico escolhe e pede de novo.
+  final bool compassoIncerto;
+
+  const PartituraDaBanda({
+    required this.musicxml,
+    required this.faltaOLeitor,
+    required this.compassoIncerto,
+  });
+
+  @override
+  int get hashCode =>
+      musicxml.hashCode ^ faltaOLeitor.hashCode ^ compassoIncerto.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PartituraDaBanda &&
+          runtimeType == other.runtimeType &&
+          musicxml == other.musicxml &&
+          faltaOLeitor == other.faltaOLeitor &&
+          compassoIncerto == other.compassoIncerto;
 }
 
 /// O estado de um peso de modelo (separador ou transcrição polifônica), para a tela decidir o que oferecer.

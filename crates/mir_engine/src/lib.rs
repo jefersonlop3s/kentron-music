@@ -44,6 +44,7 @@ pub mod notacao;
 pub mod onda;
 pub mod onnx;
 pub mod onset;
+pub mod partitura_banda;
 pub mod pecas;
 pub mod percussao;
 pub mod pitch_polifonico;

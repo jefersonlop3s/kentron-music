@@ -125,3 +125,15 @@ Três coisas só apareceram ao medir o caminho do produto, e não o do teste:
 - com o compasso escolhido, a barra usava o `tempo.bpm` e derivava cerca de 0,75 s no fim de Galileu;
 - a regra recebia o tom do ciclo (Ré menor numa música em Ré maior) e escrevia `Gbm` onde é `F#m`;
 - exigir grade confiável deixava Galileu e Te Adorar de fora, embora a revisão ajude nas duas.
+
+## A partitura levada ao motor, com introdução e solo (2026-12-27)
+
+O exemplo virou `mir_engine::partitura_banda`, com botão no app. Decisão, medição e limites na
+[ADR-0074](../adr/0074-partitura-da-banda-pelos-stems.md).
+
+- Disputar o trecho inteiro descartava o riff de A Ele, que só ocupa o fim de 23 compassos: a disputa é por
+  frases de quatro.
+- Contar as frases do começo do trecho fazia a primeira frase de Galileu ser quase toda silêncio e perder a
+  entrada do solo: elas contam de onde alguém começa a tocar.
+- Worktree e checkout principal dividem a pasta `target`: depois de compilar a `main`, o Cargo tratou como
+  atual uma compilação sem o código novo. `touch` nos fontes resolveu.

@@ -1040,6 +1040,72 @@ pub struct NotacaoResumo {
     pub polifonica: bool,
 }
 
+/// A partitura da banda, ou o que falta para ela sair.
+#[derive(Debug, Clone)]
+pub struct PartituraDaBanda {
+    /// O MusicXML; vazio quando falta algo abaixo.
+    pub musicxml: String,
+    /// O leitor de notas não está instalado.
+    pub falta_o_leitor: bool,
+    /// O motor não tem certeza do compasso: o músico escolhe e pede de novo.
+    pub compasso_incerto: bool,
+}
+
+/// A partitura da banda (ADR-0074) de uma gravação **já separada**: voz,
+/// guitarra, solo, arranjo, harmonia com cifra, baixo e bateria. `compasso`
+/// vazio deixa o motor decidir.
+///
+/// # Errors
+///
+/// Arquivo inexistente, gravação sem stems, compasso inválido ou leitura que
+/// falha devolvem mensagem legível.
+pub fn partitura_da_banda(
+    base_dir: String,
+    caminho: String,
+    compasso: String,
+) -> Result<PartituraDaBanda, String> {
+    use mir_engine::partitura_banda::{Falha, Pedido, gerar};
+    let musica = std::path::Path::new(caminho.trim());
+    if !musica.is_file() {
+        return Err(format!("arquivo não encontrado: {}", musica.display()));
+    }
+    let compasso = match compasso.trim() {
+        "" => None,
+        texto => Some(notation_bundle::chordpro::metro_valido(texto)?),
+    };
+    let vazia = |falta_o_leitor, compasso_incerto| PartituraDaBanda {
+        musicxml: String::new(),
+        falta_o_leitor,
+        compasso_incerto,
+    };
+    let peso = caminho_do_peso_polifonico(&base_dir);
+    if conferir_peso_polifonico(&peso).is_err() {
+        return Ok(vazia(true, false));
+    }
+    let hash = mir_engine::hash::hash_arquivo(musica)?;
+    let stems = std::path::Path::new(&base_dir).join("stems").join(hash);
+    // O manifesto é o último arquivo: sem ele a separação não terminou.
+    if !stems.join("manifest.json").is_file() {
+        return Err("a gravação ainda não foi separada em instrumentos".to_owned());
+    }
+    let pedido = Pedido {
+        musica,
+        stems: &stems,
+        peso_notas: &peso,
+        compasso,
+        bpm: None,
+        conferir: None,
+    };
+    match gerar(&pedido, &|_| {}) {
+        Ok(saida) => Ok(PartituraDaBanda {
+            musicxml: saida.musicxml,
+            ..vazia(false, false)
+        }),
+        Err(Falha::CompassoIncerto) => Ok(vazia(false, true)),
+        Err(outra) => Err(outra.to_string()),
+    }
+}
+
 /// Transcreve uma gravação para a partitura/tablatura que a `ScorePage` desenha.
 ///
 /// É a fronteira fina do corte B: o motor decide (grade confiável, acordes,
@@ -7414,6 +7480,18 @@ mod tests {
         let mut sem_grade = resumo_com_acordes();
         sem_grade.compasso.compasso_s = 0.0;
         assert!(rever_resumo(&sem_grade, &notas).is_none());
+    }
+
+    #[test]
+    fn a_partitura_da_banda_diz_o_que_falta() {
+        let scratch = Scratch::new("partitura_da_banda");
+        let musica = std::path::Path::new(&scratch.base_dir()).join("musica.wav");
+        std::fs::write(&musica, b"nao importa").expect("grava");
+        let caminho = musica.to_string_lossy().into_owned();
+        let pronta = partitura_da_banda(scratch.base_dir(), caminho.clone(), String::new())
+            .expect("sem o leitor não é erro");
+        assert!(pronta.falta_o_leitor && pronta.musicxml.is_empty());
+        assert!(partitura_da_banda(scratch.base_dir(), caminho, "cinco".to_owned()).is_err());
     }
 
     #[test]

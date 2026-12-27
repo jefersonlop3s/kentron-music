@@ -105,5 +105,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0071 | Servidor próprio da banda, opcional, para separação de stems e transcrição | **ACEITA** pelo dono em 2026-12-24; pós-V1, sem código | kentron-music |
 | ADR-0072 | Cohere Transcribe como ASR do produto (Nano 450M padrão; 2B opcional no desktop) | **ACEITA** pelo dono em 2026-12-26 (*"ADR aceita. Tudo deve ser realizado em branch apartada."*) — Nano 450M padrão, 2B opcional no desktop, ONNX int8 em `ort`, contrato `PalavraTempo`, Whisper fallback até os portões; implementação em `opencode/adocao-cohere-asr` | 2026-12-26 | kentron-music |
 | ADR-0073 | Cifra revista pelas notas: um acorde por compasso, com o detector como reserva | **ACEITA** pelo dono em 2026-12-27 (*"Aceito"*) — três níveis (stems, mixagem, detector); cores do detector mantidas; **exceção ao item 4 da ADR-0030** na cifra revista | 2026-12-27 | kentron-music |
+| ADR-0074 | Partitura da banda pelos stems, com introdução e solo sem prever o instrumento | **Proposto** — implementação pedida pelo dono em 2026-12-27 (*"já deixar tudo pronto em relação à integração com o motor, tratando solos e introduções, arranjos para as partituras também"*); resultado ainda não aceito | 2026-12-27 | kentron-music |
 
-**Próximo número livre**: ADR-0074.
+**Próximo número livre**: ADR-0075.

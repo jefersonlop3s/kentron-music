@@ -799,6 +799,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParticipanteAgenda dco_decode_participante_agenda(dynamic raw);
 
   @protected
+  PartituraDaBanda dco_decode_partitura_da_banda(dynamic raw);
+
+  @protected
   PedidoVisto dco_decode_pedido_visto(dynamic raw);
 
   @protected
@@ -1834,6 +1837,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParticipanteAgenda sse_decode_participante_agenda(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PartituraDaBanda sse_decode_partitura_da_banda(SseDeserializer deserializer);
 
   @protected
   PedidoVisto sse_decode_pedido_visto(SseDeserializer deserializer);
@@ -3140,6 +3146,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_participante_agenda(
     ParticipanteAgenda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_partitura_da_banda(
+    PartituraDaBanda self,
     SseSerializer serializer,
   );
 

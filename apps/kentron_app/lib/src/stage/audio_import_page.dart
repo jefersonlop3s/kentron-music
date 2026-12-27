@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/discordancia_de_compasso.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/estado_da_cifra.dart';
+import 'package:kentron_app/src/stage/partitura_da_banda.dart';
 import 'package:kentron_app/src/stage/perfil_vocal.dart';
 import 'package:kentron_app/src/stage/voz_sem_texto.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -2357,6 +2358,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               resumo: resumo,
               l10n: l10n,
               caminho: _caminho,
+              separada: _stems != null,
             ),
           ],
         ),
@@ -3605,11 +3607,15 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
     required this.resumo,
     required this.l10n,
     required this.caminho,
+    required this.separada,
   });
 
   final ResumoAnalise resumo;
   final CoreL10n l10n;
   final String? caminho;
+
+  /// A gravação já tem os stems: a partitura da banda pode sair.
+  final bool separada;
 
   @override
   Widget build(BuildContext context) {
@@ -3813,6 +3819,11 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
                 icon: const Icon(Icons.format_list_numbered, size: 18),
                 label: Text(l10n.linhaDoBaixoTitulo),
               ),
+              if (caminho case final musica? when separada)
+                BotaoPartituraDaBanda(
+                  caminho: musica,
+                  titulo: _tituloDaGravacao(resumo, caminho),
+                ),
             ],
           ),
         ],

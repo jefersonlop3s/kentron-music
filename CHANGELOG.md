@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] Partitura da banda (2026-12-27)
+
+- Com a gravação separada em instrumentos, “Gerar partitura da banda” entrega um arquivo MusicXML com voz, guitarra, solo, arranjo, harmonia com cifra, baixo e bateria.
+- Introdução, instrumental e final vêm marcados, com o instrumento que conduz cada um. O app pergunta o compasso quando não tem certeza.
+
 ## [feat] Cohere Transcribe 2.0 Nano e 2B como ASR experimental (ADR-0072) (2026-12-27)
 
 - A transcrição do áudio passa a usar o Cohere Transcribe 2.0 Nano local (ONNX int8 em `ort`) quando os 7 arquivos estão instalados; o Whisper fica como reserva no desktop. No celular, o Whisper não roda; o Cohere pode ser baixado e usado pelo mesmo contrato de `PalavraTempo`.
