@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:kentron_app/src/stage/ajuste_local.dart' show gravarAjuste;
 import 'package:kentron_app/src/stage/idioma.dart' show arquivoDeAjustes;
 
 /// A chave, no `ajustes.json`, dos nomes com que a pessoa se apresentou.
@@ -55,5 +56,18 @@ void guardarQuemSou(String nome, {String? antes, String? raiz}) {
   arquivo.parent.createSync(recursive: true);
   arquivo.writeAsStringSync(
     const JsonEncoder.withIndent('  ').convert(ajustes),
+  );
+}
+
+/// Tira [nome] dos que a pessoa disse ser.
+void esquecerQuemSou(String nome, {String? raiz}) {
+  if (kIsWeb) return;
+  final ditos = _nomes(_ajustes(raiz));
+  gravarAjuste(
+    chaveDeQuemSou,
+    ditos
+        .where((dito) => dito.trim().toLowerCase() != nome.trim().toLowerCase())
+        .toList(),
+    raiz: raiz,
   );
 }

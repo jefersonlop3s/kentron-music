@@ -48,5 +48,7 @@
   "monitorAgora": "Agora no ecrã",
   "monitorSoNestaTela": "Os botões mudam só este ecrã, não o de projeção.",
   "monitorUltimaSecao": "É a última secção",
-  "monitorSecaoSemLetra": "Esta secção não tem letra."
+  "monitorSecaoSemLetra": "Esta secção não tem letra.",
+  "funcoesQueTocam": "viola, guitarra, baixo, teclado, piano, bateria, percussão, saxofone, trompete, flauta, violino, ministro de louvor, diretor musical, regente",
+  "pessoaSouEuAjuda": "Neste dispositivo, o Palco abre pela sua função."
 }

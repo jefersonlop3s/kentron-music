@@ -130,8 +130,10 @@ String fraseDoNucleo(CoreL10n l10n, Object erro, [String? geral]) {
       l10n.comunidadeAparelhoDeOutraPessoa,
     _
         when texto.contains('nome da pessoa não pode ser vazio') ||
-            texto.contains('nome da formação não pode ser vazio') =>
+            texto.contains('nome da formação não pode ser vazio') ||
+            texto.contains('nome da função não pode ser vazio') =>
       l10n.comunidadeNomeVazio,
+    _ when texto.contains('função repetida') => l10n.funcaoRepetida,
     _ when texto.contains('formação precisa informar a banda') =>
       l10n.comunidadeBandaVazia,
     _ => geral ?? l10n.comumNaoDeuCerto,

@@ -10,8 +10,10 @@ import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/formacao_page.dart';
+import 'package:kentron_app/src/stage/funcoes_da_banda.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:kentron_app/src/stage/pessoa_page.dart';
+import 'package:kentron_app/src/stage/quem_sou.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Se o aparelho deixa escolher um contato (Android e iPhone).
@@ -20,7 +22,8 @@ bool get temContatosDoAparelho =>
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 
-/// Quem toca com a gente e as formações prontas (ADR-0067), só neste aparelho.
+/// Quem toca com a gente, as formações prontas (ADR-0067) e a tabela de funções
+/// (ADR-0038), só neste aparelho.
 ///
 /// Um contato escolhido vira pessoa na hora; quem digita precisa só do nome.
 class ComunidadePage extends StatefulWidget {
@@ -29,6 +32,7 @@ class ComunidadePage extends StatefulWidget {
     this.diretorioBase,
     this.escolherContato = escolherContatoDoAparelho,
     this.contatos,
+    this.raiz,
   });
 
   final String? diretorioBase;
@@ -37,13 +41,16 @@ class ComunidadePage extends StatefulWidget {
   /// Se mostra “Trazer dos contatos”; sem dizer, vale o que o aparelho tem.
   final bool? contatos;
 
+  /// Onde fica o `ajustes.json`; `null` usa a pasta do app.
+  final String? raiz;
+
   @override
   State<ComunidadePage> createState() => _ComunidadePageState();
 }
 
 class _ComunidadePageState extends State<ComunidadePage>
     with SingleTickerProviderStateMixin {
-  late final TabController _abas = TabController(length: 2, vsync: this)
+  late final TabController _abas = TabController(length: 3, vsync: this)
     ..addListener(() => setState(() {}));
   ComunidadeVista? _vista;
   String? _erro;
@@ -135,12 +142,88 @@ class _ComunidadePageState extends State<ComunidadePage>
         builder: (_) => PessoaPage(
           diretorioBase: _dir,
           pessoa: pessoa,
-          funcoesDaBanda: <String>{for (final p in vista.pessoas) ...p.funcoes},
+          tabela: tabelaDeFuncoes(CoreL10n.of(context), vista),
           aparelhos: vista.dispositivos,
+          eu: _eu(vista),
+          raiz: widget.raiz,
         ),
       ),
     );
     if (mounted) await _carregar();
+  }
+
+  String? _eu(ComunidadeVista vista) =>
+      quemSouEntre(vista.pessoas.map((p) => p.nome), raiz: widget.raiz);
+
+  List<String> _quemFaz(Funcao funcao) => <String>[
+    for (final pessoa in _vista!.pessoas)
+      if (pessoa.funcoes.any((nome) => mesmaFuncao(nome, funcao.nome)))
+        pessoa.nome,
+  ];
+
+  /// Cadastra uma função, ou muda [atual].
+  Future<void> _abrirFuncao([Funcao? atual]) async {
+    final l10n = CoreL10n.of(context);
+    final tabela = tabelaDeFuncoes(l10n, _vista);
+    final outras = tabela.where((funcao) => funcao != atual).toList();
+    final edicao = await showDialog<FuncaoEditada>(
+      context: context,
+      builder: (_) => EditarFuncao(
+        atual: atual,
+        outras: outras,
+        usadaPor: atual == null ? const <String>[] : _quemFaz(atual),
+      ),
+    );
+    if (edicao == null || !mounted) return;
+    final (:funcao, :excluir) = edicao;
+    if (excluir) {
+      if (!await _guardarFuncoes(outras) || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.funcaoExcluida(atual!.nome)),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.comumDesfazer,
+            onPressed: () => unawaited(_guardarFuncoes(tabela)),
+          ),
+        ),
+      );
+      return;
+    }
+    if (atual == null) {
+      await _guardarFuncoes(<Funcao>[...tabela, funcao]);
+      return;
+    }
+    // O nome de antes vai junto: o núcleo o troca na tabela e em quem o tem.
+    await _guardarFuncoes(<Funcao>[
+      for (final outra in tabela)
+        outra == atual ? Funcao(nome: atual.nome, canta: funcao.canta) : outra,
+    ], renomear: funcao.nome == atual.nome ? null : (atual.nome, funcao.nome));
+  }
+
+  Future<bool> _guardarFuncoes(
+    List<Funcao> tabela, {
+    (String, String)? renomear,
+  }) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      if (renomear case (final de, final para)) {
+        await renomearFuncao(
+          baseDir: _dir,
+          funcoes: tabela,
+          de: de,
+          para: para,
+        );
+      } else {
+        await guardarFuncoes(baseDir: _dir, funcoes: tabela);
+      }
+      if (mounted) await _carregar();
+      return true;
+    } on Object catch (erro) {
+      avisarErro(mensageiro, fraseDoNucleo(l10n, erro), erro);
+      return false;
+    }
   }
 
   Future<void> _abrirFormacao([Formacao? formacao]) async {
@@ -164,24 +247,35 @@ class _ComunidadePageState extends State<ComunidadePage>
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     final vista = _vista;
-    final emPessoas = _abas.index == 0;
+    final (chave, icone, nome, abrir) = switch (_abas.index) {
+      0 => (
+        'comunidade-adicionar-pessoa',
+        Icons.person_add_alt,
+        l10n.comunidadeNovaPessoa,
+        _abrirPessoa,
+      ),
+      1 => (
+        'comunidade-adicionar-formacao',
+        Icons.group_add,
+        l10n.comunidadeNovaFormacao,
+        _abrirFormacao,
+      ),
+      _ => (
+        'comunidade-adicionar-funcao',
+        Icons.add,
+        l10n.funcoesNova,
+        _abrirFuncao,
+      ),
+    };
     return Scaffold(
       appBar: KentronAppBar(titulo: l10n.comunidadeTitulo),
       floatingActionButton: vista == null
           ? null
           : FloatingActionButton.extended(
-              key: Key(
-                emPessoas
-                    ? 'comunidade-adicionar-pessoa'
-                    : 'comunidade-adicionar-formacao',
-              ),
-              onPressed: () => emPessoas ? _abrirPessoa() : _abrirFormacao(),
-              icon: Icon(emPessoas ? Icons.person_add_alt : Icons.group_add),
-              label: Text(
-                emPessoas
-                    ? l10n.comunidadeNovaPessoa
-                    : l10n.comunidadeNovaFormacao,
-              ),
+              key: Key(chave),
+              onPressed: () => unawaited(abrir()),
+              icon: Icon(icone),
+              label: Text(nome),
             ),
       body: vista == null
           ? _erro == null
@@ -203,6 +297,11 @@ class _ComunidadePageState extends State<ComunidadePage>
                   children: <Widget>[
                     TabBar(
                       controller: _abas,
+                      // Com a letra do aparelho grande as três não cabem lado a
+                      // lado: rolam, em vez de cortar o nome.
+                      isScrollable:
+                          MediaQuery.textScalerOf(context).scale(14) > 16,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 8),
                       tabs: <Widget>[
                         Tab(
                           text:
@@ -212,6 +311,7 @@ class _ComunidadePageState extends State<ComunidadePage>
                           text:
                               '${l10n.comunidadeFormacoes} · ${vista.formacoes.length}',
                         ),
+                        Tab(text: l10n.funcoesTitulo),
                       ],
                     ),
                     Expanded(
@@ -220,6 +320,7 @@ class _ComunidadePageState extends State<ComunidadePage>
                         children: <Widget>[
                           _pessoas(l10n, vista),
                           _formacoes(l10n, vista),
+                          _funcoes(l10n, vista),
                         ],
                       ),
                     ),
@@ -233,39 +334,43 @@ class _ComunidadePageState extends State<ComunidadePage>
   /// Sobra embaixo para a última linha não ficar atrás do botão.
   static const EdgeInsets _margem = EdgeInsets.fromLTRB(16, 16, 16, 96);
 
-  Widget _pessoas(CoreL10n l10n, ComunidadeVista vista) => ListView(
-    padding: _margem,
-    children: <Widget>[
-      if (widget.contatos ?? temContatosDoAparelho) ...<Widget>[
-        OutlinedButton.icon(
-          key: const Key('comunidade-trazer-contatos'),
-          onPressed: _trazendo ? null : _trazerDosContatos,
-          icon: const Icon(Icons.contacts_outlined),
-          label: Text(l10n.comunidadeTrazerDosContatos),
-        ),
-        const SizedBox(height: 16),
+  Widget _pessoas(CoreL10n l10n, ComunidadeVista vista) {
+    final eu = _eu(vista);
+    return ListView(
+      padding: _margem,
+      children: <Widget>[
+        if (widget.contatos ?? temContatosDoAparelho) ...<Widget>[
+          OutlinedButton.icon(
+            key: const Key('comunidade-trazer-contatos'),
+            onPressed: _trazendo ? null : _trazerDosContatos,
+            icon: const Icon(Icons.contacts_outlined),
+            label: Text(l10n.comunidadeTrazerDosContatos),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (vista.pessoas.isEmpty)
+          Text(l10n.comunidadeSemPessoas, style: KentronType.bodyMd)
+        else
+          _lista(<Widget>[
+            for (final pessoa in vista.pessoas)
+              ListTile(
+                key: Key('comunidade-pessoa-${pessoa.id}'),
+                minTileHeight: 60,
+                leading: InicialDaPessoa(pessoa.nome),
+                title: Text(pessoa.nome, style: KentronType.bodyMd),
+                subtitle: _linhaDe(l10n, pessoa, eu: pessoa.nome == eu),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _abrirPessoa(pessoa),
+              ),
+          ]),
       ],
-      if (vista.pessoas.isEmpty)
-        Text(l10n.comunidadeSemPessoas, style: KentronType.bodyMd)
-      else
-        _lista(<Widget>[
-          for (final pessoa in vista.pessoas)
-            ListTile(
-              key: Key('comunidade-pessoa-${pessoa.id}'),
-              minTileHeight: 60,
-              leading: InicialDaPessoa(pessoa.nome),
-              title: Text(pessoa.nome, style: KentronType.bodyMd),
-              subtitle: _linhaDe(l10n, pessoa),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _abrirPessoa(pessoa),
-            ),
-        ]),
-    ],
-  );
+    );
+  }
 
   /// O que a pessoa faz; telefone e e-mail ficam dentro dela.
-  Widget? _linhaDe(CoreL10n l10n, Pessoa pessoa) {
+  Widget? _linhaDe(CoreL10n l10n, Pessoa pessoa, {required bool eu}) {
     final partes = <String>[
+      if (eu) l10n.pessoaVoce,
       ?pessoa.principal,
       ...pessoa.funcoes.where((f) => f != pessoa.principal),
       if (pessoa.lider) l10n.comunidadeLider,
@@ -297,6 +402,39 @@ class _ComunidadePageState extends State<ComunidadePage>
                 onTap: () => _abrirFormacao(formacao),
               ),
           ]),
+      ],
+    );
+  }
+
+  Widget _funcoes(CoreL10n l10n, ComunidadeVista vista) {
+    final tabela = tabelaDeFuncoes(l10n, vista);
+    return ListView(
+      padding: _margem,
+      children: <Widget>[
+        for (final (titulo, canta) in <(String, bool)>[
+          (l10n.funcoesCantam, true),
+          (l10n.funcoesTocam, false),
+        ])
+          if (tabela.where((f) => f.canta == canta) case final grupo
+              when grupo.isNotEmpty) ...<Widget>[
+            Text(titulo, style: KentronType.bodyMd),
+            const SizedBox(height: 8),
+            _lista(<Widget>[
+              for (final funcao in grupo)
+                ListTile(
+                  key: Key('funcao-${funcao.nome}'),
+                  minTileHeight: 52,
+                  title: Text(funcao.nome, style: KentronType.bodyMd),
+                  subtitle: switch (_quemFaz(funcao)) {
+                    [] => null,
+                    final nomes => Text(nomes.join(' · ')),
+                  },
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _abrirFuncao(funcao),
+                ),
+            ]),
+            const SizedBox(height: 20),
+          ],
       ],
     );
   }

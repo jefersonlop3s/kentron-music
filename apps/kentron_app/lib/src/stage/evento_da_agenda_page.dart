@@ -4,6 +4,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart' show agora;
 import 'package:kentron_app/src/stage/agenda_page.dart'
     show
@@ -18,6 +19,7 @@ import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
 import 'package:kentron_app/src/stage/evento_na_lista.dart' show estiloDaAgenda;
+import 'package:kentron_app/src/stage/funcoes_da_banda.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:kentron_app/src/stage/musica_do_evento.dart';
@@ -80,6 +82,7 @@ class EventoDaAgendaPage extends StatefulWidget {
     this.excluirEvento = excluirEventoDaAgendaNoNucleo,
     this.relogio = agora,
     this.raiz,
+    this.carregarComunidade = listarComunidade,
   });
 
   final EventoAgenda evento;
@@ -99,6 +102,10 @@ class EventoDaAgendaPage extends StatefulWidget {
   /// Onde fica o `ajustes.json`; `null` usa a pasta do app.
   final String? raiz;
 
+  /// De onde vem a função principal de quem está sem função no evento.
+  final Future<ComunidadeVista> Function({required String baseDir})
+  carregarComunidade;
+
   @override
   State<EventoDaAgendaPage> createState() => _EventoDaAgendaPageState();
 }
@@ -113,6 +120,10 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
   String? _pessoaSelecionada;
   String? _pessoaAnterior;
   bool _soMinhas = false;
+  List<Pessoa> _pessoas = const <Pessoa>[];
+
+  List<ParticipanteAgenda> get _participantes =>
+      participantesComPadrao(_evento.participantes, _pessoas);
 
   String get _diretorio => widget.diretorioBase ?? bibliotecaDir();
 
@@ -127,6 +138,17 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
       );
     }
     _carregar();
+    unawaited(_lerPessoas());
+  }
+
+  /// Sem conseguir ler, aparece só o que o evento diz.
+  Future<void> _lerPessoas() async {
+    try {
+      final vista = await widget.carregarComunidade(baseDir: _diretorio);
+      if (mounted) setState(() => _pessoas = vista.pessoas);
+    } on Object {
+      return;
+    }
   }
 
   Future<void> _carregar() async {
@@ -392,6 +414,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
                   const SizedBox(height: 12),
                   _VoceNoEvento(
                     evento: _evento,
+                    participantes: _participantes,
                     selecionada: _pessoaSelecionada,
                     soMinhas: _soMinhas,
                     onPessoa: _souEu,
@@ -410,7 +433,7 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
                 _corpoDaTabela(l10n),
                 if (_evento.participantes.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 20),
-                  _QuemToca(evento: _evento),
+                  _QuemToca(participantes: _participantes),
                 ],
               ],
             ),
@@ -482,7 +505,11 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     var linhas = tabela.linhas;
     final pessoa = _pessoaSelecionada;
     if (_soMinhas && pessoa != null) {
-      final papeis = papeisDaPessoaNoEvento(evento: _evento, nome: pessoa);
+      final papeis = papeisDaPessoaNoEvento(
+        evento: _evento,
+        nome: pessoa,
+        participantes: _participantes,
+      );
       linhas = linhas
           .where(
             (LinhaDaTabelaAgenda l) =>
@@ -495,7 +522,11 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     }
     final papeis = pessoa == null
         ? const <String, List<String>>{}
-        : papeisDaPessoaNoEvento(evento: _evento, nome: pessoa);
+        : papeisDaPessoaNoEvento(
+            evento: _evento,
+            nome: pessoa,
+            participantes: _participantes,
+          );
     return Column(
       children: <Widget>[
         for (final linha in linhas)
@@ -511,9 +542,9 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
 
 /// Quem toca no evento e com que papel.
 class _QuemToca extends StatelessWidget {
-  const _QuemToca({required this.evento});
+  const _QuemToca({required this.participantes});
 
-  final EventoAgenda evento;
+  final List<ParticipanteAgenda> participantes;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -525,7 +556,7 @@ class _QuemToca extends StatelessWidget {
         spacing: 6,
         runSpacing: 6,
         children: <Widget>[
-          for (final pessoa in evento.participantes)
+          for (final pessoa in participantes)
             KentronTag(
               pessoa.papeis.isEmpty
                   ? pessoa.nome
@@ -620,6 +651,7 @@ class _CabecalhoDoEvento extends StatelessWidget {
 class _VoceNoEvento extends StatelessWidget {
   const _VoceNoEvento({
     required this.evento,
+    required this.participantes,
     required this.selecionada,
     required this.soMinhas,
     required this.onPessoa,
@@ -628,6 +660,7 @@ class _VoceNoEvento extends StatelessWidget {
   });
 
   final EventoAgenda evento;
+  final List<ParticipanteAgenda> participantes;
   final String? selecionada;
   final bool soMinhas;
   final ValueChanged<String> onPessoa;
@@ -663,6 +696,7 @@ class _VoceNoEvento extends StatelessWidget {
       for (final naMusica in papeisDaPessoaNoEvento(
         evento: evento,
         nome: eu,
+        participantes: participantes,
       ).values)
         ...naMusica,
     };

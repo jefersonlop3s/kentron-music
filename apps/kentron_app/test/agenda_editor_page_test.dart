@@ -1339,6 +1339,73 @@ void main() {
       );
     });
 
+    testWidgets('quem entra no evento leva a função principal; o resto se '
+        'escolhe na tabela', (tester) async {
+      Pessoa pessoa(String nome, List<String> funcoes, String? principal) =>
+          Pessoa(
+            id: nome,
+            nome: nome,
+            telefones: const <String>[],
+            emails: const <String>[],
+            funcoes: funcoes,
+            principal: principal,
+            lider: false,
+            administrador: false,
+          );
+      final espiao = SalvarEspiao();
+      await _abrirEditor(
+        tester,
+        editor(
+          espiao,
+          evento: const EventoAgenda(
+            id: 'culto-1',
+            nome: 'Culto da manhã',
+            execucoes: <ExecucaoAgenda>[],
+            // Escrito à mão, sem dizer o que faz.
+            participantes: <ParticipanteAgenda>[
+              ParticipanteAgenda(nome: 'caio', papeis: <String>[]),
+              ParticipanteAgenda(nome: 'Dora', papeis: <String>[]),
+            ],
+            core: 'falso 0.0.0',
+          ),
+          comunidade: ComunidadeVista(
+            pessoas: <Pessoa>[
+              pessoa('Ana', const <String>['voz', 'violão'], 'violão'),
+              pessoa('Beto', const <String>['baixo', 'voz'], null),
+              pessoa('Caio', const <String>['bateria'], 'bateria'),
+            ],
+            formacoes: const <Formacao>[],
+            dispositivos: const <VinculoDispositivo>[],
+          ),
+        ),
+      );
+      await _quemToca(tester);
+      for (final nome in <String>['Ana', 'Beto']) {
+        await tester.tap(find.byKey(Key('agenda-pessoa-$nome')));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('agenda-funcoes-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('agenda-funcao-voz')));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(FilterChip).last)).pop();
+      await tester.pumpAndSettle();
+      await _voltar(tester);
+      await tester.tap(find.byKey(const Key('agenda-salvar')));
+      await tester.pumpAndSettle();
+      expect(
+        <String, List<String>>{
+          for (final p in espiao.participantes!) p.nome: p.papeis,
+        },
+        <String, List<String>>{
+          'caio': <String>['bateria'],
+          'Dora': <String>[],
+          'Ana': <String>['violão', 'voz'],
+          'Beto': <String>['baixo'],
+        },
+      );
+    });
+
     testWidgets('várias músicas de uma vez, na ordem em que se marcou, e uma '
         'aberta por vez', (tester) async {
       final espiao = SalvarEspiao();
