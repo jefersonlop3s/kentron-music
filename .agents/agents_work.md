@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### e012/respostas-adr-0038 — E-012 B0: registrar as respostas do dono aos nove pontos da ADR-0038
-- **Início**: 2026-12-27 03:11 (UTC) · **Última atualização**: 2026-12-27 03:11 (UTC)
-- **Repositórios**: app-music · **Branches**: `e012/respostas-adr-0038` · **Worktrees**: `.claude/worktrees/respostas-adr-0038`
-- **Demanda**: "Sim, registre as nove recomendações na ADR-0038" (dono, 2026-12-27), com as mudanças dele em cada ponto
-- **Paths sob edição**: `docs/adr/0038-*`, `0037-*`, `0067-*` e `0070-*` (notas), linhas dessas ADRs no `ADR-INDEX.md`, `docs/epics/E-012-*`, `E-006-*` e `README.md`, `docs/ROADMAP.md` (linha do E-012), `docs/PENDING.md` (itens da ADR-0038 e de membros), topo de `docs/CONCLUSION.md` e `CHANGELOG.md`. Só documentos; nenhum código.
-- **Status**: em andamento
-- **PRs**: nenhum
-
 ### claude/friendly-planck-7reo1r — melhorar o teste de partitura por stems
 - **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 03:02 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
@@ -66,6 +58,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e012/respostas-adr-0038 — E-012 B0: registrar as respostas do dono aos nove pontos da ADR-0038
+- **Início**: 2026-12-27 03:11 (UTC) · **Concluído**: 2026-12-27 03:13 (UTC)
+- **Repositórios**: app-music · **Branches**: `e012/respostas-adr-0038` (apagada depois do merge) · **Worktrees**: nenhum
+- **Demanda**: "Sim, registre as nove recomendações na ADR-0038" (dono, 2026-12-27), com as mudanças dele em cada ponto
+- **Paths sob edição**: `docs/adr/0038-*`, `0037-*`, `0067-*` e `0070-*` (notas), linhas dessas ADRs no `ADR-INDEX.md`, `docs/epics/E-012-*`, `E-006-*` e `README.md`, `docs/ROADMAP.md` (linha do E-012), `docs/PENDING.md` (itens da ADR-0038 e de membros), topo de `docs/CONCLUSION.md` e `CHANGELOG.md`. Só documentos; nenhum código.
+- **Status**: **concluído e integrado na `main` local em `cc6e3c5d` (sem push).** ADR-0038 emenda 2, ADR-0037 emenda 3, ADR-0067 emenda 2; fase B0 do E-012 entregue. Aberto: quatro leituras a confirmar com o dono e cinco questões de implementação, na ADR e no PENDING
+- **PRs**: nenhum
 
 ### e006/desistir-do-pedido — E-006: desistir do pedido de entrada na banda
 - **Início**: 2026-12-26 20:02 (UTC) · **Última atualização**: 2026-12-26 20:14 (UTC)
