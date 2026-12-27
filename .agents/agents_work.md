@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### e012/convite-que-aprova — E-012 B0: complemento das respostas do dono (convite, fim do evento, funções prontas)
+- **Início**: 2026-12-27 03:27 (UTC) · **Última atualização**: 2026-12-27 03:27 (UTC)
+- **Repositórios**: app-music · **Branches**: `e012/convite-que-aprova` · **Worktrees**: `.claude/worktrees/convite-que-aprova`
+- **Demanda**: "Entra direto, o convite do líder já vale como aprovação" e mais três respostas (dono, 2026-12-27)
+- **Paths sob edição**: `docs/adr/0038-*`, `0037-*`, `0067-*` e linhas delas no `ADR-INDEX.md`, `docs/epics/E-012-*`, item da ADR-0038 em `docs/PENDING.md`, topo de `docs/CONCLUSION.md` e `CHANGELOG.md`. Só documentos.
+- **Status**: em andamento
+- **PRs**: nenhum
+
 ### claude/friendly-planck-7reo1r — melhorar o teste de partitura por stems
 - **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 03:02 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
