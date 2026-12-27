@@ -37,6 +37,16 @@ pub struct Pessoa {
     pub administrador: bool,
 }
 
+/// Uma função da tabela da banda (ADR-0038, emenda 2). O nome é a identidade dela:
+/// é ele que viaja na agenda.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Funcao {
+    pub nome: String,
+    /// Quem só tem funções assim só canta, e no Palco vê a letra.
+    #[serde(default)]
+    pub canta: bool,
+}
+
 /// Uma formação reutilizável da banda: lista de pessoas que estará num evento.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Formacao {
@@ -63,6 +73,9 @@ pub struct ComunidadeVista {
     pub pessoas: Vec<Pessoa>,
     pub formacoes: Vec<Formacao>,
     pub dispositivos: Vec<VinculoDispositivo>,
+    /// A tabela de funções; `None` enquanto ninguém mexeu nela, e aí valem as
+    /// prontas, no idioma de quem abre.
+    pub funcoes: Option<Vec<Funcao>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -71,6 +84,8 @@ pub struct Dados {
     pub pessoas: Vec<Pessoa>,
     pub formacoes: Vec<Formacao>,
     pub vinculos: Vec<VinculoDispositivo>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub funcoes: Option<Vec<Funcao>>,
 }
 
 fn caminho(base_dir: &str) -> PathBuf {
@@ -113,6 +128,7 @@ fn vista(dados: Dados) -> ComunidadeVista {
         pessoas: dados.pessoas,
         formacoes: dados.formacoes,
         dispositivos: dados.vinculos,
+        funcoes: dados.funcoes,
     }
 }
 
@@ -129,6 +145,27 @@ fn limpar_lista(valores: Vec<String>) -> Vec<String> {
         }
     }
     saida
+}
+
+/// O mesmo nome de função, sem ligar para maiúscula nem espaço nas pontas.
+fn mesma_funcao(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+/// Limpa os nomes e recusa função sem nome ou repetida.
+fn conferir_funcoes(funcoes: Vec<Funcao>) -> Result<Vec<Funcao>, String> {
+    let mut saida: Vec<Funcao> = Vec::with_capacity(funcoes.len());
+    for funcao in funcoes {
+        let nome = limpar(&funcao.nome);
+        if nome.is_empty() {
+            return Err("nome da função não pode ser vazio".to_owned());
+        }
+        if saida.iter().any(|outra| mesma_funcao(&outra.nome, &nome)) {
+            return Err(format!("função repetida: {nome}"));
+        }
+        saida.push(Funcao { nome, ..funcao });
+    }
+    Ok(saida)
 }
 
 fn proximo_id(prefixo: &str, usados: impl Iterator<Item = String>) -> String {
@@ -155,7 +192,7 @@ fn chave_valida(chave: &str) -> bool {
 /// Arquivo presente e ilegível, ou com dados que a restauração recusaria.
 pub(crate) fn para_backup(base_dir: &Path) -> Result<Option<Vec<u8>>, String> {
     let mut dados = carregar(&base_dir.to_string_lossy())?;
-    if dados.pessoas.is_empty() && dados.formacoes.is_empty() {
+    if dados.pessoas.is_empty() && dados.formacoes.is_empty() && dados.funcoes.is_none() {
         return Ok(None);
     }
     dados.vinculos.clear();
@@ -221,6 +258,9 @@ fn validar(dados: &Dados) -> Result<(), String> {
             return Err(format!("{tipo} repetida: {id}"));
         }
     }
+    if let Some(funcoes) = &dados.funcoes {
+        conferir_funcoes(funcoes.clone())?;
+    }
     Ok(())
 }
 
@@ -228,10 +268,13 @@ fn validar(dados: &Dados) -> Result<(), String> {
 pub(crate) fn nomes(dados: &Dados) -> String {
     let pessoas = dados.pessoas.iter().map(|p| p.nome.as_str());
     let formacoes = dados.formacoes.iter().map(|f| f.nome.as_str());
-    let nomes: Vec<&str> = if dados.pessoas.is_empty() {
+    let funcoes = dados.funcoes.iter().flatten().map(|f| f.nome.as_str());
+    let nomes: Vec<&str> = if !dados.pessoas.is_empty() {
+        pessoas.collect()
+    } else if !dados.formacoes.is_empty() {
         formacoes.collect()
     } else {
-        pessoas.collect()
+        funcoes.collect()
     };
     nomes.join(", ")
 }
@@ -249,6 +292,9 @@ pub fn listar_comunidade(base_dir: String) -> Result<ComunidadeVista, String> {
 /// Cria (`id = None`) ou atualiza uma pessoa local e seus contatos/aptidões.
 /// A primeira pessoa cadastrada (quando não há administrador) vira administradora;
 /// a última administradora não pode perder a permissão neste comando.
+///
+/// Sem principal dita, vale a primeira função: a agenda usa a principal quando quem
+/// a monta não escolhe (ADR-0038, emenda 2).
 ///
 /// # Errors
 ///
@@ -279,6 +325,7 @@ pub fn salvar_pessoa(
             ));
         }
     }
+    let principal = principal.or_else(|| funcoes.first().cloned());
     let telefones = limpar_lista(telefones);
     let emails = limpar_lista(emails);
 
@@ -376,6 +423,56 @@ pub fn excluir_pessoa(base_dir: String, id: String) -> Result<bool, String> {
     }
     gravar(&base_dir, &dados)?;
     Ok(true)
+}
+
+/// Troca a tabela de funções inteira pela que a tela mostra.
+///
+/// # Errors
+///
+/// Função sem nome, repetida ou que saiu da tabela com alguém ainda nela.
+pub fn guardar_funcoes(base_dir: String, funcoes: Vec<Funcao>) -> Result<(), String> {
+    let mut dados = carregar(&base_dir)?;
+    let funcoes = conferir_funcoes(funcoes)?;
+    for pessoa in &dados.pessoas {
+        for usada in &pessoa.funcoes {
+            if !funcoes.iter().any(|f| mesma_funcao(&f.nome, usada)) {
+                return Err(format!("função em uso: {usada} ({})", pessoa.nome));
+            }
+        }
+    }
+    dados.funcoes = Some(funcoes);
+    gravar(&base_dir, &dados)
+}
+
+/// Muda o nome de uma função na tabela `funcoes` e em quem a tem. Eventos já
+/// gravados ficam com o nome de antes.
+///
+/// # Errors
+///
+/// Função que não está na tabela, nome vazio ou já usado por outra.
+pub fn renomear_funcao(
+    base_dir: String,
+    funcoes: Vec<Funcao>,
+    de: String,
+    para: String,
+) -> Result<(), String> {
+    let mut dados = carregar(&base_dir)?;
+    let para = limpar(&para);
+    let mut funcoes = funcoes;
+    let funcao = funcoes
+        .iter_mut()
+        .find(|funcao| mesma_funcao(&funcao.nome, &de))
+        .ok_or_else(|| format!("função não encontrada: {de}"))?;
+    funcao.nome.clone_from(&para);
+    dados.funcoes = Some(conferir_funcoes(funcoes)?);
+    for pessoa in &mut dados.pessoas {
+        for funcao in pessoa.funcoes.iter_mut().chain(&mut pessoa.principal) {
+            if mesma_funcao(funcao, &de) {
+                funcao.clone_from(&para);
+            }
+        }
+    }
+    gravar(&base_dir, &dados)
 }
 
 /// Cria (`id = None`) ou atualiza uma formação (lista de pessoas da banda).
@@ -772,5 +869,127 @@ mod tests {
         std::fs::write(s.0.join(ARQUIVO), "{ não é json").expect("grave");
         let erro = listar_comunidade(s.dir()).expect_err("deve falhar");
         assert!(erro.contains("comunidade ilegível"), "{erro}");
+    }
+
+    fn funcao(nome: &str, canta: bool) -> Funcao {
+        Funcao {
+            nome: nome.to_owned(),
+            canta,
+        }
+    }
+
+    #[test]
+    fn a_tabela_de_funcoes_nasce_intocada_e_guarda_o_que_a_banda_mudou() {
+        let s = Scratch::novo("funcoes");
+        assert_eq!(listar_comunidade(s.dir()).expect("vazia").funcoes, None);
+        guardar_funcoes(
+            s.dir(),
+            vec![funcao(" voz ", true), funcao("zabumba", false)],
+        )
+        .expect("guardar");
+        assert_eq!(
+            listar_comunidade(s.dir()).expect("ler").funcoes,
+            Some(vec![funcao("voz", true), funcao("zabumba", false)])
+        );
+        for ruim in [
+            vec![funcao(" ", false)],
+            vec![funcao("voz", true), funcao("VOZ", false)],
+        ] {
+            assert!(guardar_funcoes(s.dir(), ruim).is_err());
+        }
+        assert_eq!(
+            listar_comunidade(s.dir())
+                .expect("ler")
+                .funcoes
+                .map(|f| f.len()),
+            Some(2),
+            "recusa não muda a tabela"
+        );
+    }
+
+    #[test]
+    fn funcao_em_uso_nao_sai_da_tabela() {
+        let s = Scratch::novo("em-uso");
+        pessoa(&s, "Ana");
+        let erro = guardar_funcoes(s.dir(), vec![funcao("Teclado", false)])
+            .expect_err("violão está em uso");
+        assert!(erro.starts_with("função em uso: violão"), "{erro}");
+        guardar_funcoes(
+            s.dir(),
+            vec![funcao("Teclado", false), funcao("violão", false)],
+        )
+        .expect("as duas estão lá");
+    }
+
+    #[test]
+    fn renomear_muda_a_tabela_e_quem_tem_a_funcao() {
+        let s = Scratch::novo("renomear");
+        pessoa(&s, "Ana");
+        let tabela = vec![funcao("teclado", false), funcao("violão", false)];
+        assert!(
+            renomear_funcao(s.dir(), tabela.clone(), "teclado".into(), "Violão".into()).is_err()
+        );
+        assert!(renomear_funcao(s.dir(), tabela.clone(), "sax".into(), "x".into()).is_err());
+        renomear_funcao(s.dir(), tabela, "teclado".into(), " teclas ".into()).expect("renomear");
+        let vista = listar_comunidade(s.dir()).expect("ler");
+        assert_eq!(vista.pessoas[0].funcoes, vec!["teclas", "violão"]);
+        assert_eq!(vista.pessoas[0].principal.as_deref(), Some("teclas"));
+        assert_eq!(vista.funcoes.expect("tabela")[0], funcao("teclas", false));
+    }
+
+    #[test]
+    fn sem_principal_dita_vale_a_primeira_funcao() {
+        let s = Scratch::novo("principal");
+        let com = |funcoes: Vec<String>| {
+            salvar_pessoa(
+                s.dir(),
+                None,
+                "Ana".to_owned(),
+                vec![],
+                vec![],
+                funcoes,
+                None,
+                false,
+                false,
+            )
+            .expect("salvar")
+            .principal
+        };
+        assert_eq!(
+            com(vec!["baixo".into(), "voz".into()]).as_deref(),
+            Some("baixo")
+        );
+        assert_eq!(com(vec![]), None);
+    }
+
+    #[test]
+    fn a_tabela_vai_no_backup_e_arquivo_antigo_continua_lendo() {
+        let s = Scratch::novo("backup");
+        assert!(para_backup(&s.0).expect("vazia").is_none());
+        guardar_funcoes(s.dir(), vec![funcao("zabumba", false)]).expect("guardar");
+        let bytes = para_backup(&s.0).expect("backup").expect("tem tabela");
+        let lido = ler_do_backup(&bytes).expect("ler");
+        assert_eq!(nomes(&lido), "zabumba");
+        let novo = s.0.join("novo");
+        restaurar_do_backup(&novo, lido).expect("restaurar");
+        assert_eq!(
+            listar_comunidade(novo.to_string_lossy().into_owned())
+                .expect("novo")
+                .funcoes,
+            Some(vec![funcao("zabumba", false)])
+        );
+
+        let antigo = br#"{"pessoas":[{"id":"p-1","nome":"Ana"}],"formacoes":[],"vinculos":[]}"#;
+        let dados = ler_do_backup(antigo).expect("antigo");
+        assert_eq!(dados.funcoes, None);
+        assert!(
+            !serde_json::to_string(&dados)
+                .expect("json")
+                .contains("funcoes\":null")
+        );
+        assert!(
+            ler_do_backup(br#"{"funcoes":[{"nome":"voz"},{"nome":"Voz"}]}"#).is_err(),
+            "tabela repetida no zip é recusada"
+        );
     }
 }

@@ -6,8 +6,8 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `caminho`, `carregar`, `chave_valida`, `gravar`, `ler_do_backup`, `limpar_lista`, `limpar`, `nomes`, `para_backup`, `proximo_id`, `restaurar_do_backup`, `validar`, `vista`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `caminho`, `carregar`, `chave_valida`, `conferir_funcoes`, `gravar`, `ler_do_backup`, `limpar_lista`, `limpar`, `mesma_funcao`, `nomes`, `para_backup`, `proximo_id`, `restaurar_do_backup`, `validar`, `vista`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Lê pessoas, formações e dispositivos ligados. Pasta sem arquivo é comunidade
 /// vazia (não é erro); arquivo corrompido falha alto.
@@ -21,6 +21,9 @@ Future<ComunidadeVista> listarComunidade({required String baseDir}) =>
 /// Cria (`id = None`) ou atualiza uma pessoa local e seus contatos/aptidões.
 /// A primeira pessoa cadastrada (quando não há administrador) vira administradora;
 /// a última administradora não pode perder a permissão neste comando.
+///
+/// Sem principal dita, vale a primeira função: a agenda usa a principal quando quem
+/// a monta não escolhe (ADR-0038, emenda 2).
 ///
 /// # Errors
 ///
@@ -56,6 +59,37 @@ Future<Pessoa> salvarPessoa({
 /// disco devolve `Err`.
 Future<bool> excluirPessoa({required String baseDir, required String id}) =>
     RustLib.instance.api.crateComunidadeExcluirPessoa(baseDir: baseDir, id: id);
+
+/// Troca a tabela de funções inteira pela que a tela mostra.
+///
+/// # Errors
+///
+/// Função sem nome, repetida ou que saiu da tabela com alguém ainda nela.
+Future<void> guardarFuncoes({
+  required String baseDir,
+  required List<Funcao> funcoes,
+}) => RustLib.instance.api.crateComunidadeGuardarFuncoes(
+  baseDir: baseDir,
+  funcoes: funcoes,
+);
+
+/// Muda o nome de uma função na tabela `funcoes` e em quem a tem. Eventos já
+/// gravados ficam com o nome de antes.
+///
+/// # Errors
+///
+/// Função que não está na tabela, nome vazio ou já usado por outra.
+Future<void> renomearFuncao({
+  required String baseDir,
+  required List<Funcao> funcoes,
+  required String de,
+  required String para,
+}) => RustLib.instance.api.crateComunidadeRenomearFuncao(
+  baseDir: baseDir,
+  funcoes: funcoes,
+  de: de,
+  para: para,
+);
 
 /// Cria (`id = None`) ou atualiza uma formação (lista de pessoas da banda).
 /// Só aceita integrantes já cadastrados, sem repetição.
@@ -128,10 +162,15 @@ class ComunidadeVista {
   final List<Formacao> formacoes;
   final List<VinculoDispositivo> dispositivos;
 
+  /// A tabela de funções; `None` enquanto ninguém mexeu nela, e aí valem as
+  /// prontas, no idioma de quem abre.
+  final List<Funcao>? funcoes;
+
   const ComunidadeVista({
     required this.pessoas,
     required this.formacoes,
     required this.dispositivos,
+    this.funcoes,
   });
 
   static Future<ComunidadeVista> default_() =>
@@ -139,7 +178,10 @@ class ComunidadeVista {
 
   @override
   int get hashCode =>
-      pessoas.hashCode ^ formacoes.hashCode ^ dispositivos.hashCode;
+      pessoas.hashCode ^
+      formacoes.hashCode ^
+      dispositivos.hashCode ^
+      funcoes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -148,25 +190,32 @@ class ComunidadeVista {
           runtimeType == other.runtimeType &&
           pessoas == other.pessoas &&
           formacoes == other.formacoes &&
-          dispositivos == other.dispositivos;
+          dispositivos == other.dispositivos &&
+          funcoes == other.funcoes;
 }
 
 class Dados {
   final List<Pessoa> pessoas;
   final List<Formacao> formacoes;
   final List<VinculoDispositivo> vinculos;
+  final List<Funcao>? funcoes;
 
   const Dados({
     required this.pessoas,
     required this.formacoes,
     required this.vinculos,
+    this.funcoes,
   });
 
   static Future<Dados> default_() =>
       RustLib.instance.api.crateComunidadeDadosDefault();
 
   @override
-  int get hashCode => pessoas.hashCode ^ formacoes.hashCode ^ vinculos.hashCode;
+  int get hashCode =>
+      pessoas.hashCode ^
+      formacoes.hashCode ^
+      vinculos.hashCode ^
+      funcoes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -175,7 +224,8 @@ class Dados {
           runtimeType == other.runtimeType &&
           pessoas == other.pessoas &&
           formacoes == other.formacoes &&
-          vinculos == other.vinculos;
+          vinculos == other.vinculos &&
+          funcoes == other.funcoes;
 }
 
 /// Uma formação reutilizável da banda: lista de pessoas que estará num evento.
@@ -207,6 +257,28 @@ class Formacao {
           bandaId == other.bandaId &&
           nome == other.nome &&
           integrantes == other.integrantes;
+}
+
+/// Uma função da tabela da banda (ADR-0038, emenda 2). O nome é a identidade dela:
+/// é ele que viaja na agenda.
+class Funcao {
+  final String nome;
+
+  /// Quem só tem funções assim só canta, e no Palco vê a letra.
+  final bool canta;
+
+  const Funcao({required this.nome, required this.canta});
+
+  @override
+  int get hashCode => nome.hashCode ^ canta.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Funcao &&
+          runtimeType == other.runtimeType &&
+          nome == other.nome &&
+          canta == other.canta;
 }
 
 /// Um meio de contato da pessoa (`telefone` ou `email` não vazio).
