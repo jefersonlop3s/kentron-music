@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### claude/friendly-planck-7reo1r — melhorar o teste de partitura por stems
-- **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 01:10 (UTC)
+- **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 01:58 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
 - **Demanda**: dono: "Melhorar o teste" (grafia e armadura, clave da voz, introdução).
 - **Paths sob edição**: `crates/mir_engine/examples/partitura_stems.rs`, `crates/notation_bundle/src/musicxml.rs` e `tests/notacao_tests.rs` (clave), `docs/insights/2026-12-26-teste-partitura-por-stems.md`, `docs/PENDING.md` (item R4), `CHANGELOG.md`
-- **Status**: aguardando decisão do dono — clave no app; grade, cifra, harmonia sustentada e solo de teclado no exemplo, testados e sem commit; partitura em `~/Music/partituras/Galileu`
+- **Status**: aguardando decisão do dono — teste provado em quatro músicas (regra de acorde nova), sem commit; partituras em `~/Music/partituras/`; levar a regra ao motor é o próximo passo
 - **PRs**: nenhum
 
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
