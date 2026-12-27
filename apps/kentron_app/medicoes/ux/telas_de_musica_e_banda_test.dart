@@ -249,6 +249,17 @@ List<ArquivoCohere> _cohereFalso() => <ArquivoCohere>[
   ),
 ];
 
+List<ArquivoCohere> _cohere2BFalso() => <ArquivoCohere>[
+  ArquivoCohere(
+    nome: 'encoder_model_int8.onnx_data',
+    url: 'https://exemplo/2b/encoder_model_int8.onnx_data',
+    sha256: 'd' * 64,
+    bytes: BigInt.from(3000031330),
+    instalado: false,
+    caminho: '/tmp/cohere/2b/encoder_model_int8.onnx_data',
+  ),
+];
+
 /// A importação com o motor de mentira: cada etapa responde na hora.
 Widget importarDeMentira(SongDetail cifra, {required bool desktop}) => AudioImportPage(
   escolher: () async => '/Musicas/Rua da Estacao.m4a',
@@ -323,6 +334,8 @@ Widget importarDeMentira(SongDetail cifra, {required bool desktop}) => AudioImpo
   modelosWhisper: () async => const <ModeloWhisper>[],
   arquivosCohere: () async =>
       desktop ? _cohereFalso() : const <ArquivoCohere>[],
+  arquivosCohere2B: () async =>
+      desktop ? _cohere2BFalso() : const <ArquivoCohere>[],
   avaliarVoz: (_, _) async => const ResultadoGate(presente: true, fracao: 1),
 );
 

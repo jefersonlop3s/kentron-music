@@ -299,3 +299,101 @@ bytes           = 1639617
 format          = "json"
 approved_in     = "ADR-0072 (aceita 2026-12-26)"
 distribuicao    = "download-da-origem-publica-pinada"
+
+
+# ── Cohere Transcribe 2.0 (2B, opcional desktop; ADR-0072) ──────────────────
+# Conjunto ONNX int8 (~3,0 GB) no repositório público próprio, revisão pinada
+# 983209444f55a4858eb7e6fd99b48a92219ba639, Apache-2.0. Encoder int8 do
+# Masterx com duas saídas extras (timestamp/boundary hidden das camadas 8/24),
+# decoder int8 do Masterx; cabeça de alinhamento exportada por nós do oficial.
+
+[[model]]
+id              = "cohere_transcribe_2_encoder"
+purpose         = "Cohere Transcribe 2.0 (2B, opcional desktop) — grafo do encoder ONNX int8 do Cohere Transcribe 2.0 (2B), 48 camadas, com timestamp/boundary hidden (patch de saídas do grafo Masterx)"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/encoder_model_int8.onnx"
+sha256          = "014797590f73c58327ea975632eef13c78ad9147256fa64f4ace1e17a78449a2"
+bytes           = 3456725
+format          = "onnx"
+approved_in     = "ADR-0072 (emenda de hospedagem 2026-12-26; opção desktop 2B)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_encoder_dados"
+purpose         = "Cohere Transcribe 2.0 (2B, opcional desktop) — dados externos (sidecar) do encoder ONNX int8 do Cohere 2B"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/encoder_model_int8.onnx_data"
+sha256          = "0b7bc99e96c8d9cd1e338a0b98ade3255e6e9ad341d185c5d409e90a90631ca6"
+bytes           = 2705631232
+format          = "onnx-dados-externos"
+approved_in     = "ADR-0072 (emenda de hospedagem 2026-12-26; opção desktop 2B)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_decoder"
+purpose         = "Cohere Transcribe 2.0 (2B, opcional desktop) — grafo do decoder ONNX int8 do Cohere 2B (conversão Masterx, Apache-2.0)"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/decoder_model_merged_int8.onnx"
+sha256          = "85e9c0b29bd4a643c01768fdba48eb03a6d1702930913cadd437e617b7bafdfb"
+bytes           = 1039868
+format          = "onnx"
+approved_in     = "ADR-0072 (emenda de hospedagem 2026-12-26; opção desktop 2B)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_decoder_dados"
+purpose         = "Cohere Transcribe 2.0 (2B, opcional desktop) — dados externos (sidecar) do decoder ONNX int8 do Cohere 2B"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/decoder_model_merged_int8.onnx_data"
+sha256          = "43543310a7fc2dbf31b609c77975e75feeae5fdde45bfe67f8270397a21c73fa"
+bytes           = 201428992
+format          = "onnx-dados-externos"
+approved_in     = "ADR-0072 (emenda de hospedagem 2026-12-26; opção desktop 2B)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_alinhamento"
+purpose         = "Cohere Transcribe 2.0 (2B, opcional desktop) — cabeça de alinhamento (word timestamp CTC + boundary) do Cohere 2B, fp32, exportada do oficial"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/alignment_head.onnx"
+sha256          = "763a15c817022e72e78bec518d1ffd38ce305098d219236054c937c08cdb1a0b"
+bytes           = 85018212
+format          = "onnx"
+approved_in     = "ADR-0072 (emenda de hospedagem 2026-12-26; opção desktop 2B)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_tokenizer"
+purpose         = "Cohere Transcribe 2.0 (2B, opcional desktop) — tokenizador BPE principal do Cohere 2B (oficial, inalterado)"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/tokenizer.json"
+sha256          = "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5"
+bytes           = 1816684
+format          = "json"
+approved_in     = "ADR-0072 (emenda de hospedagem 2026-12-26; opção desktop 2B)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_alinhamento_tokenizer"
+purpose         = "Cohere Transcribe 2.0 (2B, opcional desktop) — tokenizador BPE do alinhador do Cohere 2B (oficial, inalterado)"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/alignment_tokenizer/tokenizer.json"
+sha256          = "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587"
+bytes           = 1639617
+format          = "json"
+approved_in     = "ADR-0072 (emenda de hospedagem 2026-12-26; opção desktop 2B)"
+distribuicao    = "download-da-origem-publica-pinada"

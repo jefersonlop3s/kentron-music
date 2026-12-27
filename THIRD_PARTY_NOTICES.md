@@ -83,7 +83,7 @@ aceitação do dono na ADR-0041.
 
 ---
 
-## 3. Modelo de transcrição — Cohere Transcribe 2.0 Nano (ONNX int8)
+## 3. Modelos de transcrição — Cohere Transcribe 2.0 Nano e 2B (ONNX int8)
 
 O app baixa, com comando explícito do usuário, o conjunto **ONNX int8 do
 Cohere Transcribe 2.0 Nano** (7 arquivos, **698.711.101 bytes** no total) do
@@ -107,6 +107,27 @@ pesos Apache-2.0 e **não endossada** por Cohere Labs, Hugging Face ou pelos
 autores das conversões comunitárias. Os dados de treino não são distribuídos;
 o download contém apenas grafos ONNX, tokenizadores e configs, com o texto
 integral da Apache License 2.0 no `LICENSE` do repositório.
+
+### Cohere Transcribe 2.0 (2B) — opcional desktop
+
+O download opcional de desktop baixa o conjunto **ONNX int8 do Cohere
+Transcribe 2.0 (2B)** (7 arquivos, **3.000.031.330 bytes**) do nosso repositório
+público [jefersonlop3s/kentron-cohere-transcribe-2.0-onnx](https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx),
+revisão pinada `983209444f55a4858eb7e6fd99b48a92219ba639`, com sha256 e tamanho
+de cada arquivo em `models/MANIFEST.toml`.
+
+| item | valor |
+|---|---|
+| modelo original | Cohere Transcribe 2.0 (2B) — [CohereLabs/cohere-transcribe-2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0), rev. `e7a14c47621a0b2f905fe22e42f601ac0e218201` |
+| autor original | Cohere Labs / Cohere and HuggingFace Inc. team — Apache-2.0 |
+| conversão ONNX | encoder e decoder int8 de [Masterx/cohere-transcribe-2.0-ONNX](https://huggingface.co/Masterx/cohere-transcribe-2.0-ONNX), rev. `4d89833a0f0bfa171c4157319b4121f9a092d3e8`, Apache-2.0; o encoder teve duas saídas `Identity` acrescentadas (`timestamp_hidden` da camada 8 e `boundary_hidden` da camada 24), sem mudar os pesos; a cabeça de alinhamento foi exportada por nós do oficial em fp32 |
+| **distribuição** | download do repositório público acima, com `LICENSE` Apache-2.0 e `NOTICE` de proveniência; o app confere o sha256 antes de instalar e de cada transcrição |
+| licença | **Apache-2.0** — Copyright Cohere and HuggingFace Inc. team; conversão Masterx Apache-2.0 |
+| registro | [ADR-0072](docs/adr/0072-cohere-transcribe-como-asr-do-produto.md) e `models/MANIFEST.toml` |
+
+Conversão **não oficial**, não endossada por Cohere Labs, Hugging Face ou
+Masterx; os dados de treino não são distribuídos e o texto integral da
+Apache-2.0 acompanha o download no `LICENSE`.
 
 ---
 
@@ -135,5 +156,4 @@ distribuídos sob **licença proprietária — todos os direitos reservados**
 ## 6. O que **não** entra aqui
 
 - **Whisper (`whisper.cpp` / GGML):** não é empacotado nem baixado pelo app — o fallback experimental usa o binário e o modelo **instalados pelo usuário** no desktop. Nada é redistribuído.
-- **Cohere Transcribe 2.0 (2B):** opção desktop futura, ainda não baixada; quando entrar, terá aviso próprio como o Nano.
 - **Conteúdo de terceiro (letras, áudio):** nunca entra no repositório nem no app (ADR-0012, ADR-0013).

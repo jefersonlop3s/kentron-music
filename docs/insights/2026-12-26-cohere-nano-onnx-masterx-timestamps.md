@@ -227,3 +227,114 @@ vocal/instrumental com o Cohere em material real, **acurácia de timestamp
 contra gabarito anotado**, dither determinístico, 2B opcional desktop e o
 fechamento dos portões do épico. Whisper segue como reserva; nada integrado à
 `main`.
+
+## Dither determinístico, timestamp em gabarito, gate real e mobile (2026-12-26)
+
+**Dither determinístico (paridade de frontend):** o frontend Rust passou a
+reproduzir o `features()` do bundle de referência: MT19937 do PyTorch com
+semente = quantidade de amostras do bloco, `uniform_real<float>` de 24 bits e
+Box-Muller em blocos de 16 (`normal_fill<float>`, especialização escalar do
+macOS arm64), amplitude `1e-5`, somado antes da pré-ênfase. Um teste unitário
+fixa a saída de `torch.randn(32, generator=manual_seed(32))` (21 primeiros
+valores, tolerância 1e-6). Nas 5 faixas de estúdio a transcrição continua no
+mesmo patamar: **cobertura 0,912 · precisão 0,857 · WER 0,205** (A Ele
+0,936/0,815/0,241 · Continuar 0,937/0,942/0,080 · Depois da Guerra
+0,827/0,908/0,184 · Eu Sou 0,940/0,695/0,440 · Tua Mão 0,920/0,925/0,080;
+4,07–5,37 s/faixa). Contra o PyTorch, 851 palavras casadas: início mediana
+0 ms, p90 0,01 ms (cauda de trocas de fronteira em refrão, máx. 9,05 s);
+fim mediana 0 ms, p90 0,01 ms. A tabela pré-dither (0,914 · 0,859 · 0,203)
+fica registrada como medida daquela fatia; a diferença é ruído de 1–2
+palavras na cauda, não regressão de qualidade.
+
+**Timestamp contra gabarito anotado (`scripts/medir-timestamp-cohere.py`):**
+palavras isoladas sintetizadas por `say` + `ffmpeg` com 1000 ms de lead e 600
+ms de gap, verdade de início/fim conferida por energia independente (o mesmo
+instrumento do `medir-timestamp-asr.py`), transcritas pelo binário real
+`transcrever_cohere` com pesos int8 e `auto`. Em 3 línguas × 2 vozes × 12
+palavras = 72 sintéticas, **60 casaram por texto normalizado** (12 erros de
+reconhecimento em palavra isolada, não de tempo): erro de **início mediana
+29,1 ms · p90 45,9 ms · máx 77,8 ms · viés −29,1 ms · 60/60 ≤100 ms**; fim
+mediana 47,1 ms · p90 108,4 ms · máx 174,9 ms. Por língua, mediana do início:
+pt 34–38 ms, en 27–28 ms, es 16–24 ms. Prova negativa: deslocar a verdade em
++500 ms leva a mediana de erro a 534,4 ms (p90 546,9), como esperado.
+**Limite:** fala sintética isolada, não voz cantada nem mix — é um gabarito
+anotado de precisão de palavra, não de performance musical.
+
+**Gate vocal/instrumental em material real (`medicoes/gate_cohere_real_test.dart`):**
+stems do HTDemucs do acervo local, 2 faixas (Essência da Adoração e Tudo é
+Teu), passando pela função de produção `vocalPresente`:
+
+| Faixa | full mix (voz) | instrumental real (sem stem de voz) |
+|---|---|---|
+| Essência da Adoração | presente=true, fração **0,5812** | presente=false, fração **0,0000** |
+| Tudo é Teu | presente=true, fração **0,6615** | presente=false, fração **0,0000** |
+
+O instrumental foi construído somando os stems reais sem voz (drums+bass+
+other+guitar+piano), recortado em 45 s e **passado pelo separador do app**
+(`separar_lote` com `htdemucs_6s.onnx`) para obter o `vocals.wav` de vazamento;
+o mixdown é a soma dos 6 stems separados. O Cohere Nano, chamado direto nesses
+dois WAVs instrumentais, devolveu texto vazio e 0 palavras (sem alucinação
+neste par), e o gate de produção bloqueia antes mesmo da chamada (teste de tela
+`gate instrumental impede o Cohere de transcrever`). Limites: 2 faixas, 45 s,
+instrumental derivado de stems reais do mesmo separador, sem ouvir.
+
+**Mobile (emulador Android e simulador iOS, build debug):** a tela passou a
+oferecer o Cohere também no aparelho (o Whisper segue só desktop); o
+`integration_test/cohere_mobile_test.dart` carrega os 7 arquivos de
+`<documentos>/.kentron/cohere/nano` e transcreve o trecho de 14 s de *A Ele*
+(46–60 s):
+
+| Alvo | Tempo | Saída | Memória |
+|---|---|---|---|
+| emulador Android `kentron` (arm64, API 36) | **2,384 s** | 16 palavras, texto igual ao desktop | pico VmHWM **1.019.240 kB (~1,0 GB)**; VmRSS final 376.344 kB |
+| simulador iPhone 18 Pro (iOS 27.2) | **4,72 s** (1ª execução; 12,5 s sob amostragem `ps`) | 16 palavras, texto igual ao desktop | pico RSS do processo ~**548.736 kB (~536 MB)** |
+
+O tempo e a memória são do runtime real `ort` com os pesos int8; o Android lê
+`/proc/self/status` (VmHWM/VmRSS) dentro do teste; o iOS foi amostrado no host
+(`Runner.app/Runner`). Limites: só emulador/simulador, um trecho de 14 s, build
+debug, sem aparelho físico nem teste de download de 699 MB no aparelho; a
+transcrição pela tela no aparelho é coberta pelos testes de widget da mesma
+lógica, não pelo integration test.
+
+## Cohere 2.0 (2B) — opção desktop (2026-12-26)
+
+**Artefato publicado:** `https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx`
+(revisão `983209444f55a4858eb7e6fd99b48a92219ba639`, Apache-2.0, 7 arquivos de
+runtime = **3.000.031.330 bytes**). O encoder int8 e o decoder int8 vêm da
+conversão Apache-2.0 `Masterx/cohere-transcribe-2.0-ONNX` (rev.
+`4d89833a0f0bfa171c4157319b4121f9a092d3e8`); no encoder foram acrescentadas
+**duas saídas `Identity`** sobre tensores intermediários já existentes
+(`timestamp_hidden` = saída da camada 8, `boundary_hidden` = saída da camada
+24), sem mudar pesos; a cabeça de alinhamento foi exportada por nós do modelo
+oficial `CohereLabs/cohere-transcribe-2.0` (rev.
+`e7a14c47621a0b2f905fe22e42f601ac0e218201`) em fp32. Tokenizadores, configs e
+prompt são os oficiais (idênticos aos do Nano). O `models/MANIFEST.toml` tem as
+7 entradas da variante; no app o 2B é baixado/removido só no desktop e, quando
+instalado, tem prioridade sobre o Nano e o Whisper (o Nano continua padrão
+sem ele).
+
+**Medição nas 5 faixas de estúdio (runtime Rust/`ort`, pesos int8, `idioma=auto`):**
+
+| Faixa | Cobertura · precisão · WER | Palavras | Tempo (motor) | Pico RSS |
+|---|---|---|---|---|
+| A Ele | 0,950 · 0,817 · 0,241 | 164 | 15,77 s | 4,05 GB |
+| Continuar | 0,994 · 1,000 · 0,006 | 173 | 14,41 s | 4,07 GB |
+| Depois da Guerra | 0,855 · 0,950 · 0,145 | 161 | 17,73 s | 3,89 GB |
+| Eu Sou | 0,953 · 0,698 · 0,447 | 205 | 29,96 s | 3,86 GB |
+| Tua Mão | 0,994 · 0,994 · 0,006 | 162 | 48,06 s | 3,82 GB |
+| **Média** | **0,949 · 0,892 · WER 0,169** | | ~25 s (sob carga) | ~3,9–4,1 GB |
+
+Comparado ao Nano no mesmo runtime (0,912 · 0,857 · WER 0,205; 4,1–5,4 s/faixa;
+pico RSS 2,06 GB), o 2B melhora WER/cobertura (~3,6 pp de WER) ao custo de
+~4 GB de RSS e ~3× o tempo/faixa; a referência PyTorch MPS do experimento
+anterior era 0,947 · 0,888 · WER 0,172, então o ONNX int8 está no mesmo
+patamar. Os tempos de Eu Sou/Tua Mão foram medidos enquanto o upload de 3 GB
+rodava em paralelo (carga de CPU/IO), não são um baseline limpo; memória e
+ordem de grandeza valem, o ranking de tempo por faixa não. Um trecho de 14 s
+transcreveu em 4,28 s de motor (12,76 s de parede incluindo ~8,5 s de carga).
+
+**Limites:** 5 faixas de um gênero, `auto`, um Mac arm64 16 GB; o 2B não foi
+rodado no mobile (é opção desktop) nem teve timestamps contra o gabarito
+sintético desta rodada (o teste de 14 s confirmou 16 palavras com tempos
+plausíveis; a cabeça exportada é a oficial); a medida de tempo por faixa sob
+carga precisa ser repetida limpa antes de virar promessa de desempenho.

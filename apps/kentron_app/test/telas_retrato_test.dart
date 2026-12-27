@@ -376,6 +376,7 @@ void main() {
           consumirSeparacaoInterrompida: () async => false,
           ehDesktop: () => true,
           arquivosCohere: () async => const <ArquivoCohere>[],
+          arquivosCohere2B: () async => const <ArquivoCohere>[],
           // Sem a ponte não há salvamento; o retrato é da tela, não do erro.
           salvar: (_, _) async {},
           anexar: (_, _) async {},

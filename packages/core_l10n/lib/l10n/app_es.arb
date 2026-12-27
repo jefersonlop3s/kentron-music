@@ -2070,4 +2070,7 @@
   "modeloCohereRotulo": "Cohere Transcribe 2.0 Nano",
   "modeloCohereAvisoAlinhamento": "El tiempo de algunas palabras puede ser aproximado; revisa la alineación.",
   "modeloCohereDica": "Transcribe portugués, inglés y español; cuando está instalado, reemplaza a Whisper.",
-  "modeloWhisperEscolhaDicaReserva": "Whisper queda como reserva; la elección se guarda."}
+  "modeloWhisperEscolhaDicaReserva": "Whisper queda como reserva; la elección se guarda.",
+  "modeloCohere2bRotulo": "Cohere Transcribe 2.0 (2B, opcional)",
+  "modeloCohere2bDica": "Más preciso, para escritorio con memoria libre; descarga unos 3 GB."
+}

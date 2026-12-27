@@ -4002,4 +4002,7 @@
   "modeloCohereRotulo": "Cohere Transcribe 2.0 Nano",
   "modeloCohereAvisoAlinhamento": "Some word timings may be approximate; check the alignment.",
   "modeloCohereDica": "Transcribes Portuguese, English and Spanish; when installed, it replaces Whisper.",
-  "modeloWhisperEscolhaDicaReserva": "Whisper stays as a fallback; the choice is saved."}
+  "modeloWhisperEscolhaDicaReserva": "Whisper stays as a fallback; the choice is saved.",
+  "modeloCohere2bRotulo": "Cohere Transcribe 2.0 (2B, optional)",
+  "modeloCohere2bDica": "More accurate, for desktops with free memory; downloads about 3 GB."
+}

@@ -353,6 +353,10 @@ class AudioImportPage extends StatefulWidget {
     this.baixarCohere = baixarModeloCohereNano,
     this.removerCohere = apagarModeloCohereNano,
     this.transcreverCohere = transcreverComCohere,
+    this.arquivosCohere2B = arquivosDoCohere2B,
+    this.baixarCohere2B = baixarModeloCohere2B,
+    this.removerCohere2B = apagarModeloCohere2B,
+    this.transcreverCohere2B = transcreverComCohere2B,
     this.escolherStems = escolherPacoteDeStems,
     this.importarStems = importarPacoteDeStems,
     this.classificar = classificarMaterialDaGravacao,
@@ -545,6 +549,23 @@ class AudioImportPage extends StatefulWidget {
   Function(String caminhoAudio, {String idioma})
   transcreverCohere;
 
+  /// O catálogo do Cohere 2B (opcional desktop), com estado de cada arquivo.
+  final Future<List<ArquivoCohere>> Function() arquivosCohere2B;
+
+  /// Baixa os arquivos que faltam do Cohere 2B (com progresso em bytes).
+  final Future<void> Function({
+    void Function(int recebidos, int total)? aoProgredir,
+  })
+  baixarCohere2B;
+
+  /// Remove os arquivos do Cohere 2B da pasta de dados do app.
+  final Future<void> Function() removerCohere2B;
+
+  /// Transcreve com o Cohere 2B local (opcional desktop).
+  final Future<({String texto, List<PalavraTempo> palavras, List<String> avisos})>
+  Function(String caminhoAudio, {String idioma})
+  transcreverCohere2B;
+
   /// Lê/grava/remove o **modelo em uso** (persistido no `ajustes.json`).
   final Future<String?> Function() carregarModelo;
   final Future<void> Function(String?) salvarModelo;
@@ -665,6 +686,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _baixandoCohere = false;
   ({int recebidos, int total})? _progressoCohere;
   String? _erroCohere;
+  List<ArquivoCohere> _arquivosCohere2B = const <ArquivoCohere>[];
+  bool _baixandoCohere2B = false;
+  ({int recebidos, int total})? _progressoCohere2B;
+  String? _erroCohere2B;
   List<String> _avisosTranscricao = const <String>[];
   bool _baixandoModelo = false;
   ProgressoDoModelo? _progressoModelo;
@@ -702,15 +727,31 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool get _coherePronto =>
       _arquivosCohere.isNotEmpty && _arquivosCohere.every((a) => a.instalado);
 
-  /// O modelo do Whisper só está **em uso** quando o Cohere não o substitui.
-  bool get _whisperEmUso => !_coherePronto && _modeloEmUso != null;
+  /// O 2B só existe no desktop; pronto quando os sete arquivos estão
+  /// instalados. Instalado, ele é o transcritor escolhido (opcional desktop da
+  /// ADR-0072), acima do Nano.
+  bool get _cohere2BPronto =>
+      _desktop &&
+      _arquivosCohere2B.isNotEmpty &&
+      _arquivosCohere2B.every((a) => a.instalado);
 
-  /// Há transcritor local disponível: o Cohere Nano pronto ou o Whisper com
+  bool get _cohereEmUso => _cohere2BPronto || _coherePronto;
+
+  /// O modelo do Whisper só está **em uso** quando o Cohere não o substitui.
+  bool get _whisperEmUso => !_cohereEmUso && _modeloEmUso != null;
+
+  /// Há transcritor local disponível: Cohere 2B/Nano pronto ou Whisper com
   /// binário e modelo em uso.
-  bool get _transcritorDisponivel => _coherePronto || _whisperDisponivel;
+  bool get _transcritorDisponivel =>
+      _cohere2BPronto || _coherePronto || _whisperDisponivel;
 
   int get _totalCohereMb =>
       (_arquivosCohere.fold<int>(0, (soma, a) => soma + a.bytes.toInt()) /
+              1000000)
+          .round();
+
+  int get _totalCohere2BMb =>
+      (_arquivosCohere2B.fold<int>(0, (soma, a) => soma + a.bytes.toInt()) /
               1000000)
           .round();
 
@@ -731,8 +772,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
     });
     if (_desktop) {
       unawaited(_carregarModelos());
-      unawaited(_carregarArquivosCohere());
+      unawaited(_carregarArquivosCohere2B());
     }
+    if (!kIsWeb) unawaited(_carregarArquivosCohere());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_verificarSeparacaoInterrompida());
     });
@@ -836,6 +878,78 @@ class _AudioImportPageState extends State<AudioImportPage> {
       }
     } on Object catch (erro) {
       if (mounted) setState(() => _erroCohere = '$erro');
+    }
+  }
+
+  Future<void> _carregarArquivosCohere2B() async {
+    try {
+      final arquivos = await widget.arquivosCohere2B();
+      if (!mounted) return;
+      setState(() => _arquivosCohere2B = arquivos);
+    } on Object {
+      if (mounted) setState(() => _arquivosCohere2B = const <ArquivoCohere>[]);
+    }
+  }
+
+  Future<void> _baixarCohere2B() async {
+    if (_baixandoCohere2B) return;
+    setState(() {
+      _baixandoCohere2B = true;
+      _erroCohere2B = null;
+      _progressoCohere2B = null;
+    });
+    try {
+      await widget.baixarCohere2B(
+        aoProgredir: (recebidos, total) {
+          if (mounted) {
+            setState(() => _progressoCohere2B = (
+              recebidos: recebidos,
+              total: total,
+            ));
+          }
+        },
+      );
+      await _carregarArquivosCohere2B();
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroCohere2B = '$erro');
+    } finally {
+      if (mounted) setState(() => _baixandoCohere2B = false);
+    }
+  }
+
+  Future<void> _removerCohere2B() async {
+    if (!_cohere2BPronto) return;
+    final l10n = CoreL10n.of(context);
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.modeloWhisperRemover),
+        content: Text(
+          l10n.modeloWhisperRemoverConfirmar(l10n.modeloCohere2bRotulo),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.acaoCancelar),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.modeloWhisperRemover),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !mounted) return;
+    try {
+      await widget.removerCohere2B();
+      await _carregarArquivosCohere2B();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.modeloWhisperRemovido)));
+      }
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroCohere2B = '$erro');
     }
   }
 
@@ -1099,11 +1213,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
           return;
         }
       }
-      if (_coherePronto) {
-        final resultado = await widget.transcreverCohere(
-          caminho,
-          idioma: 'auto',
-        );
+      if (_cohere2BPronto || _coherePronto) {
+        final resultado = _cohere2BPronto
+            ? await widget.transcreverCohere2B(caminho, idioma: 'auto')
+            : await widget.transcreverCohere(caminho, idioma: 'auto');
         if (!mounted) return;
         if (_letra.text.trim().isEmpty) _letra.text = resultado.texto;
         _transcricao.text = resultado.texto;
@@ -1111,14 +1224,18 @@ class _AudioImportPageState extends State<AudioImportPage> {
           offset: resultado.texto.length,
         );
         setState(() {
-          _modeloTranscritor = l10n.modeloCohereRotulo;
+          _modeloTranscritor = _cohere2BPronto
+              ? l10n.modeloCohere2bRotulo
+              : l10n.modeloCohereRotulo;
           _palavrasTranscritas = resultado.palavras;
           _avisosTranscricao = resultado.avisos;
           _trechosSemTexto = perfilVocal == null
               ? const <TrechoSemTexto>[]
               : trechosComVozSemTexto(perfilVocal, resultado.palavras);
         });
-        debugPrint('cohere: ${l10n.modeloCohereRotulo}');
+        debugPrint(
+          'cohere: ${_cohere2BPronto ? l10n.modeloCohere2bRotulo : l10n.modeloCohereRotulo}',
+        );
         return;
       }
       final modelo = _modeloEmUso;
@@ -2249,7 +2366,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
   List<Widget> _etapaLetra(CoreL10n l10n) {
     final cores = Theme.of(context).colorScheme;
     final lista = !widget.emEtapas;
-    final podeTranscrever = _desktop && (_coherePronto || _binarioWhisper);
+    final podeTranscrever =
+        _coherePronto ||
+        _cohere2BPronto ||
+        (_desktop && _binarioWhisper) ||
+        _arquivosCohere.isNotEmpty;
     final transcrever = _escolha == CaminhoDaLetra.transcrever;
     return <Widget>[
       if (lista)
@@ -2288,7 +2409,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 value: CaminhoDaLetra.transcrever,
                 title: Text(l10n.audioImportLetraTranscrever),
                 subtitle: Text(
-                  !_desktop
+                  !_desktop && !_coherePronto && _arquivosCohere.isEmpty
                       ? l10n.transcricaoDesktopOnly
                       : podeTranscrever
                       ? l10n.audioImportLetraTranscreverDica
@@ -2305,8 +2426,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
         // usado quando os sete arquivos estão instalados; o Whisper fica como
         // reserva, com o small como padrão — o de melhor erro medido. Os pesos
         // vão para a pasta de dados do app, não para /tmp.
-        if (_desktop &&
-            (_arquivosCohere.isNotEmpty || _modelosWhisper.isNotEmpty)) ...<Widget>[
+        if (_arquivosCohere.isNotEmpty ||
+            (_desktop &&
+                (_modelosWhisper.isNotEmpty || _arquivosCohere2B.isNotEmpty))) ...<Widget>[
           KentronSectionTitle(l10n.modeloWhisperTitulo),
           const SizedBox(height: 4),
           if (_arquivosCohere.isNotEmpty) ...<Widget>[
@@ -2324,7 +2446,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
                       const SizedBox(height: 2),
                       Text(
                         _coherePronto
-                            ? '${l10n.modeloWhisperInstalado} · ${l10n.modeloWhisperEmUso}'
+                            ? _cohere2BPronto
+                                  ? l10n.modeloWhisperInstalado
+                                  : '${l10n.modeloWhisperInstalado} · ${l10n.modeloWhisperEmUso}'
                             : l10n.modeloCohereDica,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
@@ -2375,15 +2499,86 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 ),
               ),
           ],
-          if (_arquivosCohere.isNotEmpty && _modelosWhisper.isNotEmpty)
+          if (_desktop && _arquivosCohere2B.isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),
-          if (_modelosWhisper.isNotEmpty) ...<Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        l10n.modeloCohere2bRotulo,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _cohere2BPronto
+                            ? '${l10n.modeloWhisperInstalado} · ${l10n.modeloWhisperEmUso}'
+                            : l10n.modeloCohere2bDica,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (_cohere2BPronto)
+                  TextButton.icon(
+                    key: const Key('cohere2b-remover'),
+                    onPressed: _baixandoCohere2B ? null : _removerCohere2B,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(l10n.modeloWhisperRemover),
+                  ),
+              ],
+            ),
+            if (_baixandoCohere2B) ...<Widget>[
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value:
+                    _progressoCohere2B == null ||
+                        _progressoCohere2B!.total <= 0
+                    ? null
+                    : (_progressoCohere2B!.recebidos /
+                              _progressoCohere2B!.total)
+                          .clamp(0.0, 1.0),
+              ),
+              if (_progressoCohere2B != null)
+                Text(
+                  l10n.modeloWhisperBaixando(
+                    (_progressoCohere2B!.recebidos / 1000000).round(),
+                    (_progressoCohere2B!.total / 1000000).round(),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ] else if (!_cohere2BPronto) ...<Widget>[
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                key: const Key('cohere2b-baixar'),
+                onPressed: _baixarCohere2B,
+                icon: const Icon(Icons.download_outlined, size: 18),
+                label: Text(l10n.modeloWhisperBaixar(_totalCohere2BMb)),
+              ),
+            ],
+            if (_erroCohere2B != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: FraseDeErro(
+                  l10n.modeloWhisperFalhou,
+                  detalhe: _erroCohere2B!,
+                ),
+              ),
+          ],
+          if (_desktop &&
+              (_arquivosCohere.isNotEmpty || _arquivosCohere2B.isNotEmpty) &&
+              _modelosWhisper.isNotEmpty)
+            const SizedBox(height: 12),
+          if (_desktop && _modelosWhisper.isNotEmpty) ...<Widget>[
             DropdownButtonFormField<String>(
               initialValue: _modeloEscolhido,
               isExpanded: true,
               decoration: InputDecoration(
                 isDense: true,
-                helperText: _coherePronto
+                helperText: _cohereEmUso
                     ? l10n.modeloWhisperEscolhaDicaReserva
                     : l10n.modeloWhisperEscolhaDica,
                 helperMaxLines: 2,
@@ -2395,7 +2590,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
                     child: Text(
                       '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
                       '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}'
-                      '${m.id == _modeloEmUso?.id && !_coherePronto ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
+                      '${m.id == _modeloEmUso?.id && !_cohereEmUso ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -2478,8 +2673,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
         // botão diz o que falta.
         OutlinedButton.icon(
           onPressed:
-              !_desktop ||
-                  _transcrevendo ||
+              _transcrevendo ||
                   _caminho == null ||
                   !_transcritorDisponivel
               ? null
@@ -2487,7 +2681,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
           icon: const Icon(Icons.record_voice_over),
           label: Text(l10n.transcricaoButton),
         ),
-        if (!_desktop)
+        if (!_desktop && !_coherePronto && _arquivosCohere.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
