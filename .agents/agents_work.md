@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### e012/funcoes-e-palco — E-012 B1: tabela de funções, função principal na agenda e Palco pela função
-- **Início**: 2026-12-27 06:16 (UTC) · **Última atualização**: 2026-12-27 06:51 (UTC)
-- **Repositórios**: app-music · **Branches**: `e012/funcoes-e-palco` · **Worktrees**: `.claude/worktrees/e012-funcoes-e-palco`
-- **Demanda**: "Planeje para finalizar em uma única sessão em branch separada. Ao fim realize os testes em emulador e simulador mobile" (dono, 2026-12-27), sobre a ADR-0038, emenda 2
-- **Paths sob edição**: `crates/kentron_ffi/src/comunidade.rs`, `backup.rs` e `frb_generated.rs`; `apps/kentron_app/lib/src/rust/` (gerado); em `apps/kentron_app/lib/src/stage/`: `pessoa_page`, `comunidade_page`, `escala_da_agenda`, `agenda_editor_page`, `evento_da_agenda_page`, `agenda_page`, `home_page`, `banda_no_palco`, `library_page`, `song_reader_page`, `cifra_do_palco`, `preferencias_do_palco`, `ajustes_page` e telas novas de função; os ARBs de `packages/core_l10n`; `docs/adr/0038-*`, `docs/epics/E-012-*`, PENDING, CONCLUSION e CHANGELOG
-- **Status**: aguardando decisão do dono sobre o merge. Quatro commits na branch (`6e195a06` a `657527e8`), com testes, medição de telas e provas no emulador Android e no simulador de iPhone verdes. O worktree usa o `target/` do checkout principal
-- **PRs**: nenhum
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -51,6 +43,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### e012/funcoes-e-palco — E-012 B1: tabela de funções, função principal na agenda e Palco pela função
+- **Concluído**: 2026-12-27 12:25 (UTC)
+- **Entregue**: na `main` local, por avanço direto, `5ae7a0e6`, `37f20281`, `6e92de36` e `f6c6773a`. Aba Funções em Ajustes › Pessoas, função principal como padrão na agenda e Palco pela função. Testes, medição de telas e provas no emulador Android e no simulador de iPhone verdes; depois do merge o código é o mesmo que foi testado.
+- **Aberto**: push aguarda o dono. Aparelho físico e ensaio com a banda não foram testados. Do B1 resta a recusa da função; o que depende da rede da banda segue no E-012.
 
 ### claude/friendly-planck-7reo1r — partitura da banda: introdução, solo e arranjo (ADR-0074)
 - **Concluído**: 2026-12-27 04:18 (UTC)
