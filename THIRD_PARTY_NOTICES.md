@@ -83,13 +83,40 @@ aceitação do dono na ADR-0041.
 
 ---
 
-## 3. Fontes empacotadas
+## 3. Modelo de transcrição — Cohere Transcribe 2.0 Nano (ONNX int8)
+
+O app baixa, com comando explícito do usuário, o conjunto **ONNX int8 do
+Cohere Transcribe 2.0 Nano** (7 arquivos, **698.711.101 bytes** no total) do
+nosso repositório público
+[jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx](https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx),
+na revisão pinada `1a81453dff35b4caac3d609d4dfaccada5b70dd9`, com sha256 e
+tamanho de cada arquivo em `models/MANIFEST.toml`.
+
+| item | valor |
+|---|---|
+| modelo original | Cohere Transcribe 2.0 Nano (450M) — [CohereLabs/cohere-transcribe-2.0-nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), rev. `d99838e261282b5198596c33d7a106ca66230ff0` |
+| autor original | Cohere Labs / Cohere and HuggingFace Inc. team — Apache-2.0 |
+| conversão ONNX | **nossa** (encoder com `timestamp_hidden`/`boundary_hidden` e cabeça de alinhamento exportados do oficial) + `decoder_model_merged_int8.onnx` copiado da conversão comunitária [Masterx/cohere-transcribe-2.0-nano-ONNX](https://huggingface.co/Masterx/cohere-transcribe-2.0-nano-ONNX), rev. `631c0c4e359270fa367d66941638e028265efdc4`, Apache-2.0 |
+| referência de arquitetura | implementação `CohereAsrV2` do [Hugging Face Transformers](https://github.com/huggingface/transformers), Apache-2.0 |
+| **distribuição** | download do repositório público acima, com o `LICENSE` Apache-2.0 e o `NOTICE` de proveniência junto dos pesos; o app confere o sha256 antes de instalar e de cada transcrição |
+| licença | **Apache-2.0** — Copyright Cohere and HuggingFace Inc. team; decoder Masterx e Transformers também Apache-2.0 |
+| registro | [ADR-0072](docs/adr/0072-cohere-transcribe-como-asr-do-produto.md), [insight das medições](docs/insights/2026-12-26-cohere-nano-onnx-masterx-timestamps.md) e `models/MANIFEST.toml` |
+
+Este repositório de artefatos é uma conversão **não oficial**, derivada de
+pesos Apache-2.0 e **não endossada** por Cohere Labs, Hugging Face ou pelos
+autores das conversões comunitárias. Os dados de treino não são distribuídos;
+o download contém apenas grafos ONNX, tokenizadores e configs, com o texto
+integral da Apache License 2.0 no `LICENSE` do repositório.
+
+---
+
+## 4. Fontes empacotadas
 
 IBM Plex (Sans, Serif) e JetBrains Mono, sob **SIL Open Font License 1.1**, com o texto integral em [`apps/kentron_app/assets/fonts/OFL.txt`](apps/kentron_app/assets/fonts/OFL.txt).
 
 ---
 
-## 4. Pesos próprios do descritor de identidade — proprietários
+## 5. Pesos próprios do descritor de identidade — proprietários
 
 Os pesos **`identidade_piano`** e **`identidade_material`** (ONNX, listados em
 `models/MANIFEST.toml`) são **próprios**, treinados em material do dono, e
@@ -105,7 +132,8 @@ distribuídos sob **licença proprietária — todos os direitos reservados**
 
 ---
 
-## 5. O que **não** entra aqui
+## 6. O que **não** entra aqui
 
-- **Modelo de transcrição (`whisper.cpp` / GGML):** não é empacotado nem baixado pelo app — a transcrição experimental usa o binário e o modelo **instalados pelo usuário** no desktop. Nada é redistribuído.
+- **Whisper (`whisper.cpp` / GGML):** não é empacotado nem baixado pelo app — o fallback experimental usa o binário e o modelo **instalados pelo usuário** no desktop. Nada é redistribuído.
+- **Cohere Transcribe 2.0 (2B):** opção desktop futura, ainda não baixada; quando entrar, terá aviso próprio como o Nano.
 - **Conteúdo de terceiro (letras, áudio):** nunca entra no repositório nem no app (ADR-0012, ADR-0013).
