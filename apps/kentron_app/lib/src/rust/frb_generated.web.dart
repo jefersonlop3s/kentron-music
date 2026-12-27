@@ -11,14 +11,10 @@ import 'anotacao.dart';
 import 'banda.dart';
 import 'bridge.dart';
 import 'comunidade.dart';
-
 import 'dart:async';
 import 'dart:convert';
-
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
-
 import 'revisoes.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -275,6 +271,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AoPedinte dco_decode_ao_pedinte(dynamic raw);
 
   @protected
+  ArquivoCohere dco_decode_arquivo_cohere(dynamic raw);
+
+  @protected
   ArquivoComFalha dco_decode_arquivo_com_falha(dynamic raw);
 
   @protected
@@ -501,6 +500,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AcordeComPosicoes> dco_decode_list_acorde_com_posicoes(dynamic raw);
+
+  @protected
+  List<ArquivoCohere> dco_decode_list_arquivo_cohere(dynamic raw);
 
   @protected
   List<ArquivoComFalha> dco_decode_list_arquivo_com_falha(dynamic raw);
@@ -1172,6 +1174,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AoPedinte sse_decode_ao_pedinte(SseDeserializer deserializer);
 
   @protected
+  ArquivoCohere sse_decode_arquivo_cohere(SseDeserializer deserializer);
+
+  @protected
   ArquivoComFalha sse_decode_arquivo_com_falha(SseDeserializer deserializer);
 
   @protected
@@ -1436,6 +1441,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AcordeComPosicoes> sse_decode_list_acorde_com_posicoes(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ArquivoCohere> sse_decode_list_arquivo_cohere(
     SseDeserializer deserializer,
   );
 
@@ -2271,6 +2281,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ao_pedinte(AoPedinte self, SseSerializer serializer);
 
   @protected
+  void sse_encode_arquivo_cohere(ArquivoCohere self, SseSerializer serializer);
+
+  @protected
   void sse_encode_arquivo_com_falha(
     ArquivoComFalha self,
     SseSerializer serializer,
@@ -2616,6 +2629,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_acorde_com_posicoes(
     List<AcordeComPosicoes> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_arquivo_cohere(
+    List<ArquivoCohere> self,
     SseSerializer serializer,
   );
 

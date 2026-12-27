@@ -92,13 +92,74 @@ pub const ARQUIVO_DECODER: &str = "decoder_model_merged_int8.onnx";
 pub const ARQUIVO_ALINHAMENTO: &str = "alignment_head.onnx";
 pub const ARQUIVO_TOKENIZER: &str = "tokenizer.json";
 pub const ARQUIVO_TOKENIZER_ALINHAMENTO: &str = "alignment_tokenizer/tokenizer.json";
+/// Repositório público onde os artefatos derivados foram publicados (decisão
+/// do dono em 2026-12-26), sob Apache-2.0, com proveniência e hashes.
+pub const REPO_PESOS: &str = "jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx";
+/// Revisão pinada do repositório (todo arquivo é baixado por esta revisão).
+pub const REVISAO_PESOS: &str = "1a81453dff35b4caac3d609d4dfaccada5b70dd9";
 
-/// Idioma do prompt (o app usa pt/en/es).
+/// Um arquivo do conjunto ONNX int8 do Cohere Nano (nome relativo à pasta do
+/// modelo, sha256 e tamanho exato), a mesma verdade do `models/MANIFEST.toml`.
+#[derive(Debug, Clone, Copy)]
+pub struct ArquivoCohere {
+    pub nome: &'static str,
+    pub sha256: &'static str,
+    pub bytes: u64,
+}
+
+/// Os sete arquivos que o runtime baixa e confere antes de transcrever.
+pub const ARQUIVOS: [ArquivoCohere; 7] = [
+    ArquivoCohere {
+        nome: ARQUIVO_ENCODER,
+        sha256: "c0fb56eac060dc3a79bf6521eed95fb2ca47ab6400a9b30b4c9a322fe181da60",
+        bytes: 1_654_637,
+    },
+    ArquivoCohere {
+        nome: "encoder_model_int8.onnx_data",
+        sha256: "058aae3ee693e8ad2bcf0bd30bc1cb2310c47517ca9377229ce1675641b3657f",
+        bytes: 496_539_648,
+    },
+    ArquivoCohere {
+        nome: ARQUIVO_DECODER,
+        sha256: "82203c04bc1327ca01727366b31bf9ce1c1db339039382538de178009950d42a",
+        bytes: 564_381,
+    },
+    ArquivoCohere {
+        nome: "decoder_model_merged_int8.onnx_data",
+        sha256: "55036fc206fad17e8b4b9f40072d384c148610f4b4e80a40bc3ebaeb9add1b2e",
+        bytes: 142_659_584,
+    },
+    ArquivoCohere {
+        nome: ARQUIVO_ALINHAMENTO,
+        sha256: "2bea280af6efca573bad38a1095022d1e83e99b5ed0d7c946f01363038524283",
+        bytes: 53_836_550,
+    },
+    ArquivoCohere {
+        nome: ARQUIVO_TOKENIZER,
+        sha256: "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5",
+        bytes: 1_816_684,
+    },
+    ArquivoCohere {
+        nome: ARQUIVO_TOKENIZER_ALINHAMENTO,
+        sha256: "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587",
+        bytes: 1_639_617,
+    },
+];
+
+/// URL de download de um arquivo do conjunto, na revisão pinada do HF.
+#[must_use]
+pub fn url_arquivo(nome: &str) -> String {
+    format!("https://huggingface.co/{REPO_PESOS}/resolve/{REVISAO_PESOS}/{nome}")
+}
+
+/// Idioma do prompt (`pt`, `en`, `es` ou `auto`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Idioma {
     Pt,
     En,
     Es,
+    /// Detecção automática (prompt `<|unklang|>`, token 21 do config oficial).
+    Auto,
 }
 
 impl Idioma {
@@ -107,6 +168,7 @@ impl Idioma {
             Self::Pt => 149,
             Self::En => 62,
             Self::Es => 169,
+            Self::Auto => 21,
         }
     }
 }

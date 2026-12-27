@@ -197,3 +197,105 @@ approved_in     = "ADR-0041 (aceita pelo dono em 2026-12-16; integração condic
 # :0 = contour [1,172,264] (ignorado). O `ort` já é dependência do motor.
 distribuicao    = "download-da-origem-oficial"
 notices         = "THIRD_PARTY_NOTICES.md"
+
+# ── Cohere Transcribe 2.0 Nano (ASR experimental, ADR-0072) ──────────────────
+# Conjunto ONNX int8 em 7 arquivos, origem pública única no Hugging Face
+# (revisão pinada, Apache-2.0; proveniência em provenance.json e NOTICE.md do
+# repo). O decoder int8 é a conversão Masterx (Apache-2.0); o encoder com
+# saídas timestamp_hidden/boundary_hidden e a cabeça de alinhamento foram
+# exportados do modelo oficial CohereLabs/cohere-transcribe-2.0-nano.
+# Runtime nativo em crates/mir_engine/src/cohere.rs; download para
+# <raiz>/cohere/nano, um arquivo por vez, conferido pelo sha256 antes de
+# promover (nada de peso no git do app). O dono aprovou a hospedagem própria
+# em 2026-12-26 (opção "nossos artefatos" da ADR-0072).
+
+[[model]]
+id              = "cohere_transcribe_2_nano_encoder"
+purpose         = "Cohere Transcribe 2.0 Nano — grafo do encoder ONNX int8 com timestamp/boundary hidden"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/encoder_model_int8.onnx"
+sha256          = "c0fb56eac060dc3a79bf6521eed95fb2ca47ab6400a9b30b4c9a322fe181da60"
+bytes           = 1654637
+format          = "onnx"
+approved_in     = "ADR-0072 (aceita 2026-12-26; implementação na branch opencode/adocao-cohere-asr)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_nano_encoder_dados"
+purpose         = "Cohere Transcribe 2.0 Nano — dados externos (sidecar) do encoder ONNX"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/encoder_model_int8.onnx_data"
+sha256          = "058aae3ee693e8ad2bcf0bd30bc1cb2310c47517ca9377229ce1675641b3657f"
+bytes           = 496539648
+format          = "onnx-dados-externos"
+approved_in     = "ADR-0072 (aceita 2026-12-26)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_nano_decoder"
+purpose         = "Cohere Transcribe 2.0 Nano — grafo do decoder ONNX int8 (conversão Masterx, Apache-2.0)"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/decoder_model_merged_int8.onnx"
+sha256          = "82203c04bc1327ca01727366b31bf9ce1c1db339039382538de178009950d42a"
+bytes           = 564381
+format          = "onnx"
+approved_in     = "ADR-0072 (aceita 2026-12-26)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_nano_decoder_dados"
+purpose         = "Cohere Transcribe 2.0 Nano — dados externos (sidecar) do decoder ONNX"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/decoder_model_merged_int8.onnx_data"
+sha256          = "55036fc206fad17e8b4b9f40072d384c148610f4b4e80a40bc3ebaeb9add1b2e"
+bytes           = 142659584
+format          = "onnx-dados-externos"
+approved_in     = "ADR-0072 (aceita 2026-12-26)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_nano_alinhamento"
+purpose         = "Cohere Transcribe 2.0 Nano — cabeça de alinhamento (word timestamp CTC + word boundary), fp32"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/alignment_head.onnx"
+sha256          = "2bea280af6efca573bad38a1095022d1e83e99b5ed0d7c946f01363038524283"
+bytes           = 53836550
+format          = "onnx"
+approved_in     = "ADR-0072 (aceita 2026-12-26)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_nano_tokenizer"
+purpose         = "Cohere Transcribe 2.0 Nano — tokenizador BPE principal (oficial Cohere Labs, inalterado)"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/tokenizer.json"
+sha256          = "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5"
+bytes           = 1816684
+format          = "json"
+approved_in     = "ADR-0072 (aceita 2026-12-26)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
+id              = "cohere_transcribe_2_nano_alinhamento_tokenizer"
+purpose         = "Cohere Transcribe 2.0 Nano — tokenizador BPE do alinhador (oficial Cohere Labs, inalterado)"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/alignment_tokenizer/tokenizer.json"
+sha256          = "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587"
+bytes           = 1639617
+format          = "json"
+approved_in     = "ADR-0072 (aceita 2026-12-26)"
+distribuicao    = "download-da-origem-publica-pinada"

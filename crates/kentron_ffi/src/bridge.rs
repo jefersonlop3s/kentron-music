@@ -3837,9 +3837,9 @@ pub fn instalar_modelo_whisper(
 //
 // O motor `mir_engine::cohere` roda encoder/decoder/alinhamento ONNX int8 via
 // `ort` (sem Python, sem `whisper-cli`). Os pesos ficam fora do repo, na pasta
-// de dados do app (`<raiz>/cohere/nano`). **A origem de download dos artefatos
-// derivados ainda está em decisão do dono (ADR-0072);** esta ponte só adapta e
-// falha alto quando falta arquivo, sem inventar URL nem hash.
+// de dados do app (`<raiz>/cohere/nano`), baixados do repositório público
+// `jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx` (Apache-2.0, revisão
+// pinada) e conferidos por sha256.
 
 /// Resultado da transcrição Cohere Nano (texto + palavras com tempo + avisos).
 #[derive(Debug, Clone)]
@@ -3849,37 +3849,157 @@ pub struct TranscricaoCohere {
     pub avisos: Vec<String>,
 }
 
-/// Arquivos que o conjunto ONNX int8 do Cohere Nano exige na pasta.
-const ARQUIVOS_COHERE_NANO: [&str; 7] = [
-    "encoder_model_int8.onnx",
-    "encoder_model_int8.onnx_data",
-    "decoder_model_merged_int8.onnx",
-    "decoder_model_merged_int8.onnx_data",
-    "alignment_head.onnx",
-    "tokenizer.json",
-    "alignment_tokenizer/tokenizer.json",
-];
+/// Estado de um arquivo do conjunto Cohere Nano, para a tela baixar/conferir.
+#[derive(Debug, Clone)]
+pub struct ArquivoCohere {
+    /// Nome relativo dentro de `<raiz>/cohere/nano` (ex.: `alignment_head.onnx`).
+    pub nome: String,
+    /// URL pública na revisão pinada do Hugging Face.
+    pub url: String,
+    pub sha256: String,
+    pub bytes: u64,
+    /// Presente **e** com o sha256 esperado.
+    pub instalado: bool,
+    /// Caminho canônico no disco.
+    pub caminho: String,
+}
 
 /// Pasta canônica do modelo Cohere Nano dentro da pasta de dados do app.
 fn pasta_do_modelo_cohere(raiz: &str) -> std::path::PathBuf {
     std::path::Path::new(raiz).join("cohere").join("nano")
 }
 
+fn arquivo_cohere_por_nome(nome: &str) -> Option<mir_engine::cohere::ArquivoCohere> {
+    mir_engine::cohere::ARQUIVOS
+        .iter()
+        .copied()
+        .find(|a| a.nome == nome)
+}
+
+fn conferir_arquivo_cohere(caminho: &std::path::Path, esperado: &str) -> Result<(), String> {
+    if !caminho.is_file() {
+        return Err(format!(
+            "arquivo do Cohere Nano ausente em {} (sha256 {esperado})",
+            caminho.display()
+        ));
+    }
+    let hash = hash_do_arquivo(&caminho.to_string_lossy())?;
+    if hash != esperado {
+        return Err(format!(
+            "arquivo em {} com sha256 {hash}, esperado {esperado} — corrompido ou truncado; baixe de novo",
+            caminho.display()
+        ));
+    }
+    Ok(())
+}
+
+/// O catálogo dos sete arquivos do conjunto Cohere Nano, com URL, hash e
+/// estado de instalação (o mesmo `SHA256SUMS` do repositório público).
+#[must_use]
+pub fn arquivos_cohere_nano(raiz: String) -> Vec<ArquivoCohere> {
+    let pasta = pasta_do_modelo_cohere(&raiz);
+    mir_engine::cohere::ARQUIVOS
+        .iter()
+        .map(|a| {
+            let caminho = pasta.join(a.nome);
+            ArquivoCohere {
+                nome: a.nome.to_owned(),
+                url: mir_engine::cohere::url_arquivo(a.nome),
+                sha256: a.sha256.to_owned(),
+                bytes: a.bytes,
+                instalado: conferir_arquivo_cohere(&caminho, a.sha256).is_ok(),
+                caminho: caminho.to_string_lossy().into_owned(),
+            }
+        })
+        .collect()
+}
+
 /// Arquivos do conjunto que faltam em `<raiz>/cohere/nano`.
 #[must_use]
 pub fn cohere_nano_faltando(raiz: String) -> Vec<String> {
     let pasta = pasta_do_modelo_cohere(&raiz);
-    ARQUIVOS_COHERE_NANO
+    mir_engine::cohere::ARQUIVOS
         .iter()
-        .filter(|arquivo| !pasta.join(arquivo).is_file())
-        .map(|arquivo| (*arquivo).to_owned())
+        .filter(|arquivo| !pasta.join(arquivo.nome).is_file())
+        .map(|arquivo| arquivo.nome.to_owned())
         .collect()
 }
 
-/// `true` quando todos os arquivos do conjunto Cohere Nano estão presentes.
+/// `true` quando todos os arquivos do conjunto Cohere Nano existem na pasta.
 #[must_use]
 pub fn cohere_nano_pronto(raiz: String) -> bool {
     cohere_nano_faltando(raiz).is_empty()
+}
+
+/// Instala um arquivo do conjunto Cohere Nano já baixado: confere o sha256 do
+/// arquivo de origem contra o catálogo pinado e só então promove para
+/// `<raiz>/cohere/nano/<nome>` (criando subpastas como `alignment_tokenizer/`).
+///
+/// # Errors
+///
+/// Devolve erro quando o nome não é um dos sete do catálogo, a origem não
+/// existe, o sha256 não confere ou não é possível gravar.
+pub fn instalar_arquivo_cohere_nano(
+    raiz: String,
+    arquivo: String,
+    nome: String,
+) -> Result<(), String> {
+    let esperado = arquivo_cohere_por_nome(&nome)
+        .ok_or_else(|| format!("arquivo desconhecido do conjunto Cohere Nano: {nome}"))?;
+    let origem = std::path::Path::new(&arquivo);
+    if !origem.is_file() {
+        return Err(format!("arquivo para instalar não existe: {arquivo}"));
+    }
+    let hash = hash_do_arquivo(&arquivo)?;
+    if hash != esperado.sha256 {
+        return Err(format!(
+            "sha256 do arquivo Cohere {nome} não confere: {hash}, esperado {}",
+            esperado.sha256
+        ));
+    }
+    let destino = pasta_do_modelo_cohere(&raiz).join(esperado.nome);
+    if origem != destino {
+        promover_pesos(origem, &destino)?;
+    }
+    Ok(())
+}
+
+/// Remove os arquivos do conjunto Cohere Nano (e parciais `.part`) dentro de
+/// `<raiz>/cohere/nano`. Nunca sai dessa pasta.
+///
+/// # Errors
+///
+/// Devolve erro quando algum arquivo não pode ser removido.
+pub fn remover_modelo_cohere_nano(raiz: String) -> Result<(), String> {
+    let pasta = pasta_do_modelo_cohere(&raiz);
+    for a in &mir_engine::cohere::ARQUIVOS {
+        let caminho = pasta.join(a.nome);
+        if caminho.is_file() {
+            std::fs::remove_file(&caminho)
+                .map_err(|e| format!("remover {}: {e}", caminho.display()))?;
+        }
+        let parcial = pasta.join(format!("{}.part", a.nome));
+        if parcial.is_file() {
+            std::fs::remove_file(&parcial)
+                .map_err(|e| format!("remover parcial {}: {e}", parcial.display()))?;
+        }
+    }
+    let sub = pasta.join("alignment_tokenizer");
+    if sub.is_dir()
+        && std::fs::read_dir(&sub)
+            .map(|mut d| d.next().is_none())
+            .unwrap_or(false)
+    {
+        let _ = std::fs::remove_dir(&sub);
+    }
+    if pasta.is_dir()
+        && std::fs::read_dir(&pasta)
+            .map(|mut d| d.next().is_none())
+            .unwrap_or(false)
+    {
+        let _ = std::fs::remove_dir(&pasta);
+    }
+    Ok(())
 }
 
 fn idioma_cohere(idioma: &str) -> Result<mir_engine::cohere::Idioma, String> {
@@ -3887,8 +4007,9 @@ fn idioma_cohere(idioma: &str) -> Result<mir_engine::cohere::Idioma, String> {
         "pt" => Ok(mir_engine::cohere::Idioma::Pt),
         "en" => Ok(mir_engine::cohere::Idioma::En),
         "es" => Ok(mir_engine::cohere::Idioma::Es),
+        "auto" => Ok(mir_engine::cohere::Idioma::Auto),
         outro => Err(format!(
-            "idioma do Cohere não suportado: {outro:?} (use pt, en ou es)"
+            "idioma do Cohere não suportado: {outro:?} (use pt, en, es ou auto)"
         )),
     }
 }
@@ -3898,7 +4019,7 @@ fn idioma_cohere(idioma: &str) -> Result<mir_engine::cohere::Idioma, String> {
 ///
 /// # Errors
 ///
-/// Devolve erro quando o idioma não é pt/en/es, o áudio não abre, falta
+/// Devolve erro quando o idioma não é pt/en/es/auto, o áudio não abre, falta
 /// arquivo do conjunto em `<raiz>/cohere/nano` ou a inferência/alinhamento falha.
 pub fn transcrever_cohere(
     raiz: String,
@@ -6103,7 +6224,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cohere_aceita_so_pt_en_es_e_erra_alto_fora_deles() {
+    fn cohere_aceita_pt_en_es_auto_e_erra_alto_fora_deles() {
         assert_eq!(
             idioma_cohere("pt").expect("pt"),
             mir_engine::cohere::Idioma::Pt
@@ -6116,8 +6237,87 @@ mod tests {
             idioma_cohere(" es ").expect("es"),
             mir_engine::cohere::Idioma::Es
         );
+        assert_eq!(
+            idioma_cohere("auto").expect("auto"),
+            mir_engine::cohere::Idioma::Auto
+        );
         let erro = idioma_cohere("fr").expect_err("francês não é oferecido no app");
         assert!(erro.contains("fr"), "o erro nomeia o idioma: {erro}");
+    }
+
+    #[test]
+    fn cohere_catalogo_pinado_e_remocao_so_na_pasta_do_modelo() {
+        let raiz =
+            std::env::temp_dir().join(format!("kentron-cohere-catalogo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        let pasta = raiz.join("cohere").join("nano");
+        std::fs::create_dir_all(&pasta).expect("criar pasta");
+        let falso_arquivo = pasta.join("encoder_model_int8.onnx");
+        let falso_parcial = pasta.join("alignment_head.onnx.part");
+        let sentinela = raiz.join("fora.txt");
+        std::fs::write(&falso_arquivo, b"falso").expect("gravar arquivo");
+        std::fs::write(&falso_parcial, b"parcial").expect("gravar parcial");
+        std::fs::write(&sentinela, b"fora").expect("gravar sentinela");
+
+        let raiz_txt = raiz.to_string_lossy().into_owned();
+        let catalogo = arquivos_cohere_nano(raiz_txt.clone());
+        assert_eq!(catalogo.len(), mir_engine::cohere::ARQUIVOS.len());
+        for a in &catalogo {
+            assert!(
+                a.url.starts_with(
+                    "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/"
+                ),
+                "URL fora da revisão pinada: {}",
+                a.url
+            );
+            assert!(!a.instalado, "{} não devia estar instalado", a.nome);
+        }
+        assert!(catalogo.iter().all(|a| a.sha256.len() == 64));
+        assert!(catalogo.iter().all(|a| a.bytes > 0));
+
+        remover_modelo_cohere_nano(raiz_txt).expect("remover");
+        assert!(!falso_arquivo.exists());
+        assert!(!falso_parcial.exists());
+        assert!(sentinela.exists(), "nada fora da pasta do modelo é apagado");
+        let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn cohere_instalar_recusa_nome_desconhecido_e_hash_errado() {
+        let raiz =
+            std::env::temp_dir().join(format!("kentron-cohere-instalar-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(&raiz).expect("criar raiz");
+        let origem = raiz.join("baixado.parcial");
+        std::fs::write(&origem, b"conteudo errado").expect("gravar origem");
+        let raiz_txt = raiz.to_string_lossy().into_owned();
+        let origem_txt = origem.to_string_lossy().into_owned();
+
+        let erro = instalar_arquivo_cohere_nano(
+            raiz_txt.clone(),
+            origem_txt.clone(),
+            "desconhecido.onnx".to_owned(),
+        )
+        .expect_err("nome fora do catálogo");
+        assert!(erro.contains("desconhecido"), "{erro}");
+
+        let erro =
+            instalar_arquivo_cohere_nano(raiz_txt, origem_txt, "alignment_head.onnx".to_owned())
+                .expect_err("sha256 diverge");
+        assert!(erro.contains("sha256"), "{erro}");
+        assert!(
+            !raiz
+                .join("cohere")
+                .join("nano")
+                .join("alignment_head.onnx")
+                .exists(),
+            "nada incerto é promovido para o caminho canônico"
+        );
+        assert!(
+            origem.exists(),
+            "o arquivo recusado não é apagado pela ponte"
+        );
+        let _ = std::fs::remove_dir_all(&raiz);
     }
 
     #[test]
@@ -6126,7 +6326,7 @@ mod tests {
             std::env::temp_dir().join(format!("kentron-cohere-ausente-{}", std::process::id()));
         let raiz_txt = raiz.to_string_lossy().into_owned();
         let faltando = cohere_nano_faltando(raiz_txt.clone());
-        assert_eq!(faltando.len(), ARQUIVOS_COHERE_NANO.len());
+        assert_eq!(faltando.len(), mir_engine::cohere::ARQUIVOS.len());
         assert!(!cohere_nano_pronto(raiz_txt.clone()));
         let erro = transcrever_cohere(
             raiz_txt,

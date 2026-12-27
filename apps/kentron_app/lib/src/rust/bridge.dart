@@ -4,14 +4,12 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `arquivo_cohere_por_nome`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -822,13 +820,45 @@ Future<ModeloWhisper> instalarModeloWhisper({
   arquivo: arquivo,
 );
 
+/// O catálogo dos sete arquivos do conjunto Cohere Nano, com URL, hash e
+/// estado de instalação (o mesmo `SHA256SUMS` do repositório público).
+Future<List<ArquivoCohere>> arquivosCohereNano({required String raiz}) =>
+    RustLib.instance.api.crateBridgeArquivosCohereNano(raiz: raiz);
+
 /// Arquivos do conjunto que faltam em `<raiz>/cohere/nano`.
 Future<List<String>> cohereNanoFaltando({required String raiz}) =>
     RustLib.instance.api.crateBridgeCohereNanoFaltando(raiz: raiz);
 
-/// `true` quando todos os arquivos do conjunto Cohere Nano estão presentes.
+/// `true` quando todos os arquivos do conjunto Cohere Nano existem na pasta.
 Future<bool> cohereNanoPronto({required String raiz}) =>
     RustLib.instance.api.crateBridgeCohereNanoPronto(raiz: raiz);
+
+/// Instala um arquivo do conjunto Cohere Nano já baixado: confere o sha256 do
+/// arquivo de origem contra o catálogo pinado e só então promove para
+/// `<raiz>/cohere/nano/<nome>` (criando subpastas como `alignment_tokenizer/`).
+///
+/// # Errors
+///
+/// Devolve erro quando o nome não é um dos sete do catálogo, a origem não
+/// existe, o sha256 não confere ou não é possível gravar.
+Future<void> instalarArquivoCohereNano({
+  required String raiz,
+  required String arquivo,
+  required String nome,
+}) => RustLib.instance.api.crateBridgeInstalarArquivoCohereNano(
+  raiz: raiz,
+  arquivo: arquivo,
+  nome: nome,
+);
+
+/// Remove os arquivos do conjunto Cohere Nano (e parciais `.part`) dentro de
+/// `<raiz>/cohere/nano`. Nunca sai dessa pasta.
+///
+/// # Errors
+///
+/// Devolve erro quando algum arquivo não pode ser removido.
+Future<void> removerModeloCohereNano({required String raiz}) =>
+    RustLib.instance.api.crateBridgeRemoverModeloCohereNano(raiz: raiz);
 
 /// Transcreve um arquivo de áudio com o **Cohere Transcribe 2.0 Nano** local
 /// (ONNX int8 em `ort`), devolvendo texto, palavras com início/fim e avisos.
@@ -1628,6 +1658,53 @@ class AnaliseSalva {
           caminhoAudio == other.caminhoAudio &&
           hashEntrada == other.hashEntrada &&
           valida == other.valida;
+}
+
+/// Estado de um arquivo do conjunto Cohere Nano, para a tela baixar/conferir.
+class ArquivoCohere {
+  /// Nome relativo dentro de `<raiz>/cohere/nano` (ex.: `alignment_head.onnx`).
+  final String nome;
+
+  /// URL pública na revisão pinada do Hugging Face.
+  final String url;
+  final String sha256;
+  final BigInt bytes;
+
+  /// Presente **e** com o sha256 esperado.
+  final bool instalado;
+
+  /// Caminho canônico no disco.
+  final String caminho;
+
+  const ArquivoCohere({
+    required this.nome,
+    required this.url,
+    required this.sha256,
+    required this.bytes,
+    required this.instalado,
+    required this.caminho,
+  });
+
+  @override
+  int get hashCode =>
+      nome.hashCode ^
+      url.hashCode ^
+      sha256.hashCode ^
+      bytes.hashCode ^
+      instalado.hashCode ^
+      caminho.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ArquivoCohere &&
+          runtimeType == other.runtimeType &&
+          nome == other.nome &&
+          url == other.url &&
+          sha256 == other.sha256 &&
+          bytes == other.bytes &&
+          instalado == other.instalado &&
+          caminho == other.caminho;
 }
 
 /// A escala de uma música da agenda: o papel e quem o toca naquela execução.
