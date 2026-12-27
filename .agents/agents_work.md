@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### claude/friendly-planck-7reo1r — melhorar o teste de partitura por stems
-- **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 01:58 (UTC)
+- **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 02:02 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
 - **Demanda**: dono: "Melhorar o teste" (grafia e armadura, clave da voz, introdução).
-- **Paths sob edição**: `crates/mir_engine/examples/partitura_stems.rs`, `crates/notation_bundle/src/musicxml.rs` e `tests/notacao_tests.rs` (clave), `docs/insights/2026-12-26-teste-partitura-por-stems.md`, `docs/PENDING.md` (item R4), `CHANGELOG.md`
-- **Status**: aguardando decisão do dono — teste provado em quatro músicas (regra de acorde nova), sem commit; partituras em `~/Music/partituras/`; levar a regra ao motor é o próximo passo
+- **Paths sob edição**: `crates/mir_engine/src/cifra_harmonica.rs` (novo), `crates/mir_engine/src/lib.rs` (uma linha), `crates/mir_engine/examples/partitura_stems.rs`, `crates/notation_bundle/**` (clave), `crates/kentron_ffi/src/{bridge,frb_generated}.rs`, `apps/kentron_app/lib/src/rust/**` (bindings), `apps/kentron_app/lib/src/stage/audio_import_page.dart` (uma chamada), `docs/adr/0073-*` e índice (ID reservado), `docs/**`, `CHANGELOG.md`. **Nota à sessão do Cohere:** `bridge.rs`, bindings e `audio_import_page.dart` colidem; quem integrar por último regera os bindings.
+- **Status**: em andamento — dono aprovou levar a regra de acorde ao motor (2026-12-26); sem commit
 - **PRs**: nenhum
 
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
