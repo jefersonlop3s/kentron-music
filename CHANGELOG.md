@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Cohere Transcribe 2.0 Nano e 2B como ASR experimental (ADR-0072) (2026-12-27)
+
+- A transcrição do áudio passa a usar o Cohere Transcribe 2.0 Nano local (ONNX int8 em `ort`) quando os 7 arquivos estão instalados; o Whisper fica como reserva no desktop. No celular, o Whisper não roda; o Cohere pode ser baixado e usado pelo mesmo contrato de `PalavraTempo`.
+- O Cohere 2B (opcional desktop, ~3 GB) pode ser baixado e, instalado, tem prioridade sobre o Nano; os dois conjuntos vêm de repositórios públicos próprios no Hugging Face, Apache-2.0, com sha256 no `models/MANIFEST.toml` e proveniência no `THIRD_PARTY_NOTICES.md`.
+- O frontend Rust reproduz o dither determinístico do PyTorch; timestamps por palavra são alinhados pela cabeça de alinhamento oficial e medidos contra gabarito sintético anotado (início mediana 29,1 ms, p90 45,9 ms, 100% ≤100 ms).
+- Gate vocal/instrumental em material real (stems do app, 2 faixas): voz passa (0,58–0,66), instrumental real separado é rejeitado (0,0000) e o Cohere devolve texto vazio nos instrumentais. Medições em Motorola edge 50 neo físico, emulador Android, simulador iPhone e música longa da pasta do aparelho; resíduos em `PENDING`.
 ## [feat] Cifra revista pelas notas e pelo baixo (2026-12-27)
 
 - Com o leitor de notas instalado, a cifra sai com um acorde por compasso, pelas notas, pelo baixo e pelo detector. Acerta mais quando a música já foi separada em stems.
