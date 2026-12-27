@@ -102,6 +102,7 @@ void main() {
     final apoio = await getApplicationSupportDirectory();
     final audio = File('${apoio.path}/$nome');
     final cifra = await cifraComGrade(
+      baseDir: apoio.path,
       caminho: audio.path,
       letra: 'linha um\nlinha dois',
       titulo: 'Prova real em dispositivo',

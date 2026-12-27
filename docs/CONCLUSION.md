@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-009 · H2: cifra revista pelas notas e pelo baixo (2026-12-27)
+
+**Status:** 🟢 entregue; falta conferir com o ouvido em outras músicas
+
+- **Decisão:** [ADR-0073](adr/0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md), aceita pelo dono.
+- **Agora:** com o leitor de notas instalado, a cifra sai com um acorde por compasso. A nota e o baixo vêm dos stems, ou da mixagem quando a música não foi separada; a cor vem do detector. Sem o leitor de notas, ou com métrica instável, é a cifra de antes.
+- **Medido nas quatro músicas do ajuste:** média de 58 para 71 sem separar e 79 com os stems.
+- **Corrigido junto:** com o compasso escolhido pelo músico, a grade derivava; o tom usado na revisão é o mesmo do detector; a partitura em MusicXML passou a dizer a clave.
+- **Testes:** 1.161 em Rust e 1.886 do app, todos verdes.
+- **Não provado:** músicas fora das quatro; a geração pela tela do app.
+
 ## E-012 · B0: as respostas do dono sobre funções e líderes (2026-12-27)
 
 **Status:** 🟢 decidido e registrado; nada implementado

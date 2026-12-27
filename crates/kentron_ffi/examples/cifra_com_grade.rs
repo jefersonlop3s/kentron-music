@@ -1,7 +1,10 @@
 //! Mostra o ChordPro do caminho real (`cifra_com_grade`) com a letra oficial +
 //! as palavras do ASR — o caso do acorde por sílaba.
 //!
-//! Uso: `cargo run -q -p kentron_ffi --example cifra_com_grade -- letra.txt audio.wav asr.json`
+//! Uso: `cargo run -q -p kentron_ffi --example cifra_com_grade -- letra.txt audio.wav asr.json [biblioteca]`
+//!
+//! Com a pasta da biblioteca, os acordes são revistos pelos stems e pelo leitor
+//! de notas que houver nela.
 
 use kentron_ffi::bridge::{PalavraTempo, cifra_com_grade};
 
@@ -11,7 +14,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let audio = args[2].clone();
     let json = std::fs::read_to_string(&args[3])?;
     let palavras = palavras_do_json(&json);
+    let biblioteca = args.get(4).cloned().unwrap_or_default();
     let cifra = cifra_com_grade(
+        biblioteca,
         audio,
         letra,
         "Teste".to_string(),

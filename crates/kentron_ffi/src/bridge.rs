@@ -2046,7 +2046,17 @@ fn com_time(chordpro: String, nome: &str) -> String {
 /// "batida" da grade é a fração que o músico conta. O `inicio_s` medido pelo
 /// motor é preservado; sem ele (motor absteve), a grade começa em 0.
 fn forcar_compasso(relatorio: &mut mir_engine::report::Report, nome: &str) -> Result<(), String> {
-    let (numerador, barra) = barra_do_compasso(nome, relatorio.tempo.bpm)?;
+    // O período da grade é mais preciso que `tempo.bpm`: 0,3% de diferença
+    // desloca a barra quase um segundo em quatro minutos. Só vale quando os
+    // dois falam do mesmo pulso; em metade ou dobro fica o `bpm`.
+    let periodo_s = relatorio.compasso.periodo_s;
+    let medido = 60.0 / periodo_s;
+    let bpm = if periodo_s > 0.0 && (medido / relatorio.tempo.bpm - 1.0).abs() < 0.02 {
+        medido
+    } else {
+        relatorio.tempo.bpm
+    };
+    let (numerador, barra) = barra_do_compasso(nome, bpm)?;
     let compasso = &mut relatorio.compasso;
     compasso.batidas_por_compasso = numerador;
     compasso.compasso_s = barra;
@@ -2062,7 +2072,8 @@ fn forcar_compasso(relatorio: &mut mir_engine::report::Report, nome: &str) -> Re
 /// Numerador e duração da barra (s) de um compasso `N/D` no andamento `bpm`.
 ///
 /// É **a** conta da grade forçada e da prévia que o músico ouve: as duas usam esta
-/// função, então o que ele ouve é a grade que a cifra vai ter.
+/// função, então o que ele ouve é a grade que a cifra vai ter. A grade forçada
+/// afina o andamento pelo período medido, o que a prévia, curta, não distingue.
 fn barra_do_compasso(nome: &str, bpm: f32) -> Result<(u8, f32), String> {
     let (numerador, denominador) = nome
         .split_once('/')
@@ -2085,6 +2096,119 @@ fn barra_do_compasso(nome: &str, bpm: f32) -> Result<(u8, f32), String> {
     // semínimas.
     let barra = (60.0 / bpm) * f32::from(numerador) * 4.0 / f32::from(denominador);
     Ok((numerador, barra))
+}
+
+/// As notas que a gravação deixa ler para rever a cifra (ADR-0073): dos stems,
+/// quando já foi separada; senão, da mixagem. `None` sem o leitor de notas
+/// instalado ou quando a leitura falha: aí vale a cifra do detector.
+fn notas_para_a_cifra(
+    base_dir: &str,
+    caminho: &std::path::Path,
+    audio: Option<&mir_engine::wav::Audio>,
+    baixo_da_mixagem: impl FnOnce() -> Vec<mir_engine::cifra_harmonica::Nota>,
+) -> Option<mir_engine::cifra_harmonica::Notas> {
+    use mir_engine::cifra_harmonica::{Notas, notas_do_audio, notas_dos_stems};
+    let peso = caminho_do_peso_polifonico(base_dir);
+    conferir_peso_polifonico(&peso).ok()?;
+    let ler = || -> Result<Notas, String> {
+        let hash = mir_engine::hash::hash_arquivo(caminho)?;
+        let pasta = std::path::Path::new(base_dir).join("stems").join(hash);
+        // O manifesto é o último arquivo: sem ele a separação não terminou.
+        if pasta.join("manifest.json").is_file() {
+            if let Some(notas) = notas_dos_stems(&pasta, &peso)? {
+                return Ok(notas);
+            }
+        }
+        let soltas = match audio {
+            Some(audio) => notas_do_audio(audio, &peso)?,
+            None => notas_do_audio(&mir_engine::decode::abrir(caminho)?, &peso)?,
+        };
+        Ok(Notas {
+            soltas,
+            baixo: baixo_da_mixagem(),
+        })
+    };
+    ler()
+        .map_err(|erro| eprintln!("cifra pelas notas indisponível: {erro}"))
+        .ok()
+}
+
+/// O resumo salvo com os acordes revistos pelas notas. `None` mantém o resumo
+/// como está: sem grade ou nenhum acorde.
+fn rever_resumo(
+    resumo: &ResumoAnalise,
+    notas: &mir_engine::cifra_harmonica::Notas,
+) -> Option<ResumoAnalise> {
+    use mir_engine::cifra_harmonica::{Entrada, Grade, Ouvido, grafia, rever};
+    let compasso = &resumo.compasso;
+    // O mesmo tom que grafou os acordes do detector.
+    let tom = resumo
+        .fundida
+        .as_ref()
+        .or(resumo.ciclo.as_ref())
+        .map_or(resumo.tonalidade.nome.as_str(), |e| e.nome.as_str());
+    let ouvidos: Vec<Ouvido> = resumo
+        .acordes
+        .iter()
+        .map(|c| Ouvido {
+            inicio_s: c.inicio_s,
+            fim_s: c.fim_s,
+            nome: &c.acorde,
+        })
+        .collect();
+    let revisao = rever(&Entrada {
+        soltas: &notas.soltas,
+        baixo: &notas.baixo,
+        ouvidos: &ouvidos,
+        tom: Some(tom),
+        grade: Grade {
+            inicio_s: compasso.inicio_s,
+            compasso_s: compasso.compasso_s,
+            batidas: u8::try_from(compasso.batidas).ok()?,
+        },
+        duracao_s: resumo.duracao_s,
+    });
+    if revisao.acordes.is_empty() {
+        return None;
+    }
+    // A preferência de acidentes já está nos nomes que a análise gravou.
+    let com = |sinal: char| {
+        resumo
+            .acordes
+            .iter()
+            .any(|c| c.acorde.chars().skip(1).any(|letra| letra == sinal))
+    };
+    let acidentes = if com('#') && !com('b') {
+        mir_engine::chords::Acidentes::Sustenidos
+    } else {
+        mir_engine::chords::Acidentes::Bemois
+    };
+    let grafia = grafia(Some(tom), acidentes);
+    let tonica_do_tom = resumo.fundida.as_ref().map(|e| usize::from(e.tonica));
+    let mut revisto = resumo.clone();
+    revisto.compasso.inicio_s = revisao.inicio_s;
+    revisto.acordes = revisao
+        .acordes
+        .iter()
+        .map(|a| {
+            let nome = a.nome(grafia);
+            TrechoAcorde {
+                inicio_s: a.inicio_s,
+                fim_s: a.fim_s,
+                acorde: nome.clone(),
+                confianca: a.confianca,
+                origem_terca: "notas".to_owned(),
+                grau: tonica_do_tom.map(|t| ((a.tonica + 12 - t % 12) % 12) as u8),
+                diatonico: None,
+                acorde_avancado: nome,
+                extensoes: Vec::new(),
+                micro: false,
+                posicao_compasso: None,
+                deslocamento_tatum: None,
+            }
+        })
+        .collect();
+    Some(revisto)
 }
 
 /// Salva um **ChordPro** como a notação da obra, preservando a versão (gravação).
@@ -2220,6 +2344,30 @@ fn gravar_cifra_no_bundle(
 ) -> Result<ResultadoDaCifra, String> {
     let titulo = bundle.title().to_owned();
     let preferido = bundle.song().metadata.get("preferred_key").cloned();
+    let revisto = bundle
+        .versao()
+        .gravacao()
+        // Só a gravação que foi analisada: outro arquivo daria outras notas.
+        .filter(|g| g.hash() == resumo.hash_entrada)
+        .map(|g| std::path::Path::new(g.caminho()))
+        .filter(|caminho| caminho.is_file() && resumo.compasso.compasso_s > 0.0)
+        .and_then(|caminho| {
+            let baixo = || {
+                resumo
+                    .linha_baixo
+                    .iter()
+                    .map(|n| mir_engine::cifra_harmonica::Nota {
+                        inicio_s: n.inicio_s,
+                        fim_s: n.fim_s,
+                        midi: n.midi,
+                        forca: n.confianca,
+                    })
+                    .collect()
+            };
+            let notas = notas_para_a_cifra(&path.to_string_lossy(), caminho, None, baixo)?;
+            rever_resumo(resumo, &notas)
+        });
+    let resumo = revisto.as_ref().unwrap_or(resumo);
     let chordpro = chordpro_da_analise(&titulo, preferido.as_deref(), resumo);
     let mut song = ChordProParser::parse(&chordpro).map_err(|e| format!("cifra inválida: {e}"))?;
     for (chave, valor) in &bundle.song().metadata {
@@ -4014,7 +4162,8 @@ pub fn medir_aderencia(
 }
 
 /// Gera a **cifra com as barras traçadas** a partir do áudio e da letra do
-/// usuário (E-005 F4.1): o motor analisa, alinha a letra e desenha o `|` na
+/// usuário (E-005 F4.1; `base_dir` é a biblioteca, onde ficam os stems e o
+/// leitor de notas): o motor analisa, alinha a letra e desenha o `|` na
 /// **régua da linha** — e só quando a grade é **confiável** (senão, sem barra:
 /// contar errado é pior que não contar).
 ///
@@ -4023,6 +4172,7 @@ pub fn medir_aderencia(
 /// Devolve erro quando a letra não parseia, o arquivo não existe ou a análise /
 /// o alinhamento falha.
 pub fn cifra_com_grade(
+    base_dir: String,
     caminho: String,
     letra: String,
     titulo: String,
@@ -4065,6 +4215,19 @@ pub fn cifra_com_grade(
         .filter(|c| !c.is_empty() && *c != "auto" && *c != "motor");
     if let Some(nome) = compasso_indicado {
         forcar_compasso(&mut relatorio, nome)?;
+    }
+    // Um acorde por compasso, pelas notas e pelo baixo (ADR-0073). Sem o leitor
+    // de notas ou com métrica instável, ficam os acordes do detector.
+    if mir_engine::cifra_harmonica::grade_serve(&relatorio.compasso) {
+        let baixo = || mir_engine::cifra_harmonica::notas_do_baixo(&relatorio.linha_baixo);
+        if let Some(notas) = notas_para_a_cifra(&base_dir, path, Some(&audio), baixo) {
+            mir_engine::cifra_harmonica::revisar(
+                &mut relatorio,
+                &notas.soltas,
+                &notas.baixo,
+                opts.acidentes,
+            );
+        }
     }
     let ficha = mir_engine::sheet::Ficha {
         titulo,
@@ -6736,6 +6899,37 @@ mod tests {
     }
 
     /// Um resumo de análise mínimo, com seções e acordes, para os testes da cifra.
+    #[test]
+    fn a_cifra_revista_segue_o_baixo_e_guarda_o_grau() {
+        use mir_engine::cifra_harmonica::{Nota, Notas};
+        let resumo = resumo_com_acordes();
+        let nota = |midi| Nota {
+            inicio_s: 0.0,
+            fim_s: 1.57,
+            midi,
+            forca: 1.0,
+        };
+        // Sol no baixo e a tríade de Sol soando, onde o detector ouviu Ré.
+        let notas = Notas {
+            soltas: vec![nota(55), nota(59), nota(62)],
+            baixo: vec![nota(31)],
+        };
+        let revisto = rever_resumo(&resumo, &notas).expect("há grade e notas");
+        assert_eq!(revisto.acordes[0].acorde, "G");
+        assert_eq!(revisto.acordes[0].origem_terca, "notas");
+        let mut sem_grade = resumo_com_acordes();
+        sem_grade.compasso.compasso_s = 0.0;
+        assert!(rever_resumo(&sem_grade, &notas).is_none());
+    }
+
+    #[test]
+    fn sem_o_leitor_de_notas_vale_a_cifra_do_detector() {
+        let scratch = Scratch::new("sem-leitor");
+        let audio = scratch.path().join("a.wav");
+        std::fs::write(&audio, b"x").expect("gravar");
+        assert!(notas_para_a_cifra(&scratch.base_dir(), &audio, None, Vec::new).is_none());
+    }
+
     fn resumo_com_acordes() -> ResumoAnalise {
         ResumoAnalise {
             duracao_s: 120.0,
@@ -10006,6 +10200,7 @@ mod tests {
         let audio = scratch.path().join("musica.wav");
         wav_em(&audio, 44_100 * 4); // ~4 s
         let cifra = cifra_com_grade(
+            scratch.base_dir(),
             audio.to_string_lossy().into_owned(),
             "Santo santo\nSanto santo".to_owned(),
             "Teste".to_owned(),
@@ -10028,6 +10223,7 @@ mod tests {
             .expect("gerar o click");
         for nome in ["2/4", "3/4", "4/4", "5/4", "6/8", "12/8"] {
             let cifra = cifra_com_grade(
+                scratch.base_dir(),
                 click.clone(),
                 "Santo santo\nSanto santo".to_owned(),
                 "Teste".to_owned(),

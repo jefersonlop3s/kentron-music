@@ -108,6 +108,7 @@ void main() {
       await audio.writeAsBytes(_wavDeSenoide(44100 * 4, 44100));
     }
     final cifra = await cifraComGrade(
+      baseDir: baseDir.path,
       caminho: audio.path,
       letra: 'Santo santo\nSenhor Deus',
       titulo: 'Prova em dispositivo',

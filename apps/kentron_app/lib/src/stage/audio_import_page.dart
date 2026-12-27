@@ -177,6 +177,8 @@ Future<String> cifraComGradeDaLetra(
   // usuário em sustenidos (aparelho, 2026-12-06).
   final acidentes = await carregarAcidentes();
   return cifraComGrade(
+    // Onde ficam os stems e o leitor de notas, que revisam os acordes.
+    baseDir: bibliotecaDir(),
     caminho: caminho,
     letra: letra,
     titulo: titulo,
