@@ -141,6 +141,7 @@ No mesmo dia, ele respondeu ao que a primeira versão desta emenda deixava a con
 | Assunto | Resposta do dono | O que fica valendo |
 |---|---|---|
 | Convite do líder | *"Entra direto, o convite do líder já vale como aprovação."* | Quem é convidado pelo líder de louvor ou pelo líder do evento **entra sem outra aprovação**. Muda a [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md), emenda 3. |
+| Alcance desse convite | *"Sim, uma pessoa e uso único."* | O convite que aprova serve para **uma pessoa** e **vale uma vez**. O QR para a banda inteira escanear é reutilizável no prazo e continua pedindo aprovação; sem isso, a foto dele deixaria qualquer um entrar. |
 | Vice | *"Era Vice mesmo que eu quis dizer."* | A linha do vice na tabela está confirmada. |
 | Saída do convidado | *"Fim do evento, de 4 a 6 horas após o termino real da agenda."* | O convidado sai da banda entre 4 e 6 horas depois do término real do evento. |
 | Funções prontas | *"Deixaremos opções prontas para funções, as mais conhecidas para o músico selecionar em seu perfil"* | A tabela de funções já vem preenchida, e **o músico escolhe as dele no próprio perfil**. |
@@ -151,10 +152,9 @@ No mesmo dia, ele respondeu ao que a primeira versão desta emenda deixava a con
 
 Não foram ditas pelo dono. Cada uma se confirma antes da fatia que depender dela.
 
-1. **O convite que aprova é para uma pessoa e vale uma vez.** O QR de hoje é reutilizável no prazo e não dá acesso sozinho, porque alguém aprova depois. Sem essa aprovação, a foto de um QR reutilizável deixaria qualquer um entrar. O QR para a banda inteira escanear continua pedindo aprovação.
-2. **As 4 a 6 horas são uma janela.** O convidado sai a partir de 4 horas se não estiver no Palco, e em 6 horas de qualquer jeito.
-3. **Quem só toca** vê a cifra completa. A resposta 2 não cita esse caso.
-4. **O líder vê o perfil e não edita.** O cadastro que o administrador já faz (ADR-0067) vale enquanto o músico não compartilha o próprio perfil.
+1. **As 4 a 6 horas são uma janela.** O convidado sai a partir de 4 horas se não estiver no Palco, e em 6 horas de qualquer jeito.
+2. **Quem só toca** vê a cifra completa. A resposta 2 não cita esse caso.
+3. **O líder vê o perfil e não edita.** O cadastro que o administrador já faz (ADR-0067) vale enquanto o músico não compartilha o próprio perfil.
 
 ### O que a implementação precisa resolver
 

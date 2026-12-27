@@ -3,7 +3,7 @@
 ## [docs] ADR-0038: funções e líderes da banda, com as respostas do dono (2026-12-27)
 
 - Os nove pontos em aberto foram decididos: função junto com a agenda, tabela de funções, Palco pela função, quem pode o quê entre os líderes e convidado temporário. No conflito vale o líder do evento.
-- O convite do líder de louvor ou do evento já aprova a entrada, e o convidado sai de 4 a 6 horas depois do evento.
+- O convite do líder de louvor ou do evento, de uma pessoa e uso único, já aprova a entrada, e o convidado sai de 4 a 6 horas depois do evento.
 - Emendas também na ADR-0037 (convidado) e na ADR-0067 (tabela de funções). Nada implementado.
 
 ## [fix] E-006: cancelar o pedido de entrada na banda (2026-12-26)
