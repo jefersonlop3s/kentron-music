@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### claude/friendly-planck-7reo1r — melhorar o teste de partitura por stems
-- **Início**: 2026-12-26 21:32 (UTC) · **Última atualização**: 2026-12-27 03:02 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
-- **Demanda**: dono: "Melhorar o teste" (grafia e armadura, clave da voz, introdução).
-- **Paths sob edição**: `crates/mir_engine/src/cifra_harmonica.rs` (novo), `crates/mir_engine/src/lib.rs` (uma linha), `crates/mir_engine/examples/partitura_stems.rs`, `crates/notation_bundle/**` (clave), `crates/kentron_ffi/src/{bridge,frb_generated}.rs`, `apps/kentron_app/lib/src/rust/**` (bindings), `apps/kentron_app/lib/src/stage/audio_import_page.dart` (uma chamada), `docs/adr/0073-*` e índice (ID reservado), `docs/**`, `CHANGELOG.md`. **Nota à sessão do Cohere:** `bridge.rs`, bindings e `audio_import_page.dart` colidem; quem integrar por último regera os bindings.
-- **Status**: aguardando decisão do dono — regra de acorde no motor e ADR-0073 proposta prontas e testadas, sem commit
-- **PRs**: nenhum
-
 ### opencode/adocao-cohere-asr — ADR-0072 aceita: adotar Cohere Transcribe 2.0 Nano (ASR)
 - **Início**: 2026-12-26 14:08 (UTC) · **Última atualização**: 2026-12-27 02:19 (UTC)
 - **Repositórios**: app-music (`main` local; branch baseada em `77b76935` e publicada em `origin/opencode/adocao-cohere-asr`) · **Branches**: `opencode/adocao-cohere-asr` (worktree separado; commits `9c59b2ec`, `2e2fb88b`, `a37ac77c`, `ba7cc732`, `d77e32d1`, `5c6652d6`, `3638a76a`, `1c8c22ed`, `b0c810f8`, `cac8ba27`, `e5bfdb33`, `29d3b965`, `c7a14f0d`) · **Worktrees**: `app-music-wt-adocao-cohere-asr`
@@ -58,6 +50,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/friendly-planck-7reo1r — melhorar o teste de partitura por stems
+- **Concluído**: 2026-12-27 03:33 (UTC)
+- **Entregue**: ADR-0073 aceita pelo dono (2026-12-27) e implementada (`mir_engine::cifra_harmonica`, ponte e importação); clave no MusicXML. Na `main` local por fast-forward (`0ce4bd65`, `ee77f2c1`), **sem push**.
+- **Aberto**: o dono conferir a cifra pela tela e em músicas fora das quatro (atenção aos `maj7`); introduções e solos são o próximo passo, ainda não iniciados.
+- **Nota à sessão do Cohere:** `cifra_com_grade` ganhou `base_dir`; ao integrar, regerar os bindings.
 
 ### e012/convite-que-aprova — E-012 B0: complemento das respostas do dono (convite, fim do evento, funções prontas)
 - **Início**: 2026-12-27 03:27 (UTC) · **Concluído**: 2026-12-27 03:31 (UTC)
