@@ -2,7 +2,7 @@
 
 **Status**: **Aceito** pelo dono em 2026-12-15 ("ADR-0038, aceita"); proposto em 2026-12-14 e ampliado no mesmo dia com a regra dos vários líderes. As **regras** são do dono, ditas em conversa e transcritas abaixo. O aceite de 2026-12-15 cobriu as regras e a Decisão (itens 1 a 3). **Os nove pontos que ficaram em aberto foram respondidos pelo dono em 2026-12-27: ver a emenda 2.** Função por evento e por música e liderança plural ainda não foram implementadas.
 **Emenda 1 (decisão do dono, 2026-12-25):** só nomes de tela. “Líder” continua sendo a função desta ADR; o aparelho que hospeda a sessão passa a aparecer como **“Aparelho principal”**, e quem o substitui, como **“Reserva”**. Regras, código e protocolo não mudam. Detalhe na [ADR-0067](0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md), emenda 1.
-**Emenda 2 (decisão do dono, 2026-12-27):** as respostas aos nove pontos, na seção “Emenda 2”.
+**Emenda 2 (decisão do dono, 2026-12-27):** as respostas aos nove pontos e o complemento do mesmo dia, na seção “Emenda 2”.
 **Data**: 2026-12-14
 **Repositório(s) afetado(s)**: kentron-music
 **Épicos**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md) · [E-012 · Banda](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md)
@@ -128,25 +128,39 @@ O que eu recomendo para cada ponto, para o dono responder de uma vez. **Em 2026-
 |---|---|---|
 | **Líder do grupo** | tudo | — |
 | **Vice do grupo** | tudo do líder; **nomear líderes com o ok do líder** | nomear sem esse ok |
-| **Líder de louvor ou musical** | a parte musical; **convidar músicos** | aprovar entrada e remover gente |
-| **Líder do evento** | definir as funções no evento e nas músicas dele; **convidar músicos** | — |
+| **Líder de louvor ou musical** | a parte musical; **convidar músicos**, que entram direto | aprovar pedido que não veio de convite dele; remover gente |
+| **Líder do evento** | definir as funções no evento e nas músicas dele; **convidar músicos**, que entram direto | aprovar pedido que não veio de convite dele |
 | **Responsável por uma área** | definir as funções dos músicos da área; os de agenda criam eventos e os de playlist montam playlists | agir fora da área |
 
 Uma pessoa pode acumular lideranças. Conduzir a sessão continua com quem tem essa capacidade no núcleo (ADR-0037, emenda 2).
+
+### Complemento do dono (2026-12-27)
+
+No mesmo dia, ele respondeu ao que a primeira versão desta emenda deixava a confirmar:
+
+| Assunto | Resposta do dono | O que fica valendo |
+|---|---|---|
+| Convite do líder | *"Entra direto, o convite do líder já vale como aprovação."* | Quem é convidado pelo líder de louvor ou pelo líder do evento **entra sem outra aprovação**. Muda a [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md), emenda 3. |
+| Vice | *"Era Vice mesmo que eu quis dizer."* | A linha do vice na tabela está confirmada. |
+| Saída do convidado | *"Fim do evento, de 4 a 6 horas após o termino real da agenda."* | O convidado sai da banda entre 4 e 6 horas depois do término real do evento. |
+| Funções prontas | *"Deixaremos opções prontas para funções, as mais conhecidas para o músico selecionar em seu perfil"* | A tabela de funções já vem preenchida, e **o músico escolhe as dele no próprio perfil**. |
+
+**Funções prontas (lista proposta, o dono ajusta):** voz, backing vocal, violão, guitarra, baixo, teclado, piano, bateria, percussão, saxofone, trompete, flauta, violino, ministro de louvor, diretor musical, regente, soprano, contralto, tenor e baixo (voz). O app já sugere seis: voz, violão, guitarra, teclado, baixo e bateria.
 
 ### Leituras minhas, a confirmar
 
 Não foram ditas pelo dono. Cada uma se confirma antes da fatia que depender dela.
 
-1. **"Você do grupo"**, no texto dele, foi lido como **"Vice do grupo"**: era a única linha da folha que tratava de não poder nomear.
-2. **Convidar não é aprovar.** O líder de louvor e o do evento chamam o músico, e a entrada segue com quem pode aprovar. Se o convite deles já valer como aprovação, muda a segurança do pareamento (ADR-0037).
+1. **O convite que aprova é para uma pessoa e vale uma vez.** O QR de hoje é reutilizável no prazo e não dá acesso sozinho, porque alguém aprova depois. Sem essa aprovação, a foto de um QR reutilizável deixaria qualquer um entrar. O QR para a banda inteira escanear continua pedindo aprovação.
+2. **As 4 a 6 horas são uma janela.** O convidado sai a partir de 4 horas se não estiver no Palco, e em 6 horas de qualquer jeito.
 3. **Quem só toca** vê a cifra completa. A resposta 2 não cita esse caso.
-4. **Ver e editar o perfil.** O líder vê e não edita, como na recomendação 5. O cadastro que o administrador já faz (ADR-0067) vale enquanto o músico não compartilha o próprio perfil.
+4. **O líder vê o perfil e não edita.** O cadastro que o administrador já faz (ADR-0067) vale enquanto o músico não compartilha o próprio perfil.
 
 ### O que a implementação precisa resolver
 
 - **Presença pelo Palco pode errar.** Quem tocou sem abrir o Palco apareceria como ausente. O app deve dizer o que sabe ("não entrou no Palco"), sem afirmar que a pessoa faltou.
-- **Fim do evento para o convidado.** Evento sem hora de fim não termina sozinho (ADR-0066), e um culto pode passar da hora. A saída automática precisa de um gatilho que não corte o convidado no meio de uma música.
+- **Término real do evento.** Evento sem hora de fim não termina sozinho (ADR-0066), e um culto pode passar da hora. Falta dizer de onde sai o término real nesses casos.
+- **Convite de quem não hospeda a sessão.** Hoje só o aparelho principal gera convite, e há um convite ativo por banda. O convite do líder precisa ser reconhecido pelo aparelho principal, com mais de um ativo, e a entrada precisa aparecer para a banda.
 - **O que fica com o convidado.** Falta decidir se as cifras recebidas continuam no aparelho dele depois da saída.
 - **Integrante sem função principal.** O campo hoje é opcional, e o padrão da resposta 1 depende dele.
 - **Função fora da tabela.** As funções hoje são texto livre. As já cadastradas entram na tabela, sem perder nenhuma.

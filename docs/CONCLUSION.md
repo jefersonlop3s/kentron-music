@@ -5,10 +5,10 @@
 **Status:** 🟢 decidido e registrado; nada implementado
 
 - **Registro:** [ADR-0038](adr/0038-funcao-do-musico-perfil-evento-e-lider.md), emenda 2, com as palavras do dono e a tabela de quem pode o quê. A folha de recomendações de 2026-12-15 vale onde ele não mudou.
-- **O que ele mudou:** no conflito entre líderes vale o do **evento**, e não o do grupo; o vice nomeia com o ok do líder; líder de louvor e líder do evento convidam músicos.
-- **O que ele acrescentou:** tabela de funções em Ajustes › Pessoas; função principal como padrão; recusa como ausência no evento; Palco pela função; convidado que sai da banda no fim do evento, com agradecimento.
-- **Outras ADRs:** a [0037](adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) ganhou a emenda 3 (o convidado é temporário) e a [0067](adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md), a emenda 2 (tabela de funções).
-- **Em aberto:** quatro leituras a confirmar e cinco questões de implementação, na emenda e no [PENDING](PENDING.md).
+- **O que ele mudou:** no conflito entre líderes vale o do **evento**, e não o do grupo; o vice nomeia com o ok do líder; líder de louvor e líder do evento convidam músicos, e o convite deles já aprova a entrada.
+- **O que ele acrescentou:** tabela de funções em Ajustes › Pessoas, com as mais conhecidas prontas; função principal como padrão; recusa como ausência no evento; Palco pela função; convidado que sai da banda de 4 a 6 horas depois do evento, com agradecimento.
+- **Outras ADRs:** a [0037](adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) ganhou a emenda 3 (o convidado é temporário e o convite do líder aprova) e a [0067](adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md), a emenda 2 (tabela de funções).
+- **Em aberto:** quatro leituras a confirmar e seis questões de implementação, na emenda e no [PENDING](PENDING.md).
 
 ## E-006 · Cancelar o pedido de entrada na banda (2026-12-26)
 
