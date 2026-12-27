@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### e012/funcoes-e-palco — E-012 B1: tabela de funções, função principal na agenda e Palco pela função
-- **Início**: 2026-12-27 06:16 (UTC) · **Última atualização**: 2026-12-27 06:16 (UTC)
+- **Início**: 2026-12-27 06:16 (UTC) · **Última atualização**: 2026-12-27 06:51 (UTC)
 - **Repositórios**: app-music · **Branches**: `e012/funcoes-e-palco` · **Worktrees**: `.claude/worktrees/e012-funcoes-e-palco`
 - **Demanda**: "Planeje para finalizar em uma única sessão em branch separada. Ao fim realize os testes em emulador e simulador mobile" (dono, 2026-12-27), sobre a ADR-0038, emenda 2
 - **Paths sob edição**: `crates/kentron_ffi/src/comunidade.rs`, `backup.rs` e `frb_generated.rs`; `apps/kentron_app/lib/src/rust/` (gerado); em `apps/kentron_app/lib/src/stage/`: `pessoa_page`, `comunidade_page`, `escala_da_agenda`, `agenda_editor_page`, `evento_da_agenda_page`, `agenda_page`, `home_page`, `banda_no_palco`, `library_page`, `song_reader_page`, `cifra_do_palco`, `preferencias_do_palco`, `ajustes_page` e telas novas de função; os ARBs de `packages/core_l10n`; `docs/adr/0038-*`, `docs/epics/E-012-*`, PENDING, CONCLUSION e CHANGELOG
-- **Status**: em andamento. Usa o `target/` do checkout principal por falta de disco (9,9 GB livres)
+- **Status**: aguardando decisão do dono sobre o merge. Quatro commits na branch (`6e195a06` a `657527e8`), com testes, medição de telas e provas no emulador Android e no simulador de iPhone verdes. O worktree usa o `target/` do checkout principal
 - **PRs**: nenhum
 
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
