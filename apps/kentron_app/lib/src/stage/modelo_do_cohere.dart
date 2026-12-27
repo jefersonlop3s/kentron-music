@@ -3,21 +3,27 @@ import 'dart:io';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
-/// O modelo **Cohere Transcribe 2.0 Nano** (ADR-0072): catálogo, download com
-/// retomada e remoção. Os sete arquivos vêm do repositório público
-/// `jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx` (Apache-2.0,
-/// revisão pinada) para `<raiz>/cohere/nano`.
+/// Os modelos **Cohere Transcribe 2.0** (ADR-0072): catálogo, download com
+/// retomada e remoção. O **Nano (450M)** fica em `<raiz>/cohere/nano` e é o
+/// padrão experimental em desktop e mobile; o **2B** fica em
+/// `<raiz>/cohere/2b` e é uma opção **somente desktop** (download de ~3 GB).
 ///
-/// A regra é a mesma do Whisper (ADR-0027): o app baixa para a pasta de dados,
-/// o Rust confere o sha256 de cada arquivo e só então promove do `.part`.
+/// Os pesos vêm dos repositórios públicos próprios no Hugging Face (revisões
+/// pinadas, Apache-2.0) e o Rust confere o sha256 de cada arquivo antes de
+/// promover o `.part` — o mesmo padrão do Whisper e do separador (ADR-0027).
 
-/// O catálogo, com o estado de instalação de cada arquivo.
+/// O catálogo do Cohere Nano, com o estado de instalação de cada arquivo.
 Future<List<ArquivoCohere>> arquivosDoCohereNano({String? raiz}) =>
     arquivosCohereNano(raiz: raiz ?? raizDoApp());
 
-/// `true` quando os sete arquivos estão presentes (sem conferir hash — quem
-/// confere é o instalador; para saber o estado conferido use o catálogo).
-Future<bool> modeloCohereNanoPronto() => cohereNanoPronto(raiz: raizDoApp());
+/// O catálogo do Cohere 2B (desktop), com o estado de instalação de cada arquivo.
+Future<List<ArquivoCohere>> arquivosDoCohere2B({String? raiz}) =>
+    arquivosCohere2B(raiz: raiz ?? raizDoApp());
+
+/// `true` quando os sete arquivos do Nano estão presentes (sem conferir hash —
+/// quem confere é o instalador; para saber o estado conferido use o catálogo).
+Future<bool> modeloCohereNanoPronto() =>
+    cohereNanoPronto(raiz: raizDoApp());
 
 /// Progresso do download em bytes.
 typedef AoProgredirCohere = void Function(int recebidos, int total);
@@ -37,9 +43,40 @@ Future<void> baixarModeloCohereNano({
   String? raiz,
   InstaladorCohere? instalar,
   Future<List<ArquivoCohere>> Function()? catalogo,
-}) async {
+}) {
   final base = raiz ?? raizDoApp();
-  final arquivos = await (catalogo ?? () => arquivosDoCohereNano(raiz: base))();
+  return _baixarModeloCohere(
+    base: base,
+    aoProgredir: aoProgredir,
+    instalar: instalar ?? _instalarNanoPelaPonte,
+    catalogo: catalogo ?? () => arquivosDoCohereNano(raiz: base),
+  );
+}
+
+/// Baixa e instala o conjunto Cohere 2B (desktop, ~3 GB), com a mesma
+/// retomada e sha256 do Nano.
+Future<void> baixarModeloCohere2B({
+  AoProgredirCohere? aoProgredir,
+  String? raiz,
+  InstaladorCohere? instalar,
+  Future<List<ArquivoCohere>> Function()? catalogo,
+}) {
+  final base = raiz ?? raizDoApp();
+  return _baixarModeloCohere(
+    base: base,
+    aoProgredir: aoProgredir,
+    instalar: instalar ?? _instalar2BPelaPonte,
+    catalogo: catalogo ?? () => arquivosDoCohere2B(raiz: base),
+  );
+}
+
+Future<void> _baixarModeloCohere({
+  required String base,
+  required InstaladorCohere instalar,
+  required Future<List<ArquivoCohere>> Function() catalogo,
+  AoProgredirCohere? aoProgredir,
+}) async {
+  final arquivos = await catalogo();
   final total = arquivos.fold<int>(0, (s, a) => s + a.bytes.toInt());
   var concluidos = arquivos
       .where((a) => a.instalado)
@@ -63,11 +100,7 @@ Future<void> baixarModeloCohereNano({
       // antes de instalar): tenta instalar antes de baixar tudo de novo.
       if (existente == arquivo.bytes.toInt()) {
         try {
-          await (instalar ?? _instalarPelaPonte)(
-            base,
-            parcial.path,
-            arquivo.nome,
-          );
+          await instalar(base, parcial.path, arquivo.nome);
           concluidos += arquivo.bytes.toInt();
           aoProgredir?.call(concluidos, total);
           continue;
@@ -123,11 +156,7 @@ Future<void> baixarModeloCohereNano({
           );
         }
         try {
-          await (instalar ?? _instalarPelaPonte)(
-            base,
-            parcial.path,
-            arquivo.nome,
-          );
+          await instalar(base, parcial.path, arquivo.nome);
         } on Object catch (erro) {
           if (erro.toString().contains('sha256') && await parcial.exists()) {
             await parcial.delete();
@@ -149,9 +178,22 @@ Future<void> baixarModeloCohereNano({
   }
 }
 
-Future<void> _instalarPelaPonte(String raiz, String arquivo, String nome) =>
-    instalarArquivoCohereNano(raiz: raiz, arquivo: arquivo, nome: nome);
+Future<void> _instalarNanoPelaPonte(
+  String raiz,
+  String arquivo,
+  String nome,
+) => instalarArquivoCohereNano(raiz: raiz, arquivo: arquivo, nome: nome);
+
+Future<void> _instalar2BPelaPonte(
+  String raiz,
+  String arquivo,
+  String nome,
+) => instalarArquivoCohere2B(raiz: raiz, arquivo: arquivo, nome: nome);
 
 /// Remove os sete arquivos do Cohere Nano (e parciais `.part`).
 Future<void> apagarModeloCohereNano({String? raiz}) =>
     removerModeloCohereNano(raiz: raiz ?? raizDoApp());
+
+/// Remove os sete arquivos do Cohere 2B (e parciais `.part`).
+Future<void> apagarModeloCohere2B({String? raiz}) =>
+    removerModeloCohere2B(raiz: raiz ?? raizDoApp());

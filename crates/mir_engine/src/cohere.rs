@@ -50,6 +50,8 @@ const N_MELS: usize = 128;
 const WIN_OFFSET: usize = (N_FFT - WIN_LENGTH) / 2;
 /// Atenuação de pré-ênfase (`preemphasis = 0.97`).
 const PREEMPHASIS: f32 = 0.97;
+/// Amplitude do dither de ruído branco determinístico (`dither = 1e-5`).
+const DITHER: f32 = 1e-5;
 /// Piso do log do mel (`2 ** -24`).
 const LOG_ZERO_GUARD: f32 = 5.960_464_5e-8;
 /// Tamanho máximo de um bloco de áudio (35 s).
@@ -74,16 +76,12 @@ const HOP_SECONDS: f32 = HOP_LENGTH as f32 / TAXA_MODELO as f32;
 const EOS_TOKEN_ID: u32 = 3;
 /// Comprimento máximo da geração (prompt + tokens gerados), como no config.
 const MAX_LENGTH: usize = 512;
-/// Camadas do decoder do Nano (4 GQA de 4 KV heads, head_dim 128).
-const DECODER_LAYERS: usize = 4;
 /// Heads do cache de cross-attention do encoder.
 const CROSS_HEADS: i64 = 8;
 /// Heads KV do self-attention do decoder.
 const DECODER_KV_HEADS: i64 = 4;
 /// Dimensão por head.
 const HEAD_DIM: i64 = 128;
-/// Dimensão achatada do hidden state do encoder que a cabeça de alinhamento lê.
-const ENCODER_HIDDEN: usize = 768;
 /// Prefixo do prompt `▁ <|startofcontext|> <|startoftranscript|> <|pnc|> <|verbatim|>`.
 const PROMPT_PREFIX: [i64; 5] = [13_764, 7, 4, 5, 221];
 /// Arquivos esperados na pasta do modelo (pesos fora do repo).
@@ -150,6 +148,58 @@ pub const ARQUIVOS: [ArquivoCohere; 7] = [
 #[must_use]
 pub fn url_arquivo(nome: &str) -> String {
     format!("https://huggingface.co/{REPO_PESOS}/resolve/{REVISAO_PESOS}/{nome}")
+}
+
+/// Conjunto opcional **Cohere Transcribe 2.0 (2B)** para desktop (ADR-0072):
+/// encoder int8 do Masterx com duas saídas extras (`timestamp_hidden` da
+/// camada 8 e `boundary_hidden` da camada 24), decoder int8 do Masterx,
+/// cabeça de alinhamento exportada por nós do oficial e tokenizadores
+/// oficiais. Repositório público próprio, revisão pinada, Apache-2.0.
+pub const REPO_PESOS_2B: &str = "jefersonlop3s/kentron-cohere-transcribe-2.0-onnx";
+pub const REVISAO_PESOS_2B: &str = "983209444f55a4858eb7e6fd99b48a92219ba639";
+
+pub const ARQUIVOS_2B: [ArquivoCohere; 7] = [
+    ArquivoCohere {
+        nome: ARQUIVO_ENCODER,
+        sha256: "014797590f73c58327ea975632eef13c78ad9147256fa64f4ace1e17a78449a2",
+        bytes: 3_456_725,
+    },
+    ArquivoCohere {
+        nome: "encoder_model_int8.onnx_data",
+        sha256: "0b7bc99e96c8d9cd1e338a0b98ade3255e6e9ad341d185c5d409e90a90631ca6",
+        bytes: 2_705_631_232,
+    },
+    ArquivoCohere {
+        nome: ARQUIVO_DECODER,
+        sha256: "85e9c0b29bd4a643c01768fdba48eb03a6d1702930913cadd437e617b7bafdfb",
+        bytes: 1_039_868,
+    },
+    ArquivoCohere {
+        nome: "decoder_model_merged_int8.onnx_data",
+        sha256: "43543310a7fc2dbf31b609c77975e75feeae5fdde45bfe67f8270397a21c73fa",
+        bytes: 201_428_992,
+    },
+    ArquivoCohere {
+        nome: ARQUIVO_ALINHAMENTO,
+        sha256: "763a15c817022e72e78bec518d1ffd38ce305098d219236054c937c08cdb1a0b",
+        bytes: 85_018_212,
+    },
+    ArquivoCohere {
+        nome: ARQUIVO_TOKENIZER,
+        sha256: "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5",
+        bytes: 1_816_684,
+    },
+    ArquivoCohere {
+        nome: ARQUIVO_TOKENIZER_ALINHAMENTO,
+        sha256: "f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587",
+        bytes: 1_639_617,
+    },
+];
+
+/// URL de download de um arquivo do conjunto 2B, na revisão pinada do HF.
+#[must_use]
+pub fn url_arquivo_2b(nome: &str) -> String {
+    format!("https://huggingface.co/{REPO_PESOS_2B}/resolve/{REVISAO_PESOS_2B}/{nome}")
 }
 
 /// Idioma do prompt (`pt`, `en`, `es` ou `auto`).
@@ -258,12 +308,137 @@ fn filtros_mel() -> &'static [f32] {
     })
 }
 
+/// MT19937 do PyTorch (`at::mt19937_engine`) — a mesma sequência de
+/// `torch.Generator().manual_seed(seed)` no CPU.
+struct Mt19937 {
+    estado: [u32; 624],
+    esquerda: usize,
+    proximo: usize,
+}
+
+impl Mt19937 {
+    fn novo(seed: u64) -> Self {
+        let mut estado = [0u32; 624];
+        estado[0] = seed as u32;
+        for j in 1..624 {
+            estado[j] = 1_812_433_253u32
+                .wrapping_mul(estado[j - 1] ^ (estado[j - 1] >> 30))
+                .wrapping_add(j as u32);
+        }
+        Self {
+            estado,
+            esquerda: 1,
+            proximo: 0,
+        }
+    }
+
+    fn girar(&mut self) {
+        for j in 0..227 {
+            let u = (self.estado[j] & 0x8000_0000) | (self.estado[j + 1] & 0x7fff_ffff);
+            let mut v = u >> 1;
+            if self.estado[j + 1] & 1 != 0 {
+                v ^= 0x9908_b0df;
+            }
+            self.estado[j] = self.estado[j + 397] ^ v;
+        }
+        for j in 227..623 {
+            let u = (self.estado[j] & 0x8000_0000) | (self.estado[j + 1] & 0x7fff_ffff);
+            let mut v = u >> 1;
+            if self.estado[j + 1] & 1 != 0 {
+                v ^= 0x9908_b0df;
+            }
+            self.estado[j] = self.estado[j - 227] ^ v;
+        }
+        let u = (self.estado[623] & 0x8000_0000) | (self.estado[0] & 0x7fff_ffff);
+        let mut v = u >> 1;
+        if self.estado[0] & 1 != 0 {
+            v ^= 0x9908_b0df;
+        }
+        self.estado[623] = self.estado[396] ^ v;
+        self.esquerda = 624;
+        self.proximo = 0;
+    }
+
+    fn proximo_u32(&mut self) -> u32 {
+        self.esquerda -= 1;
+        if self.esquerda == 0 {
+            self.girar();
+        }
+        let mut y = self.estado[self.proximo];
+        self.proximo += 1;
+        y ^= y >> 11;
+        y ^= (y << 7) & 0x9d2c_5680;
+        y ^= (y << 15) & 0xefc6_0000;
+        y ^= y >> 18;
+        y
+    }
+}
+
+/// `torch.randn(n, generator=torch.Generator().manual_seed(n))` no CPU de
+/// ponto flutuante, com a mesma Box-Muller em blocos de 16 do PyTorch.
+///
+/// Porta fiel de `at::native::templates::cpu::normal_fill<float>` (macOS
+/// arm64 usa a especialização escalar, sem AVX2) + `uniform_real<float>` +
+/// `NormalFill16`: os 24 bits de cada `random()` viram uniforme `[0, 1)`;
+/// `u1 = 1 - data[j]`, `u2 = data[j+8]`; a cauda redesenha os últimos 16.
+fn preencher_normal_pytorch(n: usize, seed: u64, saida: &mut [f32]) {
+    assert!(n >= 16, "normal_fill exige ao menos 16 amostras");
+    assert_eq!(saida.len(), n, "saída no tamanho pedido");
+    let mut gerador = Mt19937::novo(seed);
+    const MASCARA: u32 = (1 << 24) - 1;
+    const DIVISOR: f32 = 1.0 / (1u32 << 24) as f32;
+    let preencher = |gerador: &mut Mt19937, buf: &mut [f32]| {
+        for valor in buf.iter_mut() {
+            *valor = (gerador.proximo_u32() & MASCARA) as f32 * DIVISOR;
+        }
+    };
+    preencher(&mut gerador, saida);
+    let caixa = |buf: &mut [f32]| {
+        let mut out = [0.0f32; 16];
+        for j in 0..8 {
+            let u1 = 1.0f32 - buf[j];
+            let u2 = buf[j + 8];
+            let raio = (-2.0f32 * u1.ln()).sqrt();
+            let theta = (2.0f64 * std::f64::consts::PI * f64::from(u2)) as f32;
+            out[j] = raio * theta.cos();
+            out[j + 8] = raio * theta.sin();
+        }
+        buf.copy_from_slice(&out);
+    };
+    let mut i = 0usize;
+    while i + 16 <= n {
+        caixa(&mut saida[i..i + 16]);
+        i += 16;
+    }
+    if n % 16 != 0 {
+        let off = n - 16;
+        preencher(&mut gerador, &mut saida[off..]);
+        caixa(&mut saida[off..]);
+    }
+}
+
+/// O dither determinístico do frontend de referência: ruído branco normal
+/// com semente = quantidade de amostras do bloco, amplitude `1e-5`, somado
+/// ao waveform antes da pré-ênfase. Igual a `features()` do `transcribe.py`
+/// do bundle oficial (`torch.randn(count, generator=manual_seed(count))`).
+fn dither_deterministico(amostras: &[f32]) -> Vec<f32> {
+    let n = amostras.len();
+    let mut normais = vec![0.0f32; n];
+    preencher_normal_pytorch(n, n as u64, &mut normais);
+    amostras
+        .iter()
+        .zip(normais)
+        .map(|(amostra, normal)| *amostra + DITHER * normal)
+        .collect()
+}
+
 /// Extrai o log-mel normalizado de um bloco mono 16 kHz no formato `[T, 128]`
 /// (time-major, como o `input_features` do encoder). Devolve também os quadros
 /// válidos (`N / hop`), que mascaram o último quadro da STFT centralizada.
 ///
-/// O dither determinístico de 1e-5 do PyTorch fica desligado nesta fatia (a
-/// paridade de texto nas 5 faixas é o portão; ver o insight da ADR-0072).
+/// Aplica o **dither determinístico de 1e-5** do PyTorch (semente = número de
+/// amostras do bloco) antes da pré-ênfase, como o `features()` do bundle de
+/// referência.
 pub fn extrair_caracteristicas(amostras: &[f32]) -> Result<(Vec<f32>, usize), String> {
     if amostras.is_empty() {
         return Err("áudio vazio".to_owned());
@@ -273,11 +448,13 @@ pub fn extrair_caracteristicas(amostras: &[f32]) -> Result<(Vec<f32>, usize), St
         return Err("áudio curto demais (menos de 20 ms)".to_owned());
     }
     let n = amostras.len();
+    assert!(n >= 16, "áudio com menos de 16 amostras");
+    let waveform = dither_deterministico(amostras);
     let total_quadros = 1 + n / HOP_LENGTH;
     let mut pre = vec![0.0f32; n];
-    pre[0] = amostras[0];
+    pre[0] = waveform[0];
     for i in 1..n {
-        pre[i] = amostras[i] - PREEMPHASIS * amostras[i - 1];
+        pre[i] = waveform[i] - PREEMPHASIS * waveform[i - 1];
     }
     let janela = janela_hann();
     let mel = filtros_mel();
@@ -946,6 +1123,11 @@ pub struct CohereNano {
     alignment: Session,
     decodificador: Decodificador,
     alinhador: AlinhadorBpe,
+    /// Dimensões do `config.json` da pasta: Nano tem 4 camadas/768; 2B tem
+    /// 8 camadas/1280. O resto (8 cross heads, 4 KV heads, head_dim 128 e
+    /// vocabulário 16.384) é igual nas duas variantes.
+    decoder_layers: usize,
+    encoder_hidden: usize,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1128,12 +1310,29 @@ impl CohereNano {
         let alignment = abrir_sessao(&diretorio.join(ARQUIVO_ALINHAMENTO))?;
         let decodificador = Decodificador::carregar(&diretorio.join(ARQUIVO_TOKENIZER))?;
         let alinhador = AlinhadorBpe::carregar(&diretorio.join(ARQUIVO_TOKENIZER_ALINHAMENTO))?;
+        let config = std::fs::read_to_string(diretorio.join("config.json"))
+            .map_err(|e| format!("ler config.json do Cohere: {e}"))?;
+        let config: serde_json::Value = serde_json::from_str(&config)
+            .map_err(|e| format!("config.json do Cohere inválido: {e}"))?;
+        let decoder_layers = config["decoder_config"]["num_hidden_layers"]
+            .as_u64()
+            .ok_or("config.json do Cohere sem decoder_config.num_hidden_layers")?
+            as usize;
+        let encoder_hidden = config["encoder_config"]["hidden_size"]
+            .as_u64()
+            .ok_or("config.json do Cohere sem encoder_config.hidden_size")?
+            as usize;
+        if decoder_layers == 0 || encoder_hidden == 0 {
+            return Err("config.json do Cohere com dimensões zeradas".to_owned());
+        }
         Ok(Self {
             encoder,
             decoder,
             alignment,
             decodificador,
             alinhador,
+            decoder_layers,
+            encoder_hidden,
         })
     }
 
@@ -1189,6 +1388,8 @@ impl CohereNano {
     ) -> Result<(String, Vec<PalavraAsr>, Vec<String>), String> {
         let (feats, validos) = extrair_caracteristicas(amostras)?;
         let quadros = feats.len() / N_MELS;
+        let decoder_layers = self.decoder_layers;
+        let encoder_hidden = self.encoder_hidden;
         let erro = |e: ort::Error| format!("Cohere ONNX: {e}");
 
         let feat_t = TensorRef::from_array_view((
@@ -1215,9 +1416,9 @@ impl CohereNano {
             ));
         }
         let enc_quadros = dims_enc[1] as usize;
-        let mut cross_k: Vec<Vec<f32>> = Vec::with_capacity(DECODER_LAYERS);
-        let mut cross_v: Vec<Vec<f32>> = Vec::with_capacity(DECODER_LAYERS);
-        for i in 0..DECODER_LAYERS {
+        let mut cross_k: Vec<Vec<f32>> = Vec::with_capacity(decoder_layers);
+        let mut cross_v: Vec<Vec<f32>> = Vec::with_capacity(decoder_layers);
+        for i in 0..decoder_layers {
             for (sufixo, destino) in [("key", &mut cross_k), ("value", &mut cross_v)] {
                 let nome = format!("cross_attn.{i}.encoder.{sufixo}");
                 let (dims, dados) = saida_enc[nome.as_str()]
@@ -1244,7 +1445,7 @@ impl CohereNano {
                 .map_err(|e| format!("Cohere encoder {nome}: {e}"))?;
             if dims.len() != 3
                 || dims[1] as usize != enc_quadros
-                || dims[2] as usize != ENCODER_HIDDEN
+                || dims[2] as usize != encoder_hidden
             {
                 return Err(format!("Cohere encoder {nome}: forma inesperada {dims:?}"));
             }
@@ -1267,8 +1468,8 @@ impl CohereNano {
         tokens.push(idioma.token());
         let mut posicao = 0i64;
         let mut passado = 0usize;
-        let mut past_k: Vec<Vec<f32>> = vec![Vec::new(); DECODER_LAYERS];
-        let mut past_v: Vec<Vec<f32>> = vec![Vec::new(); DECODER_LAYERS];
+        let mut past_k: Vec<Vec<f32>> = vec![Vec::new(); decoder_layers];
+        let mut past_v: Vec<Vec<f32>> = vec![Vec::new(); decoder_layers];
         let mut gerados: Vec<u32> = Vec::new();
         let max_novos = MAX_LENGTH - prompt_len;
 
@@ -1292,7 +1493,7 @@ impl CohereNano {
                     "position_ids" => pos_t,
                     "cross_bias" => bias_t
                 ];
-                for i in 0..DECODER_LAYERS {
+                for i in 0..decoder_layers {
                     let ck = TensorRef::from_array_view((
                         vec![1i64, CROSS_HEADS, enc_quadros as i64, HEAD_DIM],
                         cross_k[i].as_slice(),
@@ -1342,9 +1543,9 @@ impl CohereNano {
                         melhor = i;
                     }
                 }
-                let mut nk = Vec::with_capacity(DECODER_LAYERS);
-                let mut nv = Vec::with_capacity(DECODER_LAYERS);
-                for i in 0..DECODER_LAYERS {
+                let mut nk = Vec::with_capacity(decoder_layers);
+                let mut nv = Vec::with_capacity(decoder_layers);
+                for i in 0..decoder_layers {
                     let nome_k = format!("present.{i}.decoder.key");
                     let (_, dk) = saida[nome_k.as_str()]
                         .try_extract_tensor::<f32>()
@@ -1388,12 +1589,12 @@ impl CohereNano {
                 TensorRef::from_array_view((vec![1i64, quadros as i64], mascara.as_slice()))
                     .map_err(erro)?;
             let ts_t = TensorRef::from_array_view((
-                vec![1i64, enc_quadros as i64, ENCODER_HIDDEN as i64],
+                vec![1i64, enc_quadros as i64, encoder_hidden as i64],
                 timestamp_hidden.as_slice(),
             ))
             .map_err(erro)?;
             let bd_t = TensorRef::from_array_view((
-                vec![1i64, enc_quadros as i64, ENCODER_HIDDEN as i64],
+                vec![1i64, enc_quadros as i64, encoder_hidden as i64],
                 boundary_hidden.as_slice(),
             ))
             .map_err(erro)?;
@@ -1479,6 +1680,47 @@ mod tests {
             let linha = &mel[m * N_FREQ_BINS..(m + 1) * N_FREQ_BINS];
             assert!(linha.iter().any(|&v| v > 0.0), "filtro mel {m} vazio");
         }
+    }
+
+    #[test]
+    fn dither_reproduz_o_torch_randn_deterministico() {
+        let mut normais = vec![0.0f32; 32];
+        preencher_normal_pytorch(32, 32, &mut normais);
+        // torch.randn(32, generator=torch.Generator().manual_seed(32))[:20]
+        let esperado: [f32; 20] = [
+            -1.7415627,
+            -0.36350328,
+            0.98032755,
+            -1.7387018,
+            0.35303178,
+            -0.20259109,
+            -0.5070606,
+            0.21246785,
+            -1.0659876,
+            0.70919484,
+            -0.32865965,
+            -0.2406186,
+            -0.33928964,
+            -1.3003176,
+            -1.3533561,
+            0.03485615,
+            -1.1846037,
+            -0.33475405,
+            1.4001311,
+            0.9906001,
+        ];
+        for (i, valor) in esperado.iter().enumerate() {
+            assert!(
+                (normais[i] - *valor).abs() <= 1e-6,
+                "normal[{i}] = {}, esperado {valor}",
+                normais[i]
+            );
+        }
+        let amostras = vec![0.0f32; 32];
+        let com_dither = dither_deterministico(&amostras);
+        assert_eq!(com_dither.len(), 32);
+        assert!((com_dither[0] - DITHER * -1.7415627).abs() < 1e-10);
+        assert_eq!(com_dither, dither_deterministico(&amostras));
     }
 
     #[test]

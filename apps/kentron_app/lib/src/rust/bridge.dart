@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `arquivo_cohere_por_nome`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `arquivo_cohere_por_nome`, `arquivos_cohere`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `cohere_faltando`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `instalar_arquivo_cohere`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `remover_modelo_cohere`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `transcrever_cohere_em`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
@@ -825,7 +825,7 @@ Future<ModeloWhisper> instalarModeloWhisper({
 Future<List<ArquivoCohere>> arquivosCohereNano({required String raiz}) =>
     RustLib.instance.api.crateBridgeArquivosCohereNano(raiz: raiz);
 
-/// Arquivos do conjunto que faltam em `<raiz>/cohere/nano`.
+/// Arquivos do conjunto Nano que faltam em `<raiz>/cohere/nano`.
 Future<List<String>> cohereNanoFaltando({required String raiz}) =>
     RustLib.instance.api.crateBridgeCohereNanoFaltando(raiz: raiz);
 
@@ -833,14 +833,12 @@ Future<List<String>> cohereNanoFaltando({required String raiz}) =>
 Future<bool> cohereNanoPronto({required String raiz}) =>
     RustLib.instance.api.crateBridgeCohereNanoPronto(raiz: raiz);
 
-/// Instala um arquivo do conjunto Cohere Nano já baixado: confere o sha256 do
-/// arquivo de origem contra o catálogo pinado e só então promove para
-/// `<raiz>/cohere/nano/<nome>` (criando subpastas como `alignment_tokenizer/`).
+/// Instala um arquivo do conjunto Cohere Nano já baixado: confere o sha256 e
+/// só então promove para `<raiz>/cohere/nano/<nome>`.
 ///
 /// # Errors
 ///
-/// Devolve erro quando o nome não é um dos sete do catálogo, a origem não
-/// existe, o sha256 não confere ou não é possível gravar.
+/// Nome fora do catálogo, origem ausente, sha256 divergente ou falha ao gravar.
 Future<void> instalarArquivoCohereNano({
   required String raiz,
   required String arquivo,
@@ -851,8 +849,7 @@ Future<void> instalarArquivoCohereNano({
   nome: nome,
 );
 
-/// Remove os arquivos do conjunto Cohere Nano (e parciais `.part`) dentro de
-/// `<raiz>/cohere/nano`. Nunca sai dessa pasta.
+/// Remove os arquivos do Cohere Nano (e `.part`) em `<raiz>/cohere/nano`.
 ///
 /// # Errors
 ///
@@ -860,18 +857,71 @@ Future<void> instalarArquivoCohereNano({
 Future<void> removerModeloCohereNano({required String raiz}) =>
     RustLib.instance.api.crateBridgeRemoverModeloCohereNano(raiz: raiz);
 
+/// O catálogo dos sete arquivos do conjunto Cohere 2.0 (2B, desktop), com URL
+/// na revisão pinada, hash e estado conferido por sha256.
+Future<List<ArquivoCohere>> arquivosCohere2B({required String raiz}) =>
+    RustLib.instance.api.crateBridgeArquivosCohere2B(raiz: raiz);
+
+/// Arquivos do conjunto Cohere 2B que faltam em `<raiz>/cohere/2b`.
+Future<List<String>> cohere2BFaltando({required String raiz}) =>
+    RustLib.instance.api.crateBridgeCohere2BFaltando(raiz: raiz);
+
+/// `true` quando todos os arquivos do conjunto Cohere 2B existem na pasta.
+Future<bool> cohere2BPronto({required String raiz}) =>
+    RustLib.instance.api.crateBridgeCohere2BPronto(raiz: raiz);
+
+/// Instala um arquivo do conjunto Cohere 2B já baixado (sha256 conferido).
+///
+/// # Errors
+///
+/// Nome fora do catálogo, origem ausente, sha256 divergente ou falha ao gravar.
+Future<void> instalarArquivoCohere2B({
+  required String raiz,
+  required String arquivo,
+  required String nome,
+}) => RustLib.instance.api.crateBridgeInstalarArquivoCohere2B(
+  raiz: raiz,
+  arquivo: arquivo,
+  nome: nome,
+);
+
+/// Remove os arquivos do Cohere 2B (e `.part`) em `<raiz>/cohere/2b`.
+///
+/// # Errors
+///
+/// Devolve erro quando algum arquivo não pode ser removido.
+Future<void> removerModeloCohere2B({required String raiz}) =>
+    RustLib.instance.api.crateBridgeRemoverModeloCohere2B(raiz: raiz);
+
 /// Transcreve um arquivo de áudio com o **Cohere Transcribe 2.0 Nano** local
 /// (ONNX int8 em `ort`), devolvendo texto, palavras com início/fim e avisos.
 ///
 /// # Errors
 ///
-/// Devolve erro quando o idioma não é pt/en/es, o áudio não abre, falta
+/// Devolve erro quando o idioma não é pt/en/es/auto, o áudio não abre, falta
 /// arquivo do conjunto em `<raiz>/cohere/nano` ou a inferência/alinhamento falha.
 Future<TranscricaoCohere> transcreverCohere({
   required String raiz,
   required String audio,
   required String idioma,
 }) => RustLib.instance.api.crateBridgeTranscreverCohere(
+  raiz: raiz,
+  audio: audio,
+  idioma: idioma,
+);
+
+/// Transcreve um arquivo de áudio com o **Cohere Transcribe 2.0 (2B)** local
+/// (opcional desktop). Mesmo contrato do Nano, lendo `<raiz>/cohere/2b`.
+///
+/// # Errors
+///
+/// Devolve erro quando o idioma não é pt/en/es/auto, o áudio não abre, falta
+/// arquivo do conjunto em `<raiz>/cohere/2b` ou a inferência/alinhamento falha.
+Future<TranscricaoCohere> transcreverCohere2B({
+  required String raiz,
+  required String audio,
+  required String idioma,
+}) => RustLib.instance.api.crateBridgeTranscreverCohere2B(
   raiz: raiz,
   audio: audio,
   idioma: idioma,

@@ -3864,22 +3864,23 @@ pub struct ArquivoCohere {
     pub caminho: String,
 }
 
-/// Pasta canônica do modelo Cohere Nano dentro da pasta de dados do app.
-fn pasta_do_modelo_cohere(raiz: &str) -> std::path::PathBuf {
-    std::path::Path::new(raiz).join("cohere").join("nano")
+/// Pasta canônica de um modelo Cohere dentro da pasta de dados do app
+/// (`cohere/nano` ou `cohere/2b`).
+fn pasta_do_modelo_cohere(raiz: &str, variante: &str) -> std::path::PathBuf {
+    std::path::Path::new(raiz).join("cohere").join(variante)
 }
 
-fn arquivo_cohere_por_nome(nome: &str) -> Option<mir_engine::cohere::ArquivoCohere> {
-    mir_engine::cohere::ARQUIVOS
-        .iter()
-        .copied()
-        .find(|a| a.nome == nome)
+fn arquivo_cohere_por_nome(
+    catalogo: &[mir_engine::cohere::ArquivoCohere],
+    nome: &str,
+) -> Option<mir_engine::cohere::ArquivoCohere> {
+    catalogo.iter().copied().find(|a| a.nome == nome)
 }
 
 fn conferir_arquivo_cohere(caminho: &std::path::Path, esperado: &str) -> Result<(), String> {
     if !caminho.is_file() {
         return Err(format!(
-            "arquivo do Cohere Nano ausente em {} (sha256 {esperado})",
+            "arquivo do Cohere ausente em {} (sha256 {esperado})",
             caminho.display()
         ));
     }
@@ -3893,18 +3894,20 @@ fn conferir_arquivo_cohere(caminho: &std::path::Path, esperado: &str) -> Result<
     Ok(())
 }
 
-/// O catálogo dos sete arquivos do conjunto Cohere Nano, com URL, hash e
-/// estado de instalação (o mesmo `SHA256SUMS` do repositório público).
-#[must_use]
-pub fn arquivos_cohere_nano(raiz: String) -> Vec<ArquivoCohere> {
-    let pasta = pasta_do_modelo_cohere(&raiz);
-    mir_engine::cohere::ARQUIVOS
+fn arquivos_cohere(
+    raiz: &str,
+    variante: &str,
+    catalogo: &[mir_engine::cohere::ArquivoCohere],
+    url: fn(&str) -> String,
+) -> Vec<ArquivoCohere> {
+    let pasta = pasta_do_modelo_cohere(raiz, variante);
+    catalogo
         .iter()
         .map(|a| {
             let caminho = pasta.join(a.nome);
             ArquivoCohere {
                 nome: a.nome.to_owned(),
-                url: mir_engine::cohere::url_arquivo(a.nome),
+                url: url(a.nome),
                 sha256: a.sha256.to_owned(),
                 bytes: a.bytes,
                 instalado: conferir_arquivo_cohere(&caminho, a.sha256).is_ok(),
@@ -3914,65 +3917,53 @@ pub fn arquivos_cohere_nano(raiz: String) -> Vec<ArquivoCohere> {
         .collect()
 }
 
-/// Arquivos do conjunto que faltam em `<raiz>/cohere/nano`.
-#[must_use]
-pub fn cohere_nano_faltando(raiz: String) -> Vec<String> {
-    let pasta = pasta_do_modelo_cohere(&raiz);
-    mir_engine::cohere::ARQUIVOS
+fn cohere_faltando(
+    raiz: &str,
+    variante: &str,
+    catalogo: &[mir_engine::cohere::ArquivoCohere],
+) -> Vec<String> {
+    let pasta = pasta_do_modelo_cohere(raiz, variante);
+    catalogo
         .iter()
         .filter(|arquivo| !pasta.join(arquivo.nome).is_file())
         .map(|arquivo| arquivo.nome.to_owned())
         .collect()
 }
 
-/// `true` quando todos os arquivos do conjunto Cohere Nano existem na pasta.
-#[must_use]
-pub fn cohere_nano_pronto(raiz: String) -> bool {
-    cohere_nano_faltando(raiz).is_empty()
-}
-
-/// Instala um arquivo do conjunto Cohere Nano já baixado: confere o sha256 do
-/// arquivo de origem contra o catálogo pinado e só então promove para
-/// `<raiz>/cohere/nano/<nome>` (criando subpastas como `alignment_tokenizer/`).
-///
-/// # Errors
-///
-/// Devolve erro quando o nome não é um dos sete do catálogo, a origem não
-/// existe, o sha256 não confere ou não é possível gravar.
-pub fn instalar_arquivo_cohere_nano(
-    raiz: String,
-    arquivo: String,
-    nome: String,
+fn instalar_arquivo_cohere(
+    raiz: &str,
+    variante: &str,
+    catalogo: &[mir_engine::cohere::ArquivoCohere],
+    arquivo: &str,
+    nome: &str,
 ) -> Result<(), String> {
-    let esperado = arquivo_cohere_por_nome(&nome)
-        .ok_or_else(|| format!("arquivo desconhecido do conjunto Cohere Nano: {nome}"))?;
-    let origem = std::path::Path::new(&arquivo);
+    let esperado = arquivo_cohere_por_nome(catalogo, nome)
+        .ok_or_else(|| format!("arquivo desconhecido do conjunto Cohere ({variante}): {nome}"))?;
+    let origem = std::path::Path::new(arquivo);
     if !origem.is_file() {
         return Err(format!("arquivo para instalar não existe: {arquivo}"));
     }
-    let hash = hash_do_arquivo(&arquivo)?;
+    let hash = hash_do_arquivo(arquivo)?;
     if hash != esperado.sha256 {
         return Err(format!(
             "sha256 do arquivo Cohere {nome} não confere: {hash}, esperado {}",
             esperado.sha256
         ));
     }
-    let destino = pasta_do_modelo_cohere(&raiz).join(esperado.nome);
+    let destino = pasta_do_modelo_cohere(raiz, variante).join(esperado.nome);
     if origem != destino {
         promover_pesos(origem, &destino)?;
     }
     Ok(())
 }
 
-/// Remove os arquivos do conjunto Cohere Nano (e parciais `.part`) dentro de
-/// `<raiz>/cohere/nano`. Nunca sai dessa pasta.
-///
-/// # Errors
-///
-/// Devolve erro quando algum arquivo não pode ser removido.
-pub fn remover_modelo_cohere_nano(raiz: String) -> Result<(), String> {
-    let pasta = pasta_do_modelo_cohere(&raiz);
-    for a in &mir_engine::cohere::ARQUIVOS {
+fn remover_modelo_cohere(
+    raiz: &str,
+    variante: &str,
+    catalogo: &[mir_engine::cohere::ArquivoCohere],
+) -> Result<(), String> {
+    let pasta = pasta_do_modelo_cohere(raiz, variante);
+    for a in catalogo {
         let caminho = pasta.join(a.nome);
         if caminho.is_file() {
             std::fs::remove_file(&caminho)
@@ -4002,6 +3993,111 @@ pub fn remover_modelo_cohere_nano(raiz: String) -> Result<(), String> {
     Ok(())
 }
 
+/// O catálogo dos sete arquivos do conjunto Cohere Nano, com URL, hash e
+/// estado de instalação (o mesmo `SHA256SUMS` do repositório público).
+#[must_use]
+pub fn arquivos_cohere_nano(raiz: String) -> Vec<ArquivoCohere> {
+    arquivos_cohere(
+        &raiz,
+        "nano",
+        &mir_engine::cohere::ARQUIVOS,
+        mir_engine::cohere::url_arquivo,
+    )
+}
+
+/// Arquivos do conjunto Nano que faltam em `<raiz>/cohere/nano`.
+#[must_use]
+pub fn cohere_nano_faltando(raiz: String) -> Vec<String> {
+    cohere_faltando(&raiz, "nano", &mir_engine::cohere::ARQUIVOS)
+}
+
+/// `true` quando todos os arquivos do conjunto Cohere Nano existem na pasta.
+#[must_use]
+pub fn cohere_nano_pronto(raiz: String) -> bool {
+    cohere_nano_faltando(raiz).is_empty()
+}
+
+/// Instala um arquivo do conjunto Cohere Nano já baixado: confere o sha256 e
+/// só então promove para `<raiz>/cohere/nano/<nome>`.
+///
+/// # Errors
+///
+/// Nome fora do catálogo, origem ausente, sha256 divergente ou falha ao gravar.
+pub fn instalar_arquivo_cohere_nano(
+    raiz: String,
+    arquivo: String,
+    nome: String,
+) -> Result<(), String> {
+    instalar_arquivo_cohere(
+        &raiz,
+        "nano",
+        &mir_engine::cohere::ARQUIVOS,
+        &arquivo,
+        &nome,
+    )
+}
+
+/// Remove os arquivos do Cohere Nano (e `.part`) em `<raiz>/cohere/nano`.
+///
+/// # Errors
+///
+/// Devolve erro quando algum arquivo não pode ser removido.
+pub fn remover_modelo_cohere_nano(raiz: String) -> Result<(), String> {
+    remover_modelo_cohere(&raiz, "nano", &mir_engine::cohere::ARQUIVOS)
+}
+
+/// O catálogo dos sete arquivos do conjunto Cohere 2.0 (2B, desktop), com URL
+/// na revisão pinada, hash e estado conferido por sha256.
+#[must_use]
+pub fn arquivos_cohere_2b(raiz: String) -> Vec<ArquivoCohere> {
+    arquivos_cohere(
+        &raiz,
+        "2b",
+        &mir_engine::cohere::ARQUIVOS_2B,
+        mir_engine::cohere::url_arquivo_2b,
+    )
+}
+
+/// Arquivos do conjunto Cohere 2B que faltam em `<raiz>/cohere/2b`.
+#[must_use]
+pub fn cohere_2b_faltando(raiz: String) -> Vec<String> {
+    cohere_faltando(&raiz, "2b", &mir_engine::cohere::ARQUIVOS_2B)
+}
+
+/// `true` quando todos os arquivos do conjunto Cohere 2B existem na pasta.
+#[must_use]
+pub fn cohere_2b_pronto(raiz: String) -> bool {
+    cohere_2b_faltando(raiz).is_empty()
+}
+
+/// Instala um arquivo do conjunto Cohere 2B já baixado (sha256 conferido).
+///
+/// # Errors
+///
+/// Nome fora do catálogo, origem ausente, sha256 divergente ou falha ao gravar.
+pub fn instalar_arquivo_cohere_2b(
+    raiz: String,
+    arquivo: String,
+    nome: String,
+) -> Result<(), String> {
+    instalar_arquivo_cohere(
+        &raiz,
+        "2b",
+        &mir_engine::cohere::ARQUIVOS_2B,
+        &arquivo,
+        &nome,
+    )
+}
+
+/// Remove os arquivos do Cohere 2B (e `.part`) em `<raiz>/cohere/2b`.
+///
+/// # Errors
+///
+/// Devolve erro quando algum arquivo não pode ser removido.
+pub fn remover_modelo_cohere_2b(raiz: String) -> Result<(), String> {
+    remover_modelo_cohere(&raiz, "2b", &mir_engine::cohere::ARQUIVOS_2B)
+}
+
 fn idioma_cohere(idioma: &str) -> Result<mir_engine::cohere::Idioma, String> {
     match idioma.trim().to_lowercase().as_str() {
         "pt" => Ok(mir_engine::cohere::Idioma::Pt),
@@ -4014,33 +4110,29 @@ fn idioma_cohere(idioma: &str) -> Result<mir_engine::cohere::Idioma, String> {
     }
 }
 
-/// Transcreve um arquivo de áudio com o **Cohere Transcribe 2.0 Nano** local
-/// (ONNX int8 em `ort`), devolvendo texto, palavras com início/fim e avisos.
-///
-/// # Errors
-///
-/// Devolve erro quando o idioma não é pt/en/es/auto, o áudio não abre, falta
-/// arquivo do conjunto em `<raiz>/cohere/nano` ou a inferência/alinhamento falha.
-pub fn transcrever_cohere(
-    raiz: String,
-    audio: String,
-    idioma: String,
+fn transcrever_cohere_em(
+    raiz: &str,
+    variante: &str,
+    catalogo: &[mir_engine::cohere::ArquivoCohere],
+    audio: &str,
+    idioma: &str,
 ) -> Result<TranscricaoCohere, String> {
-    let idioma = idioma_cohere(&idioma)?;
+    let idioma = idioma_cohere(idioma)?;
     let caminho_audio = std::path::Path::new(audio.trim());
     if !caminho_audio.is_file() {
         return Err(format!("áudio não encontrado: {}", caminho_audio.display()));
     }
-    let faltando = cohere_nano_faltando(raiz.clone());
+    let faltando = cohere_faltando(raiz, variante, catalogo);
     if !faltando.is_empty() {
         return Err(format!(
-            "modelo Cohere Nano incompleto em {}: faltam {}",
-            pasta_do_modelo_cohere(&raiz).display(),
+            "modelo Cohere ({variante}) incompleto em {}: faltam {}",
+            pasta_do_modelo_cohere(raiz, variante).display(),
             faltando.join(", ")
         ));
     }
     let leitura = mir_engine::decode::abrir(caminho_audio)?;
-    let mut motor = mir_engine::cohere::CohereNano::carregar(&pasta_do_modelo_cohere(&raiz))?;
+    let mut motor =
+        mir_engine::cohere::CohereNano::carregar(&pasta_do_modelo_cohere(raiz, variante))?;
     let resultado = motor.transcrever(&leitura, idioma)?;
     Ok(TranscricaoCohere {
         texto: resultado.texto,
@@ -4055,6 +4147,48 @@ pub fn transcrever_cohere(
             .collect(),
         avisos: resultado.avisos,
     })
+}
+
+/// Transcreve um arquivo de áudio com o **Cohere Transcribe 2.0 Nano** local
+/// (ONNX int8 em `ort`), devolvendo texto, palavras com início/fim e avisos.
+///
+/// # Errors
+///
+/// Devolve erro quando o idioma não é pt/en/es/auto, o áudio não abre, falta
+/// arquivo do conjunto em `<raiz>/cohere/nano` ou a inferência/alinhamento falha.
+pub fn transcrever_cohere(
+    raiz: String,
+    audio: String,
+    idioma: String,
+) -> Result<TranscricaoCohere, String> {
+    transcrever_cohere_em(
+        &raiz,
+        "nano",
+        &mir_engine::cohere::ARQUIVOS,
+        &audio,
+        &idioma,
+    )
+}
+
+/// Transcreve um arquivo de áudio com o **Cohere Transcribe 2.0 (2B)** local
+/// (opcional desktop). Mesmo contrato do Nano, lendo `<raiz>/cohere/2b`.
+///
+/// # Errors
+///
+/// Devolve erro quando o idioma não é pt/en/es/auto, o áudio não abre, falta
+/// arquivo do conjunto em `<raiz>/cohere/2b` ou a inferência/alinhamento falha.
+pub fn transcrever_cohere_2b(
+    raiz: String,
+    audio: String,
+    idioma: String,
+) -> Result<TranscricaoCohere, String> {
+    transcrever_cohere_em(
+        &raiz,
+        "2b",
+        &mir_engine::cohere::ARQUIVOS_2B,
+        &audio,
+        &idioma,
+    )
 }
 
 /// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
@@ -6318,6 +6452,28 @@ mod tests {
             "o arquivo recusado não é apagado pela ponte"
         );
         let _ = std::fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn cohere_2b_catalogo_pinado_e_completo() {
+        let raiz =
+            std::env::temp_dir().join(format!("kentron-cohere-2b-catalogo-{}", std::process::id()));
+        let raiz_txt = raiz.to_string_lossy().into_owned();
+        let catalogo = arquivos_cohere_2b(raiz_txt.clone());
+        assert_eq!(catalogo.len(), mir_engine::cohere::ARQUIVOS_2B.len());
+        assert_eq!(catalogo.iter().map(|a| a.bytes).sum::<u64>(), 3_000_031_330);
+        for a in &catalogo {
+            assert!(
+                a.url.starts_with(
+                    "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/"
+                ),
+                "URL fora da revisão pinada: {}",
+                a.url
+            );
+            assert!(!a.instalado);
+            assert_eq!(a.sha256.len(), 64);
+        }
+        assert!(!cohere_2b_pronto(raiz_txt));
     }
 
     #[test]
