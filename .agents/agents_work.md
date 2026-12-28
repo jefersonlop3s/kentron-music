@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/cohere-validacao-dono — registrar validação do dono no E-008/Cohere
+- **Início**: 2026-12-28 23:50 (UTC) · **Última atualização**: 2026-12-28 23:50 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/cohere-validacao-dono` · **Worktrees**: nenhum
+- **Demanda**: dono (2026-12-28): *"Isso aqui eu já fiz... Funcionou muito bem"* sobre os resíduos do Cohere no PENDING: download de 699 MB pelo botão no aparelho, timestamp em voz cantada e gate em repertório maior.
+- **Paths sob edição**: `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/adr/0072-cohere-transcribe-como-asr-do-produto.md`, `docs/epics/E-008-transcricao-de-letra-cantada-asr.md`, `docs/insights/2026-12-26-cohere-nano-onnx-masterx-timestamps.md`, `CHANGELOG.md`.
+- **Status**: em andamento — registrar a validação qualitativa do dono sem inventar números e separar os resíduos que seguem abertos.
+- **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
