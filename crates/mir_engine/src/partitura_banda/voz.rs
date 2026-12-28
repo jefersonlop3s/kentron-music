@@ -181,7 +181,7 @@ fn na_oitava_do_trecho(notas: &mut [NotaPolifonica]) {
 }
 
 /// Lê a melodia do stem vocal.
-pub(super) fn melodia(audio: &Audio) -> Vec<NotaPolifonica> {
+pub(crate) fn melodia(audio: &Audio) -> Vec<NotaPolifonica> {
     // Metade da taxa basta para a voz e custa um quarto.
     let amostras: Vec<f32> = audio
         .amostras

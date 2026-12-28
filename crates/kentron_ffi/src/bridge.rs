@@ -2246,11 +2246,67 @@ fn notas_para_a_cifra(
         Ok(Notas {
             soltas,
             baixo: baixo_da_mixagem(),
+            voz: Vec::new(),
         })
     };
     ler()
         .map_err(|erro| eprintln!("cifra pelas notas indisponível: {erro}"))
         .ok()
+}
+
+/// As opções da análise de uma gravação da biblioteca: com os stems dela já
+/// separados, o detector de acordes não ouve a bateria.
+fn opts_da_gravacao(
+    base_dir: &str,
+    caminho: &std::path::Path,
+    acidentes: &str,
+) -> mir_engine::Opts {
+    let mut opts = opts_com_grafia(acidentes);
+    opts.stems = mir_engine::hash::hash_arquivo(caminho)
+        .ok()
+        .map(|hash| std::path::Path::new(base_dir).join("stems").join(hash));
+    opts
+}
+
+/// A análise salva pode ser anterior à separação, com a bateria dentro dos
+/// acordes: com os stems prontos, eles são ouvidos de novo sem ela. O resto da
+/// análise (andamento, compasso e tom escolhidos) fica como está. `None` sem
+/// stems ou quando a gravação não abre.
+fn ouvir_sem_bateria(
+    base_dir: &str,
+    caminho: &std::path::Path,
+    resumo: &ResumoAnalise,
+) -> Option<ResumoAnalise> {
+    // A preferência de acidentes já está nos nomes que a análise gravou.
+    let acidentes = match acidentes_do_resumo(resumo) {
+        mir_engine::chords::Acidentes::Sustenidos => "sustenidos",
+        mir_engine::chords::Acidentes::Bemois => "bemois",
+    };
+    let opts = opts_da_gravacao(base_dir, caminho, acidentes);
+    if !opts.stems.as_ref()?.join("manifest.json").is_file() {
+        return None;
+    }
+    let audio = mir_engine::decode::abrir(caminho).ok()?;
+    let relatorio = mir_engine::analyze(&audio, &opts);
+    let ouvido = resumo_de_analise(&relatorio, resumo.hash_entrada.clone(), audio.metadados);
+    let mut novo = resumo.clone();
+    novo.acordes = ouvido.acordes;
+    Some(novo)
+}
+
+/// A grafia em que a análise salva foi escrita.
+fn acidentes_do_resumo(resumo: &ResumoAnalise) -> mir_engine::chords::Acidentes {
+    let com = |sinal: char| {
+        resumo
+            .acordes
+            .iter()
+            .any(|c| c.acorde.chars().skip(1).any(|letra| letra == sinal))
+    };
+    if com('#') && !com('b') {
+        mir_engine::chords::Acidentes::Sustenidos
+    } else {
+        mir_engine::chords::Acidentes::Bemois
+    }
 }
 
 /// O resumo salvo com os acordes revistos pelas notas. `None` mantém o resumo
@@ -2278,6 +2334,7 @@ fn rever_resumo(
         .collect();
     let revisao = rever(&Entrada {
         soltas: &notas.soltas,
+        voz: &notas.voz,
         baixo: &notas.baixo,
         ouvidos: &ouvidos,
         tom: Some(tom),
@@ -2293,19 +2350,7 @@ fn rever_resumo(
     if revisao.acordes.is_empty() {
         return None;
     }
-    // A preferência de acidentes já está nos nomes que a análise gravou.
-    let com = |sinal: char| {
-        resumo
-            .acordes
-            .iter()
-            .any(|c| c.acorde.chars().skip(1).any(|letra| letra == sinal))
-    };
-    let acidentes = if com('#') && !com('b') {
-        mir_engine::chords::Acidentes::Sustenidos
-    } else {
-        mir_engine::chords::Acidentes::Bemois
-    };
-    let grafia = grafia(Some(tom), acidentes);
+    let grafia = grafia(Some(tom), acidentes_do_resumo(resumo));
     let tonica_do_tom = resumo.fundida.as_ref().map(|e| usize::from(e.tonica));
     let mut revisto = resumo.clone();
     revisto.compasso.inicio_s = revisao.inicio_s;
@@ -2466,13 +2511,18 @@ fn gravar_cifra_no_bundle(
 ) -> Result<ResultadoDaCifra, String> {
     let titulo = bundle.title().to_owned();
     let preferido = bundle.song().metadata.get("preferred_key").cloned();
-    let revisto = bundle
+    let gravacao = bundle
         .versao()
         .gravacao()
         // Só a gravação que foi analisada: outro arquivo daria outras notas.
         .filter(|g| g.hash() == resumo.hash_entrada)
         .map(|g| std::path::Path::new(g.caminho()))
-        .filter(|caminho| caminho.is_file() && resumo.compasso.compasso_s > 0.0)
+        .filter(|caminho| caminho.is_file());
+    let ouvido =
+        gravacao.and_then(|caminho| ouvir_sem_bateria(&path.to_string_lossy(), caminho, resumo));
+    let resumo = ouvido.as_ref().unwrap_or(resumo);
+    let revisto = gravacao
+        .filter(|_| resumo.compasso.compasso_s > 0.0)
         .and_then(|caminho| {
             let baixo = || {
                 resumo
@@ -4692,7 +4742,7 @@ pub fn cifra_com_grade(
     // reanalisa o áudio para gerar a cifra e usava `Opts::default()` — com a
     // preferência em sustenidos a cifra saía `Db5` em G (visto no aparelho,
     // 2026-12-06). A análise da tela já usava `opts_com_grafia`; a geração não.
-    let opts = opts_com_grafia(&acidentes);
+    let opts = opts_da_gravacao(&base_dir, path, &acidentes);
     // Com o tempo das palavras transcritas, a letra cai no **segundo cantado**
     // (e no trecho dele); sem elas, o alinhamento por energia de sempre.
     let (mut relatorio, alinhadas) = if palavras.is_empty() {
@@ -4729,12 +4779,7 @@ pub fn cifra_com_grade(
     if mir_engine::cifra_harmonica::grade_serve(&relatorio.compasso) {
         let baixo = || mir_engine::cifra_harmonica::notas_do_baixo(&relatorio.linha_baixo);
         if let Some(notas) = notas_para_a_cifra(&base_dir, path, Some(&audio), baixo) {
-            mir_engine::cifra_harmonica::revisar(
-                &mut relatorio,
-                &notas.soltas,
-                &notas.baixo,
-                opts.acidentes,
-            );
+            mir_engine::cifra_harmonica::revisar(&mut relatorio, &notas, opts.acidentes);
         }
     }
     // Sem letra (“Deixar para depois”, transcrição que falhou), `montar` não tem
@@ -7586,6 +7631,7 @@ mod tests {
         let notas = Notas {
             soltas: vec![nota(55), nota(59), nota(62)],
             baixo: vec![nota(31)],
+            voz: Vec::new(),
         };
         let revisto = rever_resumo(&resumo, &notas).expect("há grade e notas");
         assert_eq!(revisto.acordes[0].acorde, "G");
@@ -8079,6 +8125,80 @@ mod tests {
         )
         .expect("editar sem análise");
         assert_eq!(dados.tom_preferido.as_deref(), Some("C"));
+    }
+
+    #[test]
+    fn a_analise_salva_antes_da_separacao_e_ouvida_de_novo_sem_a_bateria() {
+        const TAXA: u32 = 44_100;
+        let scratch = Scratch::new("sem-bateria");
+        let som = |parciais: &[(f32, f32)]| -> Vec<f32> {
+            (0..TAXA * 24)
+                .map(|i| {
+                    let t = i as f32 / TAXA as f32;
+                    parciais
+                        .iter()
+                        .map(|(hz, a)| a * (std::f32::consts::TAU * hz * t).sin())
+                        .sum()
+                })
+                .collect()
+        };
+        let gravar = |caminho: &std::path::Path, amostras: Vec<f32>| {
+            let audio = mir_engine::wav::Audio {
+                taxa: TAXA,
+                canais: 1,
+                amostras,
+                metadados: Default::default(),
+            };
+            mir_engine::wav::escrever(&audio, caminho).unwrap();
+        };
+        // Um teclado em si sem a terça e um tambor afinado em ré.
+        let teclado = som(&[(246.94, 0.08), (369.99, 0.08), (493.88, 0.06)]);
+        let tambor = som(&[(73.42, 0.3), (146.83, 0.3)]);
+        let base = std::path::PathBuf::from(scratch.base_dir());
+        std::fs::create_dir_all(&base).unwrap();
+        let musica = base.join("musica.wav");
+        gravar(
+            &musica,
+            teclado.iter().zip(&tambor).map(|(a, b)| a + b).collect(),
+        );
+        let hash = hash_do_arquivo(musica.to_str().unwrap()).unwrap();
+        let salva = resumo_de_analise(
+            &mir_engine::analyze(
+                &mir_engine::decode::abrir(&musica).unwrap(),
+                &mir_engine::Opts::default(),
+            ),
+            hash.clone(),
+            Default::default(),
+        );
+        assert!(salva.acordes.iter().any(|c| c.acorde.starts_with("Bm")));
+        assert!(
+            ouvir_sem_bateria(&scratch.base_dir(), &musica, &salva).is_none(),
+            "sem stems não há o que ouvir de novo"
+        );
+
+        let pasta = base.join("stems").join(hash);
+        std::fs::create_dir_all(&pasta).unwrap();
+        let silencio = vec![0.0; teclado.len()];
+        for (nome, amostras) in [
+            ("drums", &tambor),
+            ("other", &teclado),
+            ("bass", &silencio),
+            ("vocals", &silencio),
+            ("guitar", &silencio),
+            ("piano", &silencio),
+        ] {
+            gravar(&pasta.join(format!("{nome}.wav")), amostras.clone());
+        }
+        std::fs::write(pasta.join("manifest.json"), "{}").unwrap();
+
+        let nova = ouvir_sem_bateria(&scratch.base_dir(), &musica, &salva).unwrap();
+        assert!(!nova.acordes.is_empty());
+        assert!(
+            nova.acordes.iter().all(|c| !c.acorde.starts_with("Bm")),
+            "{:?}",
+            nova.acordes.iter().map(|c| &c.acorde).collect::<Vec<_>>()
+        );
+        assert_eq!(nova.bpm, salva.bpm);
     }
 
     #[test]

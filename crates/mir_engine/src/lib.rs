@@ -122,6 +122,9 @@ pub struct Opts {
     /// Peso do rastreador de batidas (ADR-0075). Sem ele, andamento e compasso
     /// saem só do DSP.
     pub batidas: Option<batidas::PesoDeBatidas>,
+    /// A pasta dos stems da gravação. Com eles, o detector de acordes ouve a
+    /// soma sem a bateria; sem eles, a mixagem.
+    pub stems: Option<std::path::PathBuf>,
 }
 
 impl Default for Opts {
@@ -134,6 +137,7 @@ impl Default for Opts {
             acidentes: crate::chords::Acidentes::Bemois,
             perfil_repertorio: PerfilRepertorio::Popular,
             batidas: None,
+            stems: None,
         }
     }
 }
@@ -407,9 +411,43 @@ pub fn analyze_com_com_audio(
         Some((ouvido, medida)) => compasso::GradeRitmica::do_rastreio(ouvido, medida),
         None => compasso::grade_ritmica(audio, tempo.bpm, drums_path),
     };
+    // O detector de acordes não ouve a bateria: um tambor afinado soa como nota
+    // e trocava a terça (`Bm` numa introdução em si maior). Com os stems, a
+    // harmonia é lida na soma dos outros; sem eles, na mixagem.
+    let sem_bateria = opts.stems.as_deref().and_then(|pasta| {
+        cifra_harmonica::sem_bateria(pasta)
+            .map_err(|erro| eprintln!("⚠ aviso: acordes ouvidos com a bateria ({erro})"))
+            .ok()
+            .flatten()
+    });
+    let sem_bateria = sem_bateria.map(|mut lido| {
+        // A cauda cortada da análise também sai daqui.
+        let fim = audio.amostras.len() as u64 * u64::from(lido.taxa) / u64::from(audio.taxa.max(1));
+        lido.amostras.truncate(fim as usize);
+        lido
+    });
+    let espectro_da_harmonia = sem_bateria
+        .as_ref()
+        .map(|lido| spectrum::Spectrogram::new(lido, opts.janela, opts.salto));
+    let (ouvido, espectro_ouvido) = match (&sem_bateria, &espectro_da_harmonia) {
+        (Some(lido), Some(espectro)) => (lido, espectro),
+        _ => (audio, spectro),
+    };
+    let croma_dos_acordes = espectro_da_harmonia
+        .as_ref()
+        .map(|espectro| espectro.chroma(ouvido.taxa));
+    let croma_dos_acordes = croma_dos_acordes.as_ref().unwrap_or(&chroma);
+    // Quando a terça é arbitrada pela melodia, ela também não vem da bateria.
+    let pela_melodia = || match &sem_bateria {
+        Some(lido) => chords::detect_com_melodia(
+            croma_dos_acordes,
+            Some(&melody::extrair(espectro_ouvido, lido.taxa)),
+        ),
+        None => chords::detect_com_melodia(&chroma, Some(&melodia)),
+    };
     // O baixo é lido **fora** do croma, antes dos acordes: o croma dobrou o
     // registro, e é o registro que separa `C` de `C/E` (ADR-0014, bloco 4).
-    let baixo = baixo::extrair(spectro, audio.taxa, Some(audio));
+    let baixo = baixo::extrair(espectro_ouvido, ouvido.taxa, Some(ouvido));
     // Com tom confiante no perfil popular, a cifra usa o detector expressivo
     // (ADR-0042: grade da cozinha, prior métrico suave, duração em tatum e
     // rejeição de passagem); sem grade ele cai no detector anterior. No perfil
@@ -418,27 +456,27 @@ pub fn analyze_com_com_audio(
     let mut chords = match (popular, tom_confiante(&tonalidade)) {
         (true, Some((tonica, menor))) => {
             let triades = chords::detect_triades_expressivo(
-                &chroma,
+                croma_dos_acordes,
                 tonica,
                 menor,
                 grade_ritmica.as_ref(),
                 Some(&baixo),
             );
             if triades.is_empty() {
-                chords::detect_com_melodia(&chroma, Some(&melodia))
+                pela_melodia()
             } else {
                 triades
             }
         }
         (_, Some((tonica, menor))) => {
-            let triades = chords::detect_triades(&chroma, tonica, menor);
+            let triades = chords::detect_triades(croma_dos_acordes, tonica, menor);
             if triades.is_empty() {
-                chords::detect_com_melodia(&chroma, Some(&melodia))
+                pela_melodia()
             } else {
                 triades
             }
         }
-        (_, None) => chords::detect_com_melodia(&chroma, Some(&melodia)),
+        (_, None) => pela_melodia(),
     };
     // O compasso de notação continua sendo medido no espectro/novidade; a
     // `GradeRitmica` acima é o relógio expressivo do caminho popular.
@@ -620,7 +658,7 @@ pub fn analyze_com_com_audio(
 
     // A **linha do baixo** (por quadro, com o gate de timbre), separada do
     // trecho de acorde: a inversão precisa da nota, não da maioria do segmento.
-    let linha_baixo = baixo.linha_com_espectro(Some((spectro, audio.taxa)));
+    let linha_baixo = baixo.linha_com_espectro(Some((espectro_ouvido, ouvido.taxa)));
 
     // F2b (2026-11-29): a melodia que VOLTA no instrumental e NOTA (musica, nao
     // palavra) -- o dono: "repito a melodia do canto, mas na guitarra".
@@ -905,5 +943,86 @@ mod tests {
         };
         aplicar_inversoes(&mut chords_vec, &[fraco], None);
         assert_eq!(chords_vec[0].acorde, "C");
+    }
+}
+
+#[cfg(test)]
+mod testes_sem_bateria {
+    use super::{Opts, analyze, wav};
+
+    const TAXA: u32 = 44_100;
+
+    fn som(parciais: &[(f32, f32)]) -> Vec<f32> {
+        (0..TAXA * 24)
+            .map(|i| {
+                let t = i as f32 / TAXA as f32;
+                parciais
+                    .iter()
+                    .map(|(hz, a)| a * (std::f32::consts::TAU * hz * t).sin())
+                    .sum()
+            })
+            .collect()
+    }
+
+    fn audio(amostras: Vec<f32>) -> wav::Audio {
+        wav::Audio {
+            taxa: TAXA,
+            canais: 1,
+            amostras,
+            metadados: Default::default(),
+        }
+    }
+
+    /// Um teclado em si sem a terça e um tambor afinado em ré, mais alto que ele.
+    #[test]
+    fn o_tambor_afinado_nao_vira_a_terca_do_acorde() {
+        let teclado = som(&[(246.94, 0.08), (369.99, 0.08), (493.88, 0.06)]);
+        let tambor = som(&[(73.42, 0.3), (146.83, 0.3)]);
+        let mix = audio(teclado.iter().zip(&tambor).map(|(a, b)| a + b).collect());
+
+        let pasta =
+            std::env::temp_dir().join(format!("kentron-sem-bateria-{}", std::process::id()));
+        std::fs::create_dir_all(&pasta).unwrap();
+        let silencio = vec![0.0; teclado.len()];
+        for (nome, amostras) in [
+            ("drums", &tambor),
+            ("other", &teclado),
+            ("bass", &silencio),
+            ("vocals", &silencio),
+            ("guitar", &silencio),
+            ("piano", &silencio),
+        ] {
+            let caminho = pasta.join(format!("{nome}.wav"));
+            wav::escrever(&audio(amostras.clone()), &caminho).unwrap();
+        }
+        std::fs::write(pasta.join("manifest.json"), "{}").unwrap();
+
+        let nomes = |opts: &Opts| -> Vec<String> {
+            analyze(&mix, opts)
+                .chords
+                .into_iter()
+                .map(|c| c.acorde)
+                .collect()
+        };
+        let com_a_bateria = nomes(&Opts::default());
+        let sem_ela = nomes(&Opts {
+            stems: Some(pasta.clone()),
+            ..Opts::default()
+        });
+        std::fs::remove_dir_all(&pasta).unwrap();
+
+        assert!(
+            com_a_bateria
+                .iter()
+                .any(|c| c.starts_with("Bm") || c.ends_with("/D")),
+            "o caso não reproduz o defeito: {com_a_bateria:?}"
+        );
+        assert!(
+            !sem_ela.is_empty()
+                && sem_ela
+                    .iter()
+                    .all(|c| c.starts_with('B') && !c.starts_with("Bm") && !c.ends_with("/D")),
+            "a bateria ainda decide o acorde: {sem_ela:?}"
+        );
     }
 }

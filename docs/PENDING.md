@@ -2,6 +2,20 @@
 
 ## Partitura da banda no app (2026-12-28)
 
+- [ ] **Cifra em dois modos.** Dono (2026-12-28): o simples é o padrão para todos
+  (acorde sem terça vira o acorde do grau no tom, ou de empréstimo modal); o
+  avançado mostra o `5`. A [ADR-0030](adr/0030-nomenclatura-de-acorde-por-tonalidade.md)
+  já tem os dois modos, mas o item 7 diz que `C5` não vira `C`: precisa de
+  emenda. Falta: o motor guardar os dois nomes (a cifra por compasso grava o
+  mesmo em `acorde` e `acorde_avancado`), a chave na tela e a regra do
+  empréstimo modal para fundamental fora do campo (sem medida).
+- [ ] **Sem separar os instrumentos, o detector ainda ouve a bateria.** O filtro
+  harmônico não a tira (medido em Pai Nosso). A terça continua protegida pela
+  regra do tom na cifra por compasso.
+- [ ] **A análise da tela não traz a terça pela melodia.** `detect_triades*`
+  (o caminho principal) não consulta `com_a_melodia`, que só vale no caminho
+  genérico. A cifra por compasso já cumpre a regra.
+
 - [x] **Desenhar a notação na tela** e marcar as barras (2026-12-28), com a
   `stand-engraver`. Registro em [CONCLUSION](CONCLUSION.md).
 - [ ] **Desenho da partitura: o que falta.** Não foi visto no celular do dono;

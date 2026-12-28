@@ -12,7 +12,9 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::chords::{self, Acidentes, ChordSegment, Grafia, OrigemDaTerca, Qualidade};
+use crate::chords::{
+    self, Acidentes, ChordSegment, FRACAO_DA_TERCA, Grafia, OrigemDaTerca, Qualidade,
+};
 use crate::compasso::Compasso;
 use crate::decode;
 use crate::pitch_polifonico::{self, Limiares};
@@ -23,6 +25,12 @@ use crate::wav::Audio;
 /// Stems em que se leem as notas do acorde.
 const STEMS_DA_HARMONIA: [&str; 3] = ["other", "piano", "guitar"];
 const STEM_DO_BAIXO: &str = "bass";
+const STEM_DA_VOZ: &str = "vocals";
+/// Fração da fundamental e da quinta a partir da qual os instrumentos tocam a
+/// terça; abaixo disso é resíduo.
+const TERCA_TOCADA: f32 = 0.1;
+/// Os stems que, somados, são a gravação sem a bateria.
+const STEMS_SEM_BATERIA: [&str; 5] = ["bass", "other", "vocals", "guitar", "piano"];
 
 /// Uma nota lida. `forca` é a amplitude das notas soltas; no baixo não pesa.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -58,6 +66,9 @@ pub struct Grade<'a> {
 /// O que se sabe da gravação.
 pub struct Entrada<'a> {
     pub soltas: &'a [Nota],
+    /// A melodia cantada: traz a terça que os instrumentos não tocam. Vazia sem
+    /// os stems, quando a voz já está nas notas soltas.
+    pub voz: &'a [Nota],
     pub baixo: &'a [Nota],
     pub ouvidos: &'a [Ouvido<'a>],
     /// Tom na convenção da tela (`Eb`, `Cm`).
@@ -338,6 +349,58 @@ fn faz_barra(qualidade: Qualidade, menor: bool, intervalo: usize) -> bool {
     }
 }
 
+/// Os graus do tom são contados na relativa maior.
+fn relativa_maior(tom: Option<(usize, bool)>) -> Option<usize> {
+    tom.map(|(t, menor)| if menor { (t + 3) % 12 } else { t })
+}
+
+/// O quinto grau do tom menor vem da escala harmônica: maior, para a cadência
+/// (`D#` em sol# menor). Na menor natural ele seria menor.
+fn dominante_do_tom_menor(tom: Option<(usize, bool)>, raiz: usize) -> bool {
+    tom.is_some_and(|(tonica, menor)| menor && raiz == (tonica + 7) % 12)
+}
+
+/// A terça que os instrumentos não tocam (quinta, o normal da guitarra) vem da
+/// voz; sem terça em camada nenhuma, o modo é o do tom (dono, 2026-12-02).
+/// `None` quando os instrumentos a tocam ou o tom não a decide.
+fn terca_de_fora(
+    entrada: &Entrada,
+    (de, ate): (f32, f32),
+    batida_s: f32,
+    raiz: usize,
+    soa: &[f32; 12],
+    tom: Option<(usize, bool)>,
+) -> Option<bool> {
+    let (menor, maior) = ((raiz + 3) % 12, (raiz + 4) % 12);
+    let tocada = soa[menor].max(soa[maior]);
+    if tocada > 0.0 && tocada >= TERCA_TOCADA * (soa[raiz] + soa[(raiz + 7) % 12]) {
+        return None;
+    }
+    let mut canta = [0.0f32; 12];
+    for n in entrada.voz {
+        let t = n.fim_s.min(ate) - n.inicio_s.max(de);
+        if t > 0.0 {
+            canta[usize::from(n.midi % 12)] += t;
+        }
+    }
+    let cantado: f32 = canta.iter().sum();
+    let piso = (FRACAO_DA_TERCA * cantado).max(batida_s / 2.0);
+    if canta[menor].max(canta[maior]) >= piso && canta[menor] != canta[maior] {
+        return Some(canta[menor] > canta[maior]);
+    }
+    if dominante_do_tom_menor(tom, raiz) {
+        return Some(false);
+    }
+    let grau = (raiz + 12 - relativa_maior(tom)?) % 12;
+    if [0, 5, 7].contains(&grau) {
+        Some(false)
+    } else if [2, 4, 9].contains(&grau) {
+        Some(true)
+    } else {
+        None
+    }
+}
+
 /// Das 24 tríades maiores e menores, a que melhor junta três indícios: o que
 /// soa, a nota do baixo e o que o detector ouviu. O tom só desempata, porque há
 /// acorde emprestado.
@@ -388,8 +451,7 @@ fn acorde_do_compasso(entrada: &Entrada, de: f32, ate: f32, batida_s: f32) -> Op
     // Sem baixo, a altura mais grave que dura um tempo faz as vezes dele.
     let grave = duram.iter().position(|&d| d >= batida_s).map(|m| m % 12);
     let tom = entrada.tom.and_then(crate::sheet::tom_do_rotulo);
-    // Os graus do tom são contados na relativa maior.
-    let relativa = tom.map(|(t, menor)| if menor { (t + 3) % 12 } else { t });
+    let relativa = relativa_maior(tom);
     let mut melhor: Option<(f32, usize, bool)> = None;
     let mut segunda = f32::MIN;
     for raiz in 0..12 {
@@ -413,14 +475,15 @@ fn acorde_do_compasso(entrada: &Entrada, de: f32, ate: f32, batida_s: f32) -> Op
                 } else {
                     [0, 5, 7].contains(&grau)
                 }
-            });
+            }) || (!menor && dominante_do_tom_menor(tom, raiz));
             if do_tom {
                 nota += 0.3;
             }
             if tempo_ouvido > 0.0 {
+                // Quinta e `sus` não têm terça: não votam em maior contra menor.
                 let concorda: f32 = ouvidos
                     .iter()
-                    .filter(|o| o.0 == raiz && e_menor(o.1) == menor)
+                    .filter(|o| o.0 == raiz && (!chords::tem_terca(o.1) || e_menor(o.1) == menor))
                     .map(|o| o.2)
                     .sum();
                 nota += 0.5 * concorda / tempo_ouvido;
@@ -435,6 +498,7 @@ fn acorde_do_compasso(entrada: &Entrada, de: f32, ate: f32, batida_s: f32) -> Op
         }
     }
     let (nota, raiz, menor) = melhor?;
+    let menor = terca_de_fora(entrada, (de, ate), batida_s, raiz, &soa, tom).unwrap_or(menor);
     let tríade = if menor {
         Qualidade::Menor
     } else {
@@ -480,12 +544,7 @@ pub fn grade_serve(compasso: &Compasso) -> bool {
 ///
 /// Devolve `false`, sem mexer em nada, quando a grade não serve ou não sai
 /// acorde nenhum.
-pub fn revisar(
-    relatorio: &mut Report,
-    soltas: &[Nota],
-    baixo: &[Nota],
-    acidentes: Acidentes,
-) -> bool {
+pub fn revisar(relatorio: &mut Report, notas: &Notas, acidentes: Acidentes) -> bool {
     let compasso = &relatorio.compasso;
     if !grade_serve(compasso) {
         return false;
@@ -505,8 +564,9 @@ pub fn revisar(
         })
         .collect();
     let revisao = rever(&Entrada {
-        soltas,
-        baixo,
+        soltas: &notas.soltas,
+        voz: &notas.voz,
+        baixo: &notas.baixo,
         ouvidos: &ouvidos,
         tom: Some(&tom),
         grade: Grade {
@@ -601,11 +661,26 @@ fn linha_do_baixo(audio: &Audio) -> Vec<Nota> {
     notas_do_baixo(&baixo.linha_com_espectro(Some((&espectro, audio.taxa))))
 }
 
+/// A melodia cantada no stem vocal.
+fn notas_da_voz(audio: &Audio) -> Vec<Nota> {
+    crate::partitura_banda::voz::melodia(audio)
+        .iter()
+        .map(|n| Nota {
+            inicio_s: n.inicio_s,
+            fim_s: n.fim_s,
+            midi: n.midi,
+            forca: n.amplitude,
+        })
+        .collect()
+}
+
 /// O que se leu da gravação para rever a cifra.
 #[derive(Debug, Clone, Default)]
 pub struct Notas {
     pub soltas: Vec<Nota>,
     pub baixo: Vec<Nota>,
+    /// Vazia quando as notas saíram da mixagem.
+    pub voz: Vec<Nota>,
 }
 
 /// Notas soltas e baixo lidos dos stems. `None` quando a gravação não tem os
@@ -630,7 +705,38 @@ pub fn notas_dos_stems(pasta: &Path, modelo: &Path) -> Result<Option<Notas>, Str
     Ok(Some(Notas {
         soltas,
         baixo: linha_do_baixo(&decode::abrir(&stem(STEM_DO_BAIXO))?),
+        voz: if stem(STEM_DA_VOZ).is_file() {
+            notas_da_voz(&decode::abrir(&stem(STEM_DA_VOZ))?)
+        } else {
+            Vec::new()
+        },
     }))
+}
+
+/// A gravação sem a bateria, somada dos stems: é o que o detector de acordes
+/// ouve, porque um tambor afinado soa como nota e troca a terça. `None` quando a
+/// separação não terminou.
+///
+/// # Errors
+///
+/// Stem ilegível.
+pub fn sem_bateria(pasta: &Path) -> Result<Option<Audio>, String> {
+    let stem = |nome: &str| pasta.join(format!("{nome}.wav"));
+    // O manifesto é o último arquivo que a separação escreve.
+    if !pasta.join("manifest.json").is_file()
+        || !STEMS_SEM_BATERIA.iter().all(|nome| stem(nome).is_file())
+    {
+        return Ok(None);
+    }
+    let [primeiro, outros @ ..] = STEMS_SEM_BATERIA;
+    let mut soma = decode::abrir(&stem(primeiro))?;
+    for nome in outros {
+        let lido = decode::abrir(&stem(nome))?;
+        for (amostra, outra) in soma.amostras.iter_mut().zip(&lido.amostras) {
+            *amostra += outra;
+        }
+    }
+    Ok(Some(soma))
 }
 
 #[cfg(test)]
@@ -649,7 +755,18 @@ mod testes {
 
     /// Os acordes de um compasso de 2 s em quatro tempos, como a tela os lê.
     fn cifra(tom: &str, baixo: &[Nota], soltas: &[Nota], ouvidos: &[Ouvido]) -> Vec<String> {
+        cifra_com_voz(tom, baixo, soltas, &[], ouvidos)
+    }
+
+    fn cifra_com_voz(
+        tom: &str,
+        baixo: &[Nota],
+        soltas: &[Nota],
+        voz: &[Nota],
+        ouvidos: &[Ouvido],
+    ) -> Vec<String> {
         let revisao = rever(&Entrada {
+            voz,
             soltas,
             baixo,
             ouvidos,
@@ -670,6 +787,7 @@ mod testes {
     /// A troca no meio de um compasso de 2 s, com este baixo.
     fn metades(baixo: &[Nota], ouvidos: &[Ouvido]) -> Option<(String, String)> {
         let entrada = Entrada {
+            voz: &[],
             soltas: &[],
             baixo,
             ouvidos,
@@ -705,6 +823,51 @@ mod testes {
         assert_eq!(primeiro_tempo(2.0, 0.5, 4, &trocas), Some(2.5));
         let divididas: Vec<f32> = (0..20).map(|c| 2.0 + 0.5 * c as f32).collect();
         assert_eq!(primeiro_tempo(2.0, 0.5, 4, &divididas), None);
+    }
+
+    #[test]
+    fn quinta_sem_voz_leva_o_modo_do_tom() {
+        // Si e fá#: o detector ouviu `Bm` num tambor afinado, o tom é si maior.
+        let quinta = [nota(0.0, 2.0, 59), nota(0.0, 2.0, 66)];
+        assert_eq!(cifra("B", &[], &quinta, &ouvido("Bm")), ["B"]);
+        // O quarto grau de sol# menor é menor, e a quinta não vale como maior.
+        let quinta = [nota(0.0, 2.0, 61), nota(0.0, 2.0, 68)];
+        assert_eq!(cifra("G#m", &[], &quinta, &ouvido("C#5")), ["C#m"]);
+        // Ré#5 em si maior é o terceiro grau: menor.
+        let quinta = [nota(0.0, 2.0, 63), nota(0.0, 2.0, 70)];
+        assert_eq!(cifra("B", &[], &quinta, &ouvido("D#5")), ["D#m"]);
+    }
+
+    #[test]
+    fn no_tom_menor_o_quinto_grau_sem_terca_e_maior() {
+        // Menor harmônica: a dominante de sol# menor é ré# maior.
+        let quinta = [nota(0.0, 2.0, 63), nota(0.0, 2.0, 70)];
+        assert_eq!(cifra("G#m", &[], &quinta, &ouvido("D#5")), ["D#"]);
+        // Tocada, a terça menor continua valendo.
+        let menor = [nota(0.0, 2.0, 63), nota(0.0, 2.0, 66), nota(0.0, 2.0, 70)];
+        assert_eq!(cifra("G#m", &[], &menor, &ouvido("D#m")), ["D#m"]);
+    }
+
+    #[test]
+    fn a_voz_traz_a_terca_que_a_guitarra_nao_toca() {
+        // Fá# cantado sobre ré#5: a voz traz a menor contra a dominante do tom.
+        let quinta = [nota(0.0, 2.0, 63), nota(0.0, 2.0, 70)];
+        let canto = [nota(0.0, 1.0, 66)];
+        assert_eq!(
+            cifra_com_voz("G#m", &[], &quinta, &canto, &ouvido("D#5")),
+            ["D#m"]
+        );
+        // Mi bemol cantado em dó maior.
+        let quinta = [nota(0.0, 2.0, 60), nota(0.0, 2.0, 67)];
+        let canto = [nota(0.0, 1.0, 63)];
+        assert_eq!(cifra_com_voz("C", &[], &quinta, &canto, &[]), ["Cm"]);
+    }
+
+    #[test]
+    fn a_terca_tocada_vale_mais_que_a_cantada() {
+        let acorde = [nota(0.0, 2.0, 60), nota(0.0, 2.0, 64), nota(0.0, 2.0, 67)];
+        let canto = [nota(0.0, 1.0, 63)];
+        assert_eq!(cifra_com_voz("C", &[], &acorde, &canto, &[]), ["C"]);
     }
 
     #[test]
@@ -804,6 +967,7 @@ mod testes {
     fn compassos_iguais_viram_um_trecho_e_a_introducao_entra() {
         let fundamental = [nota(0.0, 6.0, 36)];
         let revisao = rever(&Entrada {
+            voz: &[],
             soltas: &[],
             baixo: &fundamental,
             ouvidos: &[],

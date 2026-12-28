@@ -119,3 +119,47 @@ separar (de 69 para 65) e com 4/4 escolhido.
 
 O dono compara a cifra revista com a do detector em músicas fora das quatro,
 pela tela do app, e ouve os `maj7`.
+
+## Emenda (2026-12-28): a bateria fora dos acordes e a terça da voz
+
+Pedido do dono, ao ver `Bm` no começo de Pai Nosso: *"o detector de acordes não
+deve ler a bateria"*, e *"a terça maior ou menor acabamos por trazer da melodia
+quando não temos está definição no acorde"* (a regra é a
+[de 2026-12-02](../insights/2026-12-02-terca-pela-melodia-e-presets-por-parametros.md)).
+
+**A causa.** O teclado tocava si, fá# e dó#, sem terça; um tambor afinado em ré
+(74 e 148 Hz) soava 16 dB acima dele, o detector escrevia `Bm/D` e a revisão não
+tinha nota que o contrariasse.
+
+**O que muda**, onde esta ADR vale e na partitura da banda:
+
+1. Com os stems, o detector ouve a **soma dos outros, sem a bateria** (acordes,
+   inversão e, na cadeia, o tom fundido). A análise salva antes da separação é
+   ouvida de novo ao gerar a cifra.
+2. A terça que os instrumentos não tocam vem da **voz** (stem `vocals`).
+3. Sem terça em camada nenhuma, o modo é o do **tom**; a quinta e o `sus` do
+   detector deixam de contar como voto para maior.
+4. **No tom menor, o quinto grau é maior** (`D#` em sol# menor). Dono: *"Cadência,
+   mistura de escalas menor harmônica e menor natural, e por isso o quinto grau
+   soa maior"*.
+
+**Medido sobre as regras 2 a 4**, nas seis músicas, contra os compassos em que
+os instrumentos tocam a terça: o grau do tom acerta 97% (sempre maior acertaria
+59%), e a voz concorda nos 132 compassos com as duas. Os erros do grau estavam
+todos no quinto grau de Eu Navegarei; os 63 compassos de `D#` dela resolvem em
+`G#m`. Com a regra 4, 77 s dessa música passam de `D#m` a `D#`, e as outras
+cinco não mudam. A regra depende de o tom ser estimado como menor; a régua são
+as notas lidas pelo motor, e o empréstimo modal ficou sem medida (3 compassos).
+
+**Medido nas seis músicas do teste** (contra a versão anterior): Pai Nosso,
+Infinitamente Mais, Em Teus Braços e Quebrantado mudam 3% do tempo ou menos;
+Filho do Deus Vivo, 12%, quase tudo cor do acorde; Eu Navegarei, 41%, porque o
+tom passa de dó# menor para sol# menor (nenhum instrumento nem a voz tocam lá
+natural). Nas trocas entre maior e menor de Eu Navegarei com terça audível, a
+nova concorda em 11 e a antiga em 2; em 18 ninguém toca a terça.
+
+**Limites.** Sem separar, o detector continua ouvindo a bateria (o filtro
+harmônico não a tira: medido); a regra 3 cobre a troca de terça na cifra por
+compasso. A voz não é separada da fala da ministração: o piso é meio tempo. A
+regra de 2026-12-02 também diz que o acorde sem terça *"fica 5"*; o dono quer
+isso no modo avançado, com o simples como padrão (ainda não implementado).

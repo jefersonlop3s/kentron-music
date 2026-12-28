@@ -1,5 +1,12 @@
 # Changelog
 
+## [fix] A bateria não decide mais o acorde (2026-12-28)
+
+- Um tambor afinado podia virar a terça e trocar maior por menor (`Bm` no começo de uma música em si maior).
+- Com os instrumentos separados, os acordes são ouvidos sem a bateria, na cifra, na partitura e ao salvar a cifra da Biblioteca.
+- Quando os instrumentos tocam só a quinta, a terça vem da voz; sem voz, vale o tom da música.
+- Em tom menor, o acorde do quinto grau sem terça sai maior, como na cadência.
+
 ## [feat] A partitura é desenhada na tela (2026-12-28)
 
 - A tela da partitura mostra a notação: a grade inteira ou uma parte só, com a cifra e as marcas de cada trecho.

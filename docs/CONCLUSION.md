@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## 2026-12-28 · A bateria fora dos acordes e a terça pela voz
+
+`Bm` no começo de Pai Nosso vinha de um tambor afinado em ré. Com os stems, o
+detector passa a ouvir sem a bateria, e a terça que os instrumentos não tocam
+vem da voz ou, sem ela, do tom
+([ADR-0073, emenda](adr/0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md)).
+Depois, o quinto grau do tom menor passou a sair maior. Provado: 1245 testes Rust e o teste da ponte; partitura de Pai Nosso começa em
+`F#`, `B`, `G#m`; comparação nas seis músicas. **Não provado:** no celular, e de
+ouvido pelo dono.
+
 ## 2026-12-28 · A partitura desenhada na tela
 
 Pedido do dono: ver a partitura no app com biblioteca Rust sem GPL/AGPL.

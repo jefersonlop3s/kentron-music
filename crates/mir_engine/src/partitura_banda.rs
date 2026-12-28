@@ -15,7 +15,7 @@ mod leitura;
 mod pad;
 mod ritmo;
 mod trechos;
-mod voz;
+pub(crate) mod voz;
 
 use std::path::Path;
 
@@ -262,6 +262,7 @@ pub fn gerar(pedido: &Pedido, progresso: &dyn Fn(&str)) -> Result<Saida, Falha> 
     let audio = decode::abrir(pedido.musica)?;
     let opts = Opts {
         batidas: pedido.batidas.clone(),
+        stems: Some(pedido.stems.to_path_buf()),
         ..Opts::default()
     };
     let mut relatorio = crate::analyze(&audio, &opts);
@@ -411,6 +412,19 @@ pub fn gerar(pedido: &Pedido, progresso: &dyn Fn(&str)) -> Result<Saida, Falha> 
         )?);
     }
 
+    progresso("lendo a voz");
+    let vocais = decode::abrir(&stem("vocals"))?;
+    let lidas = voz::melodia(&vocais);
+    let cantadas: Vec<harmonia::Nota> = lidas
+        .iter()
+        .map(|n| harmonia::Nota {
+            inicio_s: n.inicio_s,
+            fim_s: n.fim_s,
+            midi: n.midi,
+            forca: n.amplitude,
+        })
+        .collect();
+
     // O acorde de cada compasso é a regra do motor, a mesma da cifra do app.
     let graves: Vec<harmonia::Nota> = baixo
         .iter()
@@ -437,6 +451,7 @@ pub fn gerar(pedido: &Pedido, progresso: &dyn Fn(&str)) -> Result<Saida, Falha> 
         .or(tom.as_deref());
     let entrada = Entrada {
         soltas: &soltas,
+        voz: &cantadas,
         baixo: &graves,
         ouvidos: &ouvidos,
         tom: tom_fundido,
@@ -557,10 +572,7 @@ pub fn gerar(pedido: &Pedido, progresso: &dyn Fn(&str)) -> Result<Saida, Falha> 
         volume: volume_por_compasso(&grave, &grade),
     });
 
-    progresso("lendo a voz");
-    let vocais = decode::abrir(&stem("vocals"))?;
     let cantados = leitura::compassos_cantados(&vocais.amostras, vocais.taxa, &grade);
-    let lidas = voz::melodia(&vocais);
     conferir(&vocais, &lidas, "voz")?;
     // Nos trechos sem canto o que o stem vocal traz é vazamento, e na
     // ministração é fala: nenhum dos dois se escreve.
