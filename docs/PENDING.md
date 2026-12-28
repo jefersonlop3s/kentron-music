@@ -6,17 +6,23 @@
   é `D`), *Mountain Climbing* (`D`, é `Gm`: o detector quase não ouve `Gm`) e
   *Ressuscita* (`D`, é `Bm`: ciclo e cadência concordam e o confronto não roda).
   *Meus Passos* passou de `Eb` a `Fm`, sem gabarito do dono.
-- [ ] **Acordes que a música não tem (17% do tempo em *Deus da Minha Vida*).**
+- [ ] **Acordes que a música não tem (14% do tempo em *Deus da Minha Vida*).**
   Contra a cifra do dono (`Dm7`, `Bb9(11+)`, `C9`, `G`): `Am` 11%, `F` 5%, `Gm`
   1%. As notas de cima de `Dm7` e `Bb9(11+)` formam outras tríades e o baixo não
   segura a fundamental; parte dos trechos não tem baixo lido. Também faltam o
   `C9` junto do `Dm7` no refrão (um acorde por compasso) e as extensões.
-- [ ] **Blues: dois pontos sem gabarito.** *Juke Joint Stomp* ainda ganha 4
-  compassos menores (terça menor fraca, sem a maior, e o detector sem afirmar
-  maior). No blues menor o V é maior e a terça menor é o `#9` (dono): *I Love You
-  More Than You'll Ever Know* sai com `Gm` onde pode ser `G7(#9)`, porque a
-  proteção da *blue note* não alcança o V do tom menor. Falta o motor reconhecer
-  o blues (não medido) e a cifra de uma dessas músicas.
+- [ ] **Blues: o que não tem gabarito.** *Juke Joint Stomp* é lida em `C` do
+  jeito que o app lê (sem a bateria); os acordes sugerem `G` (43% do tempo), o
+  que seria erro de tom, mas falta saber o tom da faixa.
+- [ ] **`V# → V → i` com choque.** Nos 7 casos medidos em tom menor não há terça
+  maior sozinha: 4 com as duas, 2 sem nenhuma, 1 menor. Em 4 deles (3 em *Still
+  Got the Blues*) o motor escreve o V menor; pela regra de palco do dono ali o V
+  é a tensão para o `i`. Sem regra no motor.
+- [ ] **Troca curta dentro do compasso.** O `E7 – F7 – E7` do turnaround (exemplo
+  do dono) não sai: a cifra escreve um acorde por compasso (ADR-0073), e a
+  partitura só divide em duas metades com o baixo firme em cada uma.
+- [ ] **A cifra não mostra as sétimas** que o arranjo tem (*Still Got the Blues*:
+  `Dm7`, `Cmaj7`, `Fmaj7`, `E7` saem como tríade).
 - [ ] **O `7(#9)` não existe no motor.** Onde as duas terças soam sobre um
   dominante, a cifra escreve maior ou menor.
 - [ ] **Cifra em dois modos.** Dono (2026-12-28): o simples é o padrão para todos

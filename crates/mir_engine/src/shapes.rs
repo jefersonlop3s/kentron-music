@@ -107,7 +107,7 @@ fn intervalos(sufixo: &str) -> Option<&'static [u8]> {
         "7sus4" => &[0, 5, 7, 10],
         "dim" | "°" => &[0, 3, 6],
         "dim7" | "°7" => &[0, 3, 6, 9],
-        "m7b5" | "ø" | "ø7" => &[0, 3, 6, 10],
+        "m7b5" | "m7(b5)" | "ø" | "ø7" => &[0, 3, 6, 10],
         "aug" | "+" => &[0, 4, 8],
         "5" => &[0, 7],
         "9" => &[0, 4, 7, 10, 14],
@@ -846,6 +846,11 @@ mod tests {
         // Dobrado acidente vira a grafia que se lê.
         assert_eq!(nomes("Cdim7"), ["C", "Eb", "Gb", "A"]);
         assert_eq!(nomes("G#aug"), ["G#", "B#", "E"]);
+    }
+
+    #[test]
+    fn o_meio_diminuto_com_parenteses_tem_diagrama() {
+        assert!(intervalos("m7(b5)") == intervalos("m7b5"));
     }
 
     #[test]

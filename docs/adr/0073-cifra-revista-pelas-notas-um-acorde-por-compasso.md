@@ -220,3 +220,26 @@ alcança o V do tom menor. A régua do IV e do V são as notas lidas pelo motor,
 regra 3 foi escolhida nessas mesmas músicas. O V ainda erra um em cada seis. A
 regra 3 só vale no tom menor; o `sus`, o diminuto e o empréstimo modal não foram
 tratados.
+
+## Emenda (2026-12-28): o meio-diminuto, e o que a medição anterior não viu
+
+**Meio-diminuto.** Medido em *Still Got the Blues* (Gary Moore): onde saía `Bm`,
+96% do que soava na quinta era fá, e a cifra publicada tem `Bm7(b5)`. A cifra por
+compasso passa a escrevê-lo quando a quinta diminuta soa no lugar da justa e a
+sétima soa, **só no grau em que o tom tem essa quinta** (o `ii` do menor, o `vii`
+do maior): fora dele ela é *blue note*. O detector por croma não muda. Nas 24
+músicas medidas, aparece em três: *Still Got the Blues* (`Bm7(b5)`, 9 trechos),
+*Abraça-me* (`F#m7(b5)`, 2) e *Meus Passos* (`Gm7(b5)`, 1), as duas últimas sem
+cifra para conferir.
+
+**O V menor no blues menor não é falha** (dono: *"se o acorde soa menor mesmo sem
+o solo, então é menor"*). Separando os instrumentos nessa música, o teclado e as
+cordas tocam sol sustenido em 6 das 8 cadências e sol natural nas 5 voltas
+`Am → V → Am`; o motor os acompanhou em 15 de 16 trechos claros. Fica aberto o
+`V# → V → i` (dono) quando as duas terças soam.
+
+**Correção dos números de blues e de *Deus da Minha Vida*.** A ferramenta de
+medição não criava o `manifest.json`, e o detector ouvia a bateria, o que o app
+não faz. Do jeito do app: *Deus da Minha Vida* fica com 14% do tempo fora da
+cifra do dono (não 17%); *Texas* não muda; *Juke Joint Stomp* é lida em `C`, e o
+9 → 13 acima, medido em `G`, não vale para o app.

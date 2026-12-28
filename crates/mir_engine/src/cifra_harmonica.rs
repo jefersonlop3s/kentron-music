@@ -285,7 +285,7 @@ pub fn primeiro_tempo(marcado: f32, batida_s: f32, batidas: u8, trocas: &[f32]) 
 
 /// Classe da fundamental e a qualidade de um nome de acorde.
 fn ler_nome(nome: &str) -> Option<(usize, Qualidade)> {
-    const QUALIDADES: [Qualidade; 13] = [
+    const QUALIDADES: [Qualidade; 14] = [
         Qualidade::Maior,
         Qualidade::Menor,
         Qualidade::Sete,
@@ -293,6 +293,7 @@ fn ler_nome(nome: &str) -> Option<(usize, Qualidade)> {
         Qualidade::MaiorSete,
         Qualidade::SusQuatro,
         Qualidade::Diminuto,
+        Qualidade::MeioDiminuto,
         Qualidade::Potencia,
         Qualidade::Seis,
         Qualidade::SusDois,
@@ -315,14 +316,14 @@ fn ler_nome(nome: &str) -> Option<(usize, Qualidade)> {
 fn e_menor(qualidade: Qualidade) -> bool {
     matches!(
         qualidade,
-        Qualidade::Menor | Qualidade::MenorSete | Qualidade::MenorNona
+        Qualidade::Menor | Qualidade::MenorSete | Qualidade::MenorNona | Qualidade::MeioDiminuto
     )
 }
 
 /// Os intervalos que fazem a cor; vazio na tríade e na potência.
 fn notas_da_cor(qualidade: Qualidade) -> &'static [usize] {
     match qualidade {
-        Qualidade::Sete | Qualidade::MenorSete => &[10],
+        Qualidade::Sete | Qualidade::MenorSete | Qualidade::MeioDiminuto => &[10],
         Qualidade::MaiorSete => &[11],
         Qualidade::Nona | Qualidade::MenorNona => &[2],
         Qualidade::SeteNona => &[10, 2],
@@ -351,7 +352,9 @@ fn cor_cabe(qualidade: Qualidade, raiz: usize, menor: bool, soa: &[f32; 12]) -> 
         Qualidade::MenorSete | Qualidade::MenorNona => menor,
         Qualidade::SusQuatro => nada_lido || parte(5) > parte(terca),
         Qualidade::SusDois => nada_lido || parte(2) > parte(terca),
-        Qualidade::Diminuto => menor && (nada_lido || parte(6) > parte(7)),
+        Qualidade::Diminuto | Qualidade::MeioDiminuto => {
+            menor && (nada_lido || parte(6) > parte(7))
+        }
         Qualidade::Maior | Qualidade::Menor | Qualidade::Potencia => false,
     }
 }
@@ -363,6 +366,7 @@ fn faz_barra(qualidade: Qualidade, menor: bool, intervalo: usize) -> bool {
     match qualidade {
         Qualidade::SusQuatro | Qualidade::SusDois => intervalo == 7,
         Qualidade::Diminuto => intervalo == 3 || intervalo == 6,
+        Qualidade::MeioDiminuto => matches!(intervalo, 3 | 6 | 10),
         _ => intervalo == terca || intervalo == 7 || notas_da_cor(qualidade).contains(&intervalo),
     }
 }
@@ -584,18 +588,35 @@ fn acorde_do_compasso(
             None => por_qualidade.push((q, t)),
         }
     }
-    let qualidade = por_qualidade
-        .iter()
-        .max_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|&(q, _)| q)
-        .filter(|&q| cor_cabe(q, raiz, menor, &soa))
-        .unwrap_or(tríade);
+    let qualidade = if menor && meio_diminuto(raiz, &soa, relativa) {
+        Qualidade::MeioDiminuto
+    } else {
+        por_qualidade
+            .iter()
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|&(q, _)| q)
+            .filter(|&q| cor_cabe(q, raiz, menor, &soa))
+            .unwrap_or(tríade)
+    };
     let baixo = tem_baixo
         .then(|| (0..12).max_by(|&a, &b| graves[a].total_cmp(&graves[b])))
         .flatten()
         .filter(|&b| faz_barra(qualidade, menor, (b + 12 - raiz) % 12));
     let confianca = ((nota - segunda) / nota.abs().max(f32::EPSILON)).clamp(0.0, 1.0);
     Some((novo(raiz, qualidade, baixo, confianca), ouvida))
+}
+
+/// Soam a quinta diminuta, no lugar da justa, e a sétima. **Só no grau em que o
+/// tom tem a quinta diminuta** (o sétimo da relativa maior: `ii` do menor,
+/// `vii` do maior): em outro, essa nota é a *blue note*.
+fn meio_diminuto(raiz: usize, soa: &[f32; 12], relativa: Option<usize>) -> bool {
+    let parte = |intervalo: usize| soa[(raiz + intervalo) % 12];
+    let piso = TERCA_TOCADA * (parte(0) + parte(3));
+    relativa.is_some_and(|tonica| (raiz + 12 - tonica) % 12 == 11)
+        && piso > 0.0
+        && parte(6) >= piso
+        && parte(7) <= 0.5 * parte(6)
+        && parte(10) >= piso
 }
 
 /// Um compasso antes de colar os iguais.
@@ -1096,6 +1117,33 @@ mod testes {
             cifra_de("Cm", &[CM, GM, CM, G, CM, GM, CM], &[]),
             ["Cm", "Gm", "Cm", "G", "Cm", "Gm", "Cm"]
         );
+    }
+
+    #[test]
+    fn a_quinta_diminuta_no_grau_do_tom_faz_o_meio_diminuto() {
+        // Si, ré, fá e lá em lá menor: o `ii` é meio-diminuto.
+        let soltas = [
+            nota(0.0, 2.0, 59),
+            nota(0.0, 2.0, 62),
+            nota(0.0, 2.0, 65),
+            nota(0.0, 2.0, 69),
+        ];
+        let baixo = [nota(0.0, 2.0, 35)];
+        assert_eq!(cifra("Am", &baixo, &soltas, &ouvido("Bm")), ["Bm7(b5)"]);
+    }
+
+    #[test]
+    fn a_quinta_diminuta_fora_do_grau_e_blue_note() {
+        // Mi bemol sobre lá menor, com a sétima: em lá menor o `i` não vira
+        // meio-diminuto.
+        let soltas = [
+            nota(0.0, 2.0, 57),
+            nota(0.0, 2.0, 60),
+            nota(0.0, 2.0, 63),
+            nota(0.0, 2.0, 67),
+        ];
+        let baixo = [nota(0.0, 2.0, 33)];
+        assert_eq!(cifra("Am", &baixo, &soltas, &ouvido("Am")), ["Am"]);
     }
 
     #[test]

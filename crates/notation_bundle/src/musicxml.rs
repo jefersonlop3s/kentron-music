@@ -248,6 +248,7 @@ fn sufixo_para_kind(sufixo: &str) -> Option<&'static str> {
         "maj7" => "major-seventh",
         "m7" => "minor-seventh",
         "dim7" => "diminished-seventh",
+        "m7(b5)" | "m7b5" => "half-diminished",
         "aug7" => "augmented-seventh",
         "sus4" => "suspended-fourth",
         "sus2" => "suspended-second",
@@ -397,6 +398,7 @@ fn kind_to_suffix(kind: &str) -> &'static str {
         "major-seventh" => "maj7",
         "minor-seventh" => "m7",
         "diminished-seventh" => "dim7",
+        "half-diminished" => "m7(b5)",
         "augmented-seventh" => "aug7",
         "suspended-fourth" => "sus4",
         "suspended-second" => "sus2",
@@ -1484,6 +1486,8 @@ mod tests {
         assert_eq!(kind_to_suffix("augmented"), "aug");
         assert_eq!(kind_to_suffix("dominant"), "7");
         assert_eq!(kind_to_suffix("major-seventh"), "maj7");
+        assert_eq!(kind_to_suffix("half-diminished"), "m7(b5)");
+        assert_eq!(sufixo_para_kind("m7(b5)"), Some("half-diminished"));
         assert_eq!(kind_to_suffix("minor-seventh"), "m7");
         assert_eq!(kind_to_suffix("suspended-fourth"), "sus4");
         assert_eq!(kind_to_suffix("power"), "5");

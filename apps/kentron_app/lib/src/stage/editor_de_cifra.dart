@@ -578,6 +578,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
     '6',
     'm6',
     'dim',
+    'm7(b5)',
     'aug',
     'sus2',
     'sus4',

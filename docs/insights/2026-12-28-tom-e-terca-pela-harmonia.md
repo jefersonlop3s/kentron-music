@@ -34,6 +34,25 @@ O motor trata a *blue note* só onde o campo espera maior. Em tom menor o campo
 espera o V menor, então o V de um blues menor ainda sai `Gm`. Falta reconhecer
 que a música é um blues (não medido). O motor também não tem a qualidade `7(#9)`.
 
+## O que o dono corrigiu, e *Still Got the Blues*
+
+Dono: o V menor no blues não é necessariamente erro; *"se o acorde soa menor mesmo
+sem o solo, então é menor"*, e no choque decide-se qual lado é arranjo, solo ou
+riff. A "falha aberta" do blues menor registrada acima não se sustenta como regra.
+
+Instrumento por instrumento (tom lido `Am`, sequência igual à publicada em
+[Hooktheory](https://www.hooktheory.com/theorytab/view/gary-moore/still-got-the-blues)):
+o teclado e as cordas tocam sol sustenido em 6 das 8 cadências para o `Am` e sol
+natural nas 5 voltas `Am → V → Am`; aos 2:41 e 3:00 a guitarra toca sol natural
+sobre o sol sustenido (*blue note*). O `Bm` da cifra era `Bm7(b5)`.
+
+Do palco, o `V# → V → i`. Nos 7 casos do conjunto em tom menor, nenhum tem terça
+maior sozinha: 4 as duas, 2 nenhuma, 1 menor.
+
+**Os números desta nota para *Deus da Minha Vida* e os blues foram medidos sem
+`manifest.json`** (o motor ouvia a bateria). Do jeito do app: *Deus* 14% fora da
+cifra do dono, *Juke* lida em `C`.
+
 ## Fontes
 
 - [Open Music Theory: Blues Harmony](https://viva.pressbooks.pub/openmusictheory/chapter/blues-harmony/)

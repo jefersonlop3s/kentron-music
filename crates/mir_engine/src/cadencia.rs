@@ -59,7 +59,9 @@ fn padroes() -> Vec<(&'static str, Vec<Grau>, f32)> {
 fn qualidade(tonica: usize, q: Qualidade, chave: usize) -> Grau {
     let grau = (tonica + 12 - chave % 12) % 12;
     match q {
-        Qualidade::Menor | Qualidade::MenorSete | Qualidade::Diminuto => (grau, Qualidade::Menor),
+        Qualidade::Menor | Qualidade::MenorSete | Qualidade::Diminuto | Qualidade::MeioDiminuto => {
+            (grau, Qualidade::Menor)
+        }
         _ => (grau, Qualidade::Maior),
     }
 }

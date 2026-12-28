@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] O meio-diminuto na cifra (2026-12-28)
+
+- Quando a quinta do acorde soa abaixada no grau do tom que pede isso, a cifra escreve `Bm7(b5)` em vez de `Bm`.
+- O diagrama, a partitura e o editor de cifra conhecem o acorde.
+
 ## [fix] O tom e o maior ou menor pela harmonia (2026-12-28)
 
 - Uma música em ré menor podia sair em fá, um acorde que ela nem toca; agora, entre dois tons parecidos, vale o que soa.

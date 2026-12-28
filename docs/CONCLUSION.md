@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## 2026-12-28 · O meio-diminuto, e o blues revisto
+
+Pedido do dono, depois da medição de *Still Got the Blues*: incluir o
+meio-diminuto e corrigir o registro. Entregue: a qualidade `m7(b5)` na cifra por
+compasso, no diagrama, na partitura, no MusicXML e no editor
+([ADR-0073, emenda](adr/0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md));
+a skill com a regra do dono para o blues, o `V# → V` e a medição por instrumento.
+Provado: `scripts/ci-local.sh` verde; o meio-diminuto medido em 24 músicas.
+**Não provado:** no celular, e de ouvido pelo dono.
+
 ## 2026-12-28 · O tom que soa e o maior ou menor pela harmonia
 
 Pedido do dono, com a cifra de *Deus da Minha Vida*: ré menor saía em `F`, e o

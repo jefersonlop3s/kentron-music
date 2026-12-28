@@ -25,6 +25,9 @@ pub enum Qualidade {
     MaiorSete,
     SusQuatro,
     Diminuto,
+    /// `m7(b5)` — o meio-diminuto: `Bm7(b5)` = B D F A. **Não é detectado** pelo
+    /// croma: a revisão pelas notas o escreve (`cifra_harmonica`).
+    MeioDiminuto,
     Potencia,
     /// `6` e `sus2` **não são detectados** — não estão em `QUALIDADES`. Existem
     /// como nome porque o mesmo conjunto de notas tem dois nomes legítimos e
@@ -53,6 +56,7 @@ impl Qualidade {
             Self::MaiorSete => "maj7",
             Self::SusQuatro => "sus4",
             Self::Diminuto => "dim",
+            Self::MeioDiminuto => "m7(b5)",
             Self::Potencia => "5",
             Self::Seis => "6",
             Self::SusDois => "sus2",
@@ -71,6 +75,7 @@ impl Qualidade {
             Self::MaiorSete => &[0, 4, 7, 11],
             Self::SusQuatro => &[0, 5, 7],
             Self::Diminuto => &[0, 3, 6],
+            Self::MeioDiminuto => &[0, 3, 6, 10],
             Self::Potencia => &[0, 7],
             Self::Seis => &[0, 4, 7, 9],
             Self::SusDois => &[0, 2, 7],
@@ -606,6 +611,7 @@ pub fn extensoes(
         Qualidade::SusQuatro => &[5],
         Qualidade::SusDois => &[2],
         Qualidade::Diminuto => &[6],
+        Qualidade::MeioDiminuto => &[6, 10],
         _ => &[],
     };
     let mut extensoes: Vec<Extensao> = qualidade

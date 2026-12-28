@@ -43,6 +43,14 @@ fn o_que_dois_acordes_tem_em_comum_fica_na_mesma_altura() {
 }
 
 #[test]
+fn o_meio_diminuto_tem_as_quatro_notas() {
+    let notas = notas_do_acorde("Bm7(b5)").unwrap();
+    let mut classes: Vec<u8> = notas.iter().map(|m| m % 12).collect();
+    classes.sort_unstable();
+    assert_eq!(classes, [2, 5, 9, 11]);
+}
+
+#[test]
 fn no_solo_vale_a_altura_que_acabou_de_subir() {
     // A primeira nota continua forte quando a segunda ataca.
     let mut quadros = vec![[0.0f32; SOLO_ALTURAS]; 16];

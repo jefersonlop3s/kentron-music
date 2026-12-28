@@ -19,6 +19,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pasta = args.next().ok_or("faltou a pasta dos stems")?;
     let pesos = args.next().ok_or("faltou o caminho dos pesos")?;
     let pasta = Path::new(&pasta);
+    // Sem o manifesto o motor ouve a bateria, e a medida sai diferente do app.
+    if !pasta.join("manifest.json").is_file() {
+        return Err("falta manifest.json na pasta dos stems (echo '{}' > manifest.json)".into());
+    }
     let audio = decode::abrir(Path::new(&musica))?;
     let modelo = Path::new("apps/kentron_app/assets/models").join(batidas::PESOS_ARQUIVO);
     let opts = Opts {
