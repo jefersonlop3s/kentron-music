@@ -1,3 +1,5 @@
+import 'dart:convert' show utf8;
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:kentron_app/src/design/kentron_theme.dart';
@@ -8,8 +10,17 @@ import 'package:material_ui/material_ui.dart';
 
 /// Lê o glossário musical empacotado no app. Função de topo para os testes
 /// injetarem o texto sem tocar no asset.
-Future<String> carregarGlossarioDoAsset() =>
-    rootBundle.loadString('assets/glossario-musical.md');
+///
+/// Decodifica os bytes direto em vez de usar `loadString`: acima de 50 KB o
+/// `loadString` joga a decodificação para um isolate (`compute`), que não
+/// avança na zona de teste do widget; o arquivo é pequeno e decodifica em
+/// microssegundos na thread principal.
+Future<String> carregarGlossarioDoAsset() async {
+  final dados = await rootBundle.load('assets/glossario-musical.md');
+  return utf8.decode(
+    dados.buffer.asUint8List(dados.offsetInBytes, dados.lengthInBytes),
+  );
+}
 
 /// O **glossário musical** do produto: busca nos termos do documento do dono.
 ///

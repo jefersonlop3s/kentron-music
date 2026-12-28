@@ -20,7 +20,8 @@ const String _markdown = '''# Glossário
 * **Pizzicato:** Cordas beliscadas com os dedos.
 ''';
 
-Widget _app(GlossarioPage pagina) => KentronApp(locale: const Locale('pt'), home: pagina);
+Widget _app(GlossarioPage pagina) =>
+    KentronApp(locale: const Locale('pt'), home: pagina);
 
 void main() {
   testWidgets('mostra termos, busca sem acento e conta os resultados', (
@@ -92,21 +93,23 @@ void main() {
   testWidgets('abre já filtrado pelo termo do contexto', (tester) async {
     await tester.pumpWidget(
       _app(
-        GlossarioPage(
-          termoInicial: 'Voicing',
-          carregar: () async => _markdown,
-        ),
+        GlossarioPage(termoInicial: 'Voicing', carregar: () async => _markdown),
       ),
     );
     await tester.pumpAndSettle();
-    final campo = tester.widget<TextField>(find.byKey(const Key('glossario-busca')));
+    final campo = tester.widget<TextField>(
+      find.byKey(const Key('glossario-busca')),
+    );
     expect(campo.controller!.text, 'Voicing');
     expect(find.text('1 termo'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('glossario-termo-Voicing')),
       findsOneWidget,
     );
-    expect(find.byKey(const ValueKey<String>('glossario-termo-Divisi')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('glossario-termo-Divisi')),
+      findsNothing,
+    );
   });
 
   testWidgets('falha ao carregar aparece na tela (fail-loud)', (tester) async {
@@ -126,7 +129,10 @@ void main() {
     final raiz = Directory.systemTemp.createTempSync('kentron-glossario-');
     addTearDown(() => raiz.deleteSync(recursive: true));
     await tester.pumpWidget(
-      KentronApp(locale: const Locale('pt'), home: AjustesPage(raiz: raiz.path)),
+      KentronApp(
+        locale: const Locale('pt'),
+        home: AjustesPage(raiz: raiz.path),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -139,11 +145,8 @@ void main() {
     await tester.tap(find.byKey(const Key('ajustes-glossario')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('glossario-busca')), findsOneWidget);
-    expect(find.text('267 termos'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('glossario-busca')),
-      'zzzz',
-    );
+    expect(find.text('307 termos'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('glossario-busca')), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('glossario-vazio')), findsOneWidget);
 
@@ -156,6 +159,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('glossario-termo-Voicing')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('glossario-termo-Voicing')),
+      findsOneWidget,
+    );
   });
 }
