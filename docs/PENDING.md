@@ -2,6 +2,21 @@
 
 ## Partitura da banda no app (2026-12-28)
 
+- [ ] **Tom: três músicas confirmadas ainda saem erradas.** *Faz Chover* (`Bm`,
+  é `D`), *Mountain Climbing* (`D`, é `Gm`: o detector quase não ouve `Gm`) e
+  *Ressuscita* (`D`, é `Bm`: ciclo e cadência concordam e o confronto não roda).
+  *Meus Passos* passou de `Eb` a `Fm`, sem gabarito do dono.
+- [ ] **Acordes que a música não tem (17% do tempo em *Deus da Minha Vida*).**
+  Contra a cifra do dono (`Dm7`, `Bb9(11+)`, `C9`, `G`): `Am` 11%, `F` 5%, `Gm`
+  1%. As notas de cima de `Dm7` e `Bb9(11+)` formam outras tríades e o baixo não
+  segura a fundamental; parte dos trechos não tem baixo lido. Também faltam o
+  `C9` junto do `Dm7` no refrão (um acorde por compasso) e as extensões.
+- [ ] **Blues: dois pontos sem gabarito.** *Juke Joint Stomp* ainda ganha 4
+  compassos menores (terça menor fraca, sem a maior, e o detector sem afirmar
+  maior). No blues menor o V é maior: *I Love You More Than You'll Ever Know* sai
+  com `Gm` onde pode ser `G7(#9)`. Falta a cifra de uma dessas músicas.
+- [ ] **O `7(#9)` não existe no motor.** Onde as duas terças soam sobre um
+  dominante, a cifra escreve maior ou menor.
 - [ ] **Cifra em dois modos.** Dono (2026-12-28): o simples é o padrão para todos
   (acorde sem terça vira o acorde do grau no tom, ou de empréstimo modal); o
   avançado mostra o `5`. A [ADR-0030](adr/0030-nomenclatura-de-acorde-por-tonalidade.md)

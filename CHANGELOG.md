@@ -1,11 +1,17 @@
 # Changelog
 
+## [fix] O tom e o maior ou menor pela harmonia (2026-12-28)
+
+- Uma música em ré menor podia sair em fá, um acorde que ela nem toca; agora, entre dois tons parecidos, vale o que soa.
+- Quando os instrumentos tocam a terça, ela manda no maior ou menor. No blues, a terça menor que soa sobre um acorde maior não o transforma em menor.
+- Em tom menor, o quarto e o quinto grau sem terça são decididos pelo que a própria música faz nesse lugar, e não por uma regra fixa.
+- Em tom menor, o quarto grau menor deixa de ser marcado como acorde de fora do tom.
+
 ## [fix] A bateria não decide mais o acorde (2026-12-28)
 
 - Um tambor afinado podia virar a terça e trocar maior por menor (`Bm` no começo de uma música em si maior).
 - Com os instrumentos separados, os acordes são ouvidos sem a bateria, na cifra, na partitura e ao salvar a cifra da Biblioteca.
 - Quando os instrumentos tocam só a quinta, a terça vem da voz; sem voz, vale o tom da música.
-- Em tom menor, o acorde do quinto grau sem terça sai maior, como na cadência.
 
 ## [feat] A partitura é desenhada na tela (2026-12-28)
 

@@ -3,7 +3,9 @@
 //!
 //! Quando o ciclo e a cadência divergem, ou a margem é baixa, o motor **não
 //! escolhe**: ele testa a tônica afirmada, a sua **quinta** e a sua **quarta** —
-//! "onde pode morar a verdade" — contra os acordes que **têm terça**.
+//! "onde pode morar a verdade" — contra os acordes que **têm terça**. A relativa
+//! de cada um também concorre, e entre os que explicam quase o mesmo vence a
+//! tônica que **soa** (2026-12-28).
 //!
 //! A régua é a mesma das três menores: cada variante (natural, harmônica,
 //! melódica) entra por um grau. O confronto usa a **união** delas como campo do
@@ -14,15 +16,41 @@ use crate::chords::{ChordSegment, Qualidade, tem_terca};
 use crate::ciclo::{Estimativa, combina};
 use serde::Serialize;
 
-/// Os três candidatos do confronto, ordenados pela evidência.
+/// Os candidatos do confronto: o escolhido primeiro, os demais pela evidência.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Confronto {
     /// O melhor candidato (a "verdade" segundo a evidência).
     pub tom: Estimativa,
-    /// Os três, do mais ao menos explicado.
+    /// Tônica, quinta, quarta e as relativas delas.
     pub candidatos: Vec<Estimativa>,
     /// `true` quando a diferença entre o 1º e o 2º é pequena.
     pub ambiguo: bool,
+}
+
+/// Abaixo desta diferença, a evidência não separa dois tons.
+const MARGEM_AMBIGUA: f32 = 0.05;
+
+/// Quanto o acorde da tônica soa. Sem terça, vale meia.
+fn presenca(acordes: &[ChordSegment], tonica: usize, menor: bool) -> f32 {
+    let esperada = if menor {
+        Qualidade::Menor
+    } else {
+        Qualidade::Maior
+    };
+    acordes
+        .iter()
+        .filter(|t| t.tonica % 12 == tonica % 12)
+        .map(|t| {
+            let duracao = (t.fim_s - t.inicio_s).max(0.0);
+            if !tem_terca(t.qualidade) {
+                0.5 * duracao
+            } else if combina(t.qualidade, esperada) {
+                duracao
+            } else {
+                0.0
+            }
+        })
+        .sum()
 }
 
 /// O campo do **maior** (as sete tríades diatônicas).
@@ -39,13 +67,14 @@ pub(crate) fn campo_maior() -> [(usize, Qualidade); 7] {
 }
 
 /// O campo do **menor** como a união das três variantes (o repertório mistura):
-/// natural (`bVII`, `bVI`), harmônica (`V` maior, `vii°`), melódica (`IV` maior,
-/// `ii` menor).
-fn campo_menor() -> [(usize, Qualidade); 10] {
+/// natural (`iv`, `v`, `bVI`, `bVII`), harmônica (`iv`, `V` maior, `vii°`),
+/// melódica (`IV` maior, `ii` menor).
+fn campo_menor() -> [(usize, Qualidade); 11] {
     [
         (0, Qualidade::Menor),
         (2, Qualidade::Menor), // o `ii` da melódica (o `ii°` da natural perde a distinção sem terça)
         (3, Qualidade::Maior), // o `III` da natural
+        (5, Qualidade::Menor), // o `iv` da natural e da harmônica
         (5, Qualidade::Maior), // o `IV` da melódica
         (7, Qualidade::Maior), // o `V` da harmônica/melódica
         (7, Qualidade::Menor), // o `v` da natural
@@ -134,23 +163,60 @@ pub fn confrontar(acordes: &[ChordSegment], afirmada: &Estimativa) -> Confronto 
         .iter()
         .map(|t| (t.fim_s - t.inicio_s).max(0.0))
         .sum();
-    let mut candidatos: Vec<(f32, usize, bool)> = Vec::new();
-    for classe in [
+    let explica = |classe: usize, menor: bool| {
+        let campo: &[(usize, Qualidade)] = if menor {
+            &campo_menor()
+        } else {
+            &campo_maior()
+        };
+        if total > 0.0 {
+            evidencia(acordes, classe, campo) / total
+        } else {
+            0.0
+        }
+    };
+    let mut candidatos: Vec<(f32, usize, bool)> = [
         afirmada.tonica % 12,
         (afirmada.tonica + 7) % 12, // a quinta
         (afirmada.tonica + 5) % 12, // a quarta
-    ] {
-        let maior = evidencia(acordes, classe, &campo_maior());
-        let menor = evidencia(acordes, classe, &campo_menor());
-        let (forca, modo) = if menor > maior {
-            (menor, true)
+    ]
+    .into_iter()
+    .map(|classe| {
+        let (maior, menor) = (explica(classe, false), explica(classe, true));
+        (maior.max(menor), classe, menor > maior)
+    })
+    .collect();
+    // A **relativa** de cada um: mesmo campo, outra tônica (2026-12-28: a música
+    // em `Dm` saía `F`, que mal soava).
+    for i in 0..candidatos.len() {
+        let (_, classe, menor) = candidatos[i];
+        let (relativa, modo) = if menor {
+            ((classe + 3) % 12, false)
         } else {
-            (maior, false)
+            ((classe + 9) % 12, true)
         };
-        let normal = if total > 0.0 { forca / total } else { 0.0 };
-        candidatos.push((normal, classe, modo));
+        if !candidatos
+            .iter()
+            .any(|&(_, c, m)| (c, m) == (relativa, modo))
+        {
+            candidatos.push((explica(relativa, modo), relativa, modo));
+        }
     }
-    candidatos.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    candidatos.sort_by(|a, b| b.0.total_cmp(&a.0));
+    // Entre os que explicam quase o mesmo, é tom o que **soa**: o do acorde de
+    // tônica mais presente.
+    let mut eleito = 0;
+    for i in 1..candidatos.len() {
+        let (forca, classe, menor) = candidatos[i];
+        let (_, outra, modo) = candidatos[eleito];
+        if forca >= candidatos[0].0 - MARGEM_AMBIGUA
+            && presenca(acordes, classe, menor) > presenca(acordes, outra, modo)
+        {
+            eleito = i;
+        }
+    }
+    let escolhido = candidatos.remove(eleito);
+    candidatos.insert(0, escolhido);
     let margem = candidatos[0].0 - candidatos[1].0;
     let lista: Vec<Estimativa> = candidatos
         .iter()
@@ -159,7 +225,7 @@ pub fn confrontar(acordes: &[ChordSegment], afirmada: &Estimativa) -> Confronto 
     Confronto {
         tom: estimativa(candidatos[0].1, candidatos[0].2, candidatos[0].0, 0.0),
         candidatos: lista,
-        ambiguo: margem < 0.05,
+        ambiguo: margem < MARGEM_AMBIGUA,
     }
 }
 
@@ -231,6 +297,50 @@ mod tests {
             (4, false),
             "F# fora de Dm"
         );
+    }
+
+    #[test]
+    fn a_relativa_entra_no_confronto_e_a_tonica_tem_de_soar() {
+        use Qualidade::{Maior, Menor};
+        // *Deus da Minha Vida* (2026-12-28): a cadência afirmou `F`, que soa
+        // em 3% do tempo; a música é `Dm`, a relativa.
+        let mut fim = 0.0;
+        let acordes: Vec<ChordSegment> = [
+            (10, Maior, 34.0), // Bb
+            (2, Menor, 29.0),  // Dm
+            (0, Maior, 14.0),  // C
+            (9, Menor, 12.0),  // Am
+            (7, Menor, 7.0),   // Gm
+            (5, Maior, 3.0),   // F
+        ]
+        .into_iter()
+        .map(|(t, q, s)| {
+            fim += s;
+            seg(t, q, fim - s, fim)
+        })
+        .collect();
+        let c = confrontar(&acordes, &estimativa(5, false, 0.5, 0.1));
+        assert_eq!(c.tom.nome, "Dm", "veio {}", c.tom.nome);
+        assert!(c.ambiguo, "F e Dm explicam quase o mesmo");
+    }
+
+    #[test]
+    fn a_relativa_nao_vence_quando_a_tonica_maior_soa() {
+        use Qualidade::{Maior, Menor};
+        let acordes = vec![
+            seg(0, Maior, 0.0, 4.0),
+            seg(5, Maior, 4.0, 6.0),
+            seg(7, Maior, 6.0, 8.0),
+            seg(9, Menor, 8.0, 9.0),
+        ];
+        let c = confrontar(&acordes, &estimativa(0, false, 0.5, 0.1));
+        assert_eq!(c.tom.nome, "C", "veio {}", c.tom.nome);
+    }
+
+    #[test]
+    fn o_iv_menor_e_do_tom_menor() {
+        // `Gm` em ré menor é o `iv` da natural e da harmônica, não empréstimo.
+        assert_eq!(grau_e_diatonico(7, Qualidade::Menor, 2, true), (5, true));
     }
 
     #[test]

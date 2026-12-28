@@ -139,7 +139,8 @@ tinha nota que o contrariasse.
 2. A terça que os instrumentos não tocam vem da **voz** (stem `vocals`).
 3. Sem terça em camada nenhuma, o modo é o do **tom**; a quinta e o `sus` do
    detector deixam de contar como voto para maior.
-4. **No tom menor, o quinto grau é maior** (`D#` em sol# menor). Dono: *"Cadência,
+4. *(Substituída no mesmo dia pela emenda abaixo.)*
+   **No tom menor, o quinto grau é maior** (`D#` em sol# menor). Dono: *"Cadência,
    mistura de escalas menor harmônica e menor natural, e por isso o quinto grau
    soa maior"*.
 
@@ -163,3 +164,58 @@ harmônico não a tira: medido); a regra 3 cobre a troca de terça na cifra por
 compasso. A voz não é separada da fala da ministração: o piso é meio tempo. A
 regra de 2026-12-02 também diz que o acorde sem terça *"fica 5"*; o dono quer
 isso no modo avançado, com o simples como padrão (ainda não implementado).
+
+## Emenda (2026-12-28): o tom que soa e o IV e o V pela harmonia
+
+A regra 4 acima veio de uma música. Em sete músicas em tom menor ela acertava 36%
+dos compassos de V com terça audível. Dono: *"não dá pra generalizar só porque não
+ouviu; precisa da análise da harmonia"*, e *"a harmonia descobre-se o tom e a
+escala utilizada"*. O dono mostrou o caso com a cifra de *Deus da Minha Vida*: ré
+menor, sem `F`, com `G` maior no pré-refrão, onde o motor escrevia tom `F` e `Gm`.
+
+**O que muda:**
+
+1. **Tom.** No confronto, a relativa de cada candidato também concorre e, entre os
+   que explicam quase o mesmo (menos de 0,05), vence a tônica que **soa**. O campo
+   menor passa a ter o `iv` menor, que faltava (`Gm` em ré menor era marcado como
+   empréstimo).
+2. **A terça tocada vale mais que o tom e o detector**, quando uma pesa ao menos o
+   dobro da outra. **Menos a *blue note*** (dono: *"cuidado com blues/bluesy"*):
+   no grau que o campo espera maior e com o detector ouvindo maior, a terça menor
+   tocada ou cantada não muda o acorde. Sem o detector afirmar, a melodia decide,
+   como na regra de 2026-12-02. Fontes: no blues a terça menor soa sobre o acorde
+   maior, e o acorde continua maior
+   ([Open Music Theory](https://viva.pressbooks.pub/openmusictheory/chapter/blues-melodies-and-the-blues-scale/),
+   [Wikipedia](https://en.wikipedia.org/wiki/Blue_note)).
+3. **IV e V do tom menor sem terça**, nesta ordem: a terça ouvida no mesmo acorde
+   sustentado; a **função** (o mesmo grau, com os mesmos vizinhos, em outro ponto)
+   e a sexta ou sétima que soa em volta; se as duas se contradizem ou calam, o
+   modo que o grau tem sempre que se ouve na música; por fim o campo do tom.
+
+**Medido.** Tom, em 11 músicas de tom confirmado pelo dono: de 7 para 8 (*Deus da
+Minha Vida* passa a `Dm`); seguem erradas *Faz Chover* (`Bm` em vez de `D`),
+*Mountain Climbing* e *Ressuscita* (`D` em vez de `Gm` e `Bm`). IV e V, com a
+terça escondida em sete músicas em tom menor, simulando a regra 3: V 83% e IV 93%
+(o campo sozinho: 64% e 93%). Cifra contrária à terça tocada: de 69 para 25 de
+2648 compassos (14 sem a exceção da *blue note*, que passa a escrever maior de
+propósito).
+
+**Blues em tom maior**, I, IV e V escritos menores, contra a versão anterior:
+*Texas Roadhouse Blues* 0 → 0 compassos; *Juke Joint Stomp* 9 → 13 de 131. Sem a
+exceção eram 17 e 21.
+*Deus da Minha Vida*: o pré-refrão sai `Dm`, `G`; o tempo em acordes que a cifra
+do dono não tem cai de 21% para 17%.
+
+**O V que alterna.** Dono: há música em que o solista toca o quinto grau ora
+menor, ora maior. Cada compasso com terça audível sai como soa; as regras de
+função e de unanimidade só preenchem o que não soa. Com uma exceção aberta: em
+tom maior, um V menor de verdade com o detector ouvindo maior seria tomado por
+*blue note*.
+
+**Limites.** As duas faixas de blues não têm cifra publicada: a régua é a versão
+anterior. No blues menor o V é maior (dominante); em *I Love You More Than You'll
+Ever Know* o motor ainda escreve `Gm` onde soa o si bemol, que pode ser um
+`G7(#9)`. A régua do IV e do V são as notas lidas pelo motor, e a ordem da
+regra 3 foi escolhida nessas mesmas músicas. O V ainda erra um em cada seis. A
+regra 3 só vale no tom menor; o `sus`, o diminuto e o empréstimo modal não foram
+tratados.

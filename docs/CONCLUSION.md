@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## 2026-12-28 · O tom que soa e o maior ou menor pela harmonia
+
+Pedido do dono, com a cifra de *Deus da Minha Vida*: ré menor saía em `F`, e o
+`G` do pré-refrão saía `Gm`. Entregue: a relativa no confronto, o `iv` menor no
+campo, a terça tocada acima do tom (menos a *blue note*) e o IV e o V sem terça
+decididos pela harmonia ([ADR-0073, emenda](adr/0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md)).
+Provado: 1255 testes Rust e o teste da ponte; tom certo em 8 de 11 músicas
+confirmadas (eram 7); comparação em 21 músicas separadas e dois blues. **Não
+provado:** no celular, e de ouvido pelo dono. O que ficou está no
+[PENDING](PENDING.md).
+
 ## 2026-12-28 · A bateria fora dos acordes e a terça pela voz
 
 `Bm` no começo de Pai Nosso vinha de um tambor afinado em ré. Com os stems, o

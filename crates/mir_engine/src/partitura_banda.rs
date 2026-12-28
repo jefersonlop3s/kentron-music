@@ -478,15 +478,27 @@ pub fn gerar(pedido: &Pedido, progresso: &dyn Fn(&str)) -> Result<Saida, Falha> 
         let troca = (metro.0 % 2 == 0)
             .then(|| harmonia::troca_no_meio(&entrada, de, ate))
             .flatten();
-        let do_compasso = match troca {
-            Some((antes, depois)) => vec![
+        let revisto = revisao
+            .acordes
+            .iter()
+            .find(|a| meio >= a.inicio_s && meio < a.fim_s);
+        // A metade com a fundamental do compasso revisto segue o acorde dele:
+        // é lá que a harmonia da música entrou.
+        let do_compasso = match troca.map(|(a, b)| {
+            [a, b].map(|metade| match revisto {
+                Some(r) if r.tonica == metade.tonica => harmonia::Acorde {
+                    qualidade: r.qualidade,
+                    baixo: r.baixo,
+                    ..metade
+                },
+                _ => metade,
+            })
+        }) {
+            Some([antes, depois]) => vec![
                 (inicio, antes.nome(grafia_do_tom)),
                 (inicio + ticks_compasso / 2, depois.nome(grafia_do_tom)),
             ],
-            None => revisao
-                .acordes
-                .iter()
-                .find(|a| meio >= a.inicio_s && meio < a.fim_s)
+            None => revisto
                 .map(|a| (inicio, a.nome(grafia_do_tom)))
                 .into_iter()
                 .collect(),
