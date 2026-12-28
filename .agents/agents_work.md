@@ -46,9 +46,9 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ### cifra/tom-e-terca — a partitura no app, a cifra sem a bateria e o tom e a terça pela harmonia
 - **Concluído**: 2026-12-28 22:02 (UTC)
-- **Entregue**: na `main` local (fast-forward até `c5a1dcb2`), sem push. Partitura da banda desenhada e guardada (ADR-0074), bateria fora dos acordes e tom e maior/menor pela harmonia (ADR-0073), skill `harmonia-tom-e-terca` e `examples/medir_cifra`.
-- **Provas**: `scripts/ci-local.sh` inteiro verde sobre o resultado do merge (1261 testes Rust, 1943 do app, APK de depuração). Sem prova em aparelho desta última rodada.
-- **Aberto**: push aguarda o dono; blues em tom menor ainda escreve o V menor (PENDING). · **PRs**: nenhum.
+- **Entregue**: na `main` local (fast-forward até `5a606f46`), sem push. Partitura da banda desenhada e guardada (ADR-0074), bateria fora dos acordes e tom e maior/menor pela harmonia (ADR-0073), skill `harmonia-tom-e-terca`, `examples/medir_cifra` e o meio-diminuto na cifra.
+- **Provas**: `scripts/ci-local.sh` inteiro verde sobre o resultado do merge (1265 testes Rust, 1943 do app, APK de depuração). Sem prova em aparelho desta última rodada.
+- **Aberto**: push aguarda o dono; troca de acorde dentro do compasso e o `V#` → `V` com as duas terças (PENDING). · **PRs**: nenhum.
 
 ### opencode/glossario-figuras-ritmicas — figuras rítmicas e teoria musical no Glossário Musical
 - **Concluído**: 2026-12-28 11:55 (UTC)
