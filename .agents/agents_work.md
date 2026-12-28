@@ -44,6 +44,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### cifra/tom-e-terca — a partitura no app, a cifra sem a bateria e o tom e a terça pela harmonia
+- **Concluído**: 2026-12-28 22:02 (UTC)
+- **Entregue**: na `main` local (fast-forward até `c5a1dcb2`), sem push. Partitura da banda desenhada e guardada (ADR-0074), bateria fora dos acordes e tom e maior/menor pela harmonia (ADR-0073), skill `harmonia-tom-e-terca` e `examples/medir_cifra`.
+- **Provas**: `scripts/ci-local.sh` inteiro verde sobre o resultado do merge (1261 testes Rust, 1943 do app, APK de depuração). Sem prova em aparelho desta última rodada.
+- **Aberto**: push aguarda o dono; blues em tom menor ainda escreve o V menor (PENDING). · **PRs**: nenhum.
+
 ### opencode/glossario-figuras-ritmicas — figuras rítmicas e teoria musical no Glossário Musical
 - **Concluído**: 2026-12-28 11:55 (UTC)
 - **Entregue**: na `main` local (fast-forward; push em 2026-12-28). `docs/glossario-musical.md` passou de 267 para 307 entradas (+40): figuras rítmicas da breve à semifusa, pausas, ponto de aumento, ligadura, quiálteras, compasso/fórmula, repetição, pentagrama, clave, armadura, acidentes e dinâmica (subseção 1.1), e fundamentos de teoria musical — oitava, semitom/tom, intervalo, escala, tríade/acorde, campo harmônico, função tonal, ritmo, melodia, harmonia e timbre (subseção 2.1). Asset do app recopiado e `carregarGlossarioDoAsset` passou a decodificar bytes direto (`rootBundle.load` + `utf8.decode`) para não cair no isolate de `loadString` acima de 50 KB, que prendia o `pumpAndSettle` do teste real do glossário.
