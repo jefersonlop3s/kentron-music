@@ -16,6 +16,10 @@ Números da origem: [insight de 2026-12-28](../../../docs/insights/2026-12-28-to
   harmonia descobre o tom **e a escala** (natural, harmônica, melódica): cada uma
   trata o IV e o V de um jeito.
 - *"Cuidado com blues/bluesy."*
+- *"`9#` no grau `V` é exatamente a blue note sobre um acorde maior, ou seja a
+  terça menor."* **Terça menor soando não prova acorde menor**, e a maior não
+  precisa soar junto para o acorde ser maior. Não conte "compassos com terça
+  menor" como prova de V menor num blues.
 - Há música em que o solista toca o V ora menor, ora maior.
 
 ## A ordem de quem decide o maior ou menor
@@ -28,6 +32,9 @@ Números da origem: [insight de 2026-12-28](../../../docs/insights/2026-12-28-to
 4. Sem terça: no IV e no V do tom menor, o que a própria música faz (mesmo acorde
    sustentado; mesma função; sexta ou sétima ao redor; o grau sempre igual).
 5. O campo do tom.
+
+**Falha aberta:** a exceção do item 3 só vale onde o campo espera maior. No
+blues em tom menor o V é maior e o motor ainda escreve menor.
 
 **O que soa nunca é uniformizado.** As regras de função e de unanimidade só
 preenchem o compasso sem terça; o V que alterna sai como foi tocado.

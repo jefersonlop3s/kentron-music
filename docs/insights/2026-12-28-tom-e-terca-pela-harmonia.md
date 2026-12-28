@@ -20,14 +20,19 @@ método na skill `harmonia-tom-e-terca`.
 
 ## O V nas músicas de Joe Bonamassa do conjunto
 
-Compassos de V com terça audível, pelas notas dos instrumentos: quase sempre
-menor, com alguns maiores soltos (*I Love You More Than You'll Ever Know*: 23
-menores, 2 maiores aos 7:06, 1 com as duas). Dono: há música em que o solista
-alterna. A cifra escreve cada compasso como soa.
+Dono: há música em que o solista toca o V ora menor, ora maior; e *"`9#` no grau
+`V` é exatamente a blue note sobre um acorde maior, ou seja a terça menor"*.
 
-O dono levantou que o `Gm` dessa música pode ser `G7(#9)`. Nas notas lidas, as
-duas terças soam juntas em 1 compasso de V: não sustenta o `7(#9)` como regra da
-música, e o motor nem tem essa qualidade.
+Nas notas lidas, o V tem quase sempre a terça menor, com alguns maiores soltos
+(*I Love You More Than You'll Ever Know*: 23 compassos com a menor, 2 com a maior
+aos 7:06, 1 com as duas). **Isso não separa o V menor do `V7(#9)`:** a terça
+menor é o próprio `#9`, e a maior não precisa soar junto. A leitura anterior,
+de que o `Gm` era o que se tocava porque as duas quase nunca soam juntas, estava
+errada.
+
+O motor trata a *blue note* só onde o campo espera maior. Em tom menor o campo
+espera o V menor, então o V de um blues menor ainda sai `Gm`. Falta reconhecer
+que a música é um blues (não medido). O motor também não tem a qualidade `7(#9)`.
 
 ## Fontes
 

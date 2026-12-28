@@ -6,7 +6,7 @@ Pedido do dono, com a cifra de *Deus da Minha Vida*: ré menor saía em `F`, e o
 `G` do pré-refrão saía `Gm`. Entregue: a relativa no confronto, o `iv` menor no
 campo, a terça tocada acima do tom (menos a *blue note*) e o IV e o V sem terça
 decididos pela harmonia ([ADR-0073, emenda](adr/0073-cifra-revista-pelas-notas-um-acorde-por-compasso.md)).
-Provado: 1255 testes Rust e o teste da ponte; tom certo em 8 de 11 músicas
+Provado, já com a main dentro: 1261 testes Rust, 1943 do app e o APK de depuração; tom certo em 8 de 11 músicas
 confirmadas (eram 7); comparação em 21 músicas separadas e dois blues. **Não
 provado:** no celular, e de ouvido pelo dono. O que ficou está no
 [PENDING](PENDING.md).

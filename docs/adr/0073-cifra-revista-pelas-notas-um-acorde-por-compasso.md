@@ -215,7 +215,8 @@ tom maior, um V menor de verdade com o detector ouvindo maior seria tomado por
 **Limites.** As duas faixas de blues não têm cifra publicada: a régua é a versão
 anterior. No blues menor o V é maior (dominante); em *I Love You More Than You'll
 Ever Know* o motor ainda escreve `Gm` onde soa o si bemol, que pode ser um
-`G7(#9)`. A régua do IV e do V são as notas lidas pelo motor, e a ordem da
+`G7(#9)`: o `#9` é a própria *blue note* (dono), e a exceção da regra 2 não
+alcança o V do tom menor. A régua do IV e do V são as notas lidas pelo motor, e a ordem da
 regra 3 foi escolhida nessas mesmas músicas. O V ainda erra um em cada seis. A
 regra 3 só vale no tom menor; o `sus`, o diminuto e o empréstimo modal não foram
 tratados.

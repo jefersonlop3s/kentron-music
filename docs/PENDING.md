@@ -13,8 +13,10 @@
   `C9` junto do `Dm7` no refrão (um acorde por compasso) e as extensões.
 - [ ] **Blues: dois pontos sem gabarito.** *Juke Joint Stomp* ainda ganha 4
   compassos menores (terça menor fraca, sem a maior, e o detector sem afirmar
-  maior). No blues menor o V é maior: *I Love You More Than You'll Ever Know* sai
-  com `Gm` onde pode ser `G7(#9)`. Falta a cifra de uma dessas músicas.
+  maior). No blues menor o V é maior e a terça menor é o `#9` (dono): *I Love You
+  More Than You'll Ever Know* sai com `Gm` onde pode ser `G7(#9)`, porque a
+  proteção da *blue note* não alcança o V do tom menor. Falta o motor reconhecer
+  o blues (não medido) e a cifra de uma dessas músicas.
 - [ ] **O `7(#9)` não existe no motor.** Onde as duas terças soam sobre um
   dominante, a cifra escreve maior ou menor.
 - [ ] **Cifra em dois modos.** Dono (2026-12-28): o simples é o padrão para todos
