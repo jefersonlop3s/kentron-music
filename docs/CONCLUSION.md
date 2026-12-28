@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## Glossário musical: figuras rítmicas e teoria musical fundamental (2026-12-28)
+
+**Status:** 🟢 entregue na `main` local; nenhuma pendência nova.
+
+- **Pedido do dono:** *"Notou que nosso glossário não possui informações sobre figuras rítmicas, sobre a teoria musical, tal como as figuras `breve`, `semibreve`, `mínima`, `semínima`, `colcheia`, `semicolcheia`... Infira e adicione ao nosso `Glossário Musical`"*.
+- **Conteúdo:** `docs/glossario-musical.md` passou de **267 para 307 entradas** (+40), em duas subseções novas: **1.1. Figuras Rítmicas, Compasso e Notação** (pulsação, andamento, BPM, metrônomo, breve, semibreve, mínima, semínima, colcheia, semicolcheia, fusa, semifusa, ponto de aumento, ligadura, pausas, quiáltera, tercina, compasso, barra, fórmula de compasso, compasso binário/ternário/quaternário, simples/composto, repetição e casas de volta, pentagrama, clave, armadura, acidentes e dinâmica) e **2.1. Teoria Musical Fundamental** (oitava, semitom e tom, intervalo, escala, tríade e acorde, campo harmônico, função tonal, ritmo, melodia, harmonia e timbre).
+- **App:** `apps/kentron_app/assets/glossario-musical.md` foi recopiado byte a byte (o teste de igualdade confere). `carregarGlossarioDoAsset` passou a decodificar os bytes direto com `rootBundle.load` e `utf8.decode` em vez de `rootBundle.loadString`: o arquivo passou de 50.023 para 59.971 bytes e o `loadString` delega acima de 50 KB a um isolate (`compute`), que não avança no `pumpAndSettle` do teste real do glossário. As 10 categorias existentes não mudaram e não houve chave ARB nova.
+- **Validação:** `flutter test test/glossario_test.dart test/glossario_page_test.dart` **11 verdes** (contagem 307, figuras, busca por `semicolcheia`/pausa, itálico, asset fiel e Ajustes → glossário real); `flutter analyze` nos arquivos alterados sem issues; `git diff --check` limpo.
+
 ## E-012 · B1: funções da banda e Palco pela função (2026-12-27)
 
 **Status:** 🟢 entregue; falta a recusa da função. O que depende da rede segue na B3.
