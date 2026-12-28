@@ -48,7 +48,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Concluído**: 2026-12-28 11:55 (UTC)
 - **Entregue**: na `main` local (fast-forward; push em 2026-12-28). `docs/glossario-musical.md` passou de 267 para 307 entradas (+40): figuras rítmicas da breve à semifusa, pausas, ponto de aumento, ligadura, quiálteras, compasso/fórmula, repetição, pentagrama, clave, armadura, acidentes e dinâmica (subseção 1.1), e fundamentos de teoria musical — oitava, semitom/tom, intervalo, escala, tríade/acorde, campo harmônico, função tonal, ritmo, melodia, harmonia e timbre (subseção 2.1). Asset do app recopiado e `carregarGlossarioDoAsset` passou a decodificar bytes direto (`rootBundle.load` + `utf8.decode`) para não cair no isolate de `loadString` acima de 50 KB, que prendia o `pumpAndSettle` do teste real do glossário.
 - **Provas**: `flutter test test/glossario_test.dart test/glossario_page_test.dart` **11 verdes**; `flutter analyze` nos arquivos alterados sem issues; `verificar_refs`/`verificar_adr`/`check_arb` verdes e `verificar_l10n` no arquivo alterado sem string hardcoded.
-- **Aberto**: nada nesta entrega; push da `main` segue ato do dono. · **PRs**: nenhum.
+- **Aberto**: nada nesta entrega; push feito em 2026-12-28. · **PRs**: nenhum.
 
 ### e012/funcoes-e-palco — E-012 B1: tabela de funções, função principal na agenda e Palco pela função
 - **Concluído**: 2026-12-27 12:25 (UTC)
