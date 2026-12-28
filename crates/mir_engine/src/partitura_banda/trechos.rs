@@ -163,6 +163,120 @@ pub(super) fn dentro(linha: &[Nota], trecho: Trecho, ticks_compasso: u32) -> Vec
         .collect()
 }
 
+/// Abaixo da nota que ainda soa, o que ataca mais de uma quinta abaixo é o
+/// acompanhamento passando por baixo da melodia.
+const SOB_A_MELODIA: u8 = 7;
+
+/// A melodia de um instrumento que também acompanha: a voz de cima do que o
+/// leitor ouviu nele.
+pub(super) fn voz_de_cima(lidas: &[NotaPolifonica]) -> Vec<NotaPolifonica> {
+    let mut lidas = lidas.to_vec();
+    lidas.sort_by(|a, b| a.inicio_s.total_cmp(&b.inicio_s));
+    let mut saida: Vec<NotaPolifonica> = Vec::new();
+    let mut i = 0;
+    while i < lidas.len() {
+        let juntas = lidas[i..]
+            .iter()
+            .take_while(|n| n.inicio_s - lidas[i].inicio_s < 0.08)
+            .count();
+        let topo = lidas[i..i + juntas]
+            .iter()
+            .max_by_key(|n| n.midi)
+            .expect("há ao menos uma")
+            .clone();
+        i += juntas;
+        if let Some(anterior) = saida.last_mut() {
+            if anterior.fim_s > topo.inicio_s && topo.midi + SOB_A_MELODIA < anterior.midi {
+                continue;
+            }
+            anterior.fim_s = anterior.fim_s.min(topo.inicio_s);
+        }
+        saida.push(topo);
+    }
+    saida
+}
+
+/// As notas da frase sem as que ficam mais de uma oitava abaixo da linha: nas
+/// pausas do solo sobra o baixo do acorde.
+pub(super) fn sem_o_grave(mut linha: Vec<Nota>) -> Vec<Nota> {
+    let mut alturas: Vec<u8> = linha.iter().map(|n| n.midis[0]).collect();
+    alturas.sort_unstable();
+    if let Some(&meio) = alturas.get(alturas.len() / 2) {
+        linha.retain(|n| n.midis[0] + 12 >= meio);
+    }
+    linha
+}
+
+/// Quanto o instrumento precisa soar acima do que soa sob o canto para o solo
+/// dele poder seguir quando o canto volta (+4 dB).
+const SOLA_ACIMA: f32 = 1.6;
+/// Enquanto o solo segue, o volume não cai além disto do que tinha (-9 dB): a
+/// última nota, já sem a banda, ainda é do solo.
+const SEGUE_COM: f32 = 0.35;
+const COMPASSOS_A_MAIS: u32 = 4;
+
+fn mediana(mut valores: Vec<f32>) -> f32 {
+    valores.sort_by(f32::total_cmp);
+    valores.get(valores.len() / 2).copied().unwrap_or(0.0)
+}
+
+/// O fim de um solo que continua por baixo do canto: as notas da `linha` nos
+/// compassos seguintes ao trecho, enquanto o instrumento segue forte e a
+/// melodia segue na altura do `solo`.
+pub(super) fn segue_o_solo(
+    volume: &[f32],
+    trecho: Trecho,
+    cantados: &[bool],
+    linha: &[Nota],
+    solo: &[Nota],
+    ticks_compasso: u32,
+) -> Vec<Nota> {
+    let forte = mediana(volume[trecho.de as usize..trecho.ate as usize].to_vec());
+    let sob_o_canto = mediana(
+        volume
+            .iter()
+            .zip(cantados)
+            .filter(|&(_, &cantado)| cantado)
+            .map(|(&v, _)| v)
+            .collect(),
+    );
+    let mut alturas: Vec<u8> = solo.iter().map(|n| n.midis[0]).collect();
+    alturas.sort_unstable();
+    let Some(&meio) = alturas.get(alturas.len() / 2) else {
+        return Vec::new();
+    };
+    let mut saida = Vec::new();
+    if forte < SOLA_ACIMA * sob_o_canto {
+        return saida;
+    }
+    let fim = (trecho.ate + COMPASSOS_A_MAIS).min(volume.len() as u32);
+    for c in trecho.ate..fim {
+        // Dois compassos sem canto já são outro trecho.
+        let outro_trecho = cantados.get(c as usize..c as usize + 2) == Some(&[false, false][..]);
+        let mut notas = dentro(linha, Trecho { de: c, ate: c + 1 }, ticks_compasso);
+        notas.retain(|n| n.midis[0] + 12 >= meio);
+        if outro_trecho || volume[c as usize] < SEGUE_COM * forte || notas.is_empty() {
+            break;
+        }
+        saida.append(&mut notas);
+    }
+    saida
+}
+
+/// Tira da parte do instrumento o que passou para a pauta do solo, para não
+/// soar duas vezes.
+pub(super) fn sem_o_solo(notas: &mut Vec<Nota>, solo: &[Nota]) {
+    for nota in notas.iter_mut() {
+        let inicio = nota.inicio;
+        nota.midis.retain(|midi| {
+            !solo
+                .iter()
+                .any(|s| s.inicio == inicio && s.midis.contains(midi))
+        });
+    }
+    notas.retain(|n| !n.midis.is_empty());
+}
+
 /// Quanto a linha conduz o trecho: está presente, se mexe, toca uma nota por
 /// vez, está alta em relação às outras e fica no tom. `None` se mal aparece.
 fn nota_do_candidato(
@@ -197,9 +311,7 @@ fn nota_do_candidato(
         .filter(|&&m| [0, 2, 4, 5, 7, 9, 11].contains(&(i32::from(m) - tonica).rem_euclid(12)))
         .count() as f32
         / notas.len() as f32;
-    let segundos = |compasso: u32| {
-        grade.inicio_s + compasso as f32 * grade.tick_s * grade.ticks_compasso as f32
-    };
+    let segundos = |compasso: u32| grade.segundo(compasso * grade.ticks_compasso);
     let linha = sozinha(&candidato.lidas, segundos(trecho.de), segundos(trecho.ate));
     Some(cobertura.sqrt() * movimento * (0.5 + 0.5 * linha) * destaque.sqrt() * no_tom * no_tom)
 }
@@ -251,7 +363,10 @@ pub(super) fn escolher(
 
 #[cfg(test)]
 mod testes {
-    use super::{Candidato, Origem, Trecho, entrada, escolher, frases, rotulo, sem_canto};
+    use super::{
+        Candidato, Origem, Trecho, entrada, escolher, frases, rotulo, segue_o_solo, sem_canto,
+        sem_o_grave, sem_o_solo, voz_de_cima,
+    };
     use crate::partitura_banda::{Grade, Nota};
     use crate::pitch_polifonico::NotaPolifonica;
 
@@ -260,6 +375,8 @@ mod testes {
         tick_s: 0.125,
         ticks_compasso: 16,
         compassos: 4,
+        tempos: &[],
+        ticks_batida: 4,
     };
 
     /// Um candidato cujas notas duram `passo` ticks e repetem as `alturas`.
@@ -293,6 +410,67 @@ mod testes {
     }
 
     const TRECHO: Trecho = Trecho { de: 0, ate: 4 };
+
+    #[test]
+    fn o_solo_segue_sob_o_canto_enquanto_soa_forte() {
+        let nota = |inicio, midi| Nota {
+            inicio,
+            fim: inicio + 4,
+            midis: vec![midi],
+        };
+        // Quatro compassos de canto, quatro de solo, e o canto de volta.
+        let cantados = [
+            true, true, true, true, false, false, false, false, true, true, true,
+        ];
+        let volume = [0.1, 0.1, 0.1, 0.1, 0.5, 0.5, 0.5, 0.5, 0.4, 0.3, 0.1];
+        let linha = [nota(128, 76), nota(144, 74), nota(160, 72)];
+        let trecho = Trecho { de: 4, ate: 8 };
+        let solo = [nota(64, 76)];
+        let segue = segue_o_solo(&volume, trecho, &cantados, &linha, &solo, 16);
+        let inicios: Vec<u32> = segue.iter().map(|n| n.inicio).collect();
+        assert_eq!(inicios, [128, 144], "no terceiro o volume já caiu");
+
+        // Quem sola tão alto quanto acompanha não segue.
+        let igual = [0.4; 11];
+        assert!(segue_o_solo(&igual, trecho, &cantados, &linha, &solo, 16).is_empty());
+    }
+
+    #[test]
+    fn a_melodia_sai_de_cima_do_acompanhamento() {
+        let nota = |inicio_s: f32, fim_s: f32, midi| NotaPolifonica {
+            inicio_s,
+            fim_s,
+            midi,
+            amplitude: 1.0,
+            ataque: 0.0,
+            pico: 0.0,
+            preenchimento: 0.0,
+        };
+        // Um lá agudo que dura, o sol grave batendo por baixo, e o si a seguir.
+        let lidas = [
+            nota(0.0, 1.0, 81),
+            nota(0.01, 0.5, 55),
+            nota(0.5, 1.0, 55),
+            nota(1.0, 1.5, 83),
+        ];
+        let linha: Vec<u8> = voz_de_cima(&lidas).iter().map(|n| n.midi).collect();
+        assert_eq!(linha, [81, 83]);
+    }
+
+    #[test]
+    fn o_grave_das_pausas_sai_e_o_solo_nao_soa_duas_vezes() {
+        let nota = |inicio, midis: &[u8]| Nota {
+            inicio,
+            fim: inicio + 4,
+            midis: midis.to_vec(),
+        };
+        let solo = sem_o_grave(vec![nota(0, &[81]), nota(4, &[55]), nota(8, &[83])]);
+        assert_eq!(solo.len(), 2);
+        let mut guitarra = vec![nota(0, &[55, 81]), nota(8, &[83])];
+        sem_o_solo(&mut guitarra, &solo);
+        assert_eq!(guitarra.len(), 1);
+        assert_eq!(guitarra[0].midis, [55]);
+    }
 
     #[test]
     fn a_linha_que_se_mexe_vence_o_acorde_parado() {

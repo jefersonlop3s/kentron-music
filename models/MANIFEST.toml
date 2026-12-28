@@ -74,6 +74,24 @@ bytes           = 165612636
 format          = "onnx"
 approved_in     = "ADR-0028 — medido em 2026-12-01: pico 2,81 GiB contra 2,74 GiB do 6-stem (NÃO economiza memória)"
 
+# ── Rastreador de batidas (ADR-0075) ─────────────────────────────────────────
+# Distribuição: **bundle** no app (`apps/kentron_app/assets/models/`), com a
+# licença MIT ao lado; sem download. Convertido aqui do `small0.ckpt` por
+# `tools/converter_beat_this.py` (o projeto não publica ONNX).
+# Input `spect` [1, 1500, 128] float32 (mel a 50 quadros/s);
+# outputs `beat` e `downbeat` [1, 1500].
+[[model]]
+id              = "beat_this_small0_onnx"
+purpose         = "batidas e primeiro tempo do compasso"
+code_license    = "MIT"
+weights_license = "MIT"   # declarado no README para código e pesos; parte do áudio de treino é protegida (ADR-0075)
+source_url      = "https://github.com/CPJKU/beat_this"
+weights_url     = "https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/small0.ckpt"
+sha256          = "c6c97ac085ff6d681685edb8ad3068c2d7325d8526669d108eaf1a22b76237a1"
+bytes           = 9932020
+format          = "onnx"
+approved_in     = "ADR-0075 (aceita pelo dono em 2026-12-28)"
+
 # ── Modelos do Whisper (ASR experimental, desktop) ───────────────────────────
 # O app baixa o modelo escolhido para a pasta de dados do app (~/.kentron/whisper
 # no Unix), não para /tmp. O PADRÃO é o small-q5_1 — o de melhor erro medido
@@ -210,6 +228,19 @@ notices         = "THIRD_PARTY_NOTICES.md"
 # em 2026-12-26 (opção "nossos artefatos" da ADR-0072).
 
 [[model]]
+id              = "cohere_transcribe_2_nano_config"
+purpose         = "Cohere Transcribe 2.0 Nano — dimensões do modelo, lidas na carga"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx/resolve/1a81453dff35b4caac3d609d4dfaccada5b70dd9/config.json"
+sha256          = "257e3681520efc671c34dc065cb04efdb93cb0688ace7654ea2662e5ee506d95"
+bytes           = 1936
+format          = "json"
+approved_in     = "ADR-0072 (aceita 2026-12-26)"
+distribuicao    = "download-da-origem-publica-pinada"
+
+[[model]]
 id              = "cohere_transcribe_2_nano_encoder"
 purpose         = "Cohere Transcribe 2.0 Nano — grafo do encoder ONNX int8 com timestamp/boundary hidden"
 code_license    = "Apache-2.0"
@@ -306,6 +337,19 @@ distribuicao    = "download-da-origem-publica-pinada"
 # 983209444f55a4858eb7e6fd99b48a92219ba639, Apache-2.0. Encoder int8 do
 # Masterx com duas saídas extras (timestamp/boundary hidden das camadas 8/24),
 # decoder int8 do Masterx; cabeça de alinhamento exportada por nós do oficial.
+
+[[model]]
+id              = "cohere_transcribe_2_config"
+purpose         = "Cohere Transcribe 2.0 2B — dimensões do modelo, lidas na carga"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"
+source_url      = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx"
+weights_url     = "https://huggingface.co/jefersonlop3s/kentron-cohere-transcribe-2.0-onnx/resolve/983209444f55a4858eb7e6fd99b48a92219ba639/config.json"
+sha256          = "ef82fbeab78cb16d616784ca68a0b718c1fefde75bb22de1703fb7a9fa006a68"
+bytes           = 1938
+format          = "json"
+approved_in     = "ADR-0072 (aceita 2026-12-26)"
+distribuicao    = "download-da-origem-publica-pinada"
 
 [[model]]
 id              = "cohere_transcribe_2_encoder"

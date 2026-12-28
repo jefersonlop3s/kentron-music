@@ -37,6 +37,14 @@ pub struct CompassoResumo {
     /// medido). A prévia do compasso começa aqui para o acento cair no tempo 1.
     #[serde(default)]
     pub inicio_s: f32,
+    /// O tempo 1 veio do rastreador de batidas (ADR-0075): a revisão da cifra
+    /// não o muda. Vazio numa análise do DSP ou salva antes do campo.
+    #[serde(default)]
+    pub tempo_um_ouvido: Option<bool>,
+    /// O instante de cada batida a partir do tempo 1, para a cifra revista
+    /// acompanhar o andamento da gravação.
+    #[serde(default)]
+    pub tempos_s: Option<Vec<f32>>,
     /// `true` só quando o motor decidiu, a margem sustenta e o nível concorda
     /// (`Compasso::grade_confiavel`) — a tela só traça a grade quando confiável.
     pub confiavel: bool,
@@ -280,6 +288,10 @@ pub struct ResumoAnalise {
     /// Desvio de afinação global, em cents (0 = A440); corrigido no croma.
     pub afinacao_cents: f32,
     pub bpm: f32,
+    /// O andamento que o músico escolheu contando o dobro ou a metade do medido
+    /// (ADR-0075); a cifra e a partitura seguem a escolha.
+    #[serde(default)]
+    pub andamento_escolhido: Option<f32>,
     pub compasso: CompassoResumo,
     pub tonalidade: TonalidadeResumo,
     /// Tom pela **presença** de I/IV/V (ciclo de quintas). Medido: 0,744 de
@@ -360,8 +372,28 @@ pub fn analisar_audio(caminho: String) -> Result<ResumoAnalise, String> {
 
 /// As opções da análise, com a **grafia das notas fora da escala** escolhida pelo
 /// usuário (`bemois` ou `sustenidos`). Dentro da escala a armadura manda.
+/// O peso do rastreador de batidas, entregue pelo app ao abrir (ADR-0075).
+static RASTREADOR: std::sync::OnceLock<mir_engine::batidas::PesoDeBatidas> =
+    std::sync::OnceLock::new();
+
+/// Recebe o peso que vai empacotado no app. Sem ele, o andamento e o compasso
+/// saem só do DSP.
+///
+/// # Errors
+///
+/// Quando o peso não é o aprovado.
+pub fn carregar_rastreador_de_batidas(peso: Vec<u8>) -> Result<(), String> {
+    let peso = mir_engine::batidas::PesoDeBatidas::novo(peso)?;
+    // Chamada repetida entrega o mesmo peso: vale o primeiro.
+    let _ = RASTREADOR.set(peso);
+    Ok(())
+}
+
 fn opts_com_grafia(acidentes: &str) -> mir_engine::Opts {
-    let mut opts = mir_engine::Opts::default();
+    let mut opts = mir_engine::Opts {
+        batidas: RASTREADOR.get().cloned(),
+        ..mir_engine::Opts::default()
+    };
     if acidentes.eq_ignore_ascii_case("sustenidos") {
         opts.acidentes = mir_engine::chords::Acidentes::Sustenidos;
     }
@@ -633,11 +665,14 @@ fn resumo_de_analise(
         taxa: relatorio.audio.taxa,
         afinacao_cents: relatorio.audio.afinacao_cents,
         bpm: relatorio.tempo.bpm,
+        andamento_escolhido: None,
         compasso: CompassoResumo {
             batidas: u32::from(compasso.leitura.batidas),
             nome_sugerido: compasso.leitura.nome.clone(),
             compasso_s: compasso.compasso_s,
             inicio_s: compasso.inicio_s,
+            tempo_um_ouvido: compasso.concordancia.map(|_| compasso.tempo_um_ouvido()),
+            tempos_s: (!compasso.tempos_s.is_empty()).then(|| compasso.tempos_s.clone()),
             confiavel: compasso.grade_confiavel(),
             aviso_de_nivel: compasso.aviso_de_nivel.clone(),
             nivel_ambiguo_batidas: compasso.nivel_ambiguo_batidas.map(u32::from),
@@ -1053,7 +1088,7 @@ pub struct PartituraDaBanda {
 
 /// A partitura da banda (ADR-0074) de uma gravação **já separada**: voz,
 /// guitarra, solo, arranjo, harmonia com cifra, baixo e bateria. `compasso`
-/// vazio deixa o motor decidir.
+/// vazio deixa o motor decidir; `titulo` é o nome que a partitura leva.
 ///
 /// # Errors
 ///
@@ -1063,6 +1098,7 @@ pub fn partitura_da_banda(
     base_dir: String,
     caminho: String,
     compasso: String,
+    titulo: String,
 ) -> Result<PartituraDaBanda, String> {
     use mir_engine::partitura_banda::{Falha, Pedido, gerar};
     let musica = std::path::Path::new(caminho.trim());
@@ -1083,6 +1119,7 @@ pub fn partitura_da_banda(
         return Ok(vazia(true, false));
     }
     let hash = mir_engine::hash::hash_arquivo(musica)?;
+    let bpm = andamento_escolhido(&base_dir, &hash);
     let stems = std::path::Path::new(&base_dir).join("stems").join(hash);
     // O manifesto é o último arquivo: sem ele a separação não terminou.
     if !stems.join("manifest.json").is_file() {
@@ -1090,10 +1127,12 @@ pub fn partitura_da_banda(
     }
     let pedido = Pedido {
         musica,
+        titulo: &titulo,
         stems: &stems,
         peso_notas: &peso,
+        batidas: RASTREADOR.get().cloned(),
         compasso,
-        bpm: None,
+        bpm,
         conferir: None,
     };
     match gerar(&pedido, &|_| {}) {
@@ -1583,7 +1622,18 @@ pub fn salvar_gravacao_na_biblioteca(
     } else {
         titulo.to_owned()
     };
-    let id = id_de_arquivo(&id_da_gravacao(&titulo, &hash))?;
+    let path: &std::path::Path = base_dir.as_ref();
+    // A mesma gravação é a mesma música, mesmo que o nome lido do arquivo tenha
+    // mudado ou que o músico a tenha renomeado: procura pelo conteúdo antes de
+    // criar outra.
+    let id = match indice_atual(path)?.iter().find(|obra| {
+        obra.versao()
+            .gravacao()
+            .is_some_and(|gravada| gravada.hash() == hash)
+    }) {
+        Some(obra) => obra.id().as_str().to_owned(),
+        None => id_de_arquivo(&id_da_gravacao(&titulo, &hash))?,
+    };
 
     // `{title}` é o mínimo que o bundle exige; o tom só entra quando o motor o
     // decidiu (a tela não inventa).
@@ -1606,8 +1656,7 @@ pub fn salvar_gravacao_na_biblioteca(
     }
     versao = versao.com_gravacao(gravacao);
 
-    let path: &std::path::Path = base_dir.as_ref();
-    // Importar de novo a mesma gravação com o mesmo título não zera a obra: a cifra
+    // Importar de novo a mesma gravação não zera a obra: a cifra
     // que ela já ganhou, a partitura e as tablaturas ficam; só a versão se refaz.
     let bundle = match bundle_gravado(&path.join(&id))? {
         Some(existente) => existente.com_versao(versao),
@@ -2124,6 +2173,11 @@ fn forcar_compasso(relatorio: &mut mir_engine::report::Report, nome: &str) -> Re
     };
     let (numerador, barra) = barra_do_compasso(nome, bpm)?;
     let compasso = &mut relatorio.compasso;
+    // Outra contagem: o tempo 1 que o rastreador ouviu não serve mais.
+    if compasso.batidas_por_compasso != numerador {
+        compasso.concordancia = None;
+        compasso.tempos_s.clear();
+    }
     compasso.batidas_por_compasso = numerador;
     compasso.compasso_s = barra;
     // A batida da grade é a figura do numerador (semínima em 4/4, colcheia em 6/8).
@@ -2231,6 +2285,8 @@ fn rever_resumo(
             inicio_s: compasso.inicio_s,
             compasso_s: compasso.compasso_s,
             batidas: u8::try_from(compasso.batidas).ok()?,
+            tempo_um_ouvido: compasso.tempo_um_ouvido == Some(true),
+            tempos_s: compasso.tempos_s.as_deref().unwrap_or_default(),
         },
         duracao_s: resumo.duracao_s,
     });
@@ -2679,6 +2735,26 @@ fn caminho_da_analise(base_dir: &str, id: &str) -> Result<std::path::PathBuf, St
         .join(format!("{id}.json")))
 }
 
+/// A leitura contada pelo dobro ou pela metade: o andamento, a barra e as
+/// batidas mudam juntos (ADR-0075).
+#[flutter_rust_bridge::frb(sync)]
+pub fn andamento_na_oitava(mut resumo: ResumoAnalise, dobrar: bool) -> ResumoAnalise {
+    let fator = if dobrar { 2.0 } else { 0.5 };
+    resumo.bpm *= fator;
+    resumo.andamento_escolhido = Some(resumo.bpm);
+    resumo.compasso.compasso_s /= fator;
+    if let Some(tempos) = &mut resumo.compasso.tempos_s {
+        *tempos = mir_engine::batidas::na_oitava(tempos, dobrar);
+    }
+    resumo
+}
+
+/// O andamento que o músico escolheu para esta gravação, se escolheu.
+fn andamento_escolhido(base_dir: &str, hash: &str) -> Option<f32> {
+    let salva = ler_analise(base_dir.to_owned(), hash.to_owned()).ok()??;
+    salva.resumo.andamento_escolhido
+}
+
 /// Salva a análise de uma música no `analise.json` lateral (F1.3).
 ///
 /// O `id` identifica a obra na biblioteca; o arquivo fica em
@@ -2989,12 +3065,13 @@ fn aviso_de_cordas(caminho: &std::path::Path) -> Option<String> {
     aviso_por_familia(familia_do_arquivo(caminho)?)
 }
 
-/// O teclado **não** é teclado quando a regra lê `Corda`: é vazamento de corda
-/// ou de voz. `Indefinido` **não** conta como ausência — o órgão real mediu
-/// `Indefinido` e é teclado (medido em 2026-12-09, música 05).
+/// Quando a regra lê `Corda`, o stem de teclado **pode** ser vazamento de corda
+/// ou de voz: a tela avisa e não bloqueia, porque a regra também lê `Corda` em
+/// teclado de verdade (medido em 2026-12-27). `Indefinido` não avisa — o órgão
+/// real mede assim.
 fn aviso_de_teclado(familia: Option<mir_engine::identidade::Familia>) -> Option<String> {
     matches!(familia, Some(mir_engine::identidade::Familia::Corda))
-        .then(|| "teclados não detectados: esta stem é vazamento de corda/voz".to_owned())
+        .then(|| "teclado incerto: pode ser vazamento de corda/voz".to_owned())
 }
 
 /// O que o descritor de material afirma para o **músico** (ADR-0019, emenda
@@ -4207,7 +4284,7 @@ fn remover_modelo_cohere(
     Ok(())
 }
 
-/// O catálogo dos sete arquivos do conjunto Cohere Nano, com URL, hash e
+/// O catálogo dos oito arquivos do conjunto Cohere Nano, com URL, hash e
 /// estado de instalação (o mesmo `SHA256SUMS` do repositório público).
 #[must_use]
 pub fn arquivos_cohere_nano(raiz: String) -> Vec<ArquivoCohere> {
@@ -4260,7 +4337,7 @@ pub fn remover_modelo_cohere_nano(raiz: String) -> Result<(), String> {
     remover_modelo_cohere(&raiz, "nano", &mir_engine::cohere::ARQUIVOS)
 }
 
-/// O catálogo dos sete arquivos do conjunto Cohere 2.0 (2B, desktop), com URL
+/// O catálogo dos oito arquivos do conjunto Cohere 2.0 (2B, desktop), com URL
 /// na revisão pinada, hash e estado conferido por sha256.
 #[must_use]
 pub fn arquivos_cohere_2b(raiz: String) -> Vec<ArquivoCohere> {
@@ -4631,6 +4708,13 @@ pub fn cifra_com_grade(
             .collect();
         mir_engine::analyze_com_letra_e_tempos(&audio, &opts, &letra, &tempos, None, None)
     };
+    // A contagem que o músico escolheu na tela, em dobro ou pela metade.
+    if let Some(bpm) = mir_engine::hash::hash_arquivo(path)
+        .ok()
+        .and_then(|hash| andamento_escolhido(&base_dir, &hash))
+    {
+        relatorio.escolher_andamento(bpm);
+    }
     // O **usuário** indicou o compasso: a grade passa a ser a dele (é a decisão
     // do músico; o motor só propunha). Sem isso a cifra não cai na batida.
     let compasso_indicado = compasso
@@ -4652,6 +4736,13 @@ pub fn cifra_com_grade(
                 opts.acidentes,
             );
         }
+    }
+    // Sem letra (“Deixar para depois”, transcrição que falhou), `montar` não tem
+    // linha onde pôr acorde e devolveria só o cabeçalho, que salvo por cima
+    // apagava a cifra em uso. A cifra sai por compasso, como a da importação.
+    if alinhadas.is_empty() {
+        let resumo = resumo_de_analise(&relatorio, String::new(), audio.metadados);
+        return Ok(chordpro_da_analise(&titulo, None, &resumo));
     }
     let ficha = mir_engine::sheet::Ficha {
         titulo,
@@ -6690,7 +6781,7 @@ mod tests {
         let raiz_txt = raiz.to_string_lossy().into_owned();
         let catalogo = arquivos_cohere_2b(raiz_txt.clone());
         assert_eq!(catalogo.len(), mir_engine::cohere::ARQUIVOS_2B.len());
-        assert_eq!(catalogo.iter().map(|a| a.bytes).sum::<u64>(), 3_000_031_330);
+        assert_eq!(catalogo.iter().map(|a| a.bytes).sum::<u64>(), 3_000_033_268);
         for a in &catalogo {
             assert!(
                 a.url.starts_with(
@@ -7150,6 +7241,28 @@ mod tests {
     }
 
     #[test]
+    fn a_mesma_gravacao_com_outro_nome_nao_vira_outra_musica() {
+        let scratch = Scratch::new("gravacao-outro-nome");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "galileu.mp3", b"mesmo conteudo");
+
+        let primeiro = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio.clone(),
+            "Lyric Video".to_owned(),
+            None,
+            None,
+        )
+        .expect("primeira importação");
+        let segundo =
+            salvar_gravacao_na_biblioteca(base.clone(), audio, "Galileu".to_owned(), None, None)
+                .expect("segunda importação");
+
+        assert_eq!(primeiro.id, segundo.id);
+        assert_eq!(listar_biblioteca(base).expect("listar").len(), 1);
+    }
+
+    #[test]
     fn dois_audios_com_o_mesmo_titulo_sao_duas_versoes() {
         let scratch = Scratch::new("gravacao-titulo-repetido");
         let base = scratch.base_dir();
@@ -7488,10 +7601,23 @@ mod tests {
         let musica = std::path::Path::new(&scratch.base_dir()).join("musica.wav");
         std::fs::write(&musica, b"nao importa").expect("grava");
         let caminho = musica.to_string_lossy().into_owned();
-        let pronta = partitura_da_banda(scratch.base_dir(), caminho.clone(), String::new())
-            .expect("sem o leitor não é erro");
+        let pronta = partitura_da_banda(
+            scratch.base_dir(),
+            caminho.clone(),
+            String::new(),
+            String::new(),
+        )
+        .expect("sem o leitor não é erro");
         assert!(pronta.falta_o_leitor && pronta.musicxml.is_empty());
-        assert!(partitura_da_banda(scratch.base_dir(), caminho, "cinco".to_owned()).is_err());
+        assert!(
+            partitura_da_banda(
+                scratch.base_dir(),
+                caminho,
+                "cinco".to_owned(),
+                String::new()
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -7502,14 +7628,54 @@ mod tests {
         assert!(notas_para_a_cifra(&scratch.base_dir(), &audio, None, Vec::new).is_none());
     }
 
+    #[test]
+    fn o_andamento_na_metade_muda_a_barra_e_fica_gravado() {
+        let scratch = Scratch::new("oitava-do-andamento");
+        let mut resumo = resumo_com_acordes();
+        resumo.bpm = 134.0;
+        resumo.compasso.compasso_s = 1.8;
+        resumo.compasso.tempos_s = Some(vec![0.0, 0.45, 0.9, 1.35]);
+        let metade = andamento_na_oitava(resumo, false);
+        assert!((metade.bpm - 67.0).abs() < 1.0e-4);
+        assert!((metade.compasso.compasso_s - 3.6).abs() < 1.0e-4);
+        assert_eq!(metade.compasso.tempos_s, Some(vec![0.0, 0.9]));
+
+        let hash = metade.hash_entrada.clone();
+        salvar_analise(scratch.base_dir(), "a.wav".to_owned(), metade).expect("salvar");
+        assert_eq!(andamento_escolhido(&scratch.base_dir(), &hash), Some(67.0));
+    }
+
+    #[test]
+    fn a_contagem_do_musico_muda_a_grade_do_relatorio() {
+        let audio = mir_engine::wav::Audio {
+            metadados: std::collections::HashMap::new(),
+            amostras: vec![0.0; 44_100],
+            taxa: 44_100,
+            canais: 1,
+        };
+        let mut relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
+        relatorio.tempo.bpm = 134.0;
+        relatorio.compasso.compasso_s = 1.8;
+        assert!(
+            !relatorio.escolher_andamento(90.0),
+            "não é dobro nem metade"
+        );
+        assert!(relatorio.escolher_andamento(67.0));
+        assert!((relatorio.tempo.bpm - 67.0).abs() < 1.0e-4);
+        assert!((relatorio.compasso.compasso_s - 3.6).abs() < 1.0e-4);
+    }
+
     fn resumo_com_acordes() -> ResumoAnalise {
         ResumoAnalise {
             duracao_s: 120.0,
             taxa: 44_100,
             afinacao_cents: 0.0,
             bpm: 76.0,
+            andamento_escolhido: None,
             compasso: CompassoResumo {
                 batidas: 4,
+                tempo_um_ouvido: None,
+                tempos_s: None,
                 nome_sugerido: Some("4/4".to_owned()),
                 compasso_s: 1.57,
                 inicio_s: 0.0,
@@ -8311,7 +8477,7 @@ mod tests {
     }
 
     #[test]
-    fn teclado_so_e_mudo_quando_a_familia_e_corda() {
+    fn teclado_so_e_incerto_quando_a_familia_e_corda() {
         use mir_engine::identidade::Familia;
         assert!(aviso_de_teclado(Some(Familia::Corda)).is_some());
         // Indefinido é teclado ambíguo (o órgão real mediu assim), não ausência.
@@ -10783,6 +10949,32 @@ mod tests {
         .expect("gerar a cifra com grade");
         assert!(cifra.contains("{title: Teste}"), "{cifra}");
         assert!(cifra.contains("Santo santo"));
+    }
+
+    #[test]
+    fn sem_letra_a_cifra_sai_por_compasso_com_os_acordes() {
+        let scratch = Scratch::new("cifra-sem-letra");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100 * 4);
+        let cifra = cifra_com_grade(
+            scratch.base_dir(),
+            audio.to_string_lossy().into_owned(),
+            String::new(),
+            "Teste".to_owned(),
+            Some("4/4".to_owned()),
+            "bemois".to_owned(),
+            Vec::new(),
+        )
+        .expect("gerar a cifra sem letra");
+        let lida = ChordProParser::parse(&cifra).expect("reabre");
+        assert!(
+            lida.sections
+                .iter()
+                .flat_map(|secao| &secao.lines)
+                .any(|linha| !linha.chords.is_empty()),
+            "sem acorde nenhum: {cifra}"
+        );
+        assert_eq!(cifra.matches("{time: 4/4}").count(), 1, "{cifra}");
     }
 
     #[test]

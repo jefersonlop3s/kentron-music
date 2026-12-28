@@ -38,16 +38,18 @@ PartesDaGravacao partesDaGravacao({
   String? nomeDeArquivo,
 }) {
   final artista = _tag(metadados, 'artist') ?? _tag(metadados, 'album_artist');
-  final album = _tag(metadados, 'album');
+  final daTag = _tag(metadados, 'album');
+  final album = _albunsGenericos.contains(daTag?.toLowerCase()) ? null : daTag;
   final tagTitulo = _tag(metadados, 'title');
   final ano = _ano(metadados['date']);
   final faixa = _faixa(metadados['track']);
 
   if (tagTitulo != null) {
+    final limpo = _limparTagTitulo(tagTitulo, artista);
     return PartesDaGravacao(
-      titulo: tagTitulo,
+      titulo: limpo.titulo,
       artista: artista,
-      album: album,
+      album: album ?? limpo.album,
       ano: ano,
       faixa: faixa,
     );
@@ -95,34 +97,157 @@ int? _ano(String? data) {
 ///   → título *Tudo é teu*, artista *Aline Barros*, álbum *Caminho de Milagres*.
 /// Pastas que **não** são o artista (o acervo tem `Music/MP3/…`).
 const _pastasGenericas = <String>{
-  'mp3', 'mp4', 'm4a', 'flac', 'wav', 'music', 'musica', 'música', 'musics',
-  'downloads', 'desktop', 'documents', 'documentos', 'users', 'usuarios',
-  'home', 'tmp', 'temp', 'media', 'mídia', 'midia',
+  'mp3',
+  'mp4',
+  'm4a',
+  'flac',
+  'wav',
+  'music',
+  'musica',
+  'música',
+  'musics',
+  'downloads',
+  'desktop',
+  'documents',
+  'documentos',
+  'users',
+  'usuarios',
+  'home',
+  'tmp',
+  'temp',
+  'media',
+  'mídia',
+  'midia',
+  'cache',
+  'untitled list',
 };
 
-({String? artista, String? album, String titulo}) _partesDoCaminho(String caminho) {
+/// Nomes que o programa de download ou o ripador põe quando não há álbum.
+const _albunsGenericos = <String>{
+  'untitled list',
+  'unknown album',
+  'álbum desconhecido',
+};
+
+/// "OFICIAL" solto e em maiúsculas é selo do vídeo, não parte do nome.
+final _oficialSolto = RegExp(r'\s+(?:OFICIAL|OFFICIAL)\s*$');
+
+/// O número da faixa na frente do nome do arquivo: "1 - ", "03. ".
+final _numeroDaFaixa = RegExp(r'^\d{1,3}(?:\s+[-–—]\s+|\s*[.)]\s+)');
+
+final _separadores = RegExp(r'\s+[-–—]\s+|\s*[|｜]\s*');
+
+final _rotuloDeAlbum = RegExp(
+  r'^(?:cd|dvd|blu-?ray|disco|ep|álbum|album)\s+(.+)$',
+  caseSensitive: false,
+);
+
+String _semAcento(String texto) {
+  const de = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
+  const para = 'aaaaaeeeeiiiiooooouuuucn';
+  return texto
+      .toLowerCase()
+      .split('')
+      .map((c) {
+        final i = de.indexOf(c);
+        return i < 0 ? c : para[i];
+      })
+      .join()
+      .trim();
+}
+
+/// A etiqueta de título de um vídeo baixado repete o artista e traz selos:
+/// "GABRIELA ROCHA - EU NAVEGAREI (CLIPE OFICIAL) | EP CÉU". Saem os selos, o
+/// pedaço que é o artista da etiqueta e o que é álbum. Sem um pedaço igual ao
+/// artista não se adivinha qual é a música: fica o título como veio, sem selos.
+({String titulo, String? album}) _limparTagTitulo(
+  String titulo,
+  String? artista,
+) {
+  final semSelos = titulo
+      .replaceAll(_seloEntreColchetes, '')
+      .trim()
+      .replaceAll(_oficialSolto, '')
+      .trim();
+  String? album;
+  final pedacos = <String>[];
+  for (final pedaco in semSelos.split(_separadores).map((p) => p.trim())) {
+    if (pedaco.isEmpty) continue;
+    final rotulo = _rotuloDeAlbum.firstMatch(pedaco);
+    if (rotulo != null) {
+      album ??= rotulo.group(1)!.trim();
+    } else {
+      pedacos.add(pedaco.replaceAll(_oficialSolto, '').trim());
+    }
+  }
+  final dono = _semAcento(artista ?? '');
+  bool eDoArtista(String pedaco) {
+    final p = _semAcento(pedaco);
+    // "Resgate" é a "Banda Resgate"; "Pedras Vivas", o "Ministério Pedras Vivas".
+    return dono.isNotEmpty &&
+        (p == dono || ' $p '.contains(' $dono ') || ' $dono '.contains(' $p '));
+  }
+
+  final resto = pedacos.where((p) => !eDoArtista(p)).toList();
+  if (resto.isEmpty || resto.length == pedacos.length) {
+    final inteiro = semSelos.isEmpty ? titulo : semSelos;
+    return (titulo: inteiro, album: null);
+  }
+  return (titulo: resto.first, album: album);
+}
+
+/// A pasta que o Android cria no cache do app para o arquivo escolhido. Ela
+/// virava artista (“c6718be3-c8fc-…”, visto no aparelho em 2026-12-27).
+final _pastaTemporaria = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
+
+final _seloEntreColchetes = RegExp(
+  r'[\[(][^\])]*\b(?:lan[cç]amento|oficial|official|clipe|lyric|v[ií]deo)\b[^\])]*[\])]',
+  caseSensitive: false,
+);
+
+final _seloDeVideo = RegExp(
+  r'^(?:lyric\s+video|v[ií]deo\s+oficial|clipe\s+oficial|official\s+(?:music\s+)?video)\b',
+  caseSensitive: false,
+);
+
+({String? artista, String? album, String titulo}) _partesDoCaminho(
+  String caminho,
+) {
   final normalizado = caminho.replaceAll('\\', '/');
   final pedacos = normalizado.split('/').where((p) => p.isNotEmpty).toList();
   final arquivo = pedacos.isEmpty ? caminho : pedacos.last;
   final candidata = pedacos.length >= 2 ? pedacos[pedacos.length - 2] : '';
-  final pasta = _pastasGenericas.contains(candidata.trim().toLowerCase())
+  final pasta =
+      _pastasGenericas.contains(candidata.trim().toLowerCase()) ||
+          _pastaTemporaria.hasMatch(candidata.trim())
       ? ''
       : candidata;
 
   var nome = arquivo;
   final ponto = nome.lastIndexOf('.');
   if (ponto > 0) nome = nome.substring(0, ponto);
+  final semNumero = nome.replaceFirst(_numeroDaFaixa, '').trim();
+  if (semNumero.isNotEmpty) nome = semNumero;
   // O sufixo de bitrate dos downloads ("-(k)", "-(133k)", "-(128kbps)").
   // `-(k)`, `-(133k)`, `-(128kbps)` — o sufixo de bitrate dos downloads.
   nome = nome.replaceAll(
     RegExp(r'-\s*\(\s*\d*\s*k(?:bps)?\s*\)\s*$', caseSensitive: false),
     '',
   );
-  nome = nome.replaceAll(RegExp(r'-\s*\(\s*k\s*\)\s*$', caseSensitive: false), '');
+  nome = nome.replaceAll(
+    RegExp(r'-\s*\(\s*k\s*\)\s*$', caseSensitive: false),
+    '',
+  );
+  // Selos de publicação, não parte do nome: "[Lançamento 2015]",
+  // "(Clipe Oficial)".
+  nome = nome.replaceAll(_seloEntreColchetes, '');
   nome = nome.trim();
 
   final segmentos = nome
-      .split(RegExp(r'\s+[-–—]\s+|\s*[|｜]\s*'))
+      .split(_separadores)
       .map((s) => s.trim())
       .where((s) => s.isNotEmpty)
       .toList();
@@ -131,12 +256,17 @@ const _pastasGenericas = <String>{
   String? album;
   final restantes = <String>[];
   for (final segmento in segmentos) {
-    final cd = RegExp(
-      r'^(?:cd|dvd|blu-?ray|disco|ep|álbum|album)\s+(.+)$',
-      caseSensitive: false,
-    ).firstMatch(segmento);
+    final cd = _rotuloDeAlbum.firstMatch(segmento);
     if (cd != null) {
       album ??= cd.group(1)!.trim();
+      continue;
+    }
+    // "Galileu - Lyric Video Fernandinho": o nome depois do selo é o artista,
+    // e o outro pedaço é a música.
+    final selo = _seloDeVideo.firstMatch(segmento);
+    if (selo != null) {
+      final resto = segmento.substring(selo.end).trim();
+      if (resto.isNotEmpty) artista = resto;
       continue;
     }
     // O artista costuma ser o nome da pasta e aparecer de novo no arquivo.
@@ -172,5 +302,9 @@ const _pastasGenericas = <String>{
   if (titulo.isEmpty && restantes.length > 1) titulo = restantes.last;
   // A pasta é o artista quando o arquivo não o repete — o layout do acervo.
   artista ??= (pasta.isEmpty ? null : pasta);
-  return (artista: artista, album: album, titulo: titulo.isEmpty ? nome : titulo);
+  return (
+    artista: artista,
+    album: album,
+    titulo: titulo.isEmpty ? nome : titulo,
+  );
 }

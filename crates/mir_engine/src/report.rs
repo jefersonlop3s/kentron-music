@@ -164,6 +164,25 @@ pub struct Report {
 }
 
 impl Report {
+    /// O músico conta o dobro ou a metade do que o motor mediu (ADR-0075): a
+    /// batida e a barra acompanham. Devolve `false`, sem mexer em nada, quando
+    /// `bpm` não é nenhum dos dois.
+    pub fn escolher_andamento(&mut self, bpm: f32) -> bool {
+        let razao = bpm / self.tempo.bpm;
+        let dobrar = match razao {
+            r if (r - 2.0).abs() < 0.08 => true,
+            r if (r - 0.5).abs() < 0.02 => false,
+            _ => return false,
+        };
+        let fator = if dobrar { 2.0 } else { 0.5 };
+        self.tempo.bpm *= fator;
+        self.compasso.periodo_s /= fator;
+        self.compasso.compasso_s /= fator;
+        self.compasso.leitura.compasso_s /= fator;
+        self.compasso.tempos_s = crate::batidas::na_oitava(&self.compasso.tempos_s, dobrar);
+        true
+    }
+
     /// JSON indentado.
     ///
     /// # Errors

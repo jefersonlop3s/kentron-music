@@ -1,7 +1,7 @@
 use super::agudo::{SOLO_ALTURAS, notas_do_solo};
-use super::escrita::{armadura, grafia, musicxml};
+use super::escrita::{Anotacoes, armadura, grafia, musicxml};
 use super::leitura::{ataques, dividir_nos_ataques, notas_do_acorde};
-use super::{Grade, Nota, Parte};
+use super::{Grade, Nota, Parte, parar_em};
 use crate::pitch_polifonico::NotaPolifonica;
 
 fn nota(inicio_s: f32, fim_s: f32, midi: u8) -> NotaPolifonica {
@@ -82,14 +82,19 @@ fn a_partitura_traz_as_marcas_e_a_bateria() {
         tick_s: 0.125,
         ticks_compasso: 16,
         compassos: 2,
+        tempos: &[],
+        ticks_batida: 4,
     };
     let bateria = Parte {
         nome: "Bateria",
+        sigla: "Bat.",
+        som: "drum.group.set",
         clave: ("percussion", 0),
         oitava_abaixo: false,
         timbre: 1,
         sustenta: false,
         percussao: true,
+        dinamicas: Vec::new(),
         notas: vec![Nota {
             inicio: 0,
             fim: 5,
@@ -97,7 +102,11 @@ fn a_partitura_traz_as_marcas_e_a_bateria() {
         }],
     };
     let marcas = [(0, "Introdução · solo: piano".to_owned())];
-    let xml = musicxml(&[bateria], &[], &grade, (4, 4), 90.0, 0, &marcas);
+    let anotacoes = Anotacoes {
+        marcas: &marcas,
+        ..Anotacoes::default()
+    };
+    let xml = musicxml(&[bateria], &anotacoes, &grade, (4, 4), 90.0, 0);
     let conta = |nome: &str| {
         xml.matches(&format!("<{nome}>")).count() + xml.matches(&format!("<{nome}/>")).count()
     };
@@ -108,4 +117,26 @@ fn a_partitura_traz_as_marcas_e_a_bateria() {
     assert_eq!(xml.matches("<tie ").count(), 0);
     assert!(xml.contains("<instrument id=\"P1-I36\"/>"), "{xml}");
     assert!(xml.contains("<sign>percussion</sign></clef>"), "{xml}");
+    // Sem isto o editor adivinha pelo nome, e erra.
+    assert!(
+        xml.contains("<instrument-sound>drum.group.set</instrument-sound>"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("<part-abbreviation>Bat.</part-abbreviation>"),
+        "{xml}"
+    );
+}
+
+#[test]
+fn nada_passa_do_fim_da_musica() {
+    let nota = |inicio, fim| Nota {
+        inicio,
+        fim,
+        midis: vec![60],
+    };
+    let mut notas = vec![nota(0, 4), nota(14, 20), nota(16, 18)];
+    parar_em(&mut notas, 16);
+    let restam: Vec<_> = notas.iter().map(|n| (n.inicio, n.fim)).collect();
+    assert_eq!(restam, [(0, 4), (14, 16)]);
 }

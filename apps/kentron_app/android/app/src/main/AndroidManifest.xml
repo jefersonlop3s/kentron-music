@@ -54,6 +54,15 @@
                 <data android:mimeType="application/ics"/>
             </intent-filter>
         </activity>
+        <provider
+            android:name=".ArquivosDoAppProvider"
+            android:authorities="${applicationId}.arquivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/arquivos_do_app" />
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

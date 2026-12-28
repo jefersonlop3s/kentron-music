@@ -1,6 +1,6 @@
 # ADR-0033: Separação em dois níveis — nível 1 “teclado × cordas”
 
-**Status**: **Aceito pelo dono em 2026-12-09** — implementado na ponte (`agrupar_stems`): cinco stems + guarda medida do stem de cordas
+**Status**: **Aceito pelo dono em 2026-12-09** (emendado em 2026-12-27) — implementado na ponte (`agrupar_stems`): cinco stems + guarda medida do stem de cordas
 **Data**: 2026-12-09
 **Repositório(s) afetado(s)**: kentron-music
 
@@ -149,6 +149,18 @@ superclasse para uma máscara por bin, não falta de passos.
    amplificado). O app aplica o ganho **ao ouvir**; o arquivo não muda. Motivo:
    na validação o **teclado ficou 11–36 dB abaixo do mix** e o baixo 4–7 dB
    abaixo — o dono pediu "um pouco mais alto" para o baixo.
+
+## Emenda de 2026-12-27: o teclado incerto toca, com aviso
+
+Substitui o "muda por padrão" do item 5. No repertório do dono a regra lê
+`Corda` no stem de teclado de *Galileu*, *Incondicional* e *Te Adorar*, que têm
+teclado: a tela afirmava uma ausência que não existia. Dono: *"Sim, libere o
+botão do teclado e deixe só o aviso"*.
+
+- O botão de tocar o teclado fica sempre liberado; sai o "ouvir mesmo assim".
+- O aviso passa a declarar a dúvida (pode ser vazamento de corda ou voz), sem
+  afirmar que não há teclado.
+- A presença (+6 dB, item 6) continua só quando a regra não lê `Corda`.
 
 ## Consequências
 

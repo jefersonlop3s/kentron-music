@@ -43,10 +43,16 @@ pub struct Ouvido<'a> {
 
 /// A grade de compasso em que a cifra é escrita.
 #[derive(Debug, Clone, Copy)]
-pub struct Grade {
+pub struct Grade<'a> {
     pub inicio_s: f32,
     pub compasso_s: f32,
     pub batidas: u8,
+    /// O rastreador treinado já ouviu o tempo 1 (ADR-0075): as trocas de acorde
+    /// não o mudam.
+    pub tempo_um_ouvido: bool,
+    /// O instante de cada batida a partir de `inicio_s`, para os compassos
+    /// acompanharem a gravação. Vazio é grade regular.
+    pub tempos_s: &'a [f32],
 }
 
 /// O que se sabe da gravação.
@@ -56,7 +62,7 @@ pub struct Entrada<'a> {
     pub ouvidos: &'a [Ouvido<'a>],
     /// Tom na convenção da tela (`Eb`, `Cm`).
     pub tom: Option<&'a str>,
-    pub grade: Grade,
+    pub grade: Grade<'a>,
     pub duracao_s: f32,
 }
 
@@ -88,6 +94,8 @@ impl Acorde {
 #[derive(Debug, Clone)]
 pub struct Revisao {
     pub inicio_s: f32,
+    /// O mapa de batidas recomeçado no tempo 1; vazio na grade regular.
+    pub tempos_s: Vec<f32>,
     pub acordes: Vec<Acorde>,
 }
 
@@ -112,9 +120,12 @@ pub fn rever(entrada: &Entrada) -> Revisao {
         inicio_s,
         compasso_s,
         batidas,
+        tempo_um_ouvido,
+        tempos_s,
     } = entrada.grade;
     let mut revisao = Revisao {
         inicio_s,
+        tempos_s: Vec::new(),
         acordes: Vec::new(),
     };
     if batidas == 0 || !compasso_s.is_finite() || compasso_s <= 0.0 {
@@ -131,27 +142,86 @@ pub fn rever(entrada: &Entrada) -> Revisao {
     if trocas.len() < 8 {
         trocas = entrada.ouvidos.iter().map(|o| o.inicio_s).collect();
     }
-    revisao.inicio_s = primeiro_tempo(inicio_s, batida_s, batidas, &trocas).unwrap_or(inicio_s);
+    if !tempo_um_ouvido {
+        revisao.inicio_s = primeiro_tempo(inicio_s, batida_s, batidas, &trocas).unwrap_or(inicio_s);
+    }
 
-    let primeiro = revisao.inicio_s - (revisao.inicio_s / compasso_s).ceil().max(0.0) * compasso_s;
+    // As trocas podem ter mudado o tempo 1: o mapa recomeça na batida certa.
+    let desvio = ((revisao.inicio_s - inicio_s) / batida_s).round() as i64;
+    revisao.tempos_s = crate::batidas::a_partir_de(tempos_s, batida_s, desvio);
+    if let Some(&t) = revisao.tempos_s.first() {
+        revisao.inicio_s = t;
+    }
+
+    let antes = (revisao.inicio_s / compasso_s).ceil().max(0.0) as i64;
+    let primeiro = revisao.inicio_s - antes as f32 * compasso_s;
     // Multiplicar pelo índice não acumula erro como somar o compasso.
-    for indice in 0u32.. {
-        let de = primeiro + indice as f32 * compasso_s;
+    let borda = |indice: i64| {
+        if revisao.tempos_s.is_empty() {
+            primeiro + indice as f32 * compasso_s
+        } else {
+            let batida = (indice - antes) * i64::from(batidas);
+            crate::batidas::instante(&revisao.tempos_s, batida_s, batida)
+        }
+    };
+    let mut acordes = Vec::new();
+    for indice in 0i64.. {
+        let de = borda(indice);
         if de >= entrada.duracao_s {
             break;
         }
-        let ate = de + compasso_s;
+        let ate = borda(indice + 1);
         let Some(mut acorde) = acorde_do_compasso(entrada, de, ate, batida_s) else {
             continue;
         };
         acorde.inicio_s = de.max(0.0);
         acorde.fim_s = ate.min(entrada.duracao_s);
-        match revisao.acordes.last_mut() {
+        match acordes.last_mut() {
             Some(anterior) if mesmo(anterior, &acorde) => anterior.fim_s = acorde.fim_s,
-            _ => revisao.acordes.push(acorde),
+            _ => acordes.push(acorde),
         }
     }
+    revisao.acordes = acordes;
     revisao
+}
+
+/// Os dois acordes de um compasso que troca no meio. A regra é um acorde por
+/// compasso; a troca só se afirma quando as metades têm fundamentais
+/// diferentes, o baixo está na fundamental de cada uma e o acorde do compasso inteiro
+/// é um dos dois — que então empresta a cor a essa metade.
+#[must_use]
+pub fn troca_no_meio(entrada: &Entrada, de: f32, ate: f32) -> Option<(Acorde, Acorde)> {
+    let batida_s = entrada.grade.compasso_s / f32::from(entrada.grade.batidas.max(1));
+    let meio = (de + ate) / 2.0;
+    let firme = |de: f32, ate: f32| {
+        let acorde = acorde_do_compasso(entrada, de, ate, batida_s)?;
+        let (mut na_fundamental, mut soa) = (0.0, 0.0);
+        for n in entrada.baixo {
+            let t = (n.fim_s.min(ate) - n.inicio_s.max(de)).max(0.0);
+            soa += t;
+            if usize::from(n.midi % 12) == acorde.tonica {
+                na_fundamental += t;
+            }
+        }
+        (soa >= batida_s && na_fundamental >= 0.6 * soa).then_some(acorde)
+    };
+    let (mut antes, mut depois) = (firme(de, meio)?, firme(meio, ate)?);
+    let triade = |a: &Acorde| (a.tonica, e_menor(a.qualidade));
+    // Maior e menor sobre o mesmo baixo, num compasso, é leitura que oscila.
+    if antes.tonica == depois.tonica {
+        return None;
+    }
+    let inteiro = acorde_do_compasso(entrada, de, ate, batida_s)?;
+    let metade = if triade(&inteiro) == triade(&antes) {
+        &mut antes
+    } else if triade(&inteiro) == triade(&depois) {
+        &mut depois
+    } else {
+        return None;
+    };
+    // Só a cor: a barra do compasso inteiro sai do baixo das duas metades.
+    metade.qualidade = inteiro.qualidade;
+    Some((antes, depois))
 }
 
 /// O mesmo acorde, colado no anterior.
@@ -443,6 +513,8 @@ pub fn revisar(
             inicio_s: compasso.inicio_s,
             compasso_s: compasso.compasso_s,
             batidas: compasso.batidas_por_compasso,
+            tempo_um_ouvido: compasso.tempo_um_ouvido(),
+            tempos_s: &compasso.tempos_s,
         },
         duracao_s: relatorio.audio.duracao_s,
     });
@@ -457,6 +529,7 @@ pub fn revisar(
         .map(|a| trecho(a, grafia, tonica_do_tom))
         .collect();
     relatorio.compasso.inicio_s = revisao.inicio_s;
+    relatorio.compasso.tempos_s = revisao.tempos_s;
     true
 }
 
@@ -562,7 +635,7 @@ pub fn notas_dos_stems(pasta: &Path, modelo: &Path) -> Result<Option<Notas>, Str
 
 #[cfg(test)]
 mod testes {
-    use super::{Entrada, Grade, Nota, Ouvido, grafia, primeiro_tempo, rever};
+    use super::{Entrada, Grade, Nota, Ouvido, grafia, primeiro_tempo, rever, troca_no_meio};
     use crate::chords::Acidentes;
 
     fn nota(inicio_s: f32, fim_s: f32, midi: u8) -> Nota {
@@ -585,11 +658,44 @@ mod testes {
                 inicio_s: 0.0,
                 compasso_s: 2.0,
                 batidas: 4,
+                tempo_um_ouvido: false,
+                tempos_s: &[],
             },
             duracao_s: 2.0,
         });
         let grafia = grafia(Some(tom), Acidentes::Bemois);
         revisao.acordes.iter().map(|a| a.nome(grafia)).collect()
+    }
+
+    /// A troca no meio de um compasso de 2 s, com este baixo.
+    fn metades(baixo: &[Nota], ouvidos: &[Ouvido]) -> Option<(String, String)> {
+        let entrada = Entrada {
+            soltas: &[],
+            baixo,
+            ouvidos,
+            tom: Some("Db"),
+            grade: Grade {
+                inicio_s: 0.0,
+                compasso_s: 2.0,
+                batidas: 4,
+                tempo_um_ouvido: false,
+                tempos_s: &[],
+            },
+            duracao_s: 2.0,
+        };
+        let grafia = grafia(Some("Db"), Acidentes::Bemois);
+        troca_no_meio(&entrada, 0.0, 2.0).map(|(a, b)| (a.nome(grafia), b.nome(grafia)))
+    }
+
+    #[test]
+    fn o_compasso_so_troca_no_meio_quando_o_baixo_confirma() {
+        let troca = metades(&[nota(0.0, 1.0, 27), nota(1.0, 2.0, 30)], &[]);
+        assert_eq!(troca, Some(("Ebm".to_owned(), "Gb".to_owned())));
+        // O mesmo baixo o compasso inteiro não é troca.
+        assert_eq!(metades(&[nota(0.0, 2.0, 27)], &[]), None);
+        // Uma nota de passagem curta na segunda metade também não.
+        let passagem = [nota(0.0, 1.8, 27), nota(1.8, 2.0, 30)];
+        assert_eq!(metades(&passagem, &[]), None);
     }
 
     #[test]
@@ -706,6 +812,8 @@ mod testes {
                 inicio_s: 4.0,
                 compasso_s: 2.0,
                 batidas: 4,
+                tempo_um_ouvido: false,
+                tempos_s: &[],
             },
             duracao_s: 6.0,
         });

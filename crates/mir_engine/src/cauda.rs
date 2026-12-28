@@ -58,9 +58,10 @@ const FATOR_VARIACAO: f32 = 1.4;
 const PISO_RELATIVO: f32 = 0.10;
 /// Acima disto a cauda tem tamanho de música completa ⇒ **medley**, não cauda.
 const CAUDA_CURTA_S: f64 = 75.0;
-/// Abaixo disto o trecho depois do vão é curto demais para atrapalhar a análise
-/// (é respiro entre frases, não vinheta). Medido: a fixture dourada de 22 s
-/// (frases separadas por 0,8 s de silêncio) era **cortada** sem esta guarda.
+/// Abaixo disto o trecho depois do vão pode ser um respiro antes do fim: só é
+/// vinheta, e sai, se o croma mudar muito ([`DISTANCIA_MINIMA`]). A vinheta
+/// curta escrita na cifra e na partitura estraga o final (medido: 6,7 s,
+/// distância 0,416).
 const CAUDA_MINIMA_S: f64 = 15.0;
 /// Arquivos curtos não têm cauda de download: abaixo disto nem se procura.
 /// Medido: a fixture dourada de 22 s — o corte apagava a última linha da cifra.
@@ -89,6 +90,14 @@ pub struct Cauda {
 }
 
 impl Cauda {
+    /// Onde a música acaba quando a cauda foi cortada: no começo do vão.
+    #[must_use]
+    pub fn fim_da_musica(&self) -> Option<f64> {
+        self.inicio_s
+            .filter(|_| self.cortada)
+            .map(|inicio| inicio - self.vao_s)
+    }
+
     /// Sem cauda nenhuma.
     #[must_use]
     pub fn nenhuma() -> Self {
@@ -223,7 +232,8 @@ pub fn detectar(audio: &Audio, spectro: &Spectrogram) -> Cauda {
     // muito em absoluto.
     let limiar = (FATOR_VARIACAO * propria).max(PISO_RELATIVO);
     let muda = distancia > limiar || distancia >= DISTANCIA_MINIMA;
-    let corta = muda && (CAUDA_MINIMA_S..CAUDA_CURTA_S).contains(&duracao_cauda);
+    let vinheta_curta = duracao_cauda < CAUDA_MINIMA_S && distancia >= DISTANCIA_MINIMA;
+    let corta = vinheta_curta || (muda && (CAUDA_MINIMA_S..CAUDA_CURTA_S).contains(&duracao_cauda));
     let medley = muda && duracao_cauda >= CAUDA_CURTA_S;
     let mut evidencias = vec![
         format!(
@@ -237,12 +247,12 @@ pub fn detectar(audio: &Audio, spectro: &Spectrogram) -> Cauda {
     ];
     if !muda {
         evidencias.push("conteúdo NÃO mudou depois do vão: é pausa da própria música".into());
-    } else if duracao_cauda < CAUDA_MINIMA_S {
-        evidencias.push(format!(
-            "depois do vão há menos de {CAUDA_MINIMA_S:.0} s: curto demais para atrapalhar a análise"
-        ));
     } else if corta {
         evidencias.push("cauda curta (< 75 s) ⇒ vinheta de canal e/ou prévia: CORTAR".into());
+    } else if duracao_cauda < CAUDA_MINIMA_S {
+        evidencias.push(format!(
+            "depois do vão há menos de {CAUDA_MINIMA_S:.0} s e a harmonia muda pouco: fica"
+        ));
     } else {
         evidencias.push(
             "cauda longa (≥ 75 s) ⇒ pode ser MEDLEY: marcar e NÃO cortar (conferência humana)"
@@ -377,6 +387,34 @@ mod tests {
         assert!(c.inicio_s.is_some(), "o vão existe: {c:?}");
         assert!(!c.cortada, "sem mudança de conteúdo não se corta: {c:?}");
         assert!(c.evidencias.iter().any(|e| e.contains("NÃO mudou")));
+    }
+
+    /// A vinheta de poucos segundos também sai: ela entraria na cifra e na
+    /// partitura como se fosse o fim da música.
+    #[test]
+    fn vinheta_de_poucos_segundos_tambem_e_cortada() {
+        let a = audio(vec![
+            musica(100.0, 110.0),
+            silencio(0.6),
+            musica(7.0, 155.56),
+        ]);
+        let c = detecta(&a);
+        assert!(c.cortada, "{c:?}");
+        let fim = c.fim_da_musica().expect("há fim");
+        assert!((fim - 100.0).abs() < 0.3, "fim em {fim}");
+    }
+
+    /// O último acorde depois de uma parada, no mesmo tom, é a música.
+    #[test]
+    fn final_depois_de_uma_parada_fica() {
+        let a = audio(vec![
+            musica(100.0, 110.0),
+            silencio(0.6),
+            musica(7.0, 110.0),
+        ]);
+        let c = detecta(&a);
+        assert!(!c.cortada, "{c:?}");
+        assert_eq!(c.fim_da_musica(), None);
     }
 
     /// O corte de verdade: o áudio devolvido termina onde a cauda começa.

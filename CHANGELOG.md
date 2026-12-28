@@ -1,9 +1,66 @@
 # Changelog
 
+## [feat] A partitura é desenhada na tela (2026-12-28)
+
+- A tela da partitura mostra a notação: a grade inteira ou uma parte só, com a cifra e as marcas de cada trecho.
+- Botões para aumentar e diminuir a pauta; a parte e o tamanho escolhidos valem para as próximas músicas.
+- "Abrir em outro programa" e "Salvar arquivo" passam para a barra da tela.
+- Colcheias e semicolcheias do mesmo tempo saem ligadas por barras, também no arquivo exportado.
+
+## [feat] A partitura da banda fica com a música (2026-12-28)
+
+- A partitura gerada é guardada com a música e vai no backup e na restauração.
+- "Ver partitura" na Biblioteca, no Estudo, no Palco e logo depois de gerar, só nas músicas que têm uma.
+- A tela avisa que a partitura foi gerada automaticamente, pode ter erros e deve ser revisada num editor que abra MusicXML.
+- "Abrir em outro programa" entrega a partitura ao programa do aparelho que a lê; "Salvar arquivo" continua à parte.
+
+## [fix] Partitura da banda: bend e o fim do solo (2026-12-28)
+
+- O bend da guitarra passa a sair como a nota de chegada, e não como um sustenido fora do tom.
+- O solo que continua depois que o canto volta segue na pauta "Solo".
+
+## [fix] Partitura da banda: o solo sai escrito (2026-12-28)
+
+- Onde ninguém canta, a melodia de quem conduz (guitarra, piano ou teclado) passa a sair na pauta "Solo", separada do acompanhamento, e soa como o instrumento de onde veio.
+
+## [fix] Partitura da banda: nome da música e sem a vinheta do canal (2026-12-28)
+
+- A partitura da banda sai com o nome da música.
+- A vinheta curta do canal no fim da gravação deixa de entrar na cifra e na partitura. A que vem antes da música ainda entra.
+
+## [feat] Andamento e compasso ouvidos por um modelo (2026-12-28)
+
+- O andamento, o compasso e o primeiro tempo passam a ser lidos por um modelo que vai dentro do app, sem internet. Nas músicas de teste o compasso deixa de ser perguntado na maioria.
+- A partitura da banda e a cifra acompanham a gravação quando o andamento flutua.
+- Na tela do resultado dá para contar o andamento em dobro ou pela metade, e a cifra e a partitura seguem a escolha.
+- Músicas já analisadas não mudam sozinhas: importe de novo para usar a leitura nova.
+
+## [fix] Compasso, letra e nome da música (2026-12-28)
+
+- Música lenta deixa de sair com o andamento em dobro quando o áudio não mostra o pulso rápido. Músicas já analisadas não mudam sozinhas.
+- Música em quatro tempos não é mais lida como `2/4`: o motor passa a sugerir `4/4`. Quem toca em `2/4` escolhe no seletor.
+- Na partitura, o primeiro tempo do compasso segue a caixa da bateria quando ela mostra que a barra estava um tempo fora.
+- A letra transcrita vem em versos, e a cifra deixa de sair numa linha só.
+- Título e artista são lidos das etiquetas de MP3 e M4A, sem o artista repetido no título, os selos de vídeo nem o número da faixa.
+
+## [fix] Importar áudio: cifra, letra e nome da música (2026-12-27)
+
+- Salvar a cifra sem letra gravava só o cabeçalho e tirava os acordes da cifra em uso. Agora ela sai por compasso. A cifra anterior continua no histórico de revisões.
+- A transcrição com o Cohere falhava depois do download: faltava o `config.json`, que agora é baixado (2 KB para quem já tinha o modelo).
+- A etapa Letra ficava vermelha ao abrir “Mais ferramentas”.
+- Importar de novo a mesma gravação atualiza a música que já existe, mesmo com outro nome, em vez de criar outra.
+- A lista de instrumentos separados não mostra mais o caminho do arquivo no aparelho.
+- O stem de teclado não vem mais mudo: quando há dúvida, a tela avisa que pode ser vazamento de corda ou voz e deixa tocar.
+- O nome do arquivo com “Lyric Video” ou “[Lançamento 2015]” não vira mais o título, e a pasta temporária do Android não vira mais o artista. Músicas já salvas não mudam sozinhas.
+
 ## [feat] Partitura da banda (2026-12-27)
 
-- Com a gravação separada em instrumentos, “Gerar partitura da banda” entrega um arquivo MusicXML com voz, guitarra, solo, arranjo, harmonia com cifra, baixo e bateria.
+- Com a gravação separada em instrumentos, “Gerar partitura da banda” entrega um arquivo MusicXML com voz, guitarras, piano, teclados, solo agudo, harmonia com cifra, baixo e bateria.
 - Introdução, instrumental e final vêm marcados, com o instrumento que conduz cada um. O app pergunta o compasso quando não tem certeza.
+- Guitarra, piano e teclados trazem as notas ouvidas na gravação de cada um, e cada parte marca quando toca forte ou suave. A bateria separa bumbo, caixa, tom e pratos. A fala da ministração aparece marcada, e não como melodia.
+- O pad abre o acorde como o teclado toca, entra e sai com a gravação e marca a intensidade. Quando o acorde troca no meio do compasso, a partitura mostra os dois.
+- Quando o teclado tem eco no andamento (delay, show ao vivo), as repetições fracas não são escritas como notas.
+- Na voz, a fala entoada e as notas desafinadas (fora do tom e do acorde) deixam de ser escritas como melodia, comum em gravação ao vivo. O que vazou da voz para um instrumento também sai.
 
 ## [feat] Cohere Transcribe 2.0 Nano e 2B como ASR experimental (ADR-0072) (2026-12-27)
 

@@ -332,6 +332,7 @@ class AudioImportPage extends StatefulWidget {
     this.pararPrevia = pararPreviaDoCompasso,
     this.medir = medirAderenciaDaLetra,
     this.cifraComGrade = cifraComGradeDaLetra,
+    this.trocarOitava = andamentoNaOitava,
     this.lerCifra = lerCifraDaObra,
     this.abrirEditor = abrirEditorDaCifra,
     this.salvarCifraTexto = salvarCifraTextoNaBiblioteca,
@@ -465,6 +466,13 @@ class AudioImportPage extends StatefulWidget {
     List<PalavraTempo> palavras,
   })
   cifraComGrade;
+
+  /// A leitura contada pelo dobro ou pela metade (ADR-0075). Default: a ponte.
+  final ResumoAnalise Function({
+    required ResumoAnalise resumo,
+    required bool dobrar,
+  })
+  trocarOitava;
 
   /// Lê o ChordPro gerado e devolve a cifra estruturada. Default: a ponte.
   final Future<SongDetail> Function(String chordpro) lerCifra;
@@ -613,6 +621,11 @@ class AudioImportPage extends StatefulWidget {
 class _AudioImportPageState extends State<AudioImportPage> {
   ProgressoAnalise? _progresso;
   ResumoAnalise? _resumo;
+
+  /// A leitura como o motor a mediu, e quantas vezes o músico a dobrou (`1`),
+  /// dividiu (`-1`) ou deixou (`0`).
+  ResumoAnalise? _resumoMedido;
+  int _oitava = 0;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   String? _erro;
   bool _rodando = false;
@@ -724,13 +737,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
 
   bool get _whisperDisponivel => _binarioWhisper && _modeloEmUso != null;
 
-  /// O Cohere Nano está pronto quando os sete arquivos do catálogo estão
+  /// O Cohere Nano está pronto quando os oito arquivos do catálogo estão
   /// instalados (hash conferido). Com ele pronto, é o transcritor usado; o
   /// Whisper fica como fallback até os sete estarem presentes.
   bool get _coherePronto =>
       _arquivosCohere.isNotEmpty && _arquivosCohere.every((a) => a.instalado);
 
-  /// O 2B só existe no desktop; pronto quando os sete arquivos estão
+  /// O 2B só existe no desktop; pronto quando os oito arquivos estão
   /// instalados. Instalado, ele é o transcritor escolhido (opcional desktop da
   /// ADR-0072), acima do Nano.
   bool get _cohere2BPronto =>
@@ -1291,6 +1304,31 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// O músico conta o dobro ou a metade: nas músicas lentas o áudio admite as
+  /// duas contagens. A escolha fica na análise, que a cifra e a partitura leem.
+  Future<void> _contarAndamento(int passo) async {
+    final medido = _resumoMedido;
+    final caminho = _caminho;
+    final oitava = (_oitava + passo).clamp(-1, 1);
+    if (medido == null || caminho == null || oitava == _oitava) return;
+    final resumo = oitava == 0
+        ? medido
+        : widget.trocarOitava(resumo: medido, dobrar: oitava > 0);
+    setState(() {
+      _oitava = oitava;
+      _resumo = resumo;
+    });
+    try {
+      await widget.salvar(caminho, resumo);
+      if (mounted) setState(() => _erroSalvar = null);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroSalvar = '$erro');
+      return;
+    }
+    // A cifra já escrita mudou de grade: é escrita de novo.
+    if (mounted && _cifra != null && !_gerandoCifra) await _gerarCifra();
+  }
+
   /// Gera a **cifra com as barras** (F4.1) a partir do áudio + da letra do usuário.
   Future<void> _gerarCifra() async {
     final caminho = _caminho;
@@ -1515,6 +1553,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _afinacao = null;
       _erroAfinacao = null;
       _resumo = null;
+      _resumoMedido = null;
+      _oitava = 0;
       _erro = null;
       _progresso = null;
       _caminho = caminho;
@@ -1544,6 +1584,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
           _rodando = false;
           // O evento final carrega o resumo OU o erro — nunca os dois.
           _resumo = evento.resumo;
+          _resumoMedido = evento.resumo;
+          _oitava = 0;
           _erro = evento.erro;
         }
       });
@@ -2117,7 +2159,18 @@ class _AudioImportPageState extends State<AudioImportPage> {
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           title: Text(CoreL10n.of(context).audioImportMaisFerramentas),
           subtitle: Text(oQue),
-          children: filhos,
+          children: <Widget>[
+            // O campo de texto guarda a rolagem no mesmo `PageStorage`. Sem um
+            // lugar próprio, ele lê o “aberto” do bloco como posição e a tela
+            // quebra.
+            KeyedSubtree(
+              key: PageStorageKey<String>('import-ferramentas-$onde-conteudo'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: filhos,
+              ),
+            ),
+          ],
         ),
       );
 
@@ -2132,6 +2185,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
           l10n: l10n,
           compassoEscolhido: _compassoEscolhido,
           aoEscolherCompasso: _escolherCompasso,
+          oitava: _oitava,
+          aoContarAndamento: _contarAndamento,
           ouvindo: _ouvindo,
           aoOuvirCompasso: kIsWeb ? null : _ouvirPrevia,
         ),
@@ -2359,6 +2414,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
               l10n: l10n,
               caminho: _caminho,
               separada: _stems != null,
+              idDaMusica: () async {
+                final caminho = _caminho;
+                if (_idDaObra == null && caminho != null) {
+                  await _salvarGravacao(caminho, resumo);
+                }
+                return _idDaObra;
+              },
             ),
           ],
         ),
@@ -2427,7 +2489,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       ],
       if (lista || transcrever) ...<Widget>[
         // Os **modelos da transcrição** (F4.3, ADR-0072): o Cohere Nano é
-        // usado quando os sete arquivos estão instalados; o Whisper fica como
+        // usado quando os oito arquivos estão instalados; o Whisper fica como
         // reserva, com o small como padrão — o de melhor erro medido. Os pesos
         // vão para a pasta de dados do app, não para /tmp.
         if (_arquivosCohere.isNotEmpty ||
@@ -3424,6 +3486,8 @@ class _ResumoDaAnalise extends StatelessWidget {
     required this.l10n,
     this.compassoEscolhido,
     this.aoEscolherCompasso,
+    this.oitava = 0,
+    this.aoContarAndamento,
     this.ouvindo,
     this.aoOuvirCompasso,
   });
@@ -3435,6 +3499,11 @@ class _ResumoDaAnalise extends StatelessWidget {
   /// quando ele escolhe entre as alternativas do motor.
   final String? compassoEscolhido;
   final void Function(String? nome)? aoEscolherCompasso;
+
+  /// Quantas vezes o andamento foi dobrado ou dividido, e o que fazer quando o
+  /// músico pede outra (`1` dobra, `-1` divide).
+  final int oitava;
+  final void Function(int passo)? aoContarAndamento;
 
   /// A prévia com o click de cada alternativa: qual toca agora e o que fazer ao
   /// tocar no botão (`null` = sem prévia, como na web, que não tem arquivo local).
@@ -3509,6 +3578,48 @@ class _ResumoDaAnalise extends StatelessWidget {
             ],
           ),
         ),
+        if (aoContarAndamento != null && resumo.bpm > 0) ...<Widget>[
+          const SizedBox(height: 4),
+          Row(
+            spacing: 8,
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  l10n.audioImportAndamentoOutro,
+                  style: estilo.bodySmall,
+                ),
+              ),
+              for (final (chave, rotulo, dica, passo)
+                  in <(String, String, String, int)>[
+                    (
+                      'andamento-metade',
+                      '÷ 2',
+                      l10n.audioImportAndamentoMetade,
+                      -1,
+                    ),
+                    (
+                      'andamento-dobro',
+                      '× 2',
+                      l10n.audioImportAndamentoDobro,
+                      1,
+                    ),
+                  ])
+                Tooltip(
+                  message: dica,
+                  child: OutlinedButton(
+                    key: Key(chave),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(56, 48),
+                    ),
+                    onPressed: oitava == passo
+                        ? null
+                        : () => aoContarAndamento!(passo),
+                    child: Text(rotulo),
+                  ),
+                ),
+            ],
+          ),
+        ],
         if (tomEmDuvida) ...<Widget>[
           const SizedBox(height: 8),
           Text(l10n.audioImportTomEmDuvida, key: const Key('tom-em-duvida')),
@@ -3608,6 +3719,7 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
     required this.l10n,
     required this.caminho,
     required this.separada,
+    required this.idDaMusica,
   });
 
   final ResumoAnalise resumo;
@@ -3616,6 +3728,9 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
 
   /// A gravação já tem os stems: a partitura da banda pode sair.
   final bool separada;
+
+  /// A música que guarda a partitura, salvando a gravação nela se faltar.
+  final Future<String?> Function() idDaMusica;
 
   @override
   Widget build(BuildContext context) {
@@ -3823,6 +3938,7 @@ class _LeiturasDeQuemEstuda extends StatelessWidget {
                 BotaoPartituraDaBanda(
                   caminho: musica,
                   titulo: _tituloDaGravacao(resumo, caminho),
+                  idDaMusica: idDaMusica,
                 ),
             ],
           ),

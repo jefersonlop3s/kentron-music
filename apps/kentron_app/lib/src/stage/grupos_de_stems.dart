@@ -42,7 +42,6 @@ class GruposDeStems extends StatefulWidget {
 }
 
 class _GruposDeStemsState extends State<GruposDeStems> {
-  late bool _ouvirTeclado;
   late final PlayerEngine _motor;
   int? _tocando;
   bool _pausado = false;
@@ -52,8 +51,6 @@ class _GruposDeStemsState extends State<GruposDeStems> {
   @override
   void initState() {
     super.initState();
-    // Sem teclado detectado, começa mudo; o dono pode pedir para ouvir.
-    _ouvirTeclado = widget.grupos.avisoTeclado == null;
     _motor = (widget.motor ?? JustAudioEngine.new)();
   }
 
@@ -147,16 +144,11 @@ class _GruposDeStemsState extends State<GruposDeStems> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     final g = widget.grupos;
-    final tecladoMudo = g.avisoTeclado != null && !_ouvirTeclado;
     final linhas = <(String, String, double)>[
       (l10n.stemsBateria, g.drums, g.ganhos.drums),
       (l10n.stemsBaixo, g.baixo, g.ganhos.baixo),
       (l10n.stemsVoz, g.voz, g.ganhos.voz),
-      (
-        tecladoMudo ? '${l10n.stemsTeclado} — ${l10n.stemsMudo}' : l10n.stemsTeclado,
-        g.teclado,
-        g.ganhos.teclado,
-      ),
+      (l10n.stemsTeclado, g.teclado, g.ganhos.teclado),
       (l10n.stemsCordas, g.cordas, g.ganhos.cordas),
     ];
     final tema = Theme.of(context);
@@ -169,46 +161,24 @@ class _GruposDeStemsState extends State<GruposDeStems> {
         for (var i = 0; i < linhas.length; i++)
           Builder(builder: (context) {
             final (rotulo, caminho, ganho) = linhas[i];
-            final mudo = i == 3 && tecladoMudo;
+            final tocando = _tocando == i && !_pausado;
             return ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: IconButton(
-                tooltip: mudo ? l10n.stemsAvisoTeclado : l10n.stemsOuvirMesmoAssim,
+                tooltip: tocando ? l10n.studyPause : l10n.studyPlay,
                 icon: Icon(
-                  _tocando == i && !_pausado
+                  tocando
                       ? Icons.pause_circle_outline
                       : Icons.play_circle_outline,
                 ),
-                onPressed: mudo
-                    ? null
-                    : () => _alternar(i, caminho, _volume(ganho, maior)),
+                onPressed: () => _alternar(i, caminho, _volume(ganho, maior)),
               ),
               title: Text(ganho > 0 ? '$rotulo · ${_db(ganho)}' : rotulo),
-              subtitle: Text(
-                caminho,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
             );
           }),
         if (g.avisoTeclado != null)
-          _Aviso(
-            tema: tema,
-            texto: l10n.stemsAvisoTeclado,
-            acao: Row(
-              children: [
-                Checkbox(
-                  value: _ouvirTeclado,
-                  onChanged: (v) => setState(() => _ouvirTeclado = v ?? false),
-                ),
-                Text(
-                  l10n.stemsOuvirMesmoAssim,
-                  style: TextStyle(color: tema.colorScheme.onErrorContainer),
-                ),
-              ],
-            ),
-          ),
+          _Aviso(tema: tema, texto: l10n.stemsAvisoTeclado),
         if (g.avisoCordas != null)
           _Aviso(tema: tema, texto: l10n.stemsAvisoCordas),
         if (g.presencaTecladoDb > 0) ...[
@@ -238,11 +208,10 @@ class _GruposDeStemsState extends State<GruposDeStems> {
 }
 
 class _Aviso extends StatelessWidget {
-  const _Aviso({required this.tema, required this.texto, this.acao});
+  const _Aviso({required this.tema, required this.texto});
 
   final ThemeData tema;
   final String texto;
-  final Widget? acao;
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +239,6 @@ class _Aviso extends StatelessWidget {
               ),
             ],
           ),
-          if (acao != null) acao!,
         ],
       ),
     );

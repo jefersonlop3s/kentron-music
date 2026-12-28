@@ -43,11 +43,12 @@ ResumoAnalise _resumo({
   List<TrechoAcorde>? acordes,
   List<NotaLinhaBaixo>? linhaBaixo,
   List<TexturaTrechoResumo>? textura,
+  double bpm = 128.5,
 }) => ResumoAnalise(
   duracaoS: 210,
   taxa: 44100,
   afinacaoCents: 0,
-  bpm: 128.5,
+  bpm: bpm,
   compasso: CompassoResumo(
     alternativas: alternativas,
     margem: 0,
@@ -143,6 +144,8 @@ Widget _app({
   Future<String> Function(String, double, int, double)? gerarClick,
   OuvirPrevia? ouvirPrevia,
   Future<void> Function()? pararPrevia,
+  ResumoAnalise Function({required ResumoAnalise resumo, required bool dobrar})?
+  trocarOitava,
   Future<AderenciaResumo> Function(String, String, String)? medir,
   Future<String> Function(
     String,
@@ -220,6 +223,10 @@ Widget _app({
     escolher: escolher,
     analisar: analisar,
     salvar: salvar ?? (_, _) async {},
+    trocarOitava:
+        trocarOitava ??
+        ({required resumo, required dobrar}) =>
+            throw StateError('oitava não injetada'),
     anexar: anexar ?? (_, _) async {},
     salvarCifra:
         salvarCifra ?? (_, __) async => throw StateError('cifra não injetada'),
@@ -416,7 +423,7 @@ Future<void> _ateACifra(WidgetTester tester, {String? letra}) async {
   await toca(find.text('Continuar'));
 }
 
-/// Os sete arquivos do conjunto Cohere Nano com os tamanhos reais (699 MB):
+/// Os arquivos do conjunto Cohere Nano com os tamanhos reais (699 MB):
 /// o catálogo de mentira da tela, sem tocar na pasta de dados do usuário.
 List<ArquivoCohere> arquivosDoCohereDeTeste({bool instalado = false}) {
   const tamanhos = <(String, int)>[
@@ -441,7 +448,7 @@ List<ArquivoCohere> arquivosDoCohereDeTeste({bool instalado = false}) {
   ];
 }
 
-/// Os sete arquivos do Cohere 2B com os tamanhos reais (~3 GB).
+/// Os arquivos do Cohere 2B com os tamanhos reais (~3 GB).
 List<ArquivoCohere> arquivosDoCohere2BDeTeste({bool instalado = false}) {
   const tamanhos = <(String, int)>[
     ('encoder_model_int8.onnx', 3456725),
@@ -2317,6 +2324,12 @@ void main() {
     Future<List<String?>> abrir(
       WidgetTester tester, {
       required ResumoAnalise resumo,
+      Future<void> Function(String caminho, ResumoAnalise resumo)? salvar,
+      ResumoAnalise Function({
+        required ResumoAnalise resumo,
+        required bool dobrar,
+      })?
+      trocarOitava,
     }) async {
       tester.view.physicalSize = const Size(1200, 4000);
       tester.view.devicePixelRatio = 1.0;
@@ -2328,6 +2341,8 @@ void main() {
           analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
             <ProgressoAnalise>[_concluido(resumo: resumo)],
           ),
+          salvar: salvar,
+          trocarOitava: trocarOitava,
           cifraComGrade:
               (
                 caminho,
@@ -2704,6 +2719,41 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(pedidos, <String?>[null]);
+    });
+
+    testWidgets('contar o andamento pela metade grava a escolha e refaz a cifra', (
+      tester,
+    ) async {
+      final gravados = <double>[];
+      final pedidos = await abrir(
+        tester,
+        resumo: _resumo(),
+        salvar: (_, resumo) async => gravados.add(resumo.bpm),
+        trocarOitava: ({required resumo, required dobrar}) =>
+            _resumo(bpm: dobrar ? 257 : 64.5),
+      );
+      await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+      await tester.tap(find.byKey(const Key('escrever-cifra')));
+      await tester.pumpAndSettle();
+      gravados.clear();
+
+      await tester.tap(find.byKey(const Key('andamento-metade')));
+      await tester.pumpAndSettle();
+      expect(find.text('64,5 BPM'), findsOneWidget);
+      expect(gravados, <double>[64.5]);
+      expect(pedidos, hasLength(2), reason: 'a cifra é escrita de novo');
+
+      // Não há o que dividir duas vezes: o botão fica desligado.
+      expect(
+        tester
+            .widget<OutlinedButton>(find.byKey(const Key('andamento-metade')))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byKey(const Key('andamento-dobro')));
+      await tester.pumpAndSettle();
+      expect(find.text('128,5 BPM'), findsOneWidget);
+      expect(gravados, <double>[64.5, 128.5]);
     });
 
     testWidgets('escolher com a cifra já gerada a refaz com o compasso novo', (
@@ -4176,5 +4226,41 @@ void main() {
     expect(excluiu, 1);
     expect(find.textContaining('Stems prontos'), findsNothing);
     expect(find.text('Separar stems'), findsOneWidget);
+  });
+
+  testWidgets('abrir as ferramentas da letra não quebra a tela', (
+    tester,
+  ) async {
+    // No aparelho (2026-12-27): tela vermelha na etapa Letra. O campo de texto
+    // lia o “aberto” do bloco como posição de rolagem.
+    tester.view.physicalSize = const Size(432, 960);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        emEtapas: true,
+        ehDesktop: () => false,
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(
+          _concluido(resumo: _resumo()),
+        ),
+        arquivosCohere: () async => arquivosDoCohereDeTeste(instalado: true),
+      ),
+    );
+    Future<void> toca(Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.pumpAndSettle();
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    await toca(find.text('Escolher arquivo de áudio'));
+    await toca(find.text('Continuar'));
+    await toca(find.text('Continuar'));
+    await toca(find.byKey(const Key('import-transcrever-letra')));
+    await toca(find.text('Mais ferramentas'));
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ErrorWidget), findsNothing);
   });
 }

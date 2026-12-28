@@ -11,7 +11,7 @@
 use std::path::Path;
 
 use mir_engine::partitura_banda::{Falha, Pedido, STEMS_LIDOS, gerar};
-use mir_engine::{decode, pitch_polifonico, stems_onnx};
+use mir_engine::{batidas, decode, pitch_polifonico, stems_onnx};
 
 fn perguntar_compasso() -> Result<(u8, u8), String> {
     eprint!("O motor não tem certeza do compasso. Qual é (ex.: 4/4, 3/4, 6/8)? ");
@@ -53,10 +53,22 @@ fn main() -> Result<(), String> {
         stems_onnx::separar_para_diretorio_estereo(&audio, estereo.as_deref(), &peso, &stems)?;
     }
 
+    let caminho_batidas = Path::new("apps/kentron_app/assets/models").join(batidas::PESOS_ARQUIVO);
+    let peso_batidas = batidas::PesoDeBatidas::novo(
+        std::fs::read(&caminho_batidas)
+            .map_err(|e| format!("{}: {e}", caminho_batidas.display()))?,
+    )?;
+
+    let titulo = musica
+        .file_stem()
+        .map(|nome| nome.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let mut pedido = Pedido {
         musica,
+        titulo: &titulo,
         stems: &stems,
         peso_notas: &peso_notas,
+        batidas: Some(peso_batidas),
         compasso: valor("--compasso")
             .map(|t| notation_bundle::chordpro::metro_valido(t))
             .transpose()?,

@@ -1,4 +1,9 @@
 {
+  "partituraAbrirFora": "Abrir noutro programa",
+  "partituraSemPrograma": "Nenhum programa neste aparelho abre partituras. Guarde o ficheiro e abra num computador, por exemplo no MuseScore.",
+  "partituraDesenhoFalhou": "Não consegui desenhar a partitura. Abra o ficheiro noutro programa.",
+  "partituraSalvarArquivo": "Guardar ficheiro da partitura",
+  "partituraAviso": "Partitura gerada automaticamente: pode ter erros. Reveja e corrija num editor de partituras que abra MusicXML, como o MuseScore.",
   "@@locale": "pt_PT",
   "homeEsperando": "À sua espera",
   "backupUltimoSoAqui": "{ultimo}, só neste dispositivo",

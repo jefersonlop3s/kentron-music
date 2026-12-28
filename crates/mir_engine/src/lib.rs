@@ -16,6 +16,7 @@ pub mod aderencia;
 pub mod afinacao;
 pub mod ataque;
 pub mod baixo;
+pub mod batidas;
 pub mod cadencia;
 pub mod cauda;
 pub mod chords;
@@ -118,6 +119,9 @@ pub struct Opts {
     /// `Classico` é o caminho explícito sem priors populares (sem grade
     /// expressiva, sem posição/offset de tatum e sem o portão de abstenção).
     pub perfil_repertorio: PerfilRepertorio,
+    /// Peso do rastreador de batidas (ADR-0075). Sem ele, andamento e compasso
+    /// saem só do DSP.
+    pub batidas: Option<batidas::PesoDeBatidas>,
 }
 
 impl Default for Opts {
@@ -129,6 +133,7 @@ impl Default for Opts {
             manter_cauda: false,
             acidentes: crate::chords::Acidentes::Bemois,
             perfil_repertorio: PerfilRepertorio::Popular,
+            batidas: None,
         }
     }
 }
@@ -382,12 +387,25 @@ pub fn analyze_com_com_audio(
     // O tempo vem antes dos acordes: a `GradeRitmica` (ADR-0042) usa o BPM só
     // como referência inicial e é ancorada na cozinha; o detector expressivo
     // usa batida/tatum/compasso como prior suave de fronteira, não como regra.
-    let tempo = structure::estimate_tempo(spectro, audio.taxa);
+    let mut tempo = structure::estimate_tempo(spectro, audio.taxa);
+    // Com o peso, as batidas do rastreador treinado mandam no andamento e no
+    // compasso; sem ele, ou se ele falhar, segue o DSP.
+    let rastreio = opts.batidas.as_ref().and_then(|peso| {
+        let ouvido = batidas::rastrear(audio, peso)
+            .map_err(|erro| eprintln!("⚠ aviso: {erro}"))
+            .ok()?;
+        let medida = batidas::medir(&ouvido)?;
+        Some((ouvido, medida))
+    });
+    if let Some((ouvido, medida)) = &rastreio {
+        tempo.bpm = medida.bpm();
+        tempo.batidas_s.clone_from(&ouvido.batidas_s);
+    }
     let popular = opts.perfil_repertorio.usa_priors_populares();
-    let grade_ritmica = if popular {
-        compasso::grade_ritmica(audio, tempo.bpm, drums_path)
-    } else {
-        None
+    let grade_ritmica = match &rastreio {
+        _ if !popular => None,
+        Some((ouvido, medida)) => compasso::GradeRitmica::do_rastreio(ouvido, medida),
+        None => compasso::grade_ritmica(audio, tempo.bpm, drums_path),
     };
     // O baixo é lido **fora** do croma, antes dos acordes: o croma dobrou o
     // registro, e é o registro que separa `C` de `C/E` (ADR-0014, bloco 4).
@@ -475,6 +493,9 @@ pub fn analyze_com_com_audio(
     let bumbo_para_reconciliar = stems.com_stems.as_ref().unwrap_or(&bumbo_caixa);
     let mut compasso = compasso::analisar(spectro, audio.taxa, &tempo);
     compasso.leitura.reconciliar(bumbo_para_reconciliar);
+    if let Some((_, medida)) = &rastreio {
+        compasso.adotar_rastreio(medida);
+    }
     let sections = structure::segment(spectro, &chroma, audio.taxa, opts.trecho_minimo_s);
     // Energia da banda do baixo, relativa à mediana da música: é o que separa
     // "não há baixo tocando" de "há baixo e não consegui resolver". Nem toda

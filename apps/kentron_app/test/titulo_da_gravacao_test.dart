@@ -77,4 +77,91 @@ void main() {
     expect(partes.titulo, 'Faz Chover');
     expect(partes.artista, 'Fernandinho', reason: 'o nome traz o artista');
   });
+
+  test('o selo de vídeo diz quem é o artista, e não entra no nome', () {
+    // O caso real do aparelho: a música ficou como “Lyric Video Fernandinho
+    // [Lançamento 2015]” e o dono não a achava na Biblioteca.
+    final partes = partesDaGravacao(
+      metadados: const <String, String>{},
+      caminho:
+          '/data/user/0/com.kentron.kentron_app/cache/018eb460-bd8c-3797-8030-080f2dcfca8c/Galileu - Lyric Video Fernandinho [Lançamento 2015]-(127k).mp3',
+    );
+    expect(partes.titulo, 'Galileu');
+    expect(partes.artista, 'Fernandinho');
+  });
+
+  test('a pasta temporária do Android não vira artista', () {
+    final partes = partesDaGravacao(
+      metadados: const <String, String>{},
+      caminho:
+          '/data/user/0/com.kentron.kentron_app/cache/c6718be3-c8fc-3053-9efe-5bda4868d4d0/Ressuscita-(130k).mp3',
+    );
+    expect(partes.titulo, 'Ressuscita');
+    expect(partes.artista, isNull);
+  });
+
+  test('a etiqueta de vídeo baixado perde o artista repetido e os selos', () {
+    // Os seis casos do teste com o repertório do dono, em 2026-12-28.
+    for (final (titulo, artista, esperado, album) in [
+      (
+        'Ministério Pedras Vivas - Pai nosso (Our father)',
+        'Pedras Vivas',
+        'Pai nosso (Our father)',
+        null,
+      ),
+      (
+        'Nivea Soares - Filho do Deus vivo OFICIAL',
+        'Nívea Soares',
+        'Filho do Deus vivo',
+        null,
+      ),
+      (
+        'Resgate - Infinitamente Mais',
+        'Banda Resgate',
+        'Infinitamente Mais',
+        null,
+      ),
+      (
+        'Em Teus Braços | ibab celebração | min. Amanda Rodrigues',
+        'Ibab Celebração',
+        'Em Teus Braços',
+        null,
+      ),
+      (
+        'GABRIELA ROCHA - EU NAVEGAREI (CLIPE OFICIAL) | EP CÉU',
+        'Gabriela Rocha',
+        'EU NAVEGAREI',
+        'CÉU',
+      ),
+      // Nenhum pedaço é o artista da etiqueta: não se adivinha.
+      (
+        'Vineyard - Quebrantado (Sweetly Broken) - Juninho Afram',
+        'Musile Records',
+        'Vineyard - Quebrantado (Sweetly Broken) - Juninho Afram',
+        null,
+      ),
+    ]) {
+      final partes = partesDaGravacao(
+        metadados: <String, String>{
+          'title': titulo,
+          'artist': artista,
+          'album': 'Untitled List',
+        },
+        caminho: '/x/1.m4a',
+      );
+      expect(partes.titulo, esperado);
+      expect(partes.artista, artista);
+      expect(partes.album, album, reason: titulo);
+    }
+  });
+
+  test('sem etiqueta, o número da faixa não vira título', () {
+    final partes = partesDaGravacao(
+      metadados: const <String, String>{},
+      caminho:
+          '/Users/x/Music/yt-audio/Untitled List/3 - Resgate - Infinitamente Mais.m4a',
+    );
+    expect(partes.titulo, 'Infinitamente Mais');
+    expect(partes.artista, 'Resgate');
+  });
 }

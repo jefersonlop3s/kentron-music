@@ -97,7 +97,7 @@ dependencies = [
  "addr2line",
  "cfg-if",
  "libc",
- "miniz_oxide",
+ "miniz_oxide 0.8.9",
  "object",
  "rustc-demangle",
  "windows-link",
@@ -950,6 +950,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "stand-engraver",
  "zip",
 ]
 
@@ -1023,6 +1024,15 @@ name = "miniz_oxide"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316"
+dependencies = [
+ "adler2",
+]
+
+[[package]]
+name = "miniz_oxide"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
 dependencies = [
  "adler2",
 ]
@@ -1447,6 +1457,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "roxmltree"
+version = "0.21.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "rustc-demangle"
 version = "0.1.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1694,6 +1713,16 @@ dependencies = [
 [[package]]
 name = "stage_clock"
 version = "0.1.0-alpha.2"
+
+[[package]]
+name = "stand-engraver"
+version = "0.6.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94b97f9dc122ece843ecd6de971e40252acc42242ad1229e3641e9916db75718"
+dependencies = [
+ "miniz_oxide 0.9.1",
+ "roxmltree",
+]
 
 [[package]]
 name = "strength_reduce"

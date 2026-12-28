@@ -7,7 +7,7 @@
 //!
 //! O que entra (ADR-0034, decisões 3 e 4):
 //! - **texto** — `<id>/meta.json`, `<id>/song.cho`, `<id>/revisoes/*.cho`,
-//!   `<id>/score.musicxml`, `<id>/tabs/*.atex` e `setlists/*.json` (agenda; os`<id>.revs` do histórico do evento, ADR-0043, entram como agenda também). O
+//!   `<id>/score.musicxml`, `<id>/partitura_da_banda.musicxml`, `<id>/tabs/*.atex` e `setlists/*.json` (agenda; os`<id>.revs` do histórico do evento, ADR-0043, entram como agenda também). O
 //!   `library.json` **não** vai: é só o índice das pastas, e a restauração o **recria**
 //!   (ADR-0040, N-23), então um índice que diverge nunca vira conflito;
 //! - **pessoas** — pessoas e formações de `comunidade.json`, **sem** os vínculos de

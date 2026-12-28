@@ -89,6 +89,8 @@ pub const ARQUIVO_ENCODER: &str = "encoder_model_int8.onnx";
 pub const ARQUIVO_DECODER: &str = "decoder_model_merged_int8.onnx";
 pub const ARQUIVO_ALINHAMENTO: &str = "alignment_head.onnx";
 pub const ARQUIVO_TOKENIZER: &str = "tokenizer.json";
+/// Dimensões do modelo (camadas do decoder e largura do encoder).
+pub const ARQUIVO_CONFIG: &str = "config.json";
 pub const ARQUIVO_TOKENIZER_ALINHAMENTO: &str = "alignment_tokenizer/tokenizer.json";
 /// Repositório público onde os artefatos derivados foram publicados (decisão
 /// do dono em 2026-12-26), sob Apache-2.0, com proveniência e hashes.
@@ -105,8 +107,14 @@ pub struct ArquivoCohere {
     pub bytes: u64,
 }
 
-/// Os sete arquivos que o runtime baixa e confere antes de transcrever.
-pub const ARQUIVOS: [ArquivoCohere; 7] = [
+/// Os oito arquivos que o runtime baixa e confere antes de transcrever: tudo o
+/// que [`CohereNano::carregar`] lê.
+pub const ARQUIVOS: [ArquivoCohere; 8] = [
+    ArquivoCohere {
+        nome: ARQUIVO_CONFIG,
+        sha256: "257e3681520efc671c34dc065cb04efdb93cb0688ace7654ea2662e5ee506d95",
+        bytes: 1_936,
+    },
     ArquivoCohere {
         nome: ARQUIVO_ENCODER,
         sha256: "c0fb56eac060dc3a79bf6521eed95fb2ca47ab6400a9b30b4c9a322fe181da60",
@@ -158,7 +166,12 @@ pub fn url_arquivo(nome: &str) -> String {
 pub const REPO_PESOS_2B: &str = "jefersonlop3s/kentron-cohere-transcribe-2.0-onnx";
 pub const REVISAO_PESOS_2B: &str = "983209444f55a4858eb7e6fd99b48a92219ba639";
 
-pub const ARQUIVOS_2B: [ArquivoCohere; 7] = [
+pub const ARQUIVOS_2B: [ArquivoCohere; 8] = [
+    ArquivoCohere {
+        nome: ARQUIVO_CONFIG,
+        sha256: "ef82fbeab78cb16d616784ca68a0b718c1fefde75bb22de1703fb7a9fa006a68",
+        bytes: 1_938,
+    },
     ArquivoCohere {
         nome: ARQUIVO_ENCODER,
         sha256: "014797590f73c58327ea975632eef13c78ad9147256fa64f4ace1e17a78449a2",
@@ -230,6 +243,52 @@ pub struct TranscricaoCohere {
     pub palavras: Vec<PalavraAsr>,
     /// Avisos do alinhador (ex.: refinamento de fronteira caiu nas âncoras CTC).
     pub avisos: Vec<String>,
+}
+
+/// Pausa que encerra um verso: o fôlego de quem canta.
+const PAUSA_DE_VERSO_S: f32 = 0.5;
+/// Pausa que separa estrofes, com uma linha em branco.
+const PAUSA_DE_ESTROFE_S: f32 = 4.0;
+/// Palavras que um verso aceita antes de quebrar na vírgula, e no máximo.
+const VERSO_CHEIO: usize = 6;
+const VERSO_MAXIMO: usize = 10;
+
+/// O texto transcrito em versos, pelas pausas e pela pontuação. Sem quebra, a
+/// letra chegava num parágrafo só e a cifra saía numa linha de mil letras.
+///
+/// Só quebra quando há um tempo para cada palavra do texto; senão o devolve como
+/// veio, para nenhuma palavra se perder nem mudar.
+#[must_use]
+pub fn em_versos(texto: &str, palavras: &[PalavraAsr]) -> String {
+    let termos: Vec<&str> = texto.split_whitespace().collect();
+    if termos.len() != palavras.len() {
+        return texto.to_owned();
+    }
+    let mut saida = String::new();
+    let mut no_verso = 0usize;
+    for (i, termo) in termos.iter().enumerate() {
+        saida.push_str(termo);
+        no_verso += 1;
+        let Some(seguinte) = palavras.get(i + 1) else {
+            break;
+        };
+        let pausa = seguinte.inicio_s - palavras[i].fim_s;
+        let fecha = termo.ends_with(['.', '!', '?', '…']);
+        let meia = termo.ends_with([',', ';', ':']);
+        if pausa >= PAUSA_DE_ESTROFE_S {
+            saida.push_str("\n\n");
+            no_verso = 0;
+        } else if (no_verso >= 2 && (fecha || pausa >= PAUSA_DE_VERSO_S))
+            || (no_verso >= VERSO_CHEIO && meia)
+            || no_verso >= VERSO_MAXIMO
+        {
+            saida.push('\n');
+            no_verso = 0;
+        } else {
+            saida.push(' ');
+        }
+    }
+    saida
 }
 
 /// Resultado provisório só-texto (mantido para comparação com a fatia anterior).
@@ -1310,7 +1369,7 @@ impl CohereNano {
         let alignment = abrir_sessao(&diretorio.join(ARQUIVO_ALINHAMENTO))?;
         let decodificador = Decodificador::carregar(&diretorio.join(ARQUIVO_TOKENIZER))?;
         let alinhador = AlinhadorBpe::carregar(&diretorio.join(ARQUIVO_TOKENIZER_ALINHAMENTO))?;
-        let config = std::fs::read_to_string(diretorio.join("config.json"))
+        let config = std::fs::read_to_string(diretorio.join(ARQUIVO_CONFIG))
             .map_err(|e| format!("ler config.json do Cohere: {e}"))?;
         let config: serde_json::Value = serde_json::from_str(&config)
             .map_err(|e| format!("config.json do Cohere inválido: {e}"))?;
@@ -1363,7 +1422,7 @@ impl CohereNano {
             avisos.extend(avisos_bloco);
         }
         Ok(TranscricaoCohere {
-            texto: textos.join(" "),
+            texto: em_versos(&textos.join(" "), &palavras),
             palavras,
             avisos,
         })
@@ -1666,6 +1725,29 @@ impl CohereNano {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_letra_quebra_no_folego_na_pontuacao_e_na_estrofe() {
+        let palavra = |inicio_s: f32| crate::aderencia::PalavraAsr {
+            texto: String::new(),
+            inicio_s,
+            fim_s: inicio_s + 0.4,
+        };
+        let tempos: Vec<_> = [0.0, 0.5, 2.0, 2.5, 3.0, 3.5, 12.0].map(palavra).into();
+        assert_eq!(
+            super::em_versos("um dois três quatro. cinco seis sete", &tempos),
+            "um dois\ntrês quatro.\ncinco seis\n\nsete"
+        );
+        // Sem um tempo por palavra, nada muda.
+        assert_eq!(super::em_versos("um dois", &tempos), "um dois");
+        // Canto sem pausa nem pontuação não passa do verso máximo.
+        let corrido: Vec<_> = (0..25).map(|i| palavra(i as f32 * 0.4)).collect();
+        let versos = super::em_versos(&vec!["la"; 25].join(" "), &corrido);
+        assert!(
+            versos.lines().all(|l| l.split(' ').count() <= 10),
+            "{versos}"
+        );
+    }
+
     use super::*;
 
     #[test]

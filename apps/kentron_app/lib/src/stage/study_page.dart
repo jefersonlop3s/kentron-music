@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/estudo_guiado.dart';
 import 'package:kentron_app/src/stage/foco_de_escuta.dart';
+import 'package:kentron_app/src/stage/partitura_page.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
@@ -51,6 +52,7 @@ class StudyPage extends StatefulWidget {
     this.bpm,
     this.cifra,
     this.obraId,
+    this.temPartitura = temPartituraNaBiblioteca,
     this.abrirEditor = abrirEditorDaCifra,
     this.lerCifra,
     this.acordes = const <TrechoAcorde>[],
@@ -93,6 +95,9 @@ class StudyPage extends StatefulWidget {
   /// cifra (ADR-0057) e gravar a correção como revisão. `null` quando o Estudo
   /// foi aberto sem obra salva (aí o botão não aparece).
   final String? obraId;
+
+  /// Se a música tem partitura guardada: só então a barra a oferece.
+  final TemPartitura temPartitura;
 
   /// O editor nativo de cifras (ADR-0057); injetável no teste.
   final AbrirEditorDeCifra abrirEditor;
@@ -1026,6 +1031,14 @@ class _StudyPageState extends State<StudyPage> {
                 fazer: _editarCifra,
                 // Sem ajustes, sobra lugar na barra.
                 fixa: !temAjustes,
+              ),
+            if (widget.obraId case final id? when widget.temPartitura(id))
+              AcaoDaBarra(
+                chave: const Key('estudo-partitura'),
+                icone: Icons.library_music_outlined,
+                nome: l10n.partituraVer,
+                fazer: () =>
+                    abrirPartitura(context, id: id, titulo: widget.titulo),
               ),
             // O que apaga fica no menu, longe da cifra (E-016, EST-3).
             if (_stems != null) ...<AcaoDaBarra>[

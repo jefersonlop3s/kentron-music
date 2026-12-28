@@ -77,6 +77,12 @@ pub struct Compasso {
     /// metade dos blocos de 8 compassos. Quando `true`, `grade_confiavel()` é
     /// falso: uma grade única não representa um metro que muda.
     pub metrica_instavel: bool,
+    /// Fração dos compassos com a mesma contagem, quando quem leu foi o
+    /// rastreador treinado (ADR-0075). `None` é a leitura do DSP.
+    pub concordancia: Option<f32>,
+    /// O instante de cada batida a partir do tempo 1, ouvido pelo rastreador.
+    /// Vazio na leitura do DSP, que só tem a grade regular.
+    pub tempos_s: Vec<f32>,
     /// Tempo em que a música **entra**, de 1 a `batidas_por_compasso`; 0 quando
     /// indeterminado.
     ///
@@ -1069,10 +1075,59 @@ impl Compasso {
             // O usuário indicou: a grade é dele (só precisa existir).
             return self.batidas_por_compasso > 0 && self.compasso_s > 0.0;
         }
+        if let Some(concordancia) = self.concordancia {
+            // Dois tempos serve a 2/4 e a 6/8 sentido em dois: o músico escolhe.
+            return matches!(self.batidas_por_compasso, 3 | 4 | 6)
+                && concordancia >= crate::batidas::CONCORDANCIA_MINIMA;
+        }
         self.batidas_por_compasso > 0
             && self.margem >= MARGEM_MINIMA
             && self.aviso_de_nivel.is_none()
             && !self.metrica_instavel
+    }
+}
+
+impl Compasso {
+    /// O tempo 1 veio do rastreador treinado, com os compassos de acordo.
+    #[must_use]
+    pub fn tempo_um_ouvido(&self) -> bool {
+        self.concordancia
+            .is_some_and(|c| c >= crate::batidas::CONCORDANCIA_MINIMA)
+    }
+
+    /// Troca a decisão pela do rastreador treinado (ADR-0075). O perfil e as
+    /// bandas medidos pelo DSP ficam como evidência.
+    pub fn adotar_rastreio(&mut self, medida: &crate::batidas::Medida) {
+        let m = medida.batidas_por_compasso;
+        self.batidas_por_compasso = m;
+        self.periodo_s = medida.periodo_s;
+        self.compasso_s = medida.periodo_s * f32::from(m);
+        self.inicio_s = medida.inicio_s();
+        self.tempos_s.clone_from(&medida.tempos_s);
+        self.entrada_no_tempo = medida.entrada_no_tempo;
+        self.confianca = medida.concordancia;
+        self.margem = medida.margem;
+        self.metrica_instavel = false;
+        self.concordancia = Some(medida.concordancia);
+        self.aviso_de_nivel = None;
+        self.nivel_ambiguo = None;
+        self.nivel_ambiguo_batidas = None;
+        self.regra = format!(
+            "rastreador treinado: {:.0}% dos compassos com {m} tempos",
+            100.0 * medida.concordancia
+        );
+        let nome = match m {
+            3 => Some("3/4"),
+            4 => Some("4/4"),
+            6 => Some("6/8"),
+            _ => None,
+        };
+        self.leitura.batidas = m;
+        self.leitura.compasso_s = self.compasso_s;
+        self.leitura.nome = nome.filter(|_| self.grade_confiavel()).map(str::to_owned);
+        self.leitura.alternativas = alternativas_de(m);
+        self.leitura.fonte = "rastreador".to_owned();
+        self.leitura.regra.clone_from(&self.regra);
     }
 }
 
@@ -1139,6 +1194,10 @@ fn estabilidade_metrica(
             .map_or(f32::NEG_INFINITY, |(_, _, e, _)| e);
         let mut local = (0u8, 0u8, f32::NEG_INFINITY);
         for mm in COMPASSOS {
+            // Um trecho lido em dois não discorda do quatro: é a metade dele.
+            if melhor_m == 4 && mm == 2 {
+                continue;
+            }
             for (_, p, e, _) in combos_do_compasso(a, h, mm) {
                 if e > local.2 {
                     local = (mm, p, e);
@@ -1170,6 +1229,8 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         confianca: 0.0,
         margem: 0.0,
         metrica_instavel: false,
+        concordancia: None,
+        tempos_s: Vec::new(),
         entrada_no_tempo: 0,
         perfil: Vec::new(),
         perfil_harmonico: Vec::new(),
@@ -1322,6 +1383,23 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             }
             vencedor = avaliacao;
             melhor = combo;
+        }
+    }
+    // **2 tempos vira 4.** `2/4` e `4/4` marcam os mesmos tempos 1, e no
+    // repertório do app a canção é escrita em quatro (dono, 2026-12-28: seis
+    // de seis; o motor lia `2/4` em três). Fica a fase de quatro que mantém os
+    // tempos 1 lidos em dois; quem toca em `2/4` escolhe no seletor. O dois
+    // sai da disputa: não é rival do quatro, é a metade dele.
+    if melhor.0 == 2 {
+        let em_quatro = vencedor
+            .combos
+            .iter()
+            .filter(|(m, p, _, _)| *m == 4 && p % 2 == melhor.1 % 2)
+            .max_by(|x, y| x.2.partial_cmp(&y.2).unwrap_or(std::cmp::Ordering::Equal))
+            .copied();
+        if let Some(c) = em_quatro {
+            vencedor.combos.retain(|(m, _, _, _)| *m != 2);
+            melhor = c;
         }
     }
     let (melhor_m, melhor_p, escore, acento_rel) = melhor;
@@ -1517,6 +1595,8 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         confianca: acento_rel,
         margem,
         metrica_instavel,
+        concordancia: None,
+        tempos_s: Vec::new(),
         entrada_no_tempo: entrada,
         perfil,
         perfil_harmonico: perfil_h,
@@ -2463,6 +2543,53 @@ pub struct GradeRitmica {
 }
 
 impl GradeRitmica {
+    /// A grade com as batidas do rastreador treinado, em vez das do DSP.
+    #[must_use]
+    pub fn do_rastreio(
+        rastreio: &crate::batidas::Rastreio,
+        medida: &crate::batidas::Medida,
+    ) -> Option<Self> {
+        let batidas_s = rastreio.batidas_s.clone();
+        let periodos_locais_s: Vec<f32> = batidas_s
+            .windows(2)
+            .map(|w| (w[1] - w[0]).max(1.0e-3))
+            .collect();
+        let periodo_mediano_s = mediana(&periodos_locais_s)?;
+        let desvios: Vec<f32> = periodos_locais_s
+            .iter()
+            .map(|p| (p - periodo_mediano_s).abs())
+            .collect();
+        let desvio = mediana(&desvios)? / periodo_mediano_s;
+        let concordam = medida.concordancia >= crate::batidas::CONCORDANCIA_MINIMA;
+        Some(Self {
+            fonte: "rastreador".to_owned(),
+            periodo_min_s: periodos_locais_s
+                .iter()
+                .copied()
+                .fold(f32::INFINITY, f32::min),
+            periodo_max_s: periodos_locais_s.iter().copied().fold(0.0, f32::max),
+            batidas_s,
+            periodos_locais_s,
+            tatum_divisor: 2,
+            batidas_por_compasso: medida.batidas_por_compasso,
+            fase_compasso: medida.fase,
+            escore_compasso: medida.concordancia,
+            margem_compasso: if concordam { medida.margem } else { 0.0 },
+            bpm_mediano: 60.0 / periodo_mediano_s,
+            periodo_mediano_s,
+            compassos_estimados: rastreio.primeiros_s.len(),
+            confianca: medida.concordancia,
+            forca_pulso: medida.concordancia,
+            desvio_periodo_relativo: desvio,
+            estabilidade_periodo: 1.0 / (1.0 + 10.0 * desvio),
+            margem_nivel: 0.0,
+            coerencia_bumbo_caixa: None,
+            fase_bumbo_coincide: true,
+            margem_fase_bumbo: 0.0,
+            escores_por_compasso: Vec::new(),
+        })
+    }
+
     /// Localiza um instante na grade (batida, compasso, tatum mais próximo).
     #[must_use]
     pub fn posicao(&self, t: f32) -> Option<PosicaoRitmica> {
@@ -3481,6 +3608,16 @@ mod tests {
         compasso.aviso_de_nivel = None;
         compasso.batidas_por_compasso = 0;
         assert!(!compasso.grade_confiavel(), "indeterminado não é grade");
+    }
+
+    #[test]
+    fn trecho_lido_em_dois_nao_deixa_o_quatro_instavel() {
+        // Acento a cada duas batidas: cada bloco prefere o dois.
+        let acentos: Vec<f32> = (0..128)
+            .map(|i| if i % 2 == 0 { 1.0 } else { 0.1 })
+            .collect();
+        let (instavel, discordantes, blocos) = estabilidade_metrica(&acentos, &acentos, 4, 0);
+        assert!(!instavel, "{discordantes} de {blocos} blocos");
     }
 
     #[test]

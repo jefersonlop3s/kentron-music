@@ -23,8 +23,10 @@ use symphonia::core::codecs::DecoderOptions;
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::io::MediaSourceStream;
-use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
+use symphonia::core::meta::{
+    MetadataOptions, MetadataRevision, StandardTagKey, Value as MetaValue,
+};
+use symphonia::core::probe::{Hint, ProbeResult};
 use symphonia::default::{get_codecs, get_probe};
 
 use crate::wav::{self, Audio};
@@ -145,6 +147,54 @@ pub fn decodificar(bytes: &[u8], extensao: Option<&str>) -> Result<Audio, String
     Ok(decodificar_estereo(bytes, extensao)?.0)
 }
 
+/// As etiquetas do arquivo, com os nomes que o app lê (`title`, `artist`,
+/// `album_artist`, `album`, `date`, `track`).
+///
+/// Cada formato dá o seu nome à mesma etiqueta (`TIT2` no MP3, `©nam` no M4A, que
+/// chega sem nome nenhum), por isso vale a chave padrão do Symphonia. O ID3 do
+/// MP3 vem antes do fluxo, no resultado da sondagem, e não no formato.
+fn etiquetas(sondado: &mut ProbeResult) -> HashMap<String, String> {
+    fn juntar(saida: &mut HashMap<String, String>, revisao: &MetadataRevision) {
+        for tag in revisao.tags() {
+            let nome = match tag.std_key {
+                Some(StandardTagKey::TrackTitle) => "title",
+                Some(StandardTagKey::Artist) => "artist",
+                Some(StandardTagKey::AlbumArtist) => "album_artist",
+                Some(StandardTagKey::Album) => "album",
+                Some(StandardTagKey::Date) => "date",
+                Some(StandardTagKey::TrackNumber) => "track",
+                _ => continue,
+            };
+            let valor = match &tag.value {
+                MetaValue::String(v) => v.clone(),
+                MetaValue::UnsignedInt(v) => v.to_string(),
+                // O `trkn` do M4A vem em bytes: o número é o quarto.
+                MetaValue::Binary(b) if nome == "track" => match b.get(3) {
+                    Some(&v) if v > 0 => v.to_string(),
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            let valor = valor.trim();
+            if !valor.is_empty() {
+                saida
+                    .entry(nome.to_owned())
+                    .or_insert_with(|| valor.to_owned());
+            }
+        }
+    }
+    let mut saida = HashMap::new();
+    if let Some(mut antes) = sondado.metadata.get() {
+        if let Some(revisao) = antes.skip_to_latest() {
+            juntar(&mut saida, revisao);
+        }
+    }
+    if let Some(revisao) = sondado.format.metadata().skip_to_latest() {
+        juntar(&mut saida, revisao);
+    }
+    saida
+}
+
 /// Como [`decodificar`], mas devolve os canais intercalados quando há dois.
 pub fn decodificar_estereo(
     bytes: &[u8],
@@ -166,18 +216,7 @@ pub fn decodificar_estereo(
             &MetadataOptions::default(),
         )
         .map_err(|erro| format!("formato não reconhecido: {erro}"))?;
-    // Extrai metadados das tags do arquivo (ID3/MP4).
-    use symphonia::core::meta::Value as MetaValue;
-    let mut metadados = HashMap::new();
-    if let Some(meta_rev) = sondado.format.metadata().current() {
-        for tag in meta_rev.tags() {
-            if let MetaValue::String(ref v) = tag.value {
-                if !v.is_empty() {
-                    metadados.insert(tag.key.to_owned(), v.clone());
-                }
-            }
-        }
-    }
+    let metadados = etiquetas(&mut sondado);
 
     let mut formato = sondado.format;
     let faixa = formato
@@ -280,6 +319,35 @@ mod tests {
         bytes.extend_from_slice(&(dados.len() as u32).to_le_bytes());
         bytes.extend_from_slice(&dados);
         bytes
+    }
+
+    #[test]
+    fn titulo_e_artista_saem_das_etiquetas_do_mp3_e_do_m4a() {
+        for (bytes, extensao) in [
+            (
+                &include_bytes!("../tests/fixtures/etiquetas.mp3")[..],
+                "mp3",
+            ),
+            (
+                &include_bytes!("../tests/fixtures/etiquetas.m4a")[..],
+                "m4a",
+            ),
+        ] {
+            let etiquetas = decodificar(bytes, Some(extensao)).unwrap().metadados;
+            for (nome, valor) in [
+                ("title", "Canção de Teste"),
+                ("artist", "Banda de Teste"),
+                ("album", "Disco de Teste"),
+                ("date", "2024"),
+                ("track", "3"),
+            ] {
+                assert_eq!(
+                    etiquetas.get(nome).map(String::as_str),
+                    Some(valor),
+                    "{extensao}: {nome} em {etiquetas:?}"
+                );
+            }
+        }
     }
 
     #[test]

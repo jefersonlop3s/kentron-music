@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/onboarding_page.dart';
 import 'package:kentron_app/src/stage/projection_bootstrap.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
+import 'package:kentron_app/src/stage/rastreador_de_batidas.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/tela_inicial.dart';
 import 'package:kentron_app/src/stage/troca_de_area.dart';
@@ -40,6 +41,8 @@ Future<void> main() async {
   // índice vazio) e isso passa pela FFI.
   await RustLib.init();
   await inicializarBibliotecaDir();
+  // O peso do rastreador de batidas vai para o motor sem segurar a abertura.
+  unawaited(carregarRastreadorDoApp());
   ultimasAbertas = UltimasAbertas(raiz: raizDoApp());
   usoDosStems = UsoDosStems(raiz: raizDoApp());
   // `.ics` aberto/compartilhado com o app (ACTION_VIEW/ACTION_SEND no Android)

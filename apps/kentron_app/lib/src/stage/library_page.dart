@@ -29,6 +29,7 @@ import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/musica_ao_lado.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
+import 'package:kentron_app/src/stage/partitura_page.dart';
 import 'package:kentron_app/src/stage/referencias_por_link_page.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
@@ -116,6 +117,7 @@ class LibraryPage extends StatefulWidget {
     this.carregarCifra = carregarDaBiblioteca,
     this.lerCifra = lerDoNucleo,
     this.lerAnotacao = lerAnotacaoDaObra,
+    this.temPartitura = temPartituraNaBiblioteca,
     this.carregarAgenda = listarAgenda,
     this.remover = removerDaBiblioteca,
     this.desfazer = desfazerRemocao,
@@ -182,6 +184,9 @@ class LibraryPage extends StatefulWidget {
     required String id,
   })
   lerAnotacao;
+
+  /// Se a música tem partitura guardada: só então o menu a oferece.
+  final TemPartitura temPartitura;
 
   /// Lê a agenda: música que está em evento não sai. Injetável no teste.
   final Future<List<EventoAgenda>> Function({required String baseDir})
@@ -1301,6 +1306,8 @@ class _LibraryPageState extends State<LibraryPage> {
         _abrirEstudo(musica);
       case 'palco':
         _abrirModoPalco(indice);
+      case 'partitura':
+        abrirPartitura(context, id: musica.id, titulo: musica.title);
       case 'cifra':
         _gerarCifra(musica);
       case 'historico':
@@ -1355,6 +1362,14 @@ class _LibraryPageState extends State<LibraryPage> {
             child: ListTile(
               leading: const Icon(Icons.visibility),
               title: Text(l10n.agendaOpenInStage),
+            ),
+          ),
+        if (widget.temPartitura(musica.id))
+          PopupMenuItem<String>(
+            value: 'partitura',
+            child: ListTile(
+              leading: const Icon(Icons.library_music_outlined),
+              title: Text(l10n.partituraVer),
             ),
           ),
         if (musica.sections > 0)

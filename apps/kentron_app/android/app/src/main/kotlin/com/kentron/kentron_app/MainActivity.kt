@@ -3,12 +3,14 @@ package com.kentron.kentron_app
 import android.app.Activity
 import android.os.Bundle
 import android.app.ActivityManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -57,6 +59,23 @@ class MainActivity : FlutterActivity() {
                         } catch (erro: Exception) {
                             contatoPendente = null
                             result.error("contato", erro.message, null)
+                        }
+                    }
+                    "abrirArquivo" -> {
+                        try {
+                            val arquivo = java.io.File(call.argument<String>("caminho") ?: "")
+                            val endereco = FileProvider.getUriForFile(this, "$packageName.arquivos", arquivo)
+                            val intent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(endereco, call.argument<String>("tipo"))
+                                // Só leitura, e só deste arquivo.
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (_: ActivityNotFoundException) {
+                            result.success(false)
+                        } catch (erro: Exception) {
+                            result.error("arquivo", erro.message, null)
                         }
                     }
                     "manterTelaAcesa" -> {

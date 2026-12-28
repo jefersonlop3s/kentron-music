@@ -180,9 +180,13 @@ pub fn estimate_tempo(spectro: &Spectrogram, taxa: u32) -> Tempo {
         melhor.0 as f32
     };
     let mut bpm = 60.0 * fps / lag;
-    // Dobra para a faixa cantada quando a estimativa cai no harmônico.
-    while bpm < 70.0 {
-        bpm *= 2.0;
+    // Abaixo de 70 pode ser o harmônico de um pulso rápido ou uma balada lenta:
+    // só dobra quando o pulso rápido aparece no áudio.
+    if bpm < 70.0 {
+        let caixa = ataques_da_caixa(spectro, taxa);
+        if tem_o_dobro(&[&curva, &caixa], lag) {
+            bpm *= 2.0;
+        }
     }
     while bpm > 190.0 {
         bpm /= 2.0;
@@ -192,6 +196,67 @@ pub fn estimate_tempo(spectro: &Spectrogram, taxa: u32) -> Tempo {
         .map(|i| i as f32 / fps)
         .collect();
     Tempo { bpm, batidas_s }
+}
+
+/// Quanto o meio período precisa repetir, perto do período inteiro, para o
+/// andamento dobrar.
+const APOIO_PARA_DOBRAR: f32 = 0.65;
+
+/// Ataques na banda da pele da caixa, sem o nível médio.
+fn ataques_da_caixa(spectro: &Spectrogram, taxa: u32) -> Vec<f32> {
+    let energia = spectro.energia_banda(
+        taxa,
+        crate::percussao::CAIXA_DE_HZ,
+        crate::percussao::CAIXA_ATE_HZ,
+    );
+    let mut anterior = energia.first().copied().unwrap_or(0.0);
+    let subidas: Vec<f32> = energia
+        .iter()
+        .map(|&e| {
+            let subida = (e - anterior).max(0.0);
+            anterior = e;
+            subida
+        })
+        .collect();
+    let media = subidas.iter().sum::<f32>() / subidas.len().max(1) as f32;
+    subidas.iter().map(|v| (v - media).max(0.0)).collect()
+}
+
+/// O pulso no **dobro** do andamento existe? Compara, em cada curva de ataques,
+/// a repetição no meio período com a do período inteiro e tira a média.
+///
+/// A regra anterior dobrava tudo abaixo de 70 sem olhar, e entregava 134 numa
+/// balada de 67. Medido em 2026-12-28 nas faixas que caem abaixo de 70: as sete
+/// anotadas do Harmonix Set que são mesmo rápidas ficam em 0,72 ou mais, e a
+/// balada em 0,57. **É pouca folga e poucas faixas**: perto de 70 e de 140 os
+/// dois níveis quase empatam, e a autocorrelação sozinha não decide todos.
+fn tem_o_dobro(curvas: &[&[f32]], periodo: f32) -> bool {
+    let repete = |curva: &[f32], lag: f32| -> f32 {
+        let media_em = |l: usize| -> f32 {
+            if l >= curva.len() {
+                return 0.0;
+            }
+            let soma: f32 = curva.iter().zip(&curva[l..]).map(|(a, b)| a * b).sum();
+            soma / (curva.len() - l) as f32
+        };
+        // ±2%: o período não cai num quadro inteiro.
+        [-0.02f32, -0.01, 0.0, 0.01, 0.02]
+            .iter()
+            .map(|folga| {
+                let l = lag * (1.0 + folga);
+                let (i, f) = (l as usize, l.fract());
+                media_em(i) * (1.0 - f) + media_em(i + 1) * f
+            })
+            .fold(0.0, f32::max)
+    };
+    let razoes: Vec<f32> = curvas
+        .iter()
+        .filter_map(|curva| {
+            let inteiro = repete(curva, periodo);
+            (inteiro > f32::EPSILON).then(|| repete(curva, periodo * 0.5) / inteiro)
+        })
+        .collect();
+    !razoes.is_empty() && razoes.iter().sum::<f32>() / razoes.len() as f32 >= APOIO_PARA_DOBRAR
 }
 
 /// Segmenta a música e rotula por repetição.
@@ -423,4 +488,79 @@ pub fn segment(
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod testes_do_andamento {
+    use super::{estimate_tempo, tem_o_dobro};
+    use crate::spectrum::Spectrogram;
+
+    const FPS: f32 = 43.07;
+
+    /// Um minuto de ataques a `bpm`, com uma força por subdivisão da batida.
+    fn pulso(bpm: f32, subdivisoes: &[f32]) -> Vec<f32> {
+        let mut curva = vec![0.0f32; (FPS * 60.0) as usize];
+        let passo = 60.0 / bpm / subdivisoes.len() as f32;
+        for k in 0.. {
+            let quadro = (k as f32 * passo * FPS).round() as usize;
+            if quadro + 1 >= curva.len() {
+                break;
+            }
+            let forca = subdivisoes[k % subdivisoes.len()];
+            curva[quadro] += forca;
+            curva[quadro + 1] += 0.5 * forca;
+        }
+        curva
+    }
+
+    fn dobra(bpm: f32, subdivisoes: &[f32]) -> bool {
+        tem_o_dobro(&[&pulso(bpm, subdivisoes)], FPS * 60.0 / bpm)
+    }
+
+    #[test]
+    fn balada_lenta_nao_dobra() {
+        assert!(!dobra(66.0, &[1.0]), "pulso reto");
+        assert!(!dobra(68.0, &[1.0, 0.3]), "com a colcheia fraca");
+    }
+
+    #[test]
+    fn pulso_rapido_lido_pela_metade_dobra() {
+        // 128 BPM com o acento alternado: a repetição mais forte fica em 64.
+        assert!(dobra(64.0, &[1.0, 0.8]));
+        assert!(dobra(63.0, &[1.0, 1.0]));
+    }
+
+    /// Meio minuto de um toque curto em cada batida.
+    fn toques(bpm: f32) -> crate::wav::Audio {
+        let taxa = 44_100u32;
+        let passo = 60.0 / bpm;
+        let amostras = (0..taxa as usize * 30)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                let desde = t % passo;
+                (-30.0 * desde).exp() * (2.0 * std::f32::consts::PI * 220.0 * desde).sin()
+            })
+            .collect();
+        crate::wav::Audio {
+            metadados: std::collections::HashMap::new(),
+            amostras,
+            taxa,
+            canais: 1,
+        }
+    }
+
+    #[test]
+    fn do_audio_ao_bpm_a_balada_sai_no_proprio_andamento() {
+        for bpm in [66.0f32, 67.0] {
+            let audio = toques(bpm);
+            let spectro = Spectrogram::new(&audio, 4096, 1024);
+            let lido = estimate_tempo(&spectro, audio.taxa).bpm;
+            assert!((lido / bpm - 1.0).abs() < 0.03, "{bpm} lido como {lido}");
+        }
+    }
+
+    #[test]
+    fn sem_ataque_nao_dobra() {
+        assert!(!tem_o_dobro(&[&vec![0.0; 2000]], 40.0));
+    }
 }

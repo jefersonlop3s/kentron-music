@@ -1,5 +1,100 @@
 # Conclusões · Kentron Music Hub
 
+## 2026-12-28 · A partitura desenhada na tela
+
+Pedido do dono: ver a partitura no app com biblioteca Rust sem GPL/AGPL.
+Entregue: `stand-engraver` 0.6.3 no núcleo (`kentron_ffi::desenho_da_partitura`),
+`PartituraPage` com escolha de parte e de tamanho, e barras de ligação no motor
+(`partitura_banda::barras`). Provado no emulador Android com Quebrantado (grade,
+solo e bateria, e os dois tamanhos); o MuseScore abre o arquivo novo. **Não
+provado:** o celular do dono e o iPhone.
+
+## 2026-12-28 · A partitura da banda guardada com a música
+
+Pedido do dono: ver a partitura no app, sem editar; avisar que é automática;
+guardá-la como dado da música, no backup e na restauração; botão na Biblioteca,
+no Estudo, no Palco e após gerar. Entregue: arquivo
+`<id>/partitura_da_banda.musicxml` (`kentron_ffi::partitura_da_obra`), ida e
+volta pelo backup provada em teste, tela `PartituraPage` com o aviso, as partes
+e o arquivo, o botão nos quatro lugares e "Abrir em outro programa" (no Android,
+`ACTION_VIEW` por provedor próprio restrito a uma pasta do cache). **Não entregue:** o desenho da
+notação na tela, que depende da escolha do componente.
+
+**Prova no celular (2026-12-28, edge 50 neo, APK de depuração instalado sobre os
+dados):** Pai Nosso (7:04) analisada em menos de 2 minutos (67,3 BPM, 4/4);
+partitura de 1 MB gerada dos stems já existentes em cerca de 4 minutos e meio,
+sem o Android encerrar o app durante a geração; a tela abriu sozinha com o aviso
+e nove partes; "Ver partitura" apareceu na Biblioteca, no Estudo e no Palco;
+"Abrir em outro programa" abriu o arquivo num leitor de MusicXML instalado;
+"Salvar arquivo" abriu a folha de compartilhar. Os 14 arquivos de texto da
+biblioteca ficaram iguais aos da cópia tirada antes; o que entrou foi a
+partitura.
+
+## 2026-12-28 · Partitura da banda: bend e o fim do solo
+
+Os dois dó sustenidos de Quebrantado (compassos 107 e 112) não estavam no áudio:
+a altura passeava entre dó e ré. Nota da guitarra fora do tom que chega à de
+cima em 20% dos quadros vira a de cima (`partitura_banda::bend`). O solo que
+soa 4 dB acima do que o instrumento toca sob o canto segue por até quatro
+compassos depois da volta da voz, enquanto não cai 9 dB: foi do 120 ao 123.
+Os cortes saíram de uma música.
+
+## 2026-12-28 · Partitura da banda: o solo na pauta Solo
+
+A partitura marcava "solo: guitarra" com a pauta vazia: só o registro agudo do
+stem `other` era escrito ali, supondo que os demais já estavam na parte do
+instrumento, onde a melodia ficava dentro dos acordes. Agora a voz de cima de
+quem vence o trecho vai para a pauta Solo e sai da parte do instrumento. Em
+Quebrantado, os compassos 108 a 120 passaram de 0 para 86 notas. Sem gabarito:
+a fidelidade das notas é o que o dono ouvir.
+
+## 2026-12-28 · Partitura da banda: nome e vinheta curta
+
+A partitura grava o nome da música. A cauda de menos de 15 s passou a ser
+cortada quando o croma muda muito (≥ 0,25), e a partitura termina onde a música
+termina, sem ler os stems além dali. No material real: a vinheta de 6,7 s de
+Quebrantado (croma 0,416) saiu, de 129 para 126 compassos; as outras cinco não
+têm vão. A chamada antes da música ficou no PENDING.
+
+## 2026-12-28 · Batidas e compasso pelo rastreador treinado (ADR-0075)
+
+O `small0` do Beat This! vai empacotado no app e dá o andamento, as batidas e o
+primeiro tempo; sem ele, segue o DSP. A partitura e a cifra revista acompanham as
+batidas ouvidas, o compasso só é afirmado com 0,65 de concordância e a tela do
+resultado ganhou dividir e dobrar o andamento, que a cifra e a partitura
+respeitam. Nas seis músicas em `4/4`, cinco saem afirmadas; Eu Navegarei
+pergunta. Medição na
+[nota](insights/2026-12-28-beat-this-batidas-e-compasso.md). Celular não medido.
+
+## 2026-12-28 · Andamento: fim da dobra cega abaixo de 70 BPM
+
+`estimate_tempo` dobrava todo andamento abaixo de 70 sem olhar o áudio, e Pai
+nosso saía a 134. Agora só dobra quando o meio período repete de verdade (média
+da novidade e da banda da caixa ≥ 0,65): Pai nosso sai a 67, com 117 compassos
+na tablatura em vez de 235. Nas 26 faixas anotadas do Harmonix Set o resultado é
+o mesmo de antes (20 certas; `0538_you` passa de 126 a 63, errado nos dois).
+
+Uma troca maior, pesando os níveis métricos, chegou a 23 certas no Harmonix e foi
+descartada: os pesos só se sustentavam numa faixa estreita, ela lia Eu Navegarei
+a 93 e mudava a cifra dourada. O corte de 0,65 também sai de poucas faixas (0,57
+de um lado, 0,72 do outro). O que ficou aberto está no PENDING.
+
+## 2026-12-28 · Compasso, tempo 1, versos da letra e etiquetas
+
+Teste com seis músicas do dono, que confirmou `4/4` nas seis. O motor lia `2/4`
+em três (uma com `confiável`), a barra ficava um tempo fora em partituras cuja
+caixa caía no 1 e no 3, a letra do Cohere vinha num parágrafo só e as etiquetas
+de MP3 e M4A não eram lidas. Corrigidos `compasso.rs` (leitura em dois passa a
+quatro), `partitura_banda` (tempo 1 pela caixa), `cohere.rs` (versos),
+`decode.rs` e `titulo_da_gravacao.dart`. O que ficou aberto está no PENDING.
+
+## 2026-12-27 · O teclado incerto deixa de vir mudo (ADR-0033, emenda)
+
+A identidade lia `Corda` no stem de teclado de três músicas do dono que têm
+teclado, e a tela afirmava "teclados não detectados" com o botão bloqueado. A
+pedido do dono, o botão fica liberado e sobra um aviso de dúvida. O detector não
+mudou. Teste de tela: o teclado incerto toca.
+
 ## E-008 · Cohere Transcribe 2.0 Nano/2B como ASR experimental (ADR-0072) (2026-12-27)
 
 **Status:** 🟢 integrado à `main` local (branch `opencode/adocao-cohere-asr`, `c1e63931`); Whisper segue como reserva até fechar os portões do épico.

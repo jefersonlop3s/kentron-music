@@ -153,7 +153,41 @@ distribuídos sob **licença proprietária — todos os direitos reservados**
 
 ---
 
-## 6. O que **não** entra aqui
+## 6. Rastreador de batidas — Beat This! `small0` (ONNX)
+
+Vai **empacotado** no app (`apps/kentron_app/assets/models/beat_this_small0.onnx`,
+9.932.020 bytes, sha256
+`c6c97ac085ff6d681685edb8ad3068c2d7325d8526669d108eaf1a22b76237a1`), convertido
+aqui do peso oficial por `tools/converter_beat_this.py`.
+
+| item | valor |
+|---|---|
+| modelo | Beat This! (ISMIR 2024), `small0` |
+| autor | Institute of Computational Perception, JKU Linz — [CPJKU/beat_this](https://github.com/CPJKU/beat_this) |
+| licença | **MIT**, código e pesos — texto em [`LICENSE-beat_this.txt`](apps/kentron_app/assets/models/LICENSE-beat_this.txt), também na tela de licenças |
+| ressalva do autor | parte do áudio de treino é protegida por direito autoral ou tem licença restrita |
+| registro | [ADR-0075](docs/adr/0075-batidas-e-primeiro-tempo-por-rastreador-treinado.md) e `models/MANIFEST.toml` (`beat_this_small0_onnx`) |
+
+---
+
+## 7. Desenho da partitura na tela — `stand-engraver`
+
+Biblioteca Rust compilada no núcleo (`crates/kentron_ffi`), versão presa
+`0.6.3`, que transforma o MusicXML em SVG.
+
+| item | valor |
+|---|---|
+| biblioteca | [`stand-engraver`](https://github.com/splch/stand), com a fonte musical própria dela (Stand Alto) |
+| autor | Spencer Churchill |
+| licença | **Apache-2.0** — texto e aviso (`NOTICE`) em [`LICENSE-stand-engraver.txt`](apps/kentron_app/assets/licenses/LICENSE-stand-engraver.txt), também na tela de licenças |
+| dependências | `miniz_oxide` e `roxmltree` (MIT ou Apache-2.0) |
+
+O SVG é mostrado pelo pacote Dart `flutter_svg` (MIT), listado na tela de
+licenças com os demais pacotes.
+
+---
+
+## 8. O que **não** entra aqui
 
 - **Whisper (`whisper.cpp` / GGML):** não é empacotado nem baixado pelo app — o fallback experimental usa o binário e o modelo **instalados pelo usuário** no desktop. Nada é redistribuído.
 - **Conteúdo de terceiro (letras, áudio):** nunca entra no repositório nem no app (ADR-0012, ADR-0013).

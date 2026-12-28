@@ -20,7 +20,7 @@ Future<List<ArquivoCohere>> arquivosDoCohereNano({String? raiz}) =>
 Future<List<ArquivoCohere>> arquivosDoCohere2B({String? raiz}) =>
     arquivosCohere2B(raiz: raiz ?? raizDoApp());
 
-/// `true` quando os sete arquivos do Nano estão presentes (sem conferir hash —
+/// `true` quando os oito arquivos do Nano estão presentes (sem conferir hash —
 /// quem confere é o instalador; para saber o estado conferido use o catálogo).
 Future<bool> modeloCohereNanoPronto() =>
     cohereNanoPronto(raiz: raizDoApp());
@@ -190,10 +190,10 @@ Future<void> _instalar2BPelaPonte(
   String nome,
 ) => instalarArquivoCohere2B(raiz: raiz, arquivo: arquivo, nome: nome);
 
-/// Remove os sete arquivos do Cohere Nano (e parciais `.part`).
+/// Remove os oito arquivos do Cohere Nano (e parciais `.part`).
 Future<void> apagarModeloCohereNano({String? raiz}) =>
     removerModeloCohereNano(raiz: raiz ?? raizDoApp());
 
-/// Remove os sete arquivos do Cohere 2B (e parciais `.part`).
+/// Remove os oito arquivos do Cohere 2B (e parciais `.part`).
 Future<void> apagarModeloCohere2B({String? raiz}) =>
     removerModeloCohere2B(raiz: raiz ?? raizDoApp());

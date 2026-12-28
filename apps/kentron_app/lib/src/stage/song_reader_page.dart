@@ -26,6 +26,7 @@ import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
 import 'package:kentron_app/src/stage/painel_do_maestro.dart';
+import 'package:kentron_app/src/stage/partitura_page.dart';
 import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
@@ -127,6 +128,7 @@ class SongReaderPage extends StatefulWidget {
     this.indiceNaBiblioteca = 0,
     this.diretorioBase,
     this.carregarCifra = lerCifraDaBiblioteca,
+    this.temPartitura = temPartituraNaBiblioteca,
     this.idsBiblioteca,
     this.tonsDoEvento = const <String?>[],
     this.caposDoEvento = const <int?>[],
@@ -289,6 +291,9 @@ class SongReaderPage extends StatefulWidget {
 
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
+
+  /// Se a música tem partitura guardada: só então a barra a oferece.
+  final TemPartitura temPartitura;
 }
 
 class _SongReaderPageState extends State<SongReaderPage>
@@ -1430,7 +1435,7 @@ class _SongReaderPageState extends State<SongReaderPage>
                 ),
             ],
           ),
-          actions: _acoes(context, l10n),
+          actions: _acoes(context, l10n, titulo),
         ),
         body: _erro != null
             ? _ErroDoNucleo(erro: _erro!)
@@ -1475,7 +1480,7 @@ class _SongReaderPageState extends State<SongReaderPage>
 
   /// As ações da música aberta. No celular vão para o menu “⋮” e a barra fica com
   /// o nome da música; na tela larga cabem as duas coisas.
-  List<Widget> _acoes(BuildContext context, CoreL10n l10n) {
+  List<Widget> _acoes(BuildContext context, CoreL10n l10n, String titulo) {
     final id = _idDaObra(_indiceBiblioteca);
     final pronta = _cifra != null;
     final cifras = cifrasDaBandaDaTela(context);
@@ -1505,6 +1510,13 @@ class _SongReaderPageState extends State<SongReaderPage>
             icone: Icons.play_circle_outline,
             nome: l10n.ouvirTitulo,
             fazer: pronta ? _ouvir : null,
+          ),
+        if (id != null && widget.temPartitura(id))
+          AcaoDaBarra(
+            chave: const Key('leitura-partitura'),
+            icone: Icons.library_music_outlined,
+            nome: l10n.partituraVer,
+            fazer: () => abrirPartitura(context, id: id, titulo: titulo),
           ),
         if (id != null && cifras != null)
           AcaoDaBarra(

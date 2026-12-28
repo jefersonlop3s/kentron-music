@@ -43,9 +43,11 @@ void main() {
     expect(find.textContaining('+10,0 dB'), findsOneWidget);
     expect(find.textContaining('+3,5 dB'), findsOneWidget);
     expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    // O caminho do arquivo no aparelho não diz nada a quem toca.
+    expect(find.textContaining('/cache/'), findsNothing);
   });
 
-  testWidgets('teclado sem identidade vem mudo, com opção de ouvir', (tester) async {
+  testWidgets('teclado incerto avisa e continua tocando', (tester) async {
     const grupos = Grupos(
       drums: '/c/drums.wav',
       baixo: '/c/bass.wav',
@@ -56,11 +58,19 @@ void main() {
       presencaTecladoDb: 0,
       ganhos: Ganhos(drums: 0, baixo: 0, voz: 0, teclado: 0, cordas: 0),
     );
-    await tester.pumpWidget(_montar(const GruposDeStems(grupos: grupos)));
+    final motor = _MotorFake();
+    await tester.pumpWidget(
+      _montar(GruposDeStems(grupos: grupos, motor: () => motor)),
+    );
     await tester.pumpAndSettle();
-    expect(find.textContaining('mudo'), findsOneWidget);
-    expect(find.textContaining('não detectados'), findsOneWidget);
-    expect(find.text('Ouvir mesmo assim'), findsOneWidget);
+    // A tela avisa a dúvida: não afirma que falta teclado nem o emudece.
+    expect(find.textContaining('Não ficou claro'), findsOneWidget);
+    expect(find.textContaining('mudo'), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
+    await tester.tap(find.byIcon(Icons.play_circle_outline).at(3));
+    await tester.pumpAndSettle();
+    expect(motor.chamadas.first, 'abrir:/c/teclado.wav');
+    expect(motor.chamadas, contains('tocar'));
   });
 
   testWidgets('tocar o baixo abre o arquivo e aplica o volume relativo', (tester) async {

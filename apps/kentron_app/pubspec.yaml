@@ -48,6 +48,7 @@ dependencies:
   # identidade das revisões guardadas ao lado da agenda. Já estava no lock
   # como transitivo; vira dependência direta do app.
   crypto: ^3.0.8
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -71,10 +72,16 @@ flutter:
     # Texto integral da SIL OFL 1.1 das fontes IBM Plex e JetBrains Mono
     # (THIRD_PARTY_NOTICES §3): vai no bundle e é registrado no LicenseRegistry.
     - assets/fonts/OFL.txt
+    # Licença e aviso de quem desenha a partitura (THIRD_PARTY_NOTICES §7).
+    - assets/licenses/LICENSE-stand-engraver.txt
     # Descritor de material (ADR-0017/ADR-0019): pesos próprios, Apache-2.0 do
     # código e licença proprietária dos pesos (models/LICENSE); bundle, sem rede.
     - assets/models/modelo_piano_preproc.onnx
     - assets/models/modelo_material_preproc.onnx
+    # Rastreador de batidas (ADR-0075): Beat This! `small0`, MIT, convertido
+    # para ONNX. O texto da licença vai junto.
+    - assets/models/beat_this_small0.onnx
+    - assets/models/LICENSE-beat_this.txt
 
   # Fontes do design (pacote Acoustic Precision do brief, ADR-0024): IBM Plex
   # Sans/Serif + JetBrains Mono, licença SIL OFL 1.1 (ver assets/fonts/).

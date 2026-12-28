@@ -18,7 +18,7 @@ String pastaDoModeloCohere() => '${raizDoApp()}/cohere/nano';
 /// Pasta canônica do conjunto ONNX int8 do Cohere 2B (desktop).
 String pastaDoModeloCohere2B() => '${raizDoApp()}/cohere/2b';
 
-/// `true` quando os sete arquivos do conjunto estão na pasta do modelo.
+/// `true` quando os oito arquivos do conjunto estão na pasta do modelo.
 Future<bool> modeloCohereNanoPronto() =>
     cohereNanoPronto(raiz: raizDoApp());
 

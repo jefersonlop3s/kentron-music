@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `apagar_pasta`, `arquivo_cohere_por_nome`, `arquivos_cohere`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `cohere_faltando`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `instalar_arquivo_cohere`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `notas_para_a_cifra`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `remover_modelo_cohere`, `resumo_de_analise`, `resumo_de_partitura`, `rever_resumo`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `transcrever_cohere_em`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `andamento_escolhido`, `apagar_pasta`, `arquivo_cohere_por_nome`, `arquivos_cohere`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `cohere_faltando`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `instalar_arquivo_cohere`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `notas_para_a_cifra`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `remover_modelo_cohere`, `resumo_de_analise`, `resumo_de_partitura`, `rever_resumo`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `transcrever_cohere_em`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
@@ -24,6 +24,15 @@ import 'revisoes.dart';
 /// devolvem mensagem legível — o Dart recebe exceção, nunca um resumo parcial.
 Future<ResumoAnalise> analisarAudio({required String caminho}) =>
     RustLib.instance.api.crateBridgeAnalisarAudio(caminho: caminho);
+
+/// Recebe o peso que vai empacotado no app. Sem ele, o andamento e o compasso
+/// saem só do DSP.
+///
+/// # Errors
+///
+/// Quando o peso não é o aprovado.
+Future<void> carregarRastreadorDeBatidas({required List<int> peso}) =>
+    RustLib.instance.api.crateBridgeCarregarRastreadorDeBatidas(peso: peso);
 
 /// Como [`analisar_audio`], com a preferência de acidentes do usuário.
 ///
@@ -111,7 +120,7 @@ Future<SongDetail> readMusicxml({required String input}) =>
 
 /// A partitura da banda (ADR-0074) de uma gravação **já separada**: voz,
 /// guitarra, solo, arranjo, harmonia com cifra, baixo e bateria. `compasso`
-/// vazio deixa o motor decidir.
+/// vazio deixa o motor decidir; `titulo` é o nome que a partitura leva.
 ///
 /// # Errors
 ///
@@ -121,10 +130,12 @@ Future<PartituraDaBanda> partituraDaBanda({
   required String baseDir,
   required String caminho,
   required String compasso,
+  required String titulo,
 }) => RustLib.instance.api.crateBridgePartituraDaBanda(
   baseDir: baseDir,
   caminho: caminho,
   compasso: compasso,
+  titulo: titulo,
 );
 
 /// Transcreve uma gravação para a partitura/tablatura que a `ScorePage` desenha.
@@ -570,6 +581,16 @@ Future<void> desfazerRemocao({required String baseDir, required String id}) =>
 Future<void> apagarRemovida({required String baseDir, required String id}) =>
     RustLib.instance.api.crateBridgeApagarRemovida(baseDir: baseDir, id: id);
 
+/// A leitura contada pelo dobro ou pela metade: o andamento, a barra e as
+/// batidas mudam juntos (ADR-0075).
+ResumoAnalise andamentoNaOitava({
+  required ResumoAnalise resumo,
+  required bool dobrar,
+}) => RustLib.instance.api.crateBridgeAndamentoNaOitava(
+  resumo: resumo,
+  dobrar: dobrar,
+);
+
 /// Salva a análise de uma música no `analise.json` lateral (F1.3).
 ///
 /// O `id` identifica a obra na biblioteca; o arquivo fica em
@@ -838,7 +859,7 @@ Future<ModeloWhisper> instalarModeloWhisper({
   arquivo: arquivo,
 );
 
-/// O catálogo dos sete arquivos do conjunto Cohere Nano, com URL, hash e
+/// O catálogo dos oito arquivos do conjunto Cohere Nano, com URL, hash e
 /// estado de instalação (o mesmo `SHA256SUMS` do repositório público).
 Future<List<ArquivoCohere>> arquivosCohereNano({required String raiz}) =>
     RustLib.instance.api.crateBridgeArquivosCohereNano(raiz: raiz);
@@ -875,7 +896,7 @@ Future<void> instalarArquivoCohereNano({
 Future<void> removerModeloCohereNano({required String raiz}) =>
     RustLib.instance.api.crateBridgeRemoverModeloCohereNano(raiz: raiz);
 
-/// O catálogo dos sete arquivos do conjunto Cohere 2.0 (2B, desktop), com URL
+/// O catálogo dos oito arquivos do conjunto Cohere 2.0 (2B, desktop), com URL
 /// na revisão pinada, hash e estado conferido por sha256.
 Future<List<ArquivoCohere>> arquivosCohere2B({required String raiz}) =>
     RustLib.instance.api.crateBridgeArquivosCohere2B(raiz: raiz);
@@ -2007,6 +2028,14 @@ class CompassoResumo {
   /// medido). A prévia do compasso começa aqui para o acento cair no tempo 1.
   final double inicioS;
 
+  /// O tempo 1 veio do rastreador de batidas (ADR-0075): a revisão da cifra
+  /// não o muda. Vazio numa análise do DSP ou salva antes do campo.
+  final bool? tempoUmOuvido;
+
+  /// O instante de cada batida a partir do tempo 1, para a cifra revista
+  /// acompanhar o andamento da gravação.
+  final Float32List? temposS;
+
   /// `true` só quando o motor decidiu, a margem sustenta e o nível concorda
   /// (`Compasso::grade_confiavel`) — a tela só traça a grade quando confiável.
   final bool confiavel;
@@ -2042,6 +2071,8 @@ class CompassoResumo {
     this.nomeSugerido,
     required this.compassoS,
     required this.inicioS,
+    this.tempoUmOuvido,
+    this.temposS,
     required this.confiavel,
     this.avisoDeNivel,
     this.nivelAmbiguoBatidas,
@@ -2057,6 +2088,8 @@ class CompassoResumo {
       nomeSugerido.hashCode ^
       compassoS.hashCode ^
       inicioS.hashCode ^
+      tempoUmOuvido.hashCode ^
+      temposS.hashCode ^
       confiavel.hashCode ^
       avisoDeNivel.hashCode ^
       nivelAmbiguoBatidas.hashCode ^
@@ -2074,6 +2107,8 @@ class CompassoResumo {
           nomeSugerido == other.nomeSugerido &&
           compassoS == other.compassoS &&
           inicioS == other.inicioS &&
+          tempoUmOuvido == other.tempoUmOuvido &&
+          temposS == other.temposS &&
           confiavel == other.confiavel &&
           avisoDeNivel == other.avisoDeNivel &&
           nivelAmbiguoBatidas == other.nivelAmbiguoBatidas &&
@@ -4238,6 +4273,10 @@ class ResumoAnalise {
   /// Desvio de afinação global, em cents (0 = A440); corrigido no croma.
   final double afinacaoCents;
   final double bpm;
+
+  /// O andamento que o músico escolheu contando o dobro ou a metade do medido
+  /// (ADR-0075); a cifra e a partitura seguem a escolha.
+  final double? andamentoEscolhido;
   final CompassoResumo compasso;
   final TonalidadeResumo tonalidade;
 
@@ -4307,6 +4346,7 @@ class ResumoAnalise {
     required this.taxa,
     required this.afinacaoCents,
     required this.bpm,
+    this.andamentoEscolhido,
     required this.compasso,
     required this.tonalidade,
     this.ciclo,
@@ -4334,6 +4374,7 @@ class ResumoAnalise {
       taxa.hashCode ^
       afinacaoCents.hashCode ^
       bpm.hashCode ^
+      andamentoEscolhido.hashCode ^
       compasso.hashCode ^
       tonalidade.hashCode ^
       ciclo.hashCode ^
@@ -4363,6 +4404,7 @@ class ResumoAnalise {
           taxa == other.taxa &&
           afinacaoCents == other.afinacaoCents &&
           bpm == other.bpm &&
+          andamentoEscolhido == other.andamentoEscolhido &&
           compasso == other.compasso &&
           tonalidade == other.tonalidade &&
           ciclo == other.ciclo &&

@@ -158,9 +158,8 @@ pub(super) fn compassos_cantados(voz: &[f32], taxa: u32, grade: &Grade) -> Vec<b
             y2 * y2
         })
         .collect();
-    let compasso_s = grade.tick_s * grade.ticks_compasso as f32;
     let amostra = |c: u32| {
-        let t = grade.inicio_s + c as f32 * compasso_s;
+        let t = grade.segundo(c * grade.ticks_compasso);
         ((t.max(0.0) * taxa as f32) as usize).min(graves.len())
     };
     let energia: Vec<f32> = (0..grade.compassos)

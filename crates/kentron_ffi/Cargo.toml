@@ -27,6 +27,9 @@ mir_engine = { path = "../mir_engine", version = "0.1.0-alpha.2" }
 # O elo seguro da banda (ADR-0037): a ponte expõe o pareamento e a sessão cifrada em objetos
 # opacos (`src/banda.rs`); o estado e as chaves ficam no Rust.
 band_link = { path = "../band_link", version = "0.1.0-alpha.2" }
+# Desenho da partitura na tela: MusicXML → SVG. Apache-2.0, sem rede e sem
+# `unsafe`. Versão presa: a biblioteca é nova e muda entre versões.
+stand-engraver = "=0.6.3"
 # Versão fixada igual à do gerador instalado: `flutter_rust_bridge_codegen`
 # 2.13.0 gera código casado com o crate 2.13.0.
 flutter_rust_bridge = "=2.13.0"

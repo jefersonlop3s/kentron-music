@@ -2,14 +2,18 @@
 
 use std::fmt::Write as _;
 
-use super::{Grade, Nota, POR_SEMINIMA, Parte};
+use super::{Grade, Nota, POR_SEMINIMA, Parte, barras};
 
 /// As peças que se escrevem: nota do canal de percussão, nome, lugar na pauta e
 /// cabeça em `x`.
-pub(super) const PECAS: [(u8, &str, char, u8, bool); 3] = [
+pub(super) const PECAS: [(u8, &str, char, u8, bool); 7] = [
     (36, "Bumbo", 'F', 4, false),
     (38, "Caixa", 'C', 5, false),
+    (45, "Tom", 'D', 5, false),
     (42, "Chimbal", 'G', 5, true),
+    (46, "Chimbal aberto", 'G', 5, true),
+    (49, "Prato de ataque", 'A', 5, true),
+    (51, "Prato de condução", 'F', 5, true),
 ];
 
 /// Armadura (quintas) do tom lido pelo motor; sem tom, nenhuma.
@@ -174,26 +178,55 @@ pub(super) fn escrever_notas(
     }
 }
 
+/// O nome da música no cabeçalho; sem nome, nada.
+fn obra(titulo: &str) -> String {
+    let titulo = titulo.trim();
+    if titulo.is_empty() {
+        return String::new();
+    }
+    let texto = titulo
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    format!("<work><work-title>{texto}</work-title></work>\n")
+}
+
+/// O que vai escrito sobre as pautas, por tick, e o nome da música.
+#[derive(Default)]
+pub(super) struct Anotacoes<'a> {
+    pub titulo: &'a str,
+    pub cifras: &'a [(u32, String)],
+    pub marcas: &'a [(u32, String)],
+}
+
 pub(super) fn musicxml(
     partes: &[Parte],
-    cifras: &[(u32, String)],
+    anotacoes: &Anotacoes,
     grade: &Grade,
     metro: (u8, u8),
     bpm: f32,
     quintas: i8,
-    marcas: &[(u32, String)],
 ) -> String {
-    let mut x = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<score-partwise version=\"3.1\">\n<part-list>\n",
+    let &Anotacoes {
+        titulo,
+        cifras,
+        marcas,
+    } = anotacoes;
+    let mut x = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<score-partwise version=\"3.1\">\n{}<part-list>\n",
+        obra(titulo)
     );
     for (i, p) in partes.iter().enumerate() {
-        let (n, nome) = (i + 1, p.nome);
+        let (n, nome, sigla, som) = (i + 1, p.nome, p.sigla, p.som);
         if p.percussao {
-            let _ = write!(x, "<score-part id=\"P{n}\"><part-name>{nome}</part-name>");
+            let _ = write!(
+                x,
+                "<score-part id=\"P{n}\"><part-name>{nome}</part-name><part-abbreviation>{sigla}</part-abbreviation>"
+            );
             for (midi, peca, ..) in PECAS {
                 let _ = write!(
                     x,
-                    "<score-instrument id=\"P{n}-I{midi}\"><instrument-name>{peca}</instrument-name></score-instrument>"
+                    "<score-instrument id=\"P{n}-I{midi}\"><instrument-name>{peca}</instrument-name><instrument-sound>{som}</instrument-sound></score-instrument>"
                 );
             }
             for (midi, ..) in PECAS {
@@ -208,7 +241,7 @@ pub(super) fn musicxml(
         } else {
             let _ = writeln!(
                 x,
-                "<score-part id=\"P{n}\"><part-name>{nome}</part-name><score-instrument id=\"P{n}-I1\"><instrument-name>{nome}</instrument-name></score-instrument><midi-instrument id=\"P{n}-I1\"><midi-program>{}</midi-program></midi-instrument></score-part>",
+                "<score-part id=\"P{n}\"><part-name>{nome}</part-name><part-abbreviation>{sigla}</part-abbreviation><score-instrument id=\"P{n}-I1\"><instrument-name>{nome}</instrument-name><instrument-sound>{som}</instrument-sound></score-instrument><midi-instrument id=\"P{n}-I1\"><midi-program>{}</midi-program></midi-instrument></score-part>",
                 p.timbre
             );
         }
@@ -244,6 +277,20 @@ pub(super) fn musicxml(
                     );
                 }
             }
+            for (tick, marca) in p.dinamicas.iter().filter(|(t, _)| (de..ate).contains(t)) {
+                // Porcentagem do forte padrão, que é o que o editor toca.
+                let volume = match *marca {
+                    "f" => 106,
+                    "mf" => 89,
+                    "mp" => 71,
+                    _ => 54,
+                };
+                let _ = writeln!(
+                    x,
+                    "<direction placement=\"below\"><direction-type><dynamics><{marca}/></dynamics></direction-type><offset>{}</offset><sound dynamics=\"{volume}\"/></direction>",
+                    tick - de
+                );
+            }
             if p.nome == "Harmonia" {
                 for (tick, nome) in cifras.iter().filter(|(t, _)| (de..ate).contains(t)) {
                     let _ = writeln!(
@@ -253,6 +300,7 @@ pub(super) fn musicxml(
                     );
                 }
             }
+            let inicio_das_notas = x.len();
             let mut cursor = de;
             for (k, n) in p.notas.iter().enumerate() {
                 if n.inicio >= ate || n.fim <= de {
@@ -294,6 +342,15 @@ pub(super) fn musicxml(
             if cursor < ate {
                 escrever_notas(&mut x, p.percussao, &[], quintas, ate - cursor, &[], &[]);
             }
+            // Em compasso composto o tempo é a semínima pontuada.
+            let por_tempo = if metro.1 == 8 && metro.0 % 3 == 0 {
+                POR_SEMINIMA * 3 / 2
+            } else {
+                POR_SEMINIMA
+            };
+            let ligado = barras::marcar(&x[inicio_das_notas..], por_tempo);
+            x.truncate(inicio_das_notas);
+            x.push_str(&ligado);
             x.push_str("</measure>\n");
         }
         if p.percussao {
@@ -303,4 +360,18 @@ pub(super) fn musicxml(
     }
     x.push_str("</score-partwise>\n");
     x
+}
+
+#[cfg(test)]
+mod testes_do_nome {
+    use super::obra;
+
+    #[test]
+    fn o_nome_da_musica_vai_no_cabecalho_sem_quebrar_o_xml() {
+        assert_eq!(
+            obra(" Fé & <Graça> "),
+            "<work><work-title>Fé &amp; &lt;Graça&gt;</work-title></work>\n"
+        );
+        assert_eq!(obra("  "), "");
+    }
 }
