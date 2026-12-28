@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
 import 'package:kentron_app/src/stage/evento_na_lista.dart';
+import 'package:kentron_app/src/stage/funcao_no_palco.dart';
 import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
@@ -108,20 +109,24 @@ Widget abrirSetlistNoPalco(
 );
 
 /// Abre as músicas de [evento] com tudo o que ele declarou para cada uma: tom,
-/// capotraste, BPM e compasso. É o caminho de toda tela que parte de um evento.
+/// capotraste, BPM, compasso e o que a pessoa faz nela. É o caminho de toda tela
+/// que parte de um evento.
 Widget abrirEventoNoPalco(
   AbrirSetlist abrir,
   EventoAgenda evento,
   String diretorio,
-) => abrir(
-  <String>[
-    for (final ExecucaoAgenda execucao in evento.execucoes) execucao.songId,
-  ],
-  diretorio,
-  tonsDasExecucoes(evento.execucoes),
-  capos: caposDasExecucoes(evento.execucoes),
-  bpms: bpmsDasExecucoes(evento.execucoes),
-  compassos: compassosDasExecucoes(evento.execucoes),
+) => EventoNoPalco(
+  evento: evento,
+  child: abrir(
+    <String>[
+      for (final ExecucaoAgenda execucao in evento.execucoes) execucao.songId,
+    ],
+    diretorio,
+    tonsDasExecucoes(evento.execucoes),
+    capos: caposDasExecucoes(evento.execucoes),
+    bpms: bpmsDasExecucoes(evento.execucoes),
+    compassos: compassosDasExecucoes(evento.execucoes),
+  ),
 );
 
 /// Abre o editor de evento de verdade (o que chama a ponte na montagem para os

@@ -27,12 +27,27 @@ enum TamanhoDaLetra {
   };
 }
 
+/// O que o Palco mostra da música (ADR-0038, emenda 2).
+enum VerNoPalco {
+  /// Quem só canta vê a letra; os outros, a cifra completa.
+  funcao,
+  cifra,
+  letra;
+
+  String nome(CoreL10n l10n) => switch (this) {
+    funcao => l10n.stageViewByRole,
+    cifra => l10n.stageViewChart,
+    letra => l10n.stageViewLyrics,
+  };
+}
+
 /// O que cada pessoa ajusta no Palco. Vale para o aparelho, não para a banda.
 @immutable
 class PreferenciasDoPalco {
   const PreferenciasDoPalco({
     this.letra = TamanhoDaLetra.normal,
     this.anotacao = false,
+    this.ver = VerNoPalco.funcao,
   });
 
   final TamanhoDaLetra letra;
@@ -40,11 +55,17 @@ class PreferenciasDoPalco {
   /// Mostrar a anotação pessoal acima da cifra (ADR-0060, emenda 1).
   final bool anotacao;
 
-  PreferenciasDoPalco copyWith({TamanhoDaLetra? letra, bool? anotacao}) =>
-      PreferenciasDoPalco(
-        letra: letra ?? this.letra,
-        anotacao: anotacao ?? this.anotacao,
-      );
+  final VerNoPalco ver;
+
+  PreferenciasDoPalco copyWith({
+    TamanhoDaLetra? letra,
+    bool? anotacao,
+    VerNoPalco? ver,
+  }) => PreferenciasDoPalco(
+    letra: letra ?? this.letra,
+    anotacao: anotacao ?? this.anotacao,
+    ver: ver ?? this.ver,
+  );
 }
 
 /// A chave, no `ajustes.json`, do tamanho da letra. O valor é o nome.
@@ -52,6 +73,9 @@ const String chaveDaLetraDoPalco = 'palco_letra';
 
 /// A chave, no `ajustes.json`, da anotação no Palco (`true`/`false`).
 const String chaveDaAnotacaoNoPalco = 'palco_anotacao';
+
+/// A chave, no `ajustes.json`, do que o Palco mostra. O valor é o nome.
+const String chaveDoQueVerNoPalco = 'palco_ver';
 
 /// Lê as escolhas. Arquivo ausente, ilegível ou com valor desconhecido dá o
 /// padrão: ajuste estragado não pode impedir a cifra de abrir.
@@ -68,6 +92,9 @@ Future<PreferenciasDoPalco> carregarPreferenciasDoPalco({String? raiz}) async {
           TamanhoDaLetra.values.asNameMap()[json[chaveDaLetraDoPalco]] ??
           padrao.letra,
       anotacao: json[chaveDaAnotacaoNoPalco] == true,
+      ver:
+          VerNoPalco.values.asNameMap()[json[chaveDoQueVerNoPalco]] ??
+          padrao.ver,
     );
   } on Object {
     return padrao;
@@ -92,6 +119,7 @@ Future<void> salvarPreferenciasDoPalco(
   }
   json[chaveDaLetraDoPalco] = valor.letra.name;
   json[chaveDaAnotacaoNoPalco] = valor.anotacao;
+  json[chaveDoQueVerNoPalco] = valor.ver.name;
   arquivo.parent.createSync(recursive: true);
   arquivo.writeAsStringSync(
     '${const JsonEncoder.withIndent('  ').convert(json)}\n',

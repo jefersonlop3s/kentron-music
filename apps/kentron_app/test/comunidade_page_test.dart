@@ -10,6 +10,7 @@ import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/comunidade_page.dart';
 import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
+import 'package:kentron_app/src/stage/quem_sou.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'suporte/banda_falsa.dart';
@@ -70,6 +71,7 @@ void main() {
           home: ComunidadePage(
             diretorioBase: pasta.path,
             contatos: true,
+            raiz: pasta.path,
             escolherContato: () async => fila.removeAt(0),
           ),
         ),
@@ -80,6 +82,14 @@ void main() {
 
   Future<void> tocar(WidgetTester tester, String chave) async {
     final alvo = find.byKey(Key(chave));
+    // A lista só monta o que está perto da tela.
+    if (alvo.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        alvo,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
     await tester.ensureVisible(alvo);
     await tester.pumpAndSettle();
     await tester.tap(alvo);
@@ -124,18 +134,110 @@ void main() {
     await tocar(tester, 'pessoa-funcao-violão');
     await tocar(tester, 'pessoa-outra-funcao');
     await tester.enterText(
-      find.byKey(const Key('pessoa-funcao-nova')),
+      find.byKey(const Key('funcao-nome')),
       'Percussão',
     );
+    await tester.pump();
     await tester.tap(find.text('Adicionar'));
     await esperar(tester);
     await tocar(tester, 'pessoa-salvar');
 
-    expect((await lerDoDisco(tester)).pessoas.single.funcoes, <String>[
-      'violão',
-      'Percussão',
-    ]);
-    expect(find.text('violão · Percussão'), findsOneWidget);
+    // A que já está na tabela é escolhida, e não repetida com outra grafia.
+    final vista = await lerDoDisco(tester);
+    expect(vista.pessoas.single.funcoes, <String>['violão', 'percussão']);
+    expect(vista.funcoes, isNull, reason: 'nada novo na tabela');
+    expect(find.text('violão · percussão'), findsOneWidget);
+  });
+
+  testWidgets('a função nova da pessoa entra na tabela da banda', (
+    tester,
+  ) async {
+    await cadastrar(tester, <String>['Ana', 'Bruno']);
+    await abrir(tester);
+    await tester.tap(find.text('Bruno'));
+    await esperar(tester);
+    await tocar(tester, 'pessoa-outra-funcao');
+    await tester.enterText(find.byKey(const Key('funcao-nome')), 'solista');
+    await tester.tap(find.byKey(const Key('funcao-so-canta')));
+    await tester.pump();
+    await tocar(tester, 'funcao-salvar');
+    await tocar(tester, 'pessoa-salvar');
+
+    final vista = await lerDoDisco(tester);
+    expect(vista.pessoas.last.principal, 'solista');
+    expect(vista.funcoes!.last, const Funcao(nome: 'solista', canta: true));
+    expect(vista.funcoes, hasLength(21), reason: 'as 20 prontas ficam');
+  });
+
+  testWidgets('“Sou eu” marca quem usa o aparelho, e desligar desfaz', (
+    tester,
+  ) async {
+    await cadastrar(tester, <String>['Ana', 'Bruno']);
+    await abrir(tester);
+    Future<void> alternar(String quem) async {
+      await tester.tap(find.text(quem));
+      await esperar(tester);
+      await tocar(tester, 'pessoa-sou-eu');
+      await tocar(tester, 'pessoa-salvar');
+    }
+
+    await alternar('Bruno');
+    expect(quemSouEntre(<String>['Ana', 'Bruno'], raiz: pasta.path), 'Bruno');
+    expect(find.textContaining('Você'), findsOneWidget);
+    // O aparelho é de uma pessoa só.
+    await alternar('Ana');
+    expect(quemSouEntre(<String>['Bruno'], raiz: pasta.path), isNull);
+    expect(find.textContaining('Você'), findsOneWidget);
+    await alternar('Ana');
+    expect(ultimoNomeDito(raiz: pasta.path), isEmpty);
+    expect(find.textContaining('Você'), findsNothing);
+  });
+
+  testWidgets('a tabela cadastra, renomeia, exclui e desfaz', (tester) async {
+    await cadastrar(tester, <String>['Ana']);
+    await tester.runAsync(
+      () => salvarPessoa(
+        baseDir: pasta.path,
+        nome: 'Bruno',
+        telefones: const <String>[],
+        emails: const <String>[],
+        funcoes: const <String>['zabumba'],
+        lider: false,
+        administrador: false,
+      ),
+    );
+    await abrir(tester);
+    await tester.tap(find.text('Funções'));
+    await tester.pumpAndSettle();
+    Future<List<String>> nomes() async => <String>[
+      for (final f in (await lerDoDisco(tester)).funcoes!) f.nome,
+    ];
+
+    await tocar(tester, 'comunidade-adicionar-funcao');
+    await tester.enterText(find.byKey(const Key('funcao-nome')), 'VIOLÃO');
+    await tester.pump();
+    expect(find.text('Já existe uma função com esse nome.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('funcao-nome')), 'cavaquinho');
+    await tester.pump();
+    await tocar(tester, 'funcao-salvar');
+    expect(await nomes(), containsAll(<String>['zabumba', 'cavaquinho']));
+
+    await tocar(tester, 'funcao-cavaquinho');
+    await tocar(tester, 'funcao-excluir');
+    expect(await nomes(), isNot(contains('cavaquinho')));
+    expect(find.text('cavaquinho saiu das funções.'), findsOneWidget);
+    await tester.tap(find.text('Desfazer'));
+    await esperar(tester);
+    expect(await nomes(), contains('cavaquinho'));
+
+    // Em uso não se exclui, e o nome novo vale para quem a tem.
+    await tocar(tester, 'funcao-zabumba');
+    expect(find.byKey(const Key('funcao-excluir')), findsNothing);
+    expect(find.textContaining('Em uso por Bruno'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('funcao-nome')), 'Zabumba');
+    await tester.pump();
+    await tocar(tester, 'funcao-salvar');
+    expect((await lerDoDisco(tester)).pessoas.last.funcoes, <String>['Zabumba']);
   });
 
   testWidgets('“Mais” guarda contato, função principal e permissões', (

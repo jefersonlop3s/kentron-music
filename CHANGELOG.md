@@ -66,6 +66,18 @@
 - O stem de teclado não vem mais mudo: quando há dúvida, a tela avisa que pode ser vazamento de corda ou voz e deixa tocar.
 - O nome do arquivo com “Lyric Video” ou “[Lançamento 2015]” não vira mais o título, e a pasta temporária do Android não vira mais o artista. Músicas já salvas não mudam sozinhas.
 
+## [feat] Glossário musical: figuras rítmicas e teoria básica (2026-12-28)
+
+- O Glossário Musical ganhou 40 termos, de 267 para 307: figuras rítmicas da breve à semifusa, pausas, ponto de aumento, ligadura, quiálteras, compasso e fórmula de compasso, sinais de repetição, pentagrama, clave, armadura, acidentes e dinâmica.
+- Também entraram fundamentos de teoria musical: oitava, semitom e tom, intervalo, escala, tríade e acorde, campo harmônico, função tonal, ritmo, melodia, harmonia e timbre.
+- O texto do glossário é o mesmo no documento e no app; a leitura do asset deixou de usar isolate acima de 50 KB para não prender a tela de teste no indicador de carregamento.
+
+## [feat] Funções da banda e Palco pela função (2026-12-27)
+
+- Ajustes › Pessoas ganhou a aba **Funções**, com vinte já prontas. Dá para criar, renomear e excluir; função em uso não se exclui.
+- Quem entra num evento leva a função principal. As outras se escolhem numa folha, sem digitar.
+- Com “Sou eu” marcado na pessoa, o Palco abre só com a letra para quem só canta e com a cifra completa para os outros. Um toque troca, e Ajustes › No palco permite fixar uma das duas.
+
 ## [feat] Partitura da banda (2026-12-27)
 
 - Com a gravação separada em instrumentos, “Gerar partitura da banda” entrega um arquivo MusicXML com voz, guitarras, piano, teclados, solo agudo, harmonia com cifra, baixo e bateria.

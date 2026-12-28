@@ -4,6 +4,7 @@ import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/funcao_no_palco.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
 import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
@@ -23,6 +24,7 @@ Future<void> _abrirPalco(
   TransporteDeSessao? transporte,
   BandaDaTela? banda,
   String? anotacao,
+  bool soCanto = false,
 }) async {
   late EventoAgenda e;
   await tester.runAsync(() async {
@@ -47,6 +49,7 @@ Future<void> _abrirPalco(
       fundoPreto: true,
       carregarPreferencias: () async =>
           PreferenciasDoPalco(anotacao: anotacao != null),
+      lerOndeSoCanto: (_, _, _) async => OndeSoCanto(noPerfil: soCanto),
       lerAnotacao: ({required baseDir, required id}) async =>
           AnotacaoDaObra(texto: anotacao ?? '', arquivoIlegivel: false),
     ),
@@ -113,6 +116,18 @@ void main() {
         anotacao: 'Entrar só no refrão, com o pedal ligado\nVoltar no 2º verso',
       );
       await foto(tester, 'palco-anotacao-$nome');
+    });
+  }
+  // Quem só canta abre na letra (E-012 B1).
+  for (final (nome, tamanho, texto) in <(String, Size, double)>[
+    ('cel', redmi, 1),
+    ('i8', iphone8, 1),
+    ('mac', macbook, 1),
+    ('cel-t20', redmi, 2),
+  ]) {
+    cena('palco-letra-$nome', (tester) async {
+      await _abrirPalco(tester, tamanho, texto: texto, soCanto: true);
+      await foto(tester, 'palco-letra-$nome');
     });
   }
   cena('palco-inteira-cel', (tester) async {

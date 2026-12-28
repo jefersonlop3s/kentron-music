@@ -8,18 +8,23 @@ import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/comunidade.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/funcoes_da_banda.dart';
+import 'package:kentron_app/src/stage/quem_sou.dart';
 import 'package:kentron_app/src/stage/sair_sem_salvar.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Uma pessoa: o nome basta. O que toca são etiquetas; telefone, e-mail e
-/// permissões ficam em “Mais”.
+/// Uma pessoa: o nome basta. O que toca são etiquetas da tabela de funções;
+/// telefone, e-mail e permissões ficam em “Mais”. É também o perfil de quem usa o
+/// aparelho, com “Sou eu” ligado.
 class PessoaPage extends StatefulWidget {
   const PessoaPage({
     super.key,
     required this.diretorioBase,
     this.pessoa,
-    this.funcoesDaBanda = const <String>{},
+    this.tabela = const <Funcao>[],
     this.aparelhos = const <VinculoDispositivo>[],
+    this.eu,
+    this.raiz,
   });
 
   final String diretorioBase;
@@ -27,11 +32,17 @@ class PessoaPage extends StatefulWidget {
   /// `null` cria uma pessoa.
   final Pessoa? pessoa;
 
-  /// O que os outros já tocam, para virar etiqueta aqui também.
-  final Set<String> funcoesDaBanda;
+  /// A tabela de funções da banda.
+  final List<Funcao> tabela;
 
   /// Os aparelhos já ligados a alguém.
   final List<VinculoDispositivo> aparelhos;
+
+  /// O nome de quem usa este aparelho, quando já disse quem é.
+  final String? eu;
+
+  /// Onde fica o `ajustes.json`; `null` usa a pasta do app.
+  final String? raiz;
 
   @override
   State<PessoaPage> createState() => _PessoaPageState();
@@ -46,12 +57,21 @@ class _PessoaPageState extends State<PessoaPage> {
   late final _emails = TextEditingController(
     text: (_p?.emails ?? const <String>[]).join('\n'),
   );
-  late final List<String> _funcoes = <String>[...?_p?.funcoes];
-  late String? _principal = _p?.principal;
+  late final List<String> _funcoes = <String>[
+    for (final nome in _p?.funcoes ?? const <String>[]) _naTabela(nome) ?? nome,
+  ];
+  late String? _escolhida = switch (_p) {
+    final pessoa? => switch (funcaoPadrao(pessoa)) {
+      final nome? => _naTabela(nome) ?? nome,
+      null => null,
+    },
+    null => null,
+  };
+  late bool _souEu = _p != null && _p.nome == widget.eu;
   late bool _lider = _p?.lider ?? false;
   late bool _admin = _p?.administrador ?? false;
   late List<VinculoDispositivo> _aparelhos = widget.aparelhos;
-  final List<String> _outras = <String>[];
+  final List<Funcao> _outras = <Funcao>[];
   late final List<Object?> _comoEstava;
   bool _salvando = false;
   Object? _erro;
@@ -64,7 +84,18 @@ class _PessoaPageState extends State<PessoaPage> {
     _principal,
     _lider,
     _admin,
+    _souEu,
   ];
+
+  /// A função como está escrita na tabela.
+  String? _naTabela(String nome) => widget.tabela
+      .where((funcao) => mesmaFuncao(funcao.nome, nome))
+      .firstOrNull
+      ?.nome;
+
+  /// Quem faz alguma coisa sempre tem uma principal: é ela que a agenda usa.
+  String? get _principal =>
+      _funcoes.contains(_escolhida) ? _escolhida : _funcoes.firstOrNull;
 
   bool get _mudou => !listEquals(_campos, _comoEstava);
 
@@ -94,6 +125,12 @@ class _PessoaPageState extends State<PessoaPage> {
       _erro = null;
     });
     try {
+      if (_outras.isNotEmpty) {
+        await guardarFuncoes(
+          baseDir: widget.diretorioBase,
+          funcoes: <Funcao>[...widget.tabela, ..._outras],
+        );
+      }
       await salvarPessoa(
         baseDir: widget.diretorioBase,
         id: _p?.id,
@@ -101,10 +138,11 @@ class _PessoaPageState extends State<PessoaPage> {
         telefones: _linhas(_telefones),
         emails: _linhas(_emails),
         funcoes: _funcoes,
-        principal: _funcoes.contains(_principal) ? _principal : null,
+        principal: _principal,
         lider: _lider,
         administrador: _admin,
       );
+      _guardarQuemSou();
       if (mounted) Navigator.of(context).pop();
     } on Object catch (erro) {
       if (!mounted) return;
@@ -112,6 +150,21 @@ class _PessoaPageState extends State<PessoaPage> {
         _salvando = false;
         _erro = erro;
       });
+    }
+  }
+
+  void _guardarQuemSou() {
+    final nome = _nome.text.trim();
+    final era = widget.eu;
+    if (_souEu && nome != era) {
+      // Mudou só o nome: os eventos antigos ainda têm o de antes, e ele vale.
+      guardarQuemSou(
+        nome,
+        antes: era == _p?.nome ? null : era,
+        raiz: widget.raiz,
+      );
+    } else if (!_souEu && era != null && era == _p?.nome) {
+      esquecerQuemSou(era, raiz: widget.raiz);
     }
   }
 
@@ -144,26 +197,26 @@ class _PessoaPageState extends State<PessoaPage> {
   }
 
   Future<void> _outraFuncao() async {
-    final nova = await showDialog<String>(
+    final nova = await showDialog<FuncaoEditada>(
       context: context,
-      builder: (_) => const _DialogoDeFuncao(),
+      builder: (_) => const EditarFuncao(),
     );
     if (nova == null || !mounted) return;
-    final existente = _etiquetas(
-      CoreL10n.of(context),
-    ).where((f) => f.toLowerCase() == nova.toLowerCase()).firstOrNull;
+    // Quem escreve uma que já existe quer escolhê-la.
+    final existente = _etiquetas
+        .where((nome) => mesmaFuncao(nome, nova.funcao.nome))
+        .firstOrNull;
+    final nome = existente ?? nova.funcao.nome;
     setState(() {
-      if (existente == null) _outras.add(nova);
-      final escolhida = existente ?? nova;
-      if (!_funcoes.contains(escolhida)) _funcoes.add(escolhida);
+      if (existente == null) _outras.add(nova.funcao);
+      if (!_funcoes.contains(nome)) _funcoes.add(nome);
     });
   }
 
-  Set<String> _etiquetas(CoreL10n l10n) => <String>{
-    ...l10n.pessoaFuncoesSugeridas.split(',').map((f) => f.trim()),
-    ...widget.funcoesDaBanda,
+  Set<String> get _etiquetas => <String>{
+    for (final funcao in widget.tabela) funcao.nome,
     ..._funcoes,
-    ..._outras,
+    for (final funcao in _outras) funcao.nome,
   };
 
   Future<void> _ligarAparelho(MembroVisto aparelho) => _mexerNoAparelho(
@@ -237,7 +290,7 @@ class _PessoaPageState extends State<PessoaPage> {
                   spacing: 8,
                   runSpacing: 4,
                   children: <Widget>[
-                    for (final funcao in _etiquetas(l10n))
+                    for (final funcao in _etiquetas)
                       FilterChip(
                         key: Key('pessoa-funcao-$funcao'),
                         materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -258,6 +311,17 @@ class _PessoaPageState extends State<PessoaPage> {
                     ),
                   ],
                 ),
+                if (_funcoes.length > 1) ..._qualPrincipal(l10n),
+                const SizedBox(height: 12),
+                if (!kIsWeb)
+                  SwitchListTile(
+                    key: const Key('pessoa-sou-eu'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.pessoaSouEu),
+                    subtitle: Text(l10n.pessoaSouEuAjuda),
+                    value: _souEu,
+                    onChanged: (sim) => setState(() => _souEu = sim),
+                  ),
                 if (_p != null) ..._aparelhosDela(l10n),
                 const SizedBox(height: 12),
                 _mais(l10n),
@@ -332,6 +396,27 @@ class _PessoaPageState extends State<PessoaPage> {
     ];
   }
 
+  List<Widget> _qualPrincipal(CoreL10n l10n) => <Widget>[
+    const SizedBox(height: 20),
+    Text(l10n.comunidadePrincipal, style: KentronType.bodyMd),
+    Text(l10n.funcaoPrincipalAjuda),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: <Widget>[
+        for (final funcao in _funcoes)
+          ChoiceChip(
+            key: Key('pessoa-principal-$funcao'),
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            label: Text(funcao),
+            selected: _principal == funcao,
+            onSelected: (_) => setState(() => _escolhida = funcao),
+          ),
+      ],
+    ),
+  ];
+
   Widget _mais(CoreL10n l10n) => ExpansionTile(
     key: const Key('pessoa-mais'),
     tilePadding: EdgeInsets.zero,
@@ -360,32 +445,6 @@ class _PessoaPageState extends State<PessoaPage> {
         decoration: InputDecoration(labelText: l10n.comunidadeEmails),
         onChanged: (_) => setState(() {}),
       ),
-      if (_funcoes.length > 1) ...<Widget>[
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Text(l10n.comunidadePrincipal, style: KentronType.bodyMd),
-        ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: <Widget>[
-              for (final funcao in _funcoes)
-                ChoiceChip(
-                  key: Key('pessoa-principal-$funcao'),
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  label: Text(funcao),
-                  selected: _principal == funcao,
-                  onSelected: (sim) =>
-                      setState(() => _principal = sim ? funcao : null),
-                ),
-            ],
-          ),
-        ),
-      ],
       const SizedBox(height: 8),
       SwitchListTile(
         key: const Key('pessoa-lider'),
@@ -427,48 +486,4 @@ Future<bool> confirmarExclusao(BuildContext context, String nome) async {
     ),
   );
   return sim ?? false;
-}
-
-class _DialogoDeFuncao extends StatefulWidget {
-  const _DialogoDeFuncao();
-
-  @override
-  State<_DialogoDeFuncao> createState() => _DialogoDeFuncaoState();
-}
-
-class _DialogoDeFuncaoState extends State<_DialogoDeFuncao> {
-  final _texto = TextEditingController();
-
-  @override
-  void dispose() {
-    _texto.dispose();
-    super.dispose();
-  }
-
-  void _pronto() {
-    final funcao = _texto.text.trim();
-    if (funcao.isNotEmpty) Navigator.of(context).pop(funcao);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = CoreL10n.of(context);
-    return AlertDialog(
-      title: Text(l10n.pessoaOQueToca),
-      content: TextField(
-        key: const Key('pessoa-funcao-nova'),
-        controller: _texto,
-        autofocus: true,
-        decoration: InputDecoration(hintText: l10n.pessoaFuncaoExemplo),
-        onSubmitted: (_) => _pronto(),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.comumCancelar),
-        ),
-        FilledButton(onPressed: _pronto, child: Text(l10n.pessoaAdicionar)),
-      ],
-    );
-  }
 }

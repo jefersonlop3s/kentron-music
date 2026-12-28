@@ -252,10 +252,6 @@
   "@pessoaSairTitulo": {
     "description": "Pergunta ao voltar com mudanças na pessoa."
   },
-  "pessoaFuncoesSugeridas": "vocals, acoustic guitar, electric guitar, keyboard, bass, drums",
-  "@pessoaFuncoesSugeridas": {
-    "description": "Etiquetas prontas do que a pessoa toca, separadas por vírgula."
-  },
   "pessoaOQueToca": "What they play",
   "@pessoaOQueToca": {
     "description": "Título das etiquetas de função da pessoa."
@@ -4022,5 +4018,136 @@
   "modeloCohereDica": "Transcribes Portuguese, English and Spanish; when installed, it replaces Whisper.",
   "modeloWhisperEscolhaDicaReserva": "Whisper stays as a fallback; the choice is saved.",
   "modeloCohere2bRotulo": "Cohere Transcribe 2.0 (2B, optional)",
-  "modeloCohere2bDica": "More accurate, for desktops with free memory; downloads about 3 GB."
+  "modeloCohere2bDica": "More accurate, for desktops with free memory; downloads about 3 GB.",
+  "funcoesQueCantam": "vocals, backing vocals, soprano, alto, tenor, bass (voice)",
+  "@funcoesQueCantam": {
+    "description": "Funções prontas de quem só canta, separadas por vírgula."
+  },
+  "funcoesQueTocam": "acoustic guitar, electric guitar, bass, keyboard, piano, drums, percussion, saxophone, trumpet, flute, violin, worship leader, music director, conductor",
+  "@funcoesQueTocam": {
+    "description": "Funções prontas de quem toca ou dirige, separadas por vírgula."
+  },
+  "funcoesTitulo": "Roles",
+  "@funcoesTitulo": {
+    "description": "Aba da tabela de funções da banda."
+  },
+  "funcoesNova": "New role",
+  "@funcoesNova": {
+    "description": "Botão que cadastra uma função na tabela."
+  },
+  "funcoesCantam": "Singers · see the lyrics on stage",
+  "@funcoesCantam": {
+    "description": "Título do grupo de funções de quem só canta."
+  },
+  "funcoesTocam": "Play or lead · see the full chart",
+  "@funcoesTocam": {
+    "description": "Título do grupo de funções de quem toca ou dirige."
+  },
+  "funcaoNome": "Role name",
+  "@funcaoNome": {
+    "description": "Campo do nome de uma função."
+  },
+  "funcaoSoCanta": "Only sings",
+  "@funcaoSoCanta": {
+    "description": "Chave: esta função é de quem só canta."
+  },
+  "funcaoSoCantaAjuda": "On stage, people who only sing see the lyrics without chords.",
+  "@funcaoSoCantaAjuda": {
+    "description": "Explica a chave Só canta."
+  },
+  "funcaoEmUso": "Used by {nomes}. To delete it, remove the role from them first.",
+  "@funcaoEmUso": {
+    "description": "Por que esta função não pode ser excluída.",
+    "placeholders": {
+      "nomes": {
+        "type": "String"
+      }
+    }
+  },
+  "funcaoRenomearAjuda": "Events already saved keep the old name.",
+  "@funcaoRenomearAjuda": {
+    "description": "Aviso ao mudar o nome de uma função."
+  },
+  "funcaoRepetida": "There is already a role with that name.",
+  "@funcaoRepetida": {
+    "description": "Recusa de função com nome repetido."
+  },
+  "funcaoExcluida": "{nome} was removed from the roles.",
+  "@funcaoExcluida": {
+    "description": "Aviso depois de excluir uma função, com Desfazer.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "funcaoExcluir": "Delete role",
+  "@funcaoExcluir": {
+    "description": "Botão que exclui a função da tabela."
+  },
+  "funcaoPrincipalAjuda": "Used in the schedule when whoever sets up the event doesn't pick another.",
+  "@funcaoPrincipalAjuda": {
+    "description": "Explica a função principal."
+  },
+  "pessoaSouEu": "This is me",
+  "@pessoaSouEu": {
+    "description": "Chave: esta pessoa é quem usa o aparelho."
+  },
+  "pessoaSouEuAjuda": "On this device, the stage opens for your role.",
+  "@pessoaSouEuAjuda": {
+    "description": "Explica a chave Sou eu."
+  },
+  "pessoaVoce": "You",
+  "@pessoaVoce": {
+    "description": "Marca, na lista de pessoas, quem usa o aparelho."
+  },
+  "agendaEscolherFuncoes": "Choose roles",
+  "@agendaEscolherFuncoes": {
+    "description": "Botão que abre as funções da tabela para um participante."
+  },
+  "agendaFuncoesDe": "What {nome} does in this event",
+  "@agendaFuncoesDe": {
+    "description": "Título da folha de funções do participante no evento.",
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "stageView": "What you see",
+  "@stageView": {
+    "description": "Ajuste: o que o Palco mostra."
+  },
+  "stageViewHelp": "People who only sing see the lyrics. People who play see the full chart. On stage, one tap switches.",
+  "@stageViewHelp": {
+    "description": "Explica o ajuste do que o Palco mostra."
+  },
+  "stageViewByRole": "By your role",
+  "@stageViewByRole": {
+    "description": "Opção: o Palco segue a função da pessoa."
+  },
+  "stageViewByRoleNobody": "To use this, turn on “This is me” in People.",
+  "@stageViewByRoleNobody": {
+    "description": "Diz o que falta para o Palco seguir a função."
+  },
+  "stageViewChart": "Always the full chart",
+  "@stageViewChart": {
+    "description": "Opção: o Palco mostra sempre a cifra."
+  },
+  "stageViewLyrics": "Always lyrics only",
+  "@stageViewLyrics": {
+    "description": "Opção: o Palco mostra sempre só a letra."
+  },
+  "stageShowLyrics": "Lyrics only",
+  "@stageShowLyrics": {
+    "description": "Troca a cifra pela letra no Palco."
+  },
+  "stageShowChart": "Show chart",
+  "@stageShowChart": {
+    "description": "Troca a letra pela cifra no Palco."
+  },
+  "stageInstrumental": "Instrumental",
+  "@stageInstrumental": {
+    "description": "No lugar de um trecho sem letra, quando só a letra aparece."
+  }
 }

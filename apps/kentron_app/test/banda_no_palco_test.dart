@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_no_palco.dart';
+import 'package:kentron_app/src/stage/funcao_no_palco.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
@@ -167,13 +168,16 @@ void main() {
       participantes: <ParticipanteAgenda>[],
       core: 'teste',
     );
-    final palco =
+    final comEvento =
         abrirSeguindo(
               const ListaParaSeguir(ids: <String>['a'], evento: evento),
               0,
               '/tmp/biblioteca',
             )
-            as SongReaderPage;
+            as EventoNoPalco;
+    // O evento vai junto: é dele que sai a função de quem segue.
+    expect(comEvento.evento, evento);
+    final palco = comEvento.child as SongReaderPage;
     expect(palco.seguirAoAbrir, isTrue);
     expect(palco.tonsDoEvento, <String?>['D']);
   });

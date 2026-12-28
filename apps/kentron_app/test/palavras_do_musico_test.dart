@@ -58,7 +58,8 @@ void main() {
 
   // F3.5 (BAL-3): os papéis da banda pelo que fazem. “Líder” é a função da pessoa
   // na lista de Pessoas; “voz líder” e “split maestro” são da mesa de som.
-  const funcaoDaPessoa = <String>{'comunidadeLider'};
+  // “Conductor”, em inglês, é também quem rege: uma das funções prontas.
+  const funcaoDaPessoa = <String>{'comunidadeLider', 'funcoesQueTocam'};
   const mesaDeSom = <String>{
     'familyWorkstationDetail',
     'shortcutWorkstationSplit',

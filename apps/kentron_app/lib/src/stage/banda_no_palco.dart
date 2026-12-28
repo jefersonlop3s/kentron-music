@@ -9,6 +9,7 @@ import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart' show CarregarNomes;
 import 'package:kentron_app/src/stage/evento_na_lista.dart';
+import 'package:kentron_app/src/stage/funcao_no_palco.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/quem_esta_no_palco.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
@@ -55,8 +56,9 @@ ListaParaSeguir? listaParaSeguir({
 }
 
 Widget abrirSeguindo(ListaParaSeguir lista, int indice, String diretorio) {
-  final execucoes = lista.evento?.execucoes ?? const <ExecucaoAgenda>[];
-  return SongReaderPage(
+  final evento = lista.evento;
+  final execucoes = evento?.execucoes ?? const <ExecucaoAgenda>[];
+  final leitor = SongReaderPage(
     input: '',
     idsBiblioteca: lista.ids,
     tonsDoEvento: tonsDasExecucoes(execucoes),
@@ -68,6 +70,7 @@ Widget abrirSeguindo(ListaParaSeguir lista, int indice, String diretorio) {
     seguirAoAbrir: true,
     fundoPreto: true,
   );
+  return evento == null ? leitor : EventoNoPalco(evento: evento, child: leitor);
 }
 
 /// O que a banda faz agora e o que vem: quem está no palco, com “Seguir”, e o

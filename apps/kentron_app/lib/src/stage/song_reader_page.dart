@@ -21,6 +21,7 @@ import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/folha_de_avisos.dart';
+import 'package:kentron_app/src/stage/funcao_no_palco.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/linha_da_cifra.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
@@ -154,6 +155,7 @@ class SongReaderPage extends StatefulWidget {
     this.fundoPreto = false,
     this.carregarPreferencias = carregarPreferenciasDoPalco,
     this.salvarPreferencias = salvarPreferenciasDoPalco,
+    this.lerOndeSoCanto = lerOndeSoCantoNoAparelho,
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -289,6 +291,9 @@ class SongReaderPage extends StatefulWidget {
   final Future<PreferenciasDoPalco> Function() carregarPreferencias;
   final Future<void> Function(PreferenciasDoPalco) salvarPreferencias;
 
+  /// Em que músicas quem usa o aparelho só canta: nelas o Palco abre na letra.
+  final LerOndeSoCanto lerOndeSoCanto;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 
@@ -306,6 +311,13 @@ class _SongReaderPageState extends State<SongReaderPage>
   final _leitura = GlobalKey<CifraDoPalcoState>();
   PreferenciasDoPalco _preferencias = const PreferenciasDoPalco();
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
+
+  /// `null` até a primeira leitura começar.
+  OndeSoCanto? _ondeSoCanto;
+
+  /// O que a pessoa trocou aqui, enquanto o Palco está aberto; `null` segue o
+  /// ajuste dela.
+  bool? _trocouParaLetra;
 
   /// A rede da sessão: líder publica, seguidor acompanha (ADR-0035).
   TransporteDeSessao? _transporte;
@@ -844,6 +856,10 @@ class _SongReaderPageState extends State<SongReaderPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_ondeSoCanto == null) {
+      _ondeSoCanto = const OndeSoCanto();
+      if (widget.diretorioBase case final base?) unawaited(_lerFuncao(base));
+    }
     if (widget.sessao == null || widget.abrirTransporte != null) return;
     final banda = BandaScope.leitura(context);
     if (identical(banda, _noPalco?.banda)) return;
@@ -853,6 +869,25 @@ class _SongReaderPageState extends State<SongReaderPage>
         : (QuemEstaNoPalco(banda, silencio: widget.tempoSemSync)
             ..addListener(_aoMudarQuemEstaNoPalco));
   }
+
+  Future<void> _lerFuncao(String base) async {
+    final onde = await widget.lerOndeSoCanto(
+      CoreL10n.of(context),
+      base,
+      EventoNoPalco.de(context),
+    );
+    if (mounted) setState(() => _ondeSoCanto = onde);
+  }
+
+  /// Se esta música abre na letra: pelo ajuste ou pela função da pessoa nela.
+  bool get _abreNaLetra => switch (_preferencias.ver) {
+    VerNoPalco.cifra => false,
+    VerNoPalco.letra => true,
+    VerNoPalco.funcao => _ondeSoCanto?.em(_indiceBiblioteca) ?? false,
+  };
+
+  bool _soLetra(SongDetail cifra) =>
+      (_trocouParaLetra ?? _abreNaLetra) && temLetra(cifra.sections);
 
   void _aoMudarQuemEstaNoPalco() {
     if (!mounted) return;
@@ -1494,6 +1529,13 @@ class _SongReaderPageState extends State<SongReaderPage>
           nome: l10n.stageLetterSize,
           fazer: _escolherLetra,
         ),
+        if (_cifra case final cifra? when temLetra(cifra.sections))
+          AcaoDaBarra(
+            chave: const Key('leitura-so-letra'),
+            icone: _soLetra(cifra) ? Icons.music_note : Icons.lyrics_outlined,
+            nome: _soLetra(cifra) ? l10n.stageShowChart : l10n.stageShowLyrics,
+            fazer: _trocarLetraECifra,
+          ),
         if (pronta &&
             id != null &&
             widget.biblioteca != null &&
@@ -1711,7 +1753,9 @@ class _SongReaderPageState extends State<SongReaderPage>
           child: CifraDoPalco(
             key: _leitura,
             musica: _indiceBiblioteca,
-            secoes: cifra.sections,
+            secoes: _soLetra(cifra)
+                ? soALetra(cifra.sections, instrumental: l10n.stageInstrumental)
+                : cifra.sections,
             estilo: EstiloDaCifra(
               tamanho: _preferencias.letra.px,
               corDaLetra: cor,
@@ -1783,6 +1827,13 @@ class _SongReaderPageState extends State<SongReaderPage>
     );
   }
 
+  /// Quem volta ao que a função já mostrava devolve a escolha a ela: na música
+  /// seguinte, em que toca, a cifra aparece.
+  void _trocarLetraECifra() => setState(() {
+    final nova = !(_trocouParaLetra ?? _abreNaLetra);
+    _trocouParaLetra = nova == _abreNaLetra ? null : nova;
+  });
+
   /// Tom, capotraste, BPM e compasso em **uma linha** (revisão do dono,
   /// 2026-12-11): o cabeçalho encolhe e o espaço que sobra é da cifra.
   Widget _linhaDoTom(SongDetail cifra, Color cor) {
@@ -1794,7 +1845,10 @@ class _SongReaderPageState extends State<SongReaderPage>
     final trocado = tom != null && original != null && tom != original;
     final tempo = _compassoDoEvento(_indiceBiblioteca) ?? cifra.time;
     final bpm = _bpmDoEvento(_indiceBiblioteca);
-    final capo = _capoDoEvento(_indiceBiblioteca);
+    // Sem acordes à vista, o capotraste e o tom original não servem a ninguém, e o
+    // botão que troca cabe na mesma linha.
+    final soLetra = _soLetra(cifra);
+    final capo = soLetra ? null : _capoDoEvento(_indiceBiblioteca);
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 14,
@@ -1832,7 +1886,7 @@ class _SongReaderPageState extends State<SongReaderPage>
                       },
               ),
             ),
-            if (trocado)
+            if (trocado && !soLetra)
               Text(
                 l10n.stageOriginalKey(original),
                 key: const Key('leitura-tom-original'),
@@ -1866,6 +1920,19 @@ class _SongReaderPageState extends State<SongReaderPage>
             key: const Key('leitura-compasso'),
             semanticsLabel: '${l10n.stageTime} $tempo',
             style: valor,
+          ),
+        // Só para quem abre na letra: diz por que não há acordes e os traz num
+        // toque. Para os outros a troca fica em “Mais opções”.
+        if (_abreNaLetra && temLetra(cifra.sections))
+          TextButton(
+            key: const Key('leitura-letra-ou-cifra'),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+            ),
+            onPressed: _trocarLetraECifra,
+            child: Text(
+              soLetra ? l10n.stageShowChart : l10n.stageShowLyrics,
+            ),
           ),
       ],
     );

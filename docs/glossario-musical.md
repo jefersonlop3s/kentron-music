@@ -29,6 +29,37 @@ Termos usados por maestros, arranjadores, músicos de orquestra e em partituras 
 * **Rubato de Conjunto / Respiração:** O gesto visual sutil (um movimento de cabeça ou elevação de instrumento pelo *spalla* ou chefe de naipe) que sincroniza a entrada de vários músicos sem maestro.
 * **Divisi:** Instrução na partitura para que um mesmo naipe (ex: violinos primeiros) se divida em dois ou mais grupos para tocar notas diferentes de um acorde simultaneamente.
 
+### 1.1. Figuras Rítmicas, Compasso e Notação
+* **Pulsação (Pulso):** Batida regular que organiza o tempo da música e serve de referência para músicos e ouvintes. Os pulsos se agrupam em compassos, com acentos fortes e fracos; a velocidade do pulso é o andamento.
+* **Andamento (*Tempo*):** Velocidade do pulso musical, indicada em partitura por termos italianos (Largo, Adagio, Andante, Moderato, Allegro, Presto) ou por um valor exato em BPM. O andamento também pode variar de forma expressiva ao longo da obra.
+* **BPM (*Beats Per Minute*):** Batidas por minuto: unidade que mede o andamento. A 120 BPM há dois pulsos por segundo; é o número usado em metrônomo, click e grade de DAW.
+* **Metrônomo:** Aparelho ou recurso de software que emite cliques regulares no BPM escolhido, com subdivisões opcionais, para manter o pulso estável em ensaios, gravações e contagens de entrada.
+* **Figura Rítmica:** Símbolo que representa a duração de uma nota ou pausa. As figuras se dividem por dois sucessivamente — da breve à semifusa — e o tempo em segundos de cada uma depende do andamento, não do seu desenho.
+* **Breve (*Double Whole Note*):** Figura que vale duas semibreves (oito semínimas, ou dois compassos de 4/4). Hoje é rara e aparece em notação antiga, música vocal renascentista ou passagens de sustentação muito longa.
+* **Semibreve (*Whole Note*):** Figura que vale duas mínimas, quatro semínimas ou metade da breve; em compasso 4/4 preenche um compasso inteiro. É a referência de valor da notação moderna.
+* **Mínima (*Half Note*):** Figura que vale duas semínimas (dois tempos em 4/4) ou metade da semibreve. Tem cabeça oca e haste.
+* **Semínima (*Quarter Note*):** Figura que vale a metade da mínima, ou um quarto da semibreve; em compassos com denominador 4 (2/4, 3/4, 4/4) corresponde a um tempo. Tem cabeça cheia e haste.
+* **Colcheia (*Eighth Note*):** Figura que vale metade da semínima, um oitavo da semibreve; em 4/4 vale meio tempo. Tem uma bandeira (*flag*) na haste ou se liga às vizinhas por uma barra (*beam*).
+* **Semicolcheia (*Sixteenth Note*):** Figura que vale metade da colcheia, um quarto da semínima; em 4/4 vale um quarto de tempo. Tem duas bandeiras ou duas barras quando agrupada.
+* **Fusa (*Thirty-second Note*):** Figura que vale metade da semicolcheia, um oitavo da semínima; em 4/4 vale um oitavo de tempo. Tem três bandeiras ou três barras quando agrupada.
+* **Semifusa (*Sixty-fourth Note*):** Figura que vale metade da fusa, 1/16 da semínima; em 4/4 vale 1/16 de tempo. Tem quatro bandeiras ou quatro barras quando agrupada.
+* **Ponto de Aumento:** Ponto colocado à direita de uma figura ou pausa que acrescenta metade do seu valor original. Exemplos: semínima pontuada vale uma semínima e meia; mínima pontuada vale três semínimas; semibreve pontuada vale seis semínimas. Dois pontos somam metade e depois um quarto do valor.
+* **Ligadura (de Valor e de Expressão):** A ligadura de valor (*tie*) une duas notas da mesma altura para somar suas durações sem atacar a segunda; a ligadura de expressão (*slur*) cobre notas de alturas diferentes e indica fraseado ligado, como o legato. Não confundir com a fermata, que prolonga a critério do intérprete.
+* **Pausa (Silêncio):** Figura que representa a duração de silêncio de uma voz, com os mesmos nomes e valores das notas: pausa de semibreve (quatro tempos em 4/4, também usada para o compasso inteiro), de mínima (dois), de semínima (um), de colcheia (meio), de semicolcheia (um quarto), de fusa (1/8) e de semifusa (1/16).
+* **Quiáltera:** Grupo de notas subdividido de forma irregular, tocado no tempo de um número diferente de figuras normais; o bracket ou número sobre o grupo indica a proporção (por exemplo, três no tempo de dois ou cinco no tempo de quatro).
+* **Tercina (*Triplet*):** Quiáltera que coloca três notas iguais no tempo normalmente ocupado por duas da mesma figura; por exemplo, três semínimas em dois tempos ou três colcheias em um tempo.
+* **Compasso:** Unidade da música que agrupa um número fixo de pulsos ou tempos, delimitada por barras de compasso. A fórmula no início do trecho define quantas figuras cabem em cada compasso e como os pulsos se organizam.
+* **Barra de Compasso:** Linha vertical que separa um compasso do seguinte na partitura. Barra dupla marca mudança de seção ou final; com dois pontos forma o sinal de repetição; a barra final grossa encerra a peça.
+* **Fórmula de Compasso (Assinatura de Tempo):** Fração no início do pentagrama, como 4/4, 3/4 ou 6/8: o numerador indica quantas unidades cabem no compasso e o denominador indica a figura dessa unidade (2 = mínima, 4 = semínima, 8 = colcheia). Em 4/4 são quatro semínimas; em 3/4, três semínimas; em 6/8 são seis colcheias agrupadas em dois pulsos de semínima pontuada.
+* **Compasso Binário, Ternário e Quaternário:** Classificação pelo número de pulsos por compasso: binário tem dois (como 2/4), ternário tem três (como 3/4 e 6/8) e quaternário tem quatro (como 4/4), com acentos naturais no primeiro pulso e, no quaternário, também no terceiro.
+* **Compasso Simples e Composto:** No compasso simples cada pulso se divide em duas partes iguais (2/4, 3/4, 4/4); no composto cada pulso se divide em três (6/8, 9/8, 12/8), e o numerador é múltiplo de três. Em 6/8 há dois pulsos de semínima pontuada, cada um com três colcheias.
+* **Sinal de Repetição e Casas de Volta:** Barras com dois pontos indicam trecho que deve ser repetido, voltando ao início do trecho ou ao sinal de repetição anterior. As casas de primeira e segunda (brackets numerados) mostram finais diferentes na primeira e na segunda passagem; *Da Capo* e *Dal Segno* remetem ao início ou ao sinal.
+* **Pentagrama (Pauta):** Conjunto de cinco linhas horizontais e quatro espaços onde as notas são escritas; a posição vertical indica a altura com a ajuda da clave. Linhas e espaços suplementares ampliam o pentagrama para notas muito graves ou muito agudas.
+* **Clave:** Símbolo colocado no início do pentagrama que fixa a altura de uma linha e, com ela, de todo o pentagrama. As principais são a clave de Sol (segunda linha é Sol4), a de Fá (quarta linha é Fá3) e a de Dó (indica Dó central na linha escolhida).
+* **Armadura de Clave (Armadura de Tom):** Conjunto de sustenidos ou bemóis colocado após a clave que altera essas notas em todas as oitavas e vale até o fim do trecho ou até outra armadura. A quantidade de alterações costuma estar ligada à tonalidade da obra.
+* **Acidentes (Sustenido, Bemol e Bequadro):** Sinais colocados antes de uma nota que alteram sua altura: o sustenido sobe um semitom, o bemol desce um semitom e o bequadro anula a alteração. Valem para a mesma nota e oitava até o fim do compasso, salvo ligadura, e existem também dobrado sustenido e dobrado bemol.
+* **Dinâmica (Intensidade):** Grau de volume da execução, indicado por letras como p (suave), pp (muito suave), mp (meio suave), mf (meio forte), f (forte) e ff (muito forte), além de acentos e sforzandos. Crescendo e diminuendo indicam mudança gradual de intensidade.
+
 ---
 
 ## 2. Estrutura, Harmonia, Arranjo e Acústica Musical
@@ -59,6 +90,19 @@ Conceitos teóricos, funcionais e estruturais usados por compositores, arranjado
 * **Poliacorde:** Dois acordes completos e distintos tocados simultaneamente em regiões diferentes (ex: um acorde de Ré maior na mão direita sobre um acorde de Dó maior na mão esquerda).
 * **Série Harmônica:** O conjunto natural de frequências múltiplas (sobretons) que vibram junto com qualquer nota fundamental e determinam o timbre único de cada instrumento.
 * **Temperamento Igual:** Sistema moderno de afinação que divide a oitava em 12 semitons rigorosamente iguais, permitindo tocar em qualquer tonalidade sem desafinar, à custa de intervalos ligeiramente menos puros que a afinação natural.
+
+### 2.1. Teoria Musical Fundamental
+* **Oitava:** Intervalo entre uma nota e a próxima nota de mesmo nome, mais aguda ou mais grave; no temperamento igual tem 12 semitons e dobra ou reduz pela metade a frequência (por exemplo, Lá4 = 440 Hz e Lá5 = 880 Hz).
+* **Semitom e Tom:** O semitom é a menor distância entre duas notas no sistema temperado (uma tecla vizinha no piano); o tom vale dois semitons. A escala maior, por exemplo, sobe em tom, tom, semitom, tom, tom, tom e semitom.
+* **Intervalo:** Distância entre duas notas, medida pelo número de graus e pela quantidade de semitons; pode ser maior, menor, justo, aumentado ou diminuído e é classificado como consonante ou dissonante. Exemplos: terça maior (4 semitons), quinta justa (7 semitons) e oitava (12 semitons).
+* **Escala:** Sequência ordenada de notas entre uma nota e sua oitava, organizada por um padrão de tons e semitons. Há escalas maiores, menores, modais, pentatônicas, de blues e cromática, entre outras, cada uma com sonoridade própria.
+* **Tríade e Acorde:** A tríade é um acorde de três notas construído por terças sobrepostas (fundamental, terça e quinta) e pode ser maior, menor, aumentada ou diminuta. Acorde é o termo geral para três ou mais notas soando juntas, como as tétrades com sétima (maior com sétima, menor com sétima, dominante).
+* **Campo Harmônico:** Conjunto dos acordes formados sobre cada grau de uma escala. Na escala maior, os graus geram I, ii, iii, IV, V, vi e vii; no menor há as formas natural, harmônica e melódica, cada uma com seu campo.
+* **Função Tonal (Tônica, Dominante e Subdominante):** Papel que cada acorde exerce dentro da tonalidade: a tônica é o centro de repouso, a dominante cria tensão e pede resolução na tônica, e a subdominante prepara o afastamento ou a volta. A progressão I–IV–V–I resume esse ciclo.
+* **Ritmo:** Organização das durações e dos acentos no tempo, envolvendo pulso, compasso, subdivisões, andamento e síncope. É o que dá movimento à música e se combina com a melodia e a harmonia.
+* **Melodia:** Sucessão de notas com alturas e durações organizadas, percebida como uma linha musical única que o ouvinte reconhece e canta. Pode ser vocal ou instrumental e sugerir a harmonia que a acompanha.
+* **Harmonia:** Estudo das notas simultâneas, dos acordes e das relações entre eles dentro de uma tonalidade, incluindo encadeamentos, funções e substituições. Sustenta e coloriza a melodia, ao mesmo tempo em que orienta a condução das vozes.
+* **Timbre:** Qualidade ou cor que distingue uma voz ou instrumento de outro na mesma altura e intensidade, determinada pelo espectro de harmônicos, pelo envelope de ataque e decaimento e por ressonâncias características.
 
 ---
 

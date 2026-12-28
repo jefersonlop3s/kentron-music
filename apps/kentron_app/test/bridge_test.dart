@@ -1605,6 +1605,13 @@ void main() {
         backupConferir(baseDir: base, arquivo: qualquer.path);
     esperadas[l10n.recusaNaoEPacoteDeAgenda] = () =>
         agendaPacoteConferir(baseDir: base, arquivo: qualquer.path);
+    esperadas[l10n.funcaoRepetida] = () => guardarFuncoes(
+      baseDir: base,
+      funcoes: const <Funcao>[
+        Funcao(nome: 'Voz', canta: true),
+        Funcao(nome: ' voz', canta: false),
+      ],
+    );
     for (final MapEntry(key: frase, value: provocar) in esperadas.entries) {
       Object? erro;
       try {

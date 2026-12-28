@@ -17,6 +17,7 @@ import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/escolher_musicas_page.dart';
 import 'package:kentron_app/src/stage/evento_na_lista.dart' show estiloDaAgenda;
+import 'package:kentron_app/src/stage/funcoes_da_banda.dart';
 import 'package:kentron_app/src/stage/horario_da_agenda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/musica_no_editor.dart';
@@ -425,8 +426,23 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     });
   }
 
-  /// As pessoas cadastradas neste aparelho.
-  List<Pessoa> _cadastradas = const <Pessoa>[];
+  /// As pessoas e a tabela de funções deste aparelho.
+  ComunidadeVista? _comunidade;
+
+  List<Pessoa> get _cadastradas => _comunidade?.pessoas ?? const <Pessoa>[];
+
+  /// Quem toca, como vai para a agenda: sem função escolhida, a principal da
+  /// pessoa (ADR-0038, emenda 2). Vai escrita, porque quem recebe a agenda pode
+  /// não ter o cadastro.
+  List<ParticipanteAgenda> get _quemTocaNoEvento =>
+      participantesComPadrao(<ParticipanteAgenda>[
+        for (final pessoa in _participantes)
+          if (pessoa.nome.text.trim().isNotEmpty)
+            ParticipanteAgenda(
+              nome: pessoa.nome.text.trim(),
+              papeis: pessoa.funcoes,
+            ),
+      ], _cadastradas);
 
   void _adicionarParticipante() {
     final pessoa = _ParticipanteEditavel(
@@ -437,15 +453,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     _mudarPessoas(() => _participantes.add(pessoa));
   }
 
-  /// A linha de quem toca, com o que a pessoa costuma tocar.
+  /// A linha de quem toca, com a função principal da pessoa. Quem monta o evento
+  /// põe as outras, se naquele dia ela fizer mais de uma.
   _ParticipanteEditavel _participanteDe(Pessoa pessoa) {
-    final papeis = <String>[
-      ?pessoa.principal,
-      ...pessoa.funcoes.where((f) => f != pessoa.principal),
-    ];
     final novo = _ParticipanteEditavel(
       nome: TextEditingController(text: pessoa.nome),
-      papeis: TextEditingController(text: papeis.join(', ')),
+      papeis: TextEditingController(text: funcaoPadrao(pessoa) ?? ''),
     );
     _ouvir(novo.campos);
     return novo;
@@ -456,7 +469,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   Future<void> _lerPessoas() async {
     try {
       final vista = await widget.carregarComunidade(baseDir: _diretorio);
-      if (mounted) _mudarPessoas(() => _cadastradas = vista.pessoas);
+      if (mounted) _mudarPessoas(() => _comunidade = vista);
     } on Object {
       return;
     }
@@ -486,6 +499,75 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     await _lerPessoas();
   }
 
+  /// As funções da tabela para [pessoa] neste evento; as dela vêm primeiro.
+  Future<void> _escolherFuncoes(_ParticipanteEditavel pessoa) {
+    final l10n = CoreL10n.of(context);
+    final nome = pessoa.nome.text.trim();
+    final dela =
+        _cadastradas
+            .where((outra) => mesmaFuncao(outra.nome, nome))
+            .firstOrNull
+            ?.funcoes ??
+        const <String>[];
+    final opcoes = <String>[...dela];
+    for (final outra in <String>[
+      ...pessoa.funcoes,
+      for (final funcao in tabelaDeFuncoes(l10n, _comunidade)) funcao.nome,
+    ]) {
+      if (!opcoes.any((o) => mesmaFuncao(o, outra))) opcoes.add(outra);
+    }
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (_) => StatefulBuilder(
+        builder: (_, redesenhar) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: <Widget>[
+              Text(
+                nome.isEmpty
+                    ? l10n.agendaEscolherFuncoes
+                    : l10n.agendaFuncoesDe(nome),
+                style: KentronType.titleMd,
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: <Widget>[
+                  for (final opcao in opcoes)
+                    FilterChip(
+                      key: Key('agenda-funcao-$opcao'),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      label: Text(opcao),
+                      selected: pessoa.funcoes.any(
+                        (f) => mesmaFuncao(f, opcao),
+                      ),
+                      onSelected: (sim) {
+                        _mudarPessoas(
+                          () => pessoa.papeis.text = <String>[
+                            ...pessoa.funcoes.where(
+                              (f) => !mesmaFuncao(f, opcao),
+                            ),
+                            if (sim) opcao,
+                          ].join(', '),
+                        );
+                        redesenhar(() {});
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _removerParticipante(int indice) {
     _mudarPessoas(() => _participantes.removeAt(indice).dispose());
   }
@@ -500,11 +582,8 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   /// Os papéis declarados hoje pelos participantes (união, sem repetir).
   List<String> get _papeisDoEvento {
     final papeis = <String>{};
-    for (final _ParticipanteEditavel pessoa in _participantes) {
-      for (final String papel in pessoa.papeis.text.split(',')) {
-        final limpo = papel.trim();
-        if (limpo.isNotEmpty) papeis.add(limpo);
-      }
+    for (final pessoa in _quemTocaNoEvento) {
+      papeis.addAll(pessoa.papeis);
     }
     final lista = papeis.toList()
       ..sort(
@@ -531,18 +610,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
           in _execucoes[indice].atribuicoes.entries)
         entrada.key: entrada.value.toSet(),
     };
-    final escalaEvento = escalaDoEvento(<ParticipanteAgenda>[
-      for (final pessoa in _participantes)
-        if (pessoa.nome.text.trim().isNotEmpty)
-          ParticipanteAgenda(
-            nome: pessoa.nome.text.trim(),
-            papeis: pessoa.papeis.text
-                .split(',')
-                .map((p) => p.trim())
-                .where((p) => p.isNotEmpty)
-                .toList(growable: false),
-          ),
-    ]);
+    final escalaEvento = escalaDoEvento(_quemTocaNoEvento);
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (dialogo) => StatefulBuilder(
@@ -777,22 +845,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
               ),
             )
             .toList(growable: false),
-        participantes: _participantes
-            .where(
-              (_ParticipanteEditavel pessoa) =>
-                  pessoa.nome.text.trim().isNotEmpty,
-            )
-            .map(
-              (_ParticipanteEditavel pessoa) => ParticipanteAgenda(
-                nome: pessoa.nome.text.trim(),
-                papeis: pessoa.papeis.text
-                    .split(',')
-                    .map((String papel) => papel.trim())
-                    .where((String papel) => papel.isNotEmpty)
-                    .toList(growable: false),
-              ),
-            )
-            .toList(growable: false),
+        participantes: _quemTocaNoEvento,
       );
       if (!mounted) return false;
       setState(() {
@@ -1203,18 +1256,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       onRemover: () => _removerExecucao(indice),
       onMudar: (mudar) => setState(mudar),
       onEscala: () => _editarEscala(indice),
-      participantes: <ParticipanteAgenda>[
-        for (final pessoa in _participantes)
-          if (pessoa.nome.text.trim().isNotEmpty)
-            ParticipanteAgenda(
-              nome: pessoa.nome.text.trim(),
-              papeis: pessoa.papeis.text
-                  .split(',')
-                  .map((p) => p.trim())
-                  .where((p) => p.isNotEmpty)
-                  .toList(growable: false),
-            ),
-      ],
+      participantes: _quemTocaNoEvento,
     );
   }
 
@@ -1295,6 +1337,13 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                       decoration: InputDecoration(
                         labelText: l10n.agendaParticipantRoles,
                         isDense: true,
+                        suffixIcon: IconButton(
+                          key: Key('agenda-funcoes-$indice'),
+                          tooltip: l10n.agendaEscolherFuncoes,
+                          onPressed: () =>
+                              _escolherFuncoes(_participantes[indice]),
+                          icon: const Icon(Icons.arrow_drop_down),
+                        ),
                       ),
                     ),
                   ),
@@ -1453,6 +1502,11 @@ class _ParticipanteEditavel {
 
   final TextEditingController nome;
   final TextEditingController papeis;
+
+  List<String> get funcoes => <String>[
+    for (final papel in papeis.text.split(','))
+      if (papel.trim().isNotEmpty) papel.trim(),
+  ];
 
   List<TextEditingController> get campos => <TextEditingController>[
     nome,

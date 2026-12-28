@@ -18,6 +18,7 @@ import 'package:kentron_app/src/stage/glossario_page.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/preferencias_do_palco.dart';
+import 'package:kentron_app/src/stage/quem_sou.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
@@ -564,6 +565,33 @@ class _AjustesPageState extends State<AjustesPage> {
             titulo: l10n.stageLetterSize,
             valor: _palco.letra.nome(l10n),
             aoTocar: _abrirLetra,
+          ),
+          _LinhaDeAjuste(
+            key: const Key('ajustes-ver-no-palco'),
+            icone: Icons.lyrics_outlined,
+            titulo: l10n.stageView,
+            valor: _palco.ver.nome(l10n),
+            aoTocar: () async {
+              final escolha = await _escolher<VerNoPalco>(
+                titulo: l10n.stageView,
+                ajuda: l10n.stageViewHelp,
+                atual: _palco.ver,
+                opcoes: <(VerNoPalco, String, String?)>[
+                  for (final ver in VerNoPalco.values)
+                    (
+                      ver,
+                      ver.nome(l10n),
+                      ver == VerNoPalco.funcao &&
+                              ultimoNomeDito(raiz: widget.raiz).isEmpty
+                          ? l10n.stageViewByRoleNobody
+                          : null,
+                    ),
+                ],
+              );
+              if (escolha != null) {
+                await _ajustarPalco(_palco.copyWith(ver: escolha.$1));
+              }
+            },
           ),
           SwitchListTile(
             key: const Key('ajustes-anotacao-no-palco'),

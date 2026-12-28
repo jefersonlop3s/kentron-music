@@ -144,7 +144,7 @@ void main() {
     'historico-evento': () => RevisoesDoEventoPage(evento: _culto()),
     'ensaio': () => EnsaioPage(diretorioBase: acervo, relogio: relogio),
     'comunidade': () =>
-        ComunidadePage(diretorioBase: acervo, contatos: true),
+        ComunidadePage(diretorioBase: acervo, contatos: true, raiz: raiz),
     'backup': () =>
         BackupPage(dirDaBiblioteca: acervo, pastaDeBackups: '$raiz/backups'),
     'stems': () => StemsPage(dirDaBiblioteca: acervo),
@@ -487,6 +487,69 @@ void main() {
     redmi,
     antes: (t) => tocar(t, find.byKey(const Key('agenda-quem-toca'))),
   );
+  _tela(
+    'editor-funcoes-cel',
+    telas['editor-cheio']!,
+    redmi,
+    antes: (t) async {
+      await tocar(t, find.byKey(const Key('agenda-quem-toca')));
+      await tocar(t, find.byKey(const Key('agenda-funcoes-1')));
+    },
+  );
+  // A tabela de funções e o perfil de cada um (E-012 B1).
+  for (final (nome, tamanho, texto) in <(String, Size, double)>[
+    ('cel', redmi, 1),
+    ('i8', iphone8, 1),
+    ('360', const Size(360, 740), 1),
+    ('mac', macbook, 1),
+    ('cel-t20', redmi, 2),
+  ]) {
+    _tela(
+      'funcoes-$nome',
+      telas['comunidade']!,
+      tamanho,
+      texto: texto,
+      antes: (t) async {
+        await t.ensureVisible(find.text('Funções'));
+        await tocar(t, find.text('Funções'));
+      },
+    );
+    _tela(
+      'pessoa-$nome',
+      telas['comunidade']!,
+      tamanho,
+      texto: texto,
+      antes: (t) => tocar(t, find.text('Bruno')),
+    );
+  }
+  for (final (nome, chave) in <(String, String)>[
+    ('nova', 'comunidade-adicionar-funcao'),
+    ('em-uso', 'funcao-voz'),
+  ]) {
+    _tela(
+      'funcao-$nome-i8',
+      telas['comunidade']!,
+      iphone8,
+      antes: (t) async {
+        await tocar(t, find.text('Funções'));
+        await tocar(t, find.byKey(Key(chave)));
+      },
+    );
+  }
+  _tela(
+    'ajustes-ver-no-palco-cel',
+    telas['ajustes']!,
+    redmi,
+    antes: (t) async {
+      final linha = find.byKey(const Key('ajustes-ver-no-palco'));
+      await t.scrollUntilVisible(
+        linha,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tocar(t, linha);
+    },
+  );
   cena('importar-agenda-cel', (tester) async {
     await tester.runAsync(
       () => gerarPacoteDaAgendaNoNucleo(
@@ -515,7 +578,13 @@ void main() {
     iphone8,
     antes: (t) async {
       await tocar(t, find.text('Bruno'));
-      await tocar(t, find.byKey(const Key('pessoa-mais')));
+      final mais = find.byKey(const Key('pessoa-mais'));
+      await t.scrollUntilVisible(
+        mais,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tocar(t, mais);
     },
   );
   _tela(

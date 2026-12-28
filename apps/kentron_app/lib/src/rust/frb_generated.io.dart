@@ -457,6 +457,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Formacao dco_decode_formacao(dynamic raw);
 
   @protected
+  Funcao dco_decode_funcao(dynamic raw);
+
+  @protected
   Ganhos dco_decode_ganhos(dynamic raw);
 
   @protected
@@ -554,6 +557,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Formacao> dco_decode_list_formacao(dynamic raw);
+
+  @protected
+  List<Funcao> dco_decode_list_funcao(dynamic raw);
 
   @protected
   List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw);
@@ -782,6 +788,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
+
+  @protected
+  List<Funcao>? dco_decode_opt_list_funcao(dynamic raw);
 
   @protected
   Float32List? dco_decode_opt_list_prim_f_32_strict(dynamic raw);
@@ -1394,6 +1403,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Formacao sse_decode_formacao(SseDeserializer deserializer);
 
   @protected
+  Funcao sse_decode_funcao(SseDeserializer deserializer);
+
+  @protected
   Ganhos sse_decode_ganhos(SseDeserializer deserializer);
 
   @protected
@@ -1529,6 +1541,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Formacao> sse_decode_list_formacao(SseDeserializer deserializer);
+
+  @protected
+  List<Funcao> sse_decode_list_funcao(SseDeserializer deserializer);
 
   @protected
   List<GolpePeca> sse_decode_list_golpe_peca(SseDeserializer deserializer);
@@ -1823,6 +1838,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<Funcao>? sse_decode_opt_list_funcao(SseDeserializer deserializer);
 
   @protected
   Float32List? sse_decode_opt_list_prim_f_32_strict(
@@ -2578,6 +2596,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_formacao(Formacao self, SseSerializer serializer);
 
   @protected
+  void sse_encode_funcao(Funcao self, SseSerializer serializer);
+
+  @protected
   void sse_encode_ganhos(Ganhos self, SseSerializer serializer);
 
   @protected
@@ -2750,6 +2771,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_formacao(List<Formacao> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_funcao(List<Funcao> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_golpe_peca(
@@ -3135,6 +3159,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_funcao(List<Funcao>? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_list_prim_f_32_strict(

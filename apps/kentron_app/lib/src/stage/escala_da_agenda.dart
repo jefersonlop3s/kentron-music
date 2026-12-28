@@ -78,12 +78,14 @@ List<String> resumoDaEscalaDaMusica({
 /// própria, valem os papéis em que o nome foi escalado nela (vazio = não toca).
 /// É a leitura local de "neste culto/ensaio/evento você toca…", conforme o tipo da agenda (E-012 B1), sem perfil global
 /// nem regras de liderança: o nome é o participante que o próprio evento declara.
+/// [participantes] troca a lista do evento pela que já tem a função padrão.
 Map<String, List<String>> papeisDaPessoaNoEvento({
   required EventoAgenda evento,
   required String nome,
+  List<ParticipanteAgenda>? participantes,
 }) {
   final alvo = nome.trim().toLowerCase();
-  final participante = evento.participantes
+  final participante = (participantes ?? evento.participantes)
       .where((ParticipanteAgenda p) => p.nome.trim().toLowerCase() == alvo)
       .firstOrNull;
   final papeisDoEvento = participante?.papeis ?? const <String>[];
