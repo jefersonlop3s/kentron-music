@@ -120,5 +120,6 @@ Transversais (carregar sempre): `vies-de-plausibilidade`, `disciplina-de-validac
 | `dado-derivado-e-regeneracao` | ao regerar cifra/relatório a partir de resumo, ao transpor, ao mexer em cache derivado (revisão/limpeza) e ao aplicar backup (relink idempotente) |
 | `medicao-sem-autoengano` | antes de rodar ou interpretar bench/placar: referência fora do mesmo relógio, fixture podre, agregado que esconde classe, calibração e poder estatístico |
 | `release-com-novidades` | ao gerar/lançar/publicar uma release ou pedir as novidades/notas da versão — carrega o CHANGELOG desde a tag anterior na descrição do Release e entrega o resumo curto (≤500 caracteres) para o campo "Novidades" da Google Play |
+| `harmonia-tom-e-terca` | ao mexer no tom, no maior/menor ou na cifra por compasso, quando um acorde sair errado, e antes de criar regra harmônica (blue note, IV/V do tom menor, medição antes × depois) |
 
 Toda lição que custou uma sessão vira skill (julgamento) ou gate (mecanismo) — skill `prosa-vira-gate`.
