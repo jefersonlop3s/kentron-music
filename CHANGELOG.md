@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] Cohere: validação do dono em aparelho e repertório (2026-12-28)
+
+- O dono confirmou que já fez e que funcionou muito bem o download de 699 MB pelo botão no aparelho, o timestamp em voz cantada e o gate vocal/instrumental em repertório maior.
+- O registro fica como validação qualitativa de uso real; o 2B segue opcional só no desktop, Whisper segue como reserva e os portões F0–F3 do E-008 continuam abertos.
+
 ## [feat] O meio-diminuto na cifra (2026-12-28)
 
 - Quando a quinta do acorde soa abaixada no grau do tom que pede isso, a cifra escreve `Bm7(b5)` em vez de `Bm`.
