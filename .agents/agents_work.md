@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/cohere-validacao-dono — registrar validação do dono no E-008/Cohere
-- **Início**: 2026-12-28 23:50 (UTC) · **Última atualização**: 2026-12-28 23:50 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/cohere-validacao-dono` · **Worktrees**: nenhum
-- **Demanda**: dono (2026-12-28): *"Isso aqui eu já fiz... Funcionou muito bem"* sobre os resíduos do Cohere no PENDING: download de 699 MB pelo botão no aparelho, timestamp em voz cantada e gate em repertório maior.
-- **Paths sob edição**: `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/adr/0072-cohere-transcribe-como-asr-do-produto.md`, `docs/epics/E-008-transcricao-de-letra-cantada-asr.md`, `docs/insights/2026-12-26-cohere-nano-onnx-masterx-timestamps.md`, `CHANGELOG.md`.
-- **Status**: em andamento — registrar a validação qualitativa do dono sem inventar números e separar os resíduos que seguem abertos.
-- **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -51,6 +43,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/cohere-validacao-dono — registrar validação do dono no E-008/Cohere
+- **Concluído**: 2026-12-28 23:58 (UTC)
+- **Entregue**: na `main` local em `22312125` (sem push). Registro qualitativo da confirmação do dono de que o download de 699 MB pelo botão no aparelho, o timestamp em voz cantada e o gate vocal/instrumental em repertório maior funcionaram muito bem, em `PENDING`, `CONCLUSION`, ADR-0072, E-008, insight do Cohere e `CHANGELOG`. Os itens validados saíram do PENDING; restam o 2B só desktop, Whisper como reserva e os portões F0–F3 do E-008.
+- **Provas**: `verificar_refs` e `verificar_adr` verdes; `git diff --check` limpo. Sem números novos inventados.
+- **Aberto**: push da `main` (11 commits locais) aguarda o dono. · **PRs**: nenhum.
 
 ### cifra/tom-e-terca — a partitura no app, a cifra sem a bateria e o tom e a terça pela harmonia
 - **Concluído**: 2026-12-28 22:02 (UTC)
