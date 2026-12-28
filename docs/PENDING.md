@@ -21,6 +21,8 @@
 - [ ] **Troca curta dentro do compasso.** O `E7 – F7 – E7` do turnaround (exemplo
   do dono) não sai: a cifra escreve um acorde por compasso (ADR-0073), e a
   partitura só divide em duas metades com o baixo firme em cada uma.
+  **Adiado pelo dono** (2026-12-28); medição e caminhos no
+  [insight](insights/2026-12-28-acorde-no-meio-do-compasso.md).
 - [ ] **A cifra não mostra as sétimas** que o arranjo tem (*Still Got the Blues*:
   `Dm7`, `Cmaj7`, `Fmaj7`, `E7` saem como tríade).
 - [ ] **O `7(#9)` não existe no motor.** Onde as duas terças soam sobre um
