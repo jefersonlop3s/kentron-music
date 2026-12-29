@@ -44,6 +44,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### claude/alpha-3-envio — correção da gravação no cache e envio da alpha.3
+- **Concluído**: 2026-12-29 (UTC)
+- **Entregue**: na `main`, com push autorizado pelo dono: no celular a gravação anexada fica na biblioteca (ADR-0025, emenda 1); tag `v0.1.0-alpha.3`, Release draft de Android e AAB em rascunho na faixa interna da Play (`versionCode 3`).
+- **Provas**: 360 testes da ponte e 1959 do app; teste de plataforma no emulador Android; CI do GitHub verde (runs `52448269748` e `52451421952`). Sem prova da migração no celular do dono (desconectado).
+- **Aberto**: liberar o rascunho, teste fechado de 14 dias, ficha da loja, backup antes de trocar o app do celular (PENDING). · **PRs**: nenhum.
+
 ### claude/alpha-3 — versão `0.1.0-alpha.3` e caminho até a Google Play
 - **Concluído**: 2026-12-29 (UTC)
 - **Entregue**: na `main`, com push autorizado pelo dono: versão alpha.3 (`versionCode 3`), CI sem as duas referências que só quebravam no Linux, release Android que limpa a sobra do debug e `play-publish` que envia o texto de `store/google-play/novidades/`. Tag, rascunho e envio em seguida.
