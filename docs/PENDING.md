@@ -17,9 +17,6 @@
   está no `Download` do celular e no Mac, e restaurou numa biblioteca vazia: 70
   itens, cinco músicas com gravação, nada sem religar. As análises de áudio não
   vão no Backup. Depois de restaurar, apagar as cópias: o arquivo não tem senha.
-- [ ] **Backup sem gravações por padrão (decisão do dono).** A ADR-0034 deixa
-  áudio e stems desmarcados. No celular a gravação agora mora no app: desinstalar
-  com o backup padrão a perde.
 - [ ] **Restaurar mostra o caminho interno.** A lista de backups do aparelho
   escreve `/data/user/0/...` embaixo da data; o padrão de UX pede só o nome.
 

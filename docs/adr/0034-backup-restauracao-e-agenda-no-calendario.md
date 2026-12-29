@@ -57,6 +57,14 @@ no calendário do celular, e a equipe de mídia não vê o evento na agenda comu
    não duplicar em importações repetidas. Evento **sem data** fica fora; **data
    inválida não vira compromisso**.
 
+**Emenda 1 (2026-12-29), as gravações vêm marcadas.** O padrão passa a ser
+texto, agenda, pessoas **e o áudio original** marcados; **os stems continuam
+desmarcados**. Substitui o padrão do áudio do item 3. No celular a gravação mora
+dentro do app ([ADR-0025](0025-vinculo-audio-obra.md), emenda 1): desinstalar
+depois de um backup sem ela perdia o áudio. Os stems pesam muito mais e se
+separam de novo a partir da gravação. Decisão do dono: *"Sim, leve as
+gravações"*.
+
 ## Alternativas rejeitadas
 
 - **Backup sempre completo**: um ZIP com stems de um repertório passa de

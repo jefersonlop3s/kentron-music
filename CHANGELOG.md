@@ -1,5 +1,9 @@
 # Changelog
 
+## [feat] O backup leva as gravações por padrão (2026-12-29)
+
+- Músicas, agenda, pessoas e **gravações** vêm marcadas; os stems continuam de fora (ADR-0034, emenda 1). Entra na versão seguinte à alpha.3.
+
 ## [fix] No celular, a gravação fica na biblioteca (2026-12-29)
 
 - A gravação anexada ficava no cache do app, que o Android pode apagar. Agora é copiada para a biblioteca (ADR-0025, emenda 1), e as que já estavam no cache passam para lá quando o app abre, junto com o caminho da análise salva.

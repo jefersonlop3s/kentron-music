@@ -15,7 +15,7 @@ ItemDeBackupVisto item(String categoria, String caminho, int bytes) =>
 
 void main() {
   test(
-    'o padrão marca texto, agenda e pessoas; stems e áudio ficam de fora',
+    'o padrão marca texto, agenda, pessoas e gravações; stems ficam de fora',
     () {
       final itens = <ItemDeBackupVisto>[
         item(categoriaTexto, 'obra-a', 100),
@@ -28,6 +28,7 @@ void main() {
         'obra-a',
         'setlists/culto.json',
         arquivoDasPessoas,
+        'audio/obra-a/g.wav',
       });
     },
   );

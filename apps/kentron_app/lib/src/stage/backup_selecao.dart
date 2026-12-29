@@ -46,14 +46,15 @@ String rotuloDaCategoria(CoreL10n l10n, String categoria) =>
       _ => categoria,
     };
 
-/// O padrão da ADR-0034: **texto, agenda e pessoas marcados**, stems e áudio (o peso)
-/// desmarcados. O usuário decide o que pesa; o que é leve não se perde por
-/// esquecimento.
+/// O padrão da ADR-0034 (emenda 1): **texto, agenda, pessoas e gravações
+/// marcados**, stems desmarcados. A gravação mora dentro do app no celular e não
+/// pode ser perdida por esquecimento; o stem pesa e se separa de novo.
 Set<String> selecaoPadrao(List<ItemDeBackupVisto> itens) => <String>{
   for (final item in itens)
     if (item.categoria == categoriaTexto ||
         item.categoria == categoriaAgenda ||
-        item.categoria == categoriaPessoas)
+        item.categoria == categoriaPessoas ||
+        item.categoria == categoriaAudio)
       item.caminho,
 };
 

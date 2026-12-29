@@ -273,7 +273,7 @@ void main() {
     expect(ultimo(tester), 'Último backup há 3 dias');
   });
 
-  testWidgets('o padrão marca texto e agenda; stems e áudio ficam de fora', (
+  testWidgets('o padrão marca texto, agenda e gravações; stems ficam de fora', (
     tester,
   ) async {
     await montar(
@@ -282,13 +282,14 @@ void main() {
         _item('texto', 'obra-a', 100),
         _item('agenda', 'setlists/culto.json', 200),
         _item('stem', 'stems/h1', 3_000),
+        _item('audio', 'audio/obra-a/g.wav', 724),
       ],
     );
 
-    expect(resumo(tester), '1 música · 1 evento · 300 B');
+    expect(resumo(tester), '1 música · 1 evento · 1 KB');
     expect(chave(tester, 'leve').value, isTrue);
+    expect(chave(tester, 'gravacoes').value, isTrue);
     expect(chave(tester, 'stems').value, isFalse);
-    expect(find.byKey(const Key('backup-parte-gravacoes')), findsNothing);
   });
 
   testWidgets('mostra título e artista no lugar de id e hash', (tester) async {

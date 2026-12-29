@@ -61,7 +61,7 @@ A terceira coluna traz as palavras dele; a quarta, o que passa a valer.
 
 - **Palco:** a barra Anterior e Próxima e os comandos Pausar, Desligar sync e ReSync ([E-006](E-006-palco-conectado.md) F2.6); “Enviar à banda” na leitura ([ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md)).
 - **Agenda:** “Importar agenda” à vista; “Neste culto você toca…”; o motivo quando o horário é cortado ([ADR-0066](../adr/0066-agenda-com-hora-duracao-padrao-e-corte-automatico.md) §3).
-- **Backup:** seleção item a item, com áudio e stems desmarcados e o total antes de gerar ([ADR-0034](../adr/0034-backup-restauracao-e-agenda-no-calendario.md) §2 e §3); caminho do arquivo e lixeira de stems à vista.
+- **Backup:** seleção item a item, com stems desmarcados (o áudio vem marcado desde 2026-12-29, emenda 1) e o total antes de gerar ([ADR-0034](../adr/0034-backup-restauracao-e-agenda-no-calendario.md) §2 e §3); caminho do arquivo e lixeira de stems à vista.
 - **Banda:** a lista de grupos e o grupo ativo ([ADR-0063](../adr/0063-varias-bandas-por-musico.md) §3).
 - **Biblioteca:** a lista em páginas. Ao remover, a anotação vai junto, e o aviso diz isso ([ADR-0060](../adr/0060-anotacao-pessoal-por-obra-no-estudo.md) §6); “Desfazer” traz as duas de volta.
 - **Estudo e importação:** as sete opções de ouvir (mix completa, bateria, baixo, voz, violão e guitarra, teclado, outros), a opção “Em revisão” e a linha do baixo por batida.
