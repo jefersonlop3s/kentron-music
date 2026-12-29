@@ -20,8 +20,7 @@
 gh workflow run play-publish.yml --repo jefersonlop3s/kentron-music --ref main \
   -f tag=v0.1.0-alpha.1 \
   -f track=internal \
-  -f release_status=draft \
-  -f notes="Kentron Music Hub 0.1.0-alpha.1"
+  -f release_status=draft
 ```
 
 | Input | Valores | Observação |
@@ -29,7 +28,7 @@ gh workflow run play-publish.yml --repo jefersonlop3s/kentron-music --ref main \
 | `tag` | `vX.Y.Z[-pre]` | precisa existir, ser ancestral de `origin/main` e bater com a versão dos três manifestos |
 | `track` | `internal`, `alpha`, `beta`, `production` | padrão `internal` |
 | `release_status` | `draft`, `completed` | padrão `draft` (rascunho para revisar no Play Console); `completed` libera na faixa |
-| `notes` | texto opcional | padrão `Kentron Music Hub <tag>`; máximo 500 caracteres; idioma `pt-BR` |
+| `notes` | texto opcional | vazio envia `store/google-play/novidades/<versão>.pt-BR.txt`; máximo 500 caracteres; idioma `pt-BR` |
 | `confirm` | `PUBLICAR` | obrigatório **somente** para `track=production` + `release_status=completed` |
 
 Acompanhar:

@@ -35,7 +35,7 @@ on:
           - draft
           - completed
       notes:
-        description: 'Notas da versão (opcional; padrão: Kentron Music Hub <tag>)'
+        description: 'Notas da versão (vazio = store/google-play/novidades/<versão>.pt-BR.txt)'
         required: false
         default: ''
         type: string
@@ -98,6 +98,20 @@ jobs:
           fi
           printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
           echo "Tag $TAG → versão $VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conferir o texto de novidades da versão
+        if: inputs.notes == ''
+        shell: bash
+        env:
+          VERSION: ${{ steps.versao.outputs.version }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Novidades que vão para a Google Play"
+            echo '```'
+            python3 scripts/release/novidades.py --versao "$VERSION"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: JDK 21 para conferir a assinatura do AAB
         uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
@@ -228,10 +242,15 @@ jobs:
           TRACK: ${{ inputs.track }}
           RELEASE_STATUS: ${{ inputs.release_status }}
           TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.preparar.outputs.version }}
           NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
-          notas="${NOTES:-Kentron Music Hub $TAG}"
+          if [ -n "$NOTES" ]; then
+            notas="$NOTES"
+          else
+            notas="$(python3 scripts/release/novidades.py --versao "$VERSION")"
+          fi
           python3 scripts/release/publicar_google_play.py \
             --aab "dist/Kentron-${TAG}-android.aab" \
             --package "$ANDROID_PACKAGE_NAME" \

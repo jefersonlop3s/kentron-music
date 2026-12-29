@@ -78,6 +78,8 @@ Formato esperado:
 
 ### 3. Resumo para a Google Play
 
+O texto mora em `store/google-play/novidades/<versão>.pt-BR.txt`, escrito junto com a subida de versão. O `play-publish.yml` o envia quando o input `notes` vem vazio; `scripts/release/novidades.py` (no `ci-local.sh` e no workflow) reprova arquivo ausente, vazio ou acima de 500 caracteres. Use `notes` só para trocar o texto de um envio específico.
+
 Escreva um texto curto com os highlights que o usuário entende, sem markdown de título, com `•` ou linhas simples. Conte os caracteres antes de entregar/usar:
 
 ```bash

@@ -108,6 +108,9 @@ step "Release: a versão semântica é a mesma nos três lugares (R1-D)"
 # constante que a tela mostra podem divergir em silêncio; este gate as une.
 python3 tools/verificar_versao.py --autoteste
 python3 tools/verificar_versao.py
+# A versão nova não sai sem o texto de novidades da loja (o play-publish o envia).
+python3 scripts/release/novidades.py --autoteste
+python3 scripts/release/novidades.py >/dev/null
 
 step "Docs: referências entre .md (verificar_refs.py)"
 # Estava FORA de toda a bateria até 2026-11-26 (medido: nenhuma referência ao

@@ -1,0 +1,8 @@
+• Palco: acorde preso à sílaba, letra ajustável, virada com um toque e tela acesa
+• Novo: partitura da banda, criada ao anexar a gravação (revise: pode ter erros)
+• Cifra: tom, acordes maiores e menores e andamento melhores
+• Busca na Biblioteca e colar cifra do jeito que vier
+• Agenda mais clara
+• Entre na banda pela câmera
+• Backup em um toque
+• O trecho repetido não volta mais ao início
