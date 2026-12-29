@@ -5,4 +5,5 @@
 • Agenda mais clara
 • Entre na banda pela câmera
 • Backup em um toque
+• A gravação das músicas não some mais quando o celular limpa o cache
 • O trecho repetido não volta mais ao início

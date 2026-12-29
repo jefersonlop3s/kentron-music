@@ -1,5 +1,10 @@
 # Changelog
 
+## [fix] No celular, a gravação fica na biblioteca (2026-12-29)
+
+- A gravação anexada ficava no cache do app, que o Android pode apagar. Agora é copiada para a biblioteca (ADR-0025, emenda 1), e as que já estavam no cache passam para lá quando o app abre, junto com o caminho da análise salva.
+- Apagar a música de vez apaga também o áudio guardado.
+
 ## [release] `0.1.0-alpha.3`: versão preparada (2026-12-29)
 
 - Versão `0.1.0-alpha.3` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 3`. Ainda sem tag e sem envio.

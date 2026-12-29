@@ -1650,6 +1650,7 @@ pub fn salvar_gravacao_na_biblioteca(
     if let Some(tom) = tom.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
         versao = versao.com_tom(tom);
     }
+    let caminho_audio = caminho_da_gravacao(&base_dir, &id, caminho_audio, &hash)?;
     let mut gravacao = notation_bundle::bundle::Gravacao::nova(hash, caminho_audio);
     if let Some(rotulo) = rotulo.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
         gravacao = gravacao.com_rotulo(rotulo);
@@ -1753,6 +1754,7 @@ pub fn relocalizar_gravacao(
         ));
     }
     let rotulo = gravacao.rotulo().map(str::to_owned);
+    let novo_caminho = caminho_da_gravacao(&base_dir, &versao_id, novo_caminho, &hash)?;
     let mut nova = notation_bundle::bundle::Gravacao::nova(hash.clone(), novo_caminho.clone());
     if let Some(rotulo) = rotulo.as_deref() {
         nova = nova.com_rotulo(rotulo);
@@ -2803,11 +2805,9 @@ pub fn desfazer_remocao(base_dir: String, id: String) -> Result<(), String> {
 /// pode ser apagada.
 pub fn apagar_removida(base_dir: String, id: String) -> Result<(), String> {
     let id = id_de_arquivo(&id)?;
-    apagar_pasta(
-        &std::path::Path::new(&base_dir)
-            .join(PASTA_DAS_REMOVIDAS)
-            .join(id),
-    )
+    let base = std::path::Path::new(&base_dir);
+    apagar_pasta(&base.join(PASTA_DAS_REMOVIDAS).join(&id))?;
+    apagar_audio_sem_obra(base, &id)
 }
 
 // ── Análise persistida: o `analise.json` lateral (E-005 F1.3) ──────────────
@@ -2919,12 +2919,20 @@ pub fn ler_analise(base_dir: String, hash: String) -> Result<Option<AnaliseSalva
         .map_err(|erro| format!("erro ao ler {}: {erro}", arquivo.display()))?;
     let conteudo: AnaliseNoDisco = serde_json::from_str(&texto)
         .map_err(|erro| format!("análise inválida em {hash}: {erro}"))?;
-    let valida = hash_do_arquivo(&conteudo.caminho_audio)
+    // O arquivo analisado pode ter saído do cache do celular: a gravação
+    // guardada na biblioteca é o mesmo conteúdo.
+    let caminho_audio = if std::path::Path::new(&conteudo.caminho_audio).is_file() {
+        conteudo.caminho_audio
+    } else {
+        gravacao_de_mesmo_conteudo(&base_dir, &conteudo.hash_entrada)
+            .unwrap_or(conteudo.caminho_audio)
+    };
+    let valida = hash_do_arquivo(&caminho_audio)
         .map(|hash| hash == conteudo.hash_entrada)
         .unwrap_or(false);
     Ok(Some(AnaliseSalva {
         resumo: conteudo.resumo,
-        caminho_audio: conteudo.caminho_audio,
+        caminho_audio,
         hash_entrada: conteudo.hash_entrada,
         valida,
     }))
@@ -5170,6 +5178,15 @@ pub fn garantir_biblioteca(base_dir: String) -> Result<(), String> {
     }
     // Uma sobra que o disco não deixa apagar não impede o app de abrir: a próxima
     // abertura tenta de novo.
+    for removida in std::fs::read_dir(dir.join(PASTA_DAS_REMOVIDAS))
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+    {
+        if let Some(id) = removida.file_name().to_str() {
+            let _ = apagar_audio_sem_obra(dir, id);
+        }
+    }
     let _ = apagar_pasta(&dir.join(PASTA_DAS_REMOVIDAS));
     Ok(())
 }
@@ -5905,8 +5922,11 @@ pub(crate) fn summary_do_bundle(bundle: &notation_bundle::bundle::SongBundle) ->
 
 /// Anexa uma **gravação** a uma versão (bundle) e salva — ADR-0025.
 ///
-/// Calcula o `sha256` do áudio e grava o vínculo no manifesto da versão (o áudio
-/// é **referenciado**, não copiado). É o ato que cria o vínculo áudio↔notação.
+/// Calcula o `sha256` do áudio e grava o vínculo no manifesto da versão. É o ato
+/// que cria o vínculo áudio↔notação. No computador o áudio é **referenciado** onde
+/// está; no celular o seletor entrega uma cópia no cache, que o sistema apaga
+/// quando quer, e por isso a gravação é guardada em `<base>/audio/<versão>/`
+/// (ADR-0025, emenda de 2026-12-29).
 ///
 /// # Errors
 ///
@@ -5923,6 +5943,7 @@ pub fn anexar_gravacao(
     let dir = std::path::Path::new(&base_dir).join(&versao_id);
     let bundle = notation_bundle::bundle_store::load_bundle(&dir)
         .map_err(|erro| format!("erro ao carregar a versão {versao_id}: {erro}"))?;
+    let caminho = caminho_da_gravacao(&base_dir, &versao_id, caminho, &hash)?;
 
     let mut gravacao = notation_bundle::bundle::Gravacao::nova(hash, caminho);
     if let Some(rotulo) = rotulo {
@@ -5934,6 +5955,120 @@ pub fn anexar_gravacao(
     notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
         .map_err(|erro| format!("erro ao salvar a versão {versao_id}: {erro}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+thread_local!(static COMO_NO_CELULAR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// No celular o seletor entrega o arquivo no cache do app, que o sistema apaga.
+fn guarda_a_gravacao() -> bool {
+    #[cfg(test)]
+    if COMO_NO_CELULAR.get() {
+        return true;
+    }
+    cfg!(any(target_os = "android", target_os = "ios"))
+}
+
+/// O caminho que vai para o manifesto: o da cópia na biblioteca, no celular.
+fn caminho_da_gravacao(
+    base_dir: &str,
+    id: &str,
+    caminho: String,
+    hash: &str,
+) -> Result<String, String> {
+    if !guarda_a_gravacao() {
+        return Ok(caminho);
+    }
+    guardar_na_biblioteca(std::path::Path::new(base_dir), id, &caminho, hash)
+}
+
+/// Copia a gravação para dentro da biblioteca e devolve o caminho novo. Quem já
+/// está dentro fica onde está. A cópia entra por um nome provisório: uma queda no
+/// meio não deixa um arquivo cortado com o nome da gravação.
+fn guardar_na_biblioteca(
+    base: &std::path::Path,
+    id: &str,
+    caminho: &str,
+    hash: &str,
+) -> Result<String, String> {
+    let origem = std::path::Path::new(caminho);
+    if origem.starts_with(base) {
+        return Ok(caminho.to_owned());
+    }
+    let nome = origem
+        .file_name()
+        .ok_or_else(|| "gravação sem nome de arquivo".to_owned())?;
+    let pasta = base.join("audio").join(id);
+    std::fs::create_dir_all(&pasta)
+        .map_err(|erro| format!("erro ao guardar a gravação: {erro}"))?;
+    let parcial = pasta.join(".parcial");
+    let destino = pasta.join(nome);
+    let copia = std::fs::copy(origem, &parcial).and_then(|_| std::fs::rename(&parcial, &destino));
+    if let Err(erro) = copia {
+        let _ = std::fs::remove_file(&parcial);
+        return Err(format!("erro ao guardar a gravação: {erro}"));
+    }
+    let destino = destino.to_string_lossy().into_owned();
+    if hash_do_arquivo(&destino)? != hash {
+        return Err("a cópia da gravação saiu diferente do original".to_owned());
+    }
+    Ok(destino)
+}
+
+/// Traz para dentro da biblioteca as gravações anexadas antes, que ficaram no
+/// cache do celular. Só no celular; devolve quantas foram guardadas.
+///
+/// # Errors
+///
+/// Devolve erro quando o índice da biblioteca não pode ser lido. Uma música que
+/// falha não impede as outras: ela fica como estava.
+pub fn guardar_gravacoes(base_dir: String) -> Result<u32, String> {
+    if !guarda_a_gravacao() {
+        return Ok(0);
+    }
+    let base = std::path::Path::new(&base_dir);
+    let ids: Vec<String> = indice_atual(base)?
+        .iter()
+        .map(|obra| obra.id().as_str().to_owned())
+        .collect();
+    let mut guardadas = 0;
+    for id in ids {
+        let Ok(Some(gravacao)) = gravacao_da_versao(base_dir.clone(), id.clone()) else {
+            continue;
+        };
+        // Só entra o arquivo que ainda é o mesmo: o cache reaproveita nomes.
+        if std::path::Path::new(&gravacao.caminho).starts_with(base)
+            || hash_do_arquivo(&gravacao.caminho).ok().as_deref() != Some(gravacao.hash.as_str())
+        {
+            continue;
+        }
+        if anexar_gravacao(base_dir.clone(), id, gravacao.caminho, gravacao.rotulo).is_ok() {
+            guardadas += 1;
+        }
+    }
+    Ok(guardadas)
+}
+
+/// A gravação de mesmo conteúdo que alguma música guarda, se o arquivo existe.
+fn gravacao_de_mesmo_conteudo(base_dir: &str, hash: &str) -> Option<String> {
+    indice_atual(std::path::Path::new(base_dir))
+        .ok()?
+        .iter()
+        .find_map(|obra| {
+            gravacao_da_versao(base_dir.to_owned(), obra.id().as_str().to_owned())
+                .ok()
+                .flatten()
+                .filter(|g| g.hash == hash && g.existe)
+                .map(|g| g.caminho)
+        })
+}
+
+/// Apaga o áudio guardado de uma música que saiu de vez.
+fn apagar_audio_sem_obra(base: &std::path::Path, id: &str) -> Result<(), String> {
+    if base.join(id).exists() {
+        return Ok(());
+    }
+    apagar_pasta(&base.join("audio").join(id))
 }
 
 fn detail(song: &Song) -> SongDetail {
@@ -10843,6 +10978,88 @@ mod tests {
         )
         .expect_err("hash com `..` deve ser recusado");
         assert!(erro.contains("nome de arquivo"), "{erro}");
+    }
+
+    /// Biblioteca numa pasta e o arquivo escolhido em outra, como no celular.
+    fn biblioteca_e_cache(scratch: &Scratch) -> (std::path::PathBuf, String, std::path::PathBuf) {
+        let base = scratch.path().join("library");
+        std::fs::create_dir_all(&base).expect("base");
+        biblioteca(&base);
+        let cache = scratch.path().join("cache");
+        std::fs::create_dir_all(&cache).expect("cache");
+        let escolhido = cache.join("santo.wav");
+        wav_em(&escolhido, 20_000);
+        let base_dir = base.to_string_lossy().into_owned();
+        (base, base_dir, escolhido)
+    }
+
+    fn guardada_de(base: &std::path::Path, id: &str) -> GravacaoDaVersao {
+        let dir = base.to_string_lossy().into_owned();
+        let gravacao = gravacao_da_versao(dir, id.to_owned())
+            .expect("ler")
+            .expect("tem gravação");
+        assert!(gravacao.existe, "{}", gravacao.caminho);
+        assert!(std::path::Path::new(&gravacao.caminho).starts_with(base));
+        gravacao
+    }
+
+    #[test]
+    fn no_celular_os_tres_caminhos_guardam_a_gravacao() {
+        COMO_NO_CELULAR.set(true);
+        let scratch = Scratch::new("guardar-gravacao");
+        let (base, base_dir, escolhido) = biblioteca_e_cache(&scratch);
+        let caminho = escolhido.to_string_lossy().into_owned();
+
+        anexar_gravacao(base_dir.clone(), "santo".to_owned(), caminho.clone(), None)
+            .expect("anexar");
+        let nova = salvar_gravacao_na_biblioteca(
+            base_dir.clone(),
+            caminho.clone(),
+            "Outra".to_owned(),
+            None,
+            None,
+        )
+        .expect("salvar");
+        let guardada = guardada_de(&base, "santo");
+        std::fs::remove_file(&guardada.caminho).expect("a cópia sumiu");
+        relocalizar_gravacao(base_dir, "santo".to_owned(), caminho).expect("religar");
+        std::fs::remove_file(&escolhido).expect("o sistema limpa o cache");
+
+        guardada_de(&base, "santo");
+        guardada_de(&base, &nova.id);
+    }
+
+    #[test]
+    fn traz_as_gravacoes_do_cache_uma_vez_e_some_com_a_musica() {
+        let scratch = Scratch::new("migrar-gravacao");
+        let (base, base_dir, escolhido) = biblioteca_e_cache(&scratch);
+        let caminho = escolhido.to_string_lossy().into_owned();
+        anexar_gravacao(
+            base_dir.clone(),
+            "santo".to_owned(),
+            caminho,
+            Some("estúdio".to_owned()),
+        )
+        .expect("anexar como antes");
+
+        COMO_NO_CELULAR.set(true);
+        assert_eq!(guardar_gravacoes(base_dir.clone()).expect("migrar"), 1);
+        assert_eq!(guardar_gravacoes(base_dir.clone()).expect("de novo"), 0);
+        std::fs::remove_file(&escolhido).expect("o sistema limpa o cache");
+        let guardada = guardada_de(&base, "santo");
+        assert_eq!(guardada.rotulo.as_deref(), Some("estúdio"));
+        assert_eq!(
+            gravacao_de_mesmo_conteudo(&base_dir, &guardada.hash),
+            Some(guardada.caminho)
+        );
+
+        remover_da_biblioteca(base_dir.clone(), "santo".to_owned(), None).expect("remover");
+        assert!(
+            base.join("audio/santo/santo.wav").is_file(),
+            "dá para desfazer"
+        );
+        apagar_removida(base_dir, "santo".to_owned()).expect("apagar de vez");
+        assert!(!base.join("audio/santo").exists());
     }
 
     #[test]

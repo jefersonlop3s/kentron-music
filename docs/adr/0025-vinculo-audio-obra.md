@@ -23,6 +23,15 @@ Uma lista plana de áudios **achata** exatamente o que distingue as versões. E 
 4. **Análise e stems são endereçados por conteúdo:** `analises/<sha256>.json` e `stems/<sha256>/`. O mesmo áudio em N versões **não** re-analisa nem re-separa.
 5. **A biblioteca entra pela OBRA e as versões aparecem dentro** — o agrupamento é por `obra`. Áudio **avulso é permitido**, mas o import **prefere anexar** (a uma versão existente ou nova).
 
+**Emenda 1 (2026-12-29), no celular a biblioteca guarda a gravação.** No Android
+e no iOS o seletor entrega uma cópia no cache do app, que o sistema apaga quando
+quer: o vínculo ficava inválido sozinho, sem a pessoa ter mexido em nada. No
+celular, anexar copia o arquivo para `<biblioteca>/audio/<versão>/` e referencia
+essa cópia; as gravações já anexadas passam para lá na abertura do app, e o
+áudio sai junto quando a música é apagada de vez. No computador o áudio continua
+referenciado onde está. O arquivo da pessoa não é movido nem apagado. Decisão do
+dono: *"Sim, corrija a gravação no cache antes de convidar os testadores"*.
+
 **Fora de escopo:** tocar/transmitir o áudio; sincronizar entre dispositivos ([ADR-0022](0022-identidade-sincronizacao-e-backup.md)); deduplicar por similaridade (só por conteúdo exato); resolver a **composição** de um cover (a autoria viaja nas fichas — ADR-0012).
 
 ## Consequências

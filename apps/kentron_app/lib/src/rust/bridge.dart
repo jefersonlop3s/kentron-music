@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `acidentes_do_resumo`, `agrupar_em`, `andamento_escolhido`, `apagar_pasta`, `arquivo_cohere_por_nome`, `arquivos_cohere`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `cohere_faltando`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento_anterior_a`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `instalar_arquivo_cohere`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `notas_para_a_cifra`, `opts_com_grafia`, `opts_da_gravacao`, `origem_da_terca`, `ouvir_sem_bateria`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `remover_modelo_cohere`, `resumo_de_analise`, `resumo_de_partitura`, `rever_resumo`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `transcrever_cohere_em`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `acidentes_do_resumo`, `agrupar_em`, `andamento_escolhido`, `apagar_audio_sem_obra`, `apagar_pasta`, `arquivo_cohere_por_nome`, `arquivos_cohere`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_da_gravacao`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `cohere_faltando`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento_anterior_a`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravacao_de_mesmo_conteudo`, `gravar_agenda`, `gravar_cifra_no_bundle`, `guarda_a_gravacao`, `guardar_na_biblioteca`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `instalar_arquivo_cohere`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `notas_para_a_cifra`, `opts_com_grafia`, `opts_da_gravacao`, `origem_da_terca`, `ouvir_sem_bateria`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `remover_modelo_cohere`, `resumo_de_analise`, `resumo_de_partitura`, `rever_resumo`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `transcrever_cohere_em`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
@@ -1300,8 +1300,11 @@ Future<RelatorioDeUso> relatorioDeUso({
 
 /// Anexa uma **gravação** a uma versão (bundle) e salva — ADR-0025.
 ///
-/// Calcula o `sha256` do áudio e grava o vínculo no manifesto da versão (o áudio
-/// é **referenciado**, não copiado). É o ato que cria o vínculo áudio↔notação.
+/// Calcula o `sha256` do áudio e grava o vínculo no manifesto da versão. É o ato
+/// que cria o vínculo áudio↔notação. No computador o áudio é **referenciado** onde
+/// está; no celular o seletor entrega uma cópia no cache, que o sistema apaga
+/// quando quer, e por isso a gravação é guardada em `<base>/audio/<versão>/`
+/// (ADR-0025, emenda de 2026-12-29).
 ///
 /// # Errors
 ///
@@ -1318,6 +1321,16 @@ Future<void> anexarGravacao({
   caminho: caminho,
   rotulo: rotulo,
 );
+
+/// Traz para dentro da biblioteca as gravações anexadas antes, que ficaram no
+/// cache do celular. Só no celular; devolve quantas foram guardadas.
+///
+/// # Errors
+///
+/// Devolve erro quando o índice da biblioteca não pode ser lido. Uma música que
+/// falha não impede as outras: ela fica como estava.
+Future<int> guardarGravacoes({required String baseDir}) =>
+    RustLib.instance.api.crateBridgeGuardarGravacoes(baseDir: baseDir);
 
 /// Lista o que dá para incluir no backup, **com o tamanho de cada item**.
 ///

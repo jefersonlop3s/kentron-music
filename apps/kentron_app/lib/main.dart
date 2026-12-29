@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/rust/bridge.dart' show guardarGravacoes;
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
@@ -41,6 +43,15 @@ Future<void> main() async {
   // índice vazio) e isso passa pela FFI.
   await RustLib.init();
   await inicializarBibliotecaDir();
+  // As gravações que ficaram no cache do celular passam para a biblioteca, sem
+  // segurar a abertura; se falhar, a próxima abertura tenta de novo.
+  if (!kIsWeb) {
+    unawaited(
+      guardarGravacoes(
+        baseDir: bibliotecaDir(),
+      ).then((_) {}, onError: (Object _) {}),
+    );
+  }
   // O peso do rastreador de batidas vai para o motor sem segurar a abertura.
   unawaited(carregarRastreadorDoApp());
   ultimasAbertas = UltimasAbertas(raiz: raizDoApp());

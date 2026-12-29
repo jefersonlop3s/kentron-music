@@ -2,10 +2,6 @@
 
 ## Lançamento na Google Play (levantado em 2026-12-29)
 
-- [ ] **Gravação guardada no cache do app, antes da produção.** `anexar_gravacao`
-  guarda o caminho recebido, e no Android o arquivo escolhido fica no cache, que
-  o sistema pode apagar. As 5 gravações do aparelho do dono estão assim. Copiar
-  para a biblioteca ao anexar e migrar as já anexadas.
 - [ ] **Teste fechado exigido pelo Google.** Conta pessoal criada depois de
   13/11/2023 precisa de teste fechado com 12 pessoas inscritas por 14 dias
   seguidos antes de pedir produção
