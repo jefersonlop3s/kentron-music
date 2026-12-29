@@ -9,7 +9,7 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 ## O que já existe (ponto de partida medido)
 
 - 7 telas reais em `apps/kentron_app/lib/src/stage/` (biblioteca, leitor, agenda, editor, projeção, uso) + `HomeScreen`; 103 testes Flutter; strings hardcoded em pt-BR (dívida apontada pela ADR-0020).
-- O brief (fora do repo) com 57 `code.html` + 69 capturas + `design.md` (tokens OKLCH/hex) + especificação técnica (contratos DTO de referência: `ChordEvent`, `SongSection`, `StageCue`, `MeshNodeStatus`, `MasterClockState`).
+- O brief (fora do repo) com 57 `code.html` + 69 capturas + `<brief>/design.md` (tokens OKLCH/hex) + especificação técnica (contratos DTO de referência: `ChordEvent`, `SongSection`, `StageCue`, `MeshNodeStatus`, `MasterClockState`).
 - **Nada** das 11 famílias existe como tela no app.
 
 ## Fases e subtarefas

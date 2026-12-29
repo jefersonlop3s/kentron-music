@@ -58,7 +58,7 @@ O que muda com o brief, medido contra a ADR-0020:
 
 ## Referências e evolução
 
-- Brief: `brief - kentron/stitch_pending_project_brief/` (57 `code.html` + 69 capturas + `design.md` + especificação técnica) — fora do repositório; os contratos DTO relevantes estão resumidos na [E-004](../epics/E-004-previa-navegavel-das-telas.md).
+- Brief: `brief - kentron/stitch_pending_project_brief/` (57 `code.html` + 69 capturas + `<brief>/design.md` + especificação técnica) — fora do repositório; os contratos DTO relevantes estão resumidos na [E-004](../epics/E-004-previa-navegavel-das-telas.md).
 - [ADR-0020](0020-design-das-telas.md) — decisão anterior (em revisão por esta).
 - [ADR-0024](0024-previa-de-telas-em-mock.md) — a prévia que executa o inventário.
 - [E-004](../epics/E-004-previa-navegavel-das-telas.md) · [E-005](../epics/E-005-integracao-do-motor-no-app.md) · [E-006](../epics/E-006-palco-conectado.md).
