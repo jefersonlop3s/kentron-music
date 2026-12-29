@@ -42,17 +42,23 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Cuidados herdados desta sessão (Claude)**: dispositivos ficam desligados fora da prova (`scripts/encerrar-dispositivos.sh`; conferir `adb devices` vazio e `xcrun simctl list devices booted` 0); testes de banda com soquete real devem ligar em `127.0.0.1` (flake do pareamento, 2026-12-19/20); applicationId Android `com.kentron.kentron_app`, bundle iOS `com.kentron.kentronApp`; `flutter build ios --simulator` falha por `ort-sys` x86_64 — usar `flutter run -d <udid> --debug --no-resident`; commits só com a identidade do dono, sem menção a Claude/Anthropic; push só com autorização do dono.
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
-### claude/memoria-da-separacao — a separação de stems deixa de derrubar o app no Android
+### claude/alpha-4 — versão `0.1.0-alpha.4` preparada
 
-- **Início**: 2026-12-29 13:55 (UTC) · **Última atualização**: 2026-12-29 14:25 (UTC)
+- **Início**: 2026-12-29 14:45 (UTC) · **Última atualização**: 2026-12-29 14:55 (UTC)
 - **Repositórios**: kentron-music
 - **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
-- **Demanda**: o Android encerra o app por falta de memória ao separar stems; pico, tempo e tela acesa. Instalação e medição no celular do dono autorizadas.
-- **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs`, `apps/kentron_app/lib/src/stage/{tela_acesa,audio_import_page,study_page}.dart` e testes; documentos do achado.
-- **Status**: aguardando decisão do dono (commit) — corrigido, medido no celular (pico 1,5 GB, sem encerramento), sem commit no worktree
+- **Demanda**: preparar a alpha.4 (versão, CHANGELOG, novidades da Play); tag e envio dependem do dono.
+- **Paths sob edição**: manifestos de versão, `Cargo.lock`, `AGENTS.md`, `CHANGELOG.md`, `docs/PENDING.md`, `store/google-play/novidades/`.
+- **Status**: aguardando decisão do dono
 - **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### claude/memoria-da-separacao — a separação de stems deixa de derrubar o app no Android
+
+- **Concluído**: 2026-12-29 14:45 (UTC)
+- **Entregue**: na `main`, com push autorizado pelo dono (`8a933dc3`): `ConstantFolding` desligado, até 4 threads e tela acesa. Medido no motorola edge 50 neo: pico de 1,5 GB, 6 min 51 s separados em 12 min 14 s.
+- **Aberto** (em `docs/PENDING.md`): continuar de onde parou; separar fora da tela; aviso de 4 GB.
 
 ### claude/alpha-3-envio — correção da gravação no cache e envio da alpha.3
 - **Concluído**: 2026-12-29 (UTC)
