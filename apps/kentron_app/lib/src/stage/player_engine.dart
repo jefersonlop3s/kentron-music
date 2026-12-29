@@ -2,7 +2,12 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart'
-    show ErrorDescription, FlutterError, FlutterErrorDetails;
+    show
+        ErrorDescription,
+        FlutterError,
+        FlutterErrorDetails,
+        kIsWeb,
+        visibleForTesting;
 import 'package:just_audio/just_audio.dart';
 
 /// O estado do player, para a tela reagir.
@@ -71,7 +76,7 @@ class JustAudioEngine implements PlayerEngine {
   /// plataformas o player é construído **sem** ele.
   factory JustAudioEngine([AudioPlayer? player]) {
     if (player != null) return JustAudioEngine._(player, null);
-    if (Platform.isAndroid) {
+    if (!kIsWeb && Platform.isAndroid) {
       final equalizador = AndroidEqualizer();
       return JustAudioEngine._(
         AudioPlayer(
@@ -126,8 +131,54 @@ class JustAudioEngine implements PlayerEngine {
     return true;
   }
 
+  /// Com um trecho marcado, o `just_audio` recarrega a fonte recortada e passa
+  /// a contar a posição e a duração **do começo do trecho**. Quem usa o motor
+  /// fala sempre em posição da gravação inteira: o desvio se resolve aqui.
+  Duration _recorte = Duration.zero;
+  bool _recortado = false;
+  Duration? _inteira;
+
+  /// O `just_audio_windows` 0.2.4 lê o começo e o fim do recorte no lugar
+  /// errado e toca a gravação inteira: no Windows o motor volta ao começo.
+  bool _voltaSozinho = !kIsWeb && Platform.isWindows;
+  StreamSubscription<Duration>? _laco;
+
+  /// Liga no teste o laço do Windows.
+  @visibleForTesting
+  set voltaSozinho(bool sim) => _voltaSozinho = sim;
+
+  Future<void> _soltarOLaco() async {
+    final laco = _laco;
+    _laco = null;
+    await laco?.cancel();
+  }
+
+  Future<void> _lacoPelaPosicao(Duration? inicio, Duration? fim) async {
+    await _soltarOLaco();
+    if (inicio == null || fim == null) return;
+    final onde = _player.position;
+    if (onde < inicio || onde >= fim) await _player.seek(inicio);
+    _laco = _player
+        .createPositionStream(
+          minPeriod: const Duration(milliseconds: 20),
+          maxPeriod: const Duration(milliseconds: 50),
+        )
+        .listen((p) {
+          if (p >= fim) unawaited(_player.seek(inicio));
+        });
+  }
+
+  Duration _noRecorte(Duration naGravacao) =>
+      naGravacao > _recorte ? naGravacao - _recorte : Duration.zero;
+
   @override
-  Future<void> abrir(String caminho) => _player.setFilePath(caminho);
+  Future<void> abrir(String caminho) {
+    _recorte = Duration.zero;
+    _recortado = false;
+    _inteira = null;
+    unawaited(_soltarOLaco());
+    return _player.setFilePath(caminho);
+  }
 
   /// O `play()` do `just_audio` só completa quando a reprodução termina ou é
   /// pausada/interrompida (medido no Android em 2026-12-21): aguardá-lo aqui
@@ -154,7 +205,7 @@ class JustAudioEngine implements PlayerEngine {
   Future<void> pausar() => _player.pause();
 
   @override
-  Future<void> buscar(Duration posicao) => _player.seek(posicao);
+  Future<void> buscar(Duration posicao) => _player.seek(_noRecorte(posicao));
 
   /// **Time-stretch:** o `setSpeed` muda o tempo e **preserva o tom** (o
   /// `just_audio` delega ao mecanismo da plataforma — Sonic no Android,
@@ -168,20 +219,34 @@ class JustAudioEngine implements PlayerEngine {
 
   @override
   Future<void> definirLoop(Duration? inicio, Duration? fim) async {
+    if (_voltaSozinho) return _lacoPelaPosicao(inicio, fim);
+    final onde = _recorte + _player.position;
     if (inicio == null || fim == null) {
-      await _player.setClip();
       await _player.setLoopMode(LoopMode.off);
+      // Sem recorte não há o que desfazer, e recarregar voltava a 0:00.
+      if (!_recortado) return;
+      _recorte = Duration.zero;
+      _recortado = false;
+      await _player.setClip();
+      _inteira = null;
+      await _player.seek(onde);
       return;
     }
+    if (!_recortado) _inteira = _player.duration;
+    _recorte = inicio;
+    _recortado = true;
     await _player.setClip(start: inicio, end: fim);
     await _player.setLoopMode(LoopMode.one);
+    await _player.seek(onde < fim ? _noRecorte(onde) : Duration.zero);
   }
 
   @override
-  Stream<Duration> get posicao => _player.positionStream;
+  Stream<Duration> get posicao =>
+      _player.positionStream.map((p) => p + _recorte);
 
   @override
-  Stream<Duration?> get duracao => _player.durationStream;
+  Stream<Duration?> get duracao =>
+      _player.durationStream.map((d) => _recortado ? _inteira ?? d : d);
 
   @override
   Stream<EstadoPlayer> get estado => _player.playerStateStream.map((s) {
@@ -196,5 +261,8 @@ class JustAudioEngine implements PlayerEngine {
   });
 
   @override
-  Future<void> liberar() => _player.dispose();
+  Future<void> liberar() async {
+    await _soltarOLaco();
+    await _player.dispose();
+  }
 }
