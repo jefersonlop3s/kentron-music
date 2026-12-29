@@ -65,7 +65,8 @@ fn relativo(base: &Path, caminho: &Path) -> String {
         .strip_prefix(base)
         .unwrap_or(caminho)
         .to_string_lossy()
-        .into_owned()
+        // A mesma barra do manifesto: com `\\`, o Windows não reconhecia a agenda.
+        .replace('\\', "/")
 }
 
 fn nao_vazio(valor: Option<&str>) -> Option<&str> {

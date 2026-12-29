@@ -90,8 +90,7 @@ final Map<String, Widget Function(CoreL10n)> _telas =
       'estudo': (_) => const StudyPage(titulo: _musica, mix: '/tmp/mix.wav'),
       'evento': (_) => const EventoDaAgendaPage(evento: _evento),
       'monitor': (_) => const MonitorDeProjecaoPage(song: _cifra),
-      'linha-do-baixo': (_) =>
-          LinhaDoBaixoPage(resumo: analiseDeTeste()),
+      'linha-do-baixo': (_) => LinhaDoBaixoPage(resumo: analiseDeTeste()),
       'importar-export': (_) => const ImportarExportPage(),
       'editor-de-evento': (_) => const AgendaEditorPage(),
       'importar-agenda': (_) => const ImportarAgendaPage(arquivo: '/x'),
@@ -247,7 +246,8 @@ void main() {
             r'[^n]AppBar\((.{0,120})',
             dotAll: true,
           ).allMatches(arquivo.readAsStringSync()))
-            if (!barra.group(1)!.contains('NomeDaTela(')) arquivo.path,
+            if (!barra.group(1)!.contains('NomeDaTela('))
+              arquivo.path.replaceAll('\\', '/'),
     ];
     // O Palco tem barra própria: nome da música em duas linhas e o estado.
     expect(sem, <String>['lib/src/stage/song_reader_page.dart']);

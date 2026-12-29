@@ -80,9 +80,8 @@ class _StemsPageState extends State<StemsPage> {
       if (!mounted) return;
       setState(() {
         _carregando = false;
-        _stems =
-            itens.where((item) => item.categoria == categoriaStem).toList()
-              ..sort((a, b) => b.bytes.compareTo(a.bytes));
+        _stems = itens.where((item) => item.categoria == categoriaStem).toList()
+          ..sort((a, b) => b.bytes.compareTo(a.bytes));
         _marcados.clear();
       });
     } on Object catch (erro) {
@@ -97,7 +96,7 @@ class _StemsPageState extends State<StemsPage> {
   static BigInt _soma(Iterable<ItemDeBackupVisto> itens) =>
       itens.fold(BigInt.zero, (soma, item) => soma + item.bytes);
 
-  static String _hash(ItemDeBackupVisto item) => item.caminho.split('/').last;
+  static String _hash(ItemDeBackupVisto item) => nomeDoArquivo(item.caminho);
 
   /// A separação foi quando o manifesto dela nasceu.
   DateTime? _separadoEm(ItemDeBackupVisto item) {

@@ -338,10 +338,11 @@ class _BackupPageState extends State<BackupPage> {
   }
 
   /// Todos os caminhos do manifesto cobertos pelos itens marcados na prévia.
-  Set<String> _caminhosSelecionados(PreviaDaRestauracaoVista previa) => <String>{
-    for (final item in previa.itens)
-      if (_itensSelecionados.contains(item.chave)) ...item.caminhos,
-  };
+  Set<String> _caminhosSelecionados(PreviaDaRestauracaoVista previa) =>
+      <String>{
+        for (final item in previa.itens)
+          if (_itensSelecionados.contains(item.chave)) ...item.caminhos,
+      };
 
   /// Escolhe um `.zip` local fora da lista interna e o confere como qualquer
   /// backup: a prévia é obrigatória antes de restaurar.
@@ -367,7 +368,7 @@ class _BackupPageState extends State<BackupPage> {
     if (_conferindo || _aplicando || _salvando) return;
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
-    final nome = arquivo.path.split(Platform.pathSeparator).last;
+    final nome = nomeDoArquivo(arquivo.path);
     setState(() => _salvando = true);
     try {
       final destino = await widget.salvarCopia(
@@ -652,7 +653,7 @@ class _BackupPageState extends State<BackupPage> {
 
   /// “Hoje, 14:30”. Backup com outro nome fica com o nome que tem.
   String _quandoFoi(CoreL10n l10n, File arquivo) {
-    final nome = arquivo.path.split(Platform.pathSeparator).last;
+    final nome = nomeDoArquivo(arquivo.path);
     final quando = dataDoNome(nome);
     if (quando == null) return nome;
     final agora = widget.relogio();
@@ -745,8 +746,7 @@ class _BackupPageState extends State<BackupPage> {
                                   const SizedBox(height: 2),
                                   Text(
                                     _conferindo &&
-                                            _conferindoArquivo ==
-                                                arquivo.path
+                                            _conferindoArquivo == arquivo.path
                                         ? l10n.backupConferindo
                                         : formatarBytes(
                                             BigInt.from(arquivo.lengthSync()),
@@ -761,8 +761,7 @@ class _BackupPageState extends State<BackupPage> {
                         Align(
                           alignment: Alignment.centerRight,
                           child:
-                              _conferindo &&
-                                  _conferindoArquivo == arquivo.path
+                              _conferindo && _conferindoArquivo == arquivo.path
                               ? const Padding(
                                   padding: EdgeInsets.only(right: 8),
                                   child: SizedBox(
@@ -778,12 +777,10 @@ class _BackupPageState extends State<BackupPage> {
                                   children: <Widget>[
                                     TextButton(
                                       key: Key(
-                                        'backup-salvar-${arquivo.path.split(Platform.pathSeparator).last}',
+                                        'backup-salvar-${nomeDoArquivo(arquivo.path)}',
                                       ),
                                       onPressed:
-                                          _conferindo ||
-                                              _aplicando ||
-                                              _salvando
+                                          _conferindo || _aplicando || _salvando
                                           ? null
                                           : () => _salvarCopia(arquivo),
                                       child: Text(l10n.backupSalvarCopia),
@@ -822,13 +819,11 @@ class _BackupPageState extends State<BackupPage> {
         .where((conflito) => caminhosSelecionados.contains(conflito.caminho))
         .toList();
     final chavesDosItens = previa.itens.map((item) => item.chave).toSet();
-    final recusadasVisiveis = previa.obrasRecusadas
-        .where((obra) {
-          final chave = 'obra:${obra.obra}';
-          return !chavesDosItens.contains(chave) ||
-              _itensSelecionados.contains(chave);
-        })
-        .toList();
+    final recusadasVisiveis = previa.obrasRecusadas.where((obra) {
+      final chave = 'obra:${obra.obra}';
+      return !chavesDosItens.contains(chave) ||
+          _itensSelecionados.contains(chave);
+    }).toList();
     final temSelecao = _itensSelecionados.isNotEmpty;
     final widgets = <Widget>[
       const SizedBox(height: 16),
@@ -839,7 +834,7 @@ class _BackupPageState extends State<BackupPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              _arquivoEscolhido?.split(Platform.pathSeparator).last ?? '',
+              nomeDoArquivo(_arquivoEscolhido ?? ''),
               style: KentronType.notationMd,
             ),
             if ((_arquivoEscolhido ?? '').isNotEmpty)
@@ -900,11 +895,7 @@ class _BackupPageState extends State<BackupPage> {
             ],
             const SizedBox(height: 8),
             Text(
-              l10n.backupPrevResumo(
-                novos,
-                iguais,
-                conflitosVisiveis.length,
-              ),
+              l10n.backupPrevResumo(novos, iguais, conflitosVisiveis.length),
               style: KentronType.bodyMd,
             ),
             if (previa.corrompidos.isNotEmpty) ...<Widget>[

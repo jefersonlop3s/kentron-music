@@ -216,10 +216,7 @@ void main() {
         _item('agenda', 'setlists/culto.json', 1024),
       ],
     );
-    expect(
-      find.byKey(const Key('backup-fazer')).hitTestable(),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('backup-fazer')).hitTestable(), findsOneWidget);
     expect(resumo(tester), '313 músicas · 1 evento · 314 KB');
     expect(find.byType(CheckboxListTile), findsNothing);
     expect(find.textContaining('não tem senha'), findsOneWidget);
@@ -345,9 +342,8 @@ void main() {
       ],
     );
 
-    FilledButton botao() => tester.widget<FilledButton>(
-      find.byKey(const Key('backup-fazer')),
-    );
+    FilledButton botao() =>
+        tester.widget<FilledButton>(find.byKey(const Key('backup-fazer')));
     expect(botao().onPressed, isNotNull);
 
     await tester.tap(find.byKey(const Key('backup-parte-leve')));
@@ -426,20 +422,18 @@ void main() {
         ({required String arquivo, required String nome}) async =>
             (caminho: null),
       );
-      expect(
-        find.textContaining('Confira lá se ela chegou'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Confira lá se ela chegou'), findsOneWidget);
     });
 
     testWidgets('cancelou: diz que está só neste aparelho e deixa tentar', (
       tester,
     ) async {
       var vezes = 0;
-      await gerar(tester, ({
-        required String arquivo,
-        required String nome,
-      }) async => ++vezes == 1 ? null : (caminho: '/fora/copia.zip'));
+      await gerar(
+        tester,
+        ({required String arquivo, required String nome}) async =>
+            ++vezes == 1 ? null : (caminho: '/fora/copia.zip'),
+      );
       expect(find.text('Backup feito, só neste aparelho'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('backup-salvar-em')));
@@ -555,7 +549,7 @@ void main() {
     );
 
     expect(
-      find.text(arquivo.path.split(Platform.pathSeparator).last),
+      find.text(arquivo.path.split(RegExp(r'[/\\]')).last),
       findsOneWidget,
     );
     await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
@@ -809,7 +803,10 @@ void main() {
     expect(conferido, externo.path);
     expect(find.text('backup-do-pc.zip'), findsOneWidget);
     expect(find.text('O que restaurar deste backup'), findsOneWidget);
-    expect(find.byKey(const Key('backup-restaurar-item-obra:obra-b')), findsOneWidget);
+    expect(
+      find.byKey(const Key('backup-restaurar-item-obra:obra-b')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.widgetWithText(FilledButton, 'Restaurar'));
     await tester.pumpAndSettle();
@@ -838,61 +835,62 @@ void main() {
     expect(chamadas, 0);
   });
 
-  testWidgets('desmarcar um item reduz a prévia e o Restaurar envia só o marcado', (
-    tester,
-  ) async {
-    File('${temp.path}/backup-2026.zip').writeAsStringSync('zip');
-    List<String>? selecionarEnviado;
-    List<String>? substituirEnviado;
-    await montar(
-      tester,
-      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
-        _item('texto', 'obra-a', 100),
-      ],
-      conferir: ({required String baseDir, required String arquivo}) async =>
-          _previa(
-            novos: const <String>['obra-a/meta.json', 'setlists/culto.json'],
-            conflitos: const <ConflitoVisto>[
-              ConflitoVisto(
-                caminho: 'obra-a/song.cho',
-                sha256Local: 'local',
-                sha256Recebido: 'recebido',
-              ),
-            ],
-          ),
-      aplicar:
-          ({
-            required String baseDir,
-            required String arquivo,
-            List<String>? selecionar,
-            required List<String> substituir,
-          }) async {
-            selecionarEnviado = selecionar;
-            substituirEnviado = substituir;
-            return _resultado(escritos: const <String>['obra-a/song.cho']);
-          },
-    );
+  testWidgets(
+    'desmarcar um item reduz a prévia e o Restaurar envia só o marcado',
+    (tester) async {
+      File('${temp.path}/backup-2026.zip').writeAsStringSync('zip');
+      List<String>? selecionarEnviado;
+      List<String>? substituirEnviado;
+      await montar(
+        tester,
+        selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+          _item('texto', 'obra-a', 100),
+        ],
+        conferir: ({required String baseDir, required String arquivo}) async =>
+            _previa(
+              novos: const <String>['obra-a/meta.json', 'setlists/culto.json'],
+              conflitos: const <ConflitoVisto>[
+                ConflitoVisto(
+                  caminho: 'obra-a/song.cho',
+                  sha256Local: 'local',
+                  sha256Recebido: 'recebido',
+                ),
+              ],
+            ),
+        aplicar:
+            ({
+              required String baseDir,
+              required String arquivo,
+              List<String>? selecionar,
+              required List<String> substituir,
+            }) async {
+              selecionarEnviado = selecionar;
+              substituirEnviado = substituir;
+              return _resultado(escritos: const <String>['obra-a/song.cho']);
+            },
+      );
 
-    await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 novos · 0 iguais · 1 conflitos'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 novos · 0 iguais · 1 conflitos'), findsOneWidget);
 
-    // Marca o conflito da obra e desmarca a agenda.
-    await tester.tap(find.byType(SwitchListTile).last);
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('backup-restaurar-item-agenda:culto')),
-    );
-    await tester.pumpAndSettle();
+      // Marca o conflito da obra e desmarca a agenda.
+      await tester.tap(find.byType(SwitchListTile).last);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('backup-restaurar-item-agenda:culto')),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('1 novos · 0 iguais · 1 conflitos'), findsOneWidget);
+      expect(find.text('1 novos · 0 iguais · 1 conflitos'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Restaurar'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Restaurar'));
+      await tester.pumpAndSettle();
 
-    expect(selecionarEnviado, <String>['obra:obra-a']);
-    expect(substituirEnviado, <String>['obra-a/song.cho']);
-  });
+      expect(selecionarEnviado, <String>['obra:obra-a']);
+      expect(substituirEnviado, <String>['obra-a/song.cho']);
+    },
+  );
 
   testWidgets('sem nenhum item marcado o Restaurar fica desabilitado', (
     tester,
@@ -914,7 +912,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Marque ao menos um item para restaurar.'), findsOneWidget);
+    expect(
+      find.text('Marque ao menos um item para restaurar.'),
+      findsOneWidget,
+    );
     final botao = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Restaurar'),
     );
@@ -922,7 +923,7 @@ void main() {
   });
 
   testWidgets('salvar cópia entrega o arquivo com o nome', (tester) async {
-    final zip = File('${temp.path}/backup-2026.zip')
+    final zip = File('${temp.path}${Platform.pathSeparator}backup-2026.zip')
       ..writeAsStringSync('zip');
     String? arquivoEnviado;
     String? nomeEnviado;
@@ -938,9 +939,7 @@ void main() {
       },
     );
 
-    await tester.tap(
-      find.byKey(const Key('backup-salvar-backup-2026.zip')),
-    );
+    await tester.tap(find.byKey(const Key('backup-salvar-backup-2026.zip')));
     await tester.pumpAndSettle();
 
     expect(arquivoEnviado, zip.path);
@@ -948,27 +947,30 @@ void main() {
     expect(find.text('Cópia salva em destino/backup-2026.zip'), findsOneWidget);
   });
 
-  testWidgets('modo Restaurar mostra a restauração antes da lista de inclusão', (
-    tester,
-  ) async {
-    await montar(
-      tester,
-      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
-        _item('texto', 'obra-a', 100),
-      ],
-      focarRestaurar: true,
-    );
+  testWidgets(
+    'modo Restaurar mostra a restauração antes da lista de inclusão',
+    (tester) async {
+      await montar(
+        tester,
+        selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+          _item('texto', 'obra-a', 100),
+        ],
+        focarRestaurar: true,
+      );
 
-    final yRestaurar = tester.getTopLeft(
-      find.byKey(const Key('backup-escolher-arquivo')),
-    ).dy;
-    final yIncluir = tester.getTopLeft(find.byKey(const Key('backup-agora'))).dy;
-    expect(yRestaurar, lessThan(yIncluir));
-  });
+      final yRestaurar = tester
+          .getTopLeft(find.byKey(const Key('backup-escolher-arquivo')))
+          .dy;
+      final yIncluir = tester
+          .getTopLeft(find.byKey(const Key('backup-agora')))
+          .dy;
+      expect(yRestaurar, lessThan(yIncluir));
+    },
+  );
   testWidgets('a lista de backups mostra o caminho completo do arquivo', (
     tester,
   ) async {
-    final zip = File('${temp.path}/backup-2026.zip')
+    final zip = File('${temp.path}${Platform.pathSeparator}backup-2026.zip')
       ..writeAsStringSync('zip');
     await montar(
       tester,

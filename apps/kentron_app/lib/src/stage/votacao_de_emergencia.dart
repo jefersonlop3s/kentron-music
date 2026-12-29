@@ -16,6 +16,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/envio_udp.dart';
 import 'package:kentron_app/src/stage/ponte_int64.dart';
 
 /// Ninguém presente guarda a cópia da banda: a tela tem frase própria para isto.
@@ -113,6 +114,14 @@ class VotacaoDeEmergencia extends ChangeNotifier {
   final Duration? validadeDoInicio;
 
   RawDatagramSocket? _socket;
+
+  /// No Windows o soquete recusa o datagrama que vem logo depois de outro
+  /// (`send` devolve 0): sem a fila, o voto não saía.
+  late final FilaDeEnvio _envio = FilaDeEnvio(
+    enviar: (bytes, endereco, porta) =>
+        _socket?.send(bytes, endereco, porta) ?? 0,
+    pedirAviso: () => _socket?.writeEventsEnabled = true,
+  );
   bool _fechada = false;
   bool _ouvindo = false;
   bool _autenticada = false;
@@ -195,6 +204,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
       socket.broadcastEnabled = true;
       socket.listen(
         (evento) {
+          if (evento == RawSocketEvent.write) _envio.aoPoderEscrever();
           if (evento != RawSocketEvent.read) return;
           for (
             var datagrama = socket.receive();
@@ -569,6 +579,7 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     _timerColeta = null;
     _timerApuracao = null;
     _timerExpiracaoInicio = null;
+    _envio.limpar();
     _socket?.close();
     _socket = null;
     _pares.clear();
@@ -605,34 +616,21 @@ class VotacaoDeEmergencia extends ChangeNotifier {
     if (id == null || socket == null || _fechada) return;
     final bytes = Uint8List.fromList(<int>[_magia, tipo, ...id, ...payload]);
     if (alvo != null && porta != null) {
-      _enviarBruto(socket, bytes, alvo, porta);
+      _envio.enviar(bytes, alvo, porta);
       return;
     }
     final lista = destinos;
     if (lista != null) {
       for (final (endereco, p) in lista) {
-        _enviarBruto(socket, bytes, endereco, p);
+        _envio.enviar(bytes, endereco, p);
       }
       return;
     }
-    _enviarBruto(socket, bytes, InternetAddress('255.255.255.255'), _porta);
+    _envio.enviar(bytes, InternetAddress('255.255.255.255'), _porta);
   }
 
   void _enviarPara(_ParDeVoto par, int tipo, List<int> payload) =>
       _enviarFrame(tipo, payload, alvo: par.endereco, porta: par.porta);
-
-  void _enviarBruto(
-    RawDatagramSocket socket,
-    Uint8List bytes,
-    InternetAddress endereco,
-    int porta,
-  ) {
-    try {
-      socket.send(bytes, endereco, porta);
-    } on Object {
-      // Sem rota para um destino: os outros seguem.
-    }
-  }
 
   void _aoDatagrama(Datagram datagrama) {
     if (_fechada) return;

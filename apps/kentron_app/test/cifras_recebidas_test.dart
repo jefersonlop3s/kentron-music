@@ -158,7 +158,10 @@ void main() {
         );
         expect(r.destino, DestinoDoRecebido.recusada);
         expect(
-          raiz.listSync().map((e) => e.path.split('/').last).toSet(),
+          raiz
+              .listSync()
+              .map((e) => e.path.split(RegExp(r'[/\\]')).last)
+              .toSet(),
           <String>{'remetente', 'receptor'},
           reason: 'nada foi criado fora da pasta do aparelho',
         );

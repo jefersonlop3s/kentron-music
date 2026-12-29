@@ -40,7 +40,8 @@ void main() {
     final achados = <String>[
       for (final f in Directory('lib').listSync(recursive: true))
         if (f is File && f.path.endsWith('.dart'))
-          for (final a in foraDoApp(f.readAsStringSync())) '${f.path}:$a',
+          for (final a in foraDoApp(f.readAsStringSync()))
+            '${f.path.replaceAll('\\', '/')}:$a',
     ];
     expect(achados, isEmpty);
   });
@@ -56,15 +57,17 @@ void main() {
       // A prévia navegável é o mock da web, não uma tela do app.
       if (f is! File ||
           !f.path.endsWith('.dart') ||
-          f.path.startsWith('lib/src/preview/')) {
+          f.path.replaceAll('\\', '/').startsWith('lib/src/preview/')) {
         continue;
       }
       final codigo = f.readAsStringSync();
       for (final m in pequeno.allMatches(codigo)) {
-        if (double.parse(m[1]!) < 12) achados.add('${f.path}: ${m[0]}');
+        if (double.parse(m[1]!) < 12) {
+          achados.add('${f.path.replaceAll('\\', '/')}: ${m[0]}');
+        }
       }
       for (final m in dourado.allMatches(codigo)) {
-        achados.add('${f.path}: ${m[0]}');
+        achados.add('${f.path.replaceAll('\\', '/')}: ${m[0]}');
       }
     }
     expect(achados, isEmpty);

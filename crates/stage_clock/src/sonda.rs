@@ -115,6 +115,9 @@ pub fn servir(
             {
                 break;
             }
+            // No Windows: um envio anterior bateu numa porta fechada. Aquele par
+            // sumiu; o soquete segue bom.
+            Err(e) if e.kind() == io::ErrorKind::ConnectionReset => continue,
             Err(e) => return Err(e),
         };
         let t2 = relogio.agora_us();
@@ -187,7 +190,10 @@ pub fn medir(
                 Err(e)
                     if matches!(
                         e.kind(),
-                        io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                        io::ErrorKind::WouldBlock
+                            | io::ErrorKind::TimedOut
+                            // Windows: o mestre fechou a porta; não há resposta.
+                            | io::ErrorKind::ConnectionReset
                     ) =>
                 {
                     break;

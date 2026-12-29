@@ -778,7 +778,8 @@ mod tests {
     #[test]
     fn acervo_padrao_e_irmao_da_biblioteca() {
         let p = pasta_padrao_do_acervo("/x/raiz/library".to_owned());
-        assert_eq!(p, "/x/raiz/acervo");
+        // Como caminho: no Windows o separador que o `join` põe é `\\`.
+        assert_eq!(Path::new(&p), Path::new("/x/raiz/acervo"));
     }
 
     #[test]
