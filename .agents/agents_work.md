@@ -44,12 +44,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ### claude/memoria-da-separacao — a separação de stems deixa de derrubar o app no Android
 
-- **Início**: 2026-12-29 13:55 (UTC) · **Última atualização**: 2026-12-29 13:55 (UTC)
+- **Início**: 2026-12-29 13:55 (UTC) · **Última atualização**: 2026-12-29 14:25 (UTC)
 - **Repositórios**: kentron-music
 - **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
 - **Demanda**: o Android encerra o app por falta de memória ao separar stems; pico, tempo e tela acesa. Instalação e medição no celular do dono autorizadas.
 - **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs`, `apps/kentron_app/lib/src/stage/{tela_acesa,audio_import_page,study_page}.dart` e testes; documentos do achado.
-- **Status**: em andamento
+- **Status**: aguardando decisão do dono (commit) — corrigido, medido no celular (pico 1,5 GB, sem encerramento), sem commit no worktree
 - **PRs**: —
 
 ## 🟢 Concluído recentemente
