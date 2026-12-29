@@ -44,6 +44,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### claude/bateria-de-plataformas — o app testado em todas as plataformas
+- **Concluído**: 2026-12-29 03:05 (UTC)
+- **Entregue**: na `main` local (fast-forward até `920f668b`), com push autorizado pelo dono. Web volta a compilar e abrir; o Trecho não perde o ponto; no Windows, votação de emergência, backup e caminhos; macOS release só Apple Silicon.
+- **Provas**: Rust 1277 e Flutter 1959 no Mac; Windows 11 com Rust, app, release e instalador; CT 92/92 em três navegadores; Mac × Windows pela rede. Sem prova em aparelho físico nem audição.
+- **Aberto**: testes de integração que só valem no celular (PENDING). Na VM ficou `C:\kentron-test` e no CT `~/kentron-web-80033d39`. · **PRs**: nenhum.
+
 ### opencode/e016-gaps-produto — ficha de direitos da música e remoção de música só em evento passado
 - **Concluído**: 2026-12-29 00:40 (UTC)
 - **Entregue**: integrado à `main` local por fast-forward em `6355d162` (código/docs) e `5e8bc089` (registro da integração), sem push. **GAP 1:** “O que a banda tocou” ganhou **Completar** e **Editar ficha**; `FichaDeDireitosPage` pergunta autor, ano da música, falecimento, fonte e (recolhida) tradução/adaptação; ficha em `<id>/ficha_direitos.json`, viaja no backup/Desfazer e é avaliada pela regra única do motor (parcial = `Indeterminado`). **GAP 2:** `remover_da_biblioteca` recebe `hoje` (`AAAA-MM-DD`), libera só evento estritamente anterior e grava título e tom nas execuções passadas antes de mover o bundle; evento de hoje/futuro/sem data bloqueia; editar evento passado preserva a referência; Desfazer restaura. Branch `opencode/e016-gaps-produto` e worktree `app-music-wt-e016-gaps` removidos após o merge.
