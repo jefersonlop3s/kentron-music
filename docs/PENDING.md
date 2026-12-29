@@ -1,5 +1,24 @@
 # Pendências · Kentron Music Hub
 
+## Lançamento na Google Play (levantado em 2026-12-29)
+
+- [ ] **Gravação guardada no cache do app, antes da produção.** `anexar_gravacao`
+  guarda o caminho recebido, e no Android o arquivo escolhido fica no cache, que
+  o sistema pode apagar. As 5 gravações do aparelho do dono estão assim. Copiar
+  para a biblioteca ao anexar e migrar as já anexadas.
+- [ ] **Teste fechado exigido pelo Google.** Conta pessoal criada depois de
+  13/11/2023 precisa de teste fechado com 12 pessoas inscritas por 14 dias
+  seguidos antes de pedir produção
+  ([ajuda do Play Console](https://support.google.com/googleplay/android-developer/answer/14151465)).
+  A faixa interna, onde está a alpha, não é teste fechado. O dono informou em
+  2026-12-29 que a conta é de julho ou agosto: sendo pessoal e de 2026, o teste
+  vale. Falta confirmar no Play Console se a conta é pessoal ou de organização.
+- [ ] **Ficha da loja velha.** Capturas e descrição são de 2026-12-22, antes do
+  redesenho das telas (E-016) e da partitura.
+- [ ] **CI do GitHub sem passar.** Falha toda semana desde pelo menos 23/11. A de
+  28/12 parou nas referências de documentos (corrigido em 2026-12-29); os passos
+  Flutter e APK só serão vistos no próximo run, depois do push.
+
 ## Testes de plataforma (2026-12-28)
 
 - [ ] **Testes de integração que só valem no celular.** No desktop falham por
@@ -51,10 +70,14 @@
 
 - [x] **Desenhar a notação na tela** e marcar as barras (2026-12-28), com a
   `stand-engraver`. Registro em [CONCLUSION](CONCLUSION.md).
-- [ ] **Desenho da partitura: o que falta.** Não foi visto no celular do dono;
+- [ ] **Desenho da partitura: o que falta.** Visto no celular do dono em 2026-12-29;
   há pausa que encosta em nota e a caixa de marca de ensaio fica justa; a grade
   inteira fica pequena no celular (um compasso ou dois por linha); não há pinça
   para ampliar, só os botões.
+- [ ] **Depois da V1 (decisão do dono, 2026-12-29): dois defeitos do desenho.**
+  A pauta da bateria mostra armadura de clave (o motor grava `fifths` na parte de
+  percussão). Colcheias e semicolcheias saem com bandeirola solta (o MusicXML não
+  tem `beam`; o MuseScore agrupa sozinho, o app não).
 - [ ] **Gerar a partitura de música que já está na biblioteca.** O único caminho
   é "Anexar gravação" e escolher o arquivo de novo.
 - [ ] Gravação trocada na música não apaga a partitura da gravação anterior.

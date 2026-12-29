@@ -1,5 +1,12 @@
 # Changelog
 
+## [release] `0.1.0-alpha.3`: versão preparada (2026-12-29)
+
+- Versão `0.1.0-alpha.3` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 3`. Ainda sem tag e sem envio.
+- **Pacote Android:** os dois roteiros de release limpam também a sobra do build de depuração, que duplicava a biblioteca Rust e reprovava o release na mesma máquina.
+- **CI do GitHub:** duas citações a um `design.md` de fora do repositório reprovavam o verificador de referências no Linux (no macOS casavam com `DESIGN.md`).
+- **Novidades da Google Play:** o texto de cada versão fica em `store/google-play/novidades/<versão>.pt-BR.txt`, e o `play-publish` o envia quando o campo `notes` vem vazio; arquivo ausente, vazio ou com mais de 500 caracteres reprova na CI e antes do envio.
+
 ## [fix] Web, Windows e macOS: defeitos achados ao testar em todas as plataformas (2026-12-28)
 
 - **Web:** o app voltou a compilar para o navegador e a abrir (ficava em branco na partida); as telas Banda e Ajustes deixaram de quebrar.
