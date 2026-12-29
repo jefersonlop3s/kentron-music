@@ -7,7 +7,8 @@
 
 ## [release] `0.1.0-alpha.3`: versão preparada (2026-12-29)
 
-- Versão `0.1.0-alpha.3` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 3`. Ainda sem tag e sem envio.
+- Versão `0.1.0-alpha.3` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 3`. Tag `v0.1.0-alpha.3` em `af35cdb2`, com a correção da gravação no cache.
+- **Envio (2026-12-29):** Release **draft** no GitHub só de Android (run `52451605557`: APK e AAB assinados, com `.sha256`) e AAB na faixa interna da Play como **rascunho** (run `52452986907`, `versionCode 3`). A CI passou inteira (run `52451421952`).
 - **Pacote Android:** os dois roteiros de release limpam também a sobra do build de depuração, que duplicava a biblioteca Rust e reprovava o release na mesma máquina.
 - **CI do GitHub:** duas citações a um `design.md` de fora do repositório reprovavam o verificador de referências no Linux (no macOS casavam com `DESIGN.md`).
 - **Novidades da Google Play:** o texto de cada versão fica em `store/google-play/novidades/<versão>.pt-BR.txt`, e o `play-publish` o envia quando o campo `notes` vem vazio; arquivo ausente, vazio ou com mais de 500 caracteres reprova na CI e antes do envio.

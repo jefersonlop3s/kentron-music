@@ -2,18 +2,22 @@
 
 ## Lançamento na Google Play (levantado em 2026-12-29)
 
-- [ ] **Teste fechado exigido pelo Google.** Conta pessoal criada depois de
-  13/11/2023 precisa de teste fechado com 12 pessoas inscritas por 14 dias
-  seguidos antes de pedir produção
+- [ ] **Liberar o rascunho da faixa interna** (`versionCode 3`) no Play Console,
+  e revisar o Release draft `v0.1.0-alpha.3` no GitHub. Os dois são do dono.
+- [ ] **Teste fechado exigido pelo Google.** A conta é pessoal e de julho ou
+  agosto (informado pelo dono em 2026-12-29): são precisas 12 pessoas inscritas
+  por 14 dias seguidos antes de pedir produção
   ([ajuda do Play Console](https://support.google.com/googleplay/android-developer/answer/14151465)).
-  A faixa interna, onde está a alpha, não é teste fechado. O dono informou em
-  2026-12-29 que a conta é de julho ou agosto: sendo pessoal e de 2026, o teste
-  vale. Falta confirmar no Play Console se a conta é pessoal ou de organização.
+  A faixa interna não conta; o teste é a faixa `alpha` do `play-publish`.
 - [ ] **Ficha da loja velha.** Capturas e descrição são de 2026-12-22, antes do
   redesenho das telas (E-016) e da partitura.
-- [ ] **CI do GitHub sem passar.** Falha toda semana desde pelo menos 23/11. A de
-  28/12 parou nas referências de documentos (corrigido em 2026-12-29); os passos
-  Flutter e APK só serão vistos no próximo run, depois do push.
+- [ ] **Trocar o app do celular do dono pelo da loja apaga os dados.** O
+  instalado é assinado com a chave de depuração; o da Play e o do Release têm
+  outra assinatura e só entram depois de desinstalar. Antes: instalar a alpha.3
+  local por cima (traz as gravações do cache), fazer o Backup para fora do app e
+  restaurar depois. As análises de áudio não vão no Backup.
+- [ ] **Migração das gravações no celular do dono.** Provada em teste e no
+  emulador; no aparelho, com as cinco gravações que estavam no cache, ainda não.
 
 ## Testes de plataforma (2026-12-28)
 
