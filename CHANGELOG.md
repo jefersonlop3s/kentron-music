@@ -2,7 +2,8 @@
 
 ## [release] `0.1.0-alpha.4`: versão preparada (2026-12-29)
 
-- Versão `0.1.0-alpha.4` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 4`. Tag e envio ainda por fazer.
+- Versão `0.1.0-alpha.4` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 4`. Tag `v0.1.0-alpha.4` em `173b4475`.
+- **Envio (2026-12-29):** Release **draft** no GitHub só de Android (run `52548903928`: APK e AAB assinados, com `.sha256`) e AAB na faixa interna da Play como **rascunho** (run `52550554101`, `versionCode 4`). A CI passou inteira (run `52545389205`). O rascunho da alpha.3 saiu da faixa, substituído por este; a `versionCode 2` segue liberada.
 - Desde a alpha.3: a separação de stems deixa de derrubar o app no Android, e o backup leva as gravações por padrão.
 
 ## [fix] A separação de stems deixa de derrubar o app no Android (2026-12-29)
