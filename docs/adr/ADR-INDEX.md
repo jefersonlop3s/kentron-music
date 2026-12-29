@@ -10,13 +10,13 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0003 | Nome do projeto e do produto: Kentron Music Hub | Aceito | 2026-11-19 | kentron-music |
 | ADR-0004 | CI local-first com GitHub Actions como rede de segurança | Aceito | 2026-11-20 | kentron-music |
 | ADR-0005 | Escopo da R1: ChordPro primeiro; MusicXML/ATEX em R1.1 | Rejeitado | 2026-11-20 | kentron-music |
-| ADR-0006 | Song Bundle v1: formato de persistência e primeira dependência externa | Aceito | 2026-11-20 | kentron-music |
+| ADR-0006 | Song Bundle v1: formato de persistência e primeira dependência externa | Aceito, emendado (agenda como relatório de uso; evento passado guarda nome e tom) | 2026-11-20 | kentron-music |
 | ADR-0007 | Ponte Rust ↔ Flutter: mecanismo e alvo do primeiro incremento | Aceito | 2026-11-20 | kentron-music |
 | ADR-0008 | Empacotamento do Rust: Native Assets em vez de Cargokit | Aceito · **emenda 2026-12-06:** Android só arm64+x86_64 (o `ort-sys` não publica armv7); build por `scripts/build-android-apk.sh`, gate `verificar_toolchain.py` — **aceite pelo dono em 2026-12-06** | 2026-11-20 · emenda 2026-12-06 | kentron-music |
 | ADR-0009 | Portão inicial da R1: alpha assistido antes do piloto de culto | Aceito, emendado pela ADR-0010 | 2026-11-21 | kentron-music |
 | ADR-0010 | Piloto automatizado antes do uso ao vivo | Aceito | 2026-11-21 | kentron-music |
 | ADR-0011 | MIR: primeiro incremento da análise de áudio | Aceito | 2026-11-21 | kentron-music |
-| ADR-0012 | Letra: fonte, alinhamento e limites | **Aceito, emendado** (proveniência em dois eixos e extração pelo usuário) | 2026-11-21 | kentron-music |
+| ADR-0012 | Letra: fonte, alinhamento e limites | **Aceito, emendado** (proveniência em dois eixos, extração pelo usuário e ficha de direitos no aparelho) | 2026-11-21 | kentron-music |
 | ADR-0013 | Link de música: referência, playlist e a fronteira do áudio | **Aceito** (forma C; emenda: busca e playlist nas APIs) | 2026-11-22 | kentron-music |
 | ADR-0014 | Análise harmônica pós-extração: tonalidade, baixo e qualidade do acorde | **Aceito** (emenda: ritmo × baixo sem modelo) | 2026-11-22 | kentron-music |
 | ADR-0015 | Alvos desktop (Windows, macOS, Linux) e a tela de palco por URL | **Aceito** | 2026-11-22 | kentron-music |

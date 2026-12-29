@@ -8,7 +8,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use notation_bundle::bundle::{BundleError, Library, Setlist, SetlistId, SongBundle, SongId};
+use notation_bundle::bundle::{
+    BundleError, Execucao, Library, Setlist, SetlistId, SongBundle, SongId,
+};
 use notation_bundle::chord_naming::{Letter, Note};
 use notation_bundle::chordpro::ChordProParser;
 use notation_bundle::harmony::HarmonyEngine;
@@ -95,4 +97,28 @@ fn removing_a_song_in_use_fails_loudly_on_resolution() {
         .expect_err("dangling entry must fail");
     assert_eq!(error.message_key(), "setlist.song.missing");
     assert!(matches!(error, BundleError::MissingSong(_)));
+}
+
+#[test]
+fn detached_entry_keeps_title_and_tom_but_songs_still_refuses_missing_bundle() {
+    let library = Library::new();
+    let mut setlist = Setlist::new(SetlistId::new("domingo").expect("id"), "Domingo")
+        .expect("setlist should build");
+    let id = SongId::new("santo").expect("id should be valid");
+    let solta = Execucao::new(id.clone())
+        .com_titulo_guardado("Santo")
+        .com_tom("G");
+    setlist
+        .push_execucao(&library, solta)
+        .expect("título guardado deixa a execução sem o bundle");
+    assert_eq!(setlist.titulos(&library).expect("títulos"), ["Santo"]);
+    assert!(matches!(
+        setlist.songs(&library),
+        Err(BundleError::MissingSong(_))
+    ));
+    // Sem título guardado continua sendo execução pendurada.
+    assert!(matches!(
+        setlist.push_execucao(&library, Execucao::new(SongId::new("outra").expect("id"))),
+        Err(BundleError::MissingSong(_))
+    ));
 }

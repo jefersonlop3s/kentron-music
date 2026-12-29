@@ -119,11 +119,12 @@ class LibraryPage extends StatefulWidget {
     this.lerAnotacao = lerAnotacaoDaObra,
     this.temPartitura = temPartituraNaBiblioteca,
     this.carregarAgenda = listarAgenda,
-    this.remover = removerDaBiblioteca,
+    this.remover,
     this.desfazer = desfazerRemocao,
     this.apagar = apagarRemovida,
     this.abrirImportarExport,
     this.raiz,
+    this.relogio = agora,
   });
 
   /// Raiz do `ajustes.json`; `null` usa a pasta real do usuário.
@@ -188,14 +189,16 @@ class LibraryPage extends StatefulWidget {
   /// Se a música tem partitura guardada: só então o menu a oferece.
   final TemPartitura temPartitura;
 
-  /// Lê a agenda: música que está em evento não sai. Injetável no teste.
+  /// Lê a agenda: música que está em evento que ainda não passou não sai.
+  /// Evento passado guarda nome e tom no núcleo antes de a obra sair. Injetável
+  /// no teste.
   final Future<List<EventoAgenda>> Function({required String baseDir})
   carregarAgenda;
 
   /// Remover em dois tempos (E-016 F0.7): [remover] tira a obra da lista e guarda a
   /// pasta; [desfazer] a traz de volta; [apagar] a apaga, quando o aviso fecha.
-  /// Injetáveis no teste.
-  final Future<void> Function({required String baseDir, required String id})
+  /// Injetáveis no teste; `null` chama o núcleo com a data de [relogio].
+  final Future<void> Function({required String baseDir, required String id})?
   remover;
   final Future<void> Function({required String baseDir, required String id})
   desfazer;
@@ -204,6 +207,9 @@ class LibraryPage extends StatefulWidget {
 
   /// Abre o importador do export `.xlsx`; `null` usa a tela real.
   final Widget Function()? abrirImportarExport;
+
+  /// Hoje: só evento anterior a este dia deixa a música sair da biblioteca.
+  final DateTime Function() relogio;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -575,9 +581,7 @@ class _LibraryPageState extends State<LibraryPage> {
               key: const Key('derivada-criar'),
               onPressed: () {
                 if (titulo.text.trim().isEmpty || idioma.text.trim().isEmpty) {
-                  setDialogo(
-                    () => erro = l10n.obraNovaVersaoIdiomaObrigatorio,
-                  );
+                  setDialogo(() => erro = l10n.obraNovaVersaoIdiomaObrigatorio);
                   return;
                 }
                 Navigator.of(dialogo).pop(true);
@@ -764,15 +768,21 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  /// Os eventos que usam a música, do próximo em diante. Sem ler a agenda, quem
-  /// decide é o núcleo, que também recusa.
+  /// Os eventos que usam a música e ainda não passaram. Evento passado deixa a
+  /// música sair: o núcleo guarda nome e tom antes de removê-la. Sem ler a
+  /// agenda, quem decide é o núcleo, que também recusa.
   Future<List<EventoAgenda>> _eventosCom(String id) async {
     try {
+      final agora = widget.relogio();
+      final hoje = dataIso(agora);
       final agenda = await widget.carregarAgenda(baseDir: bibliotecaDir());
-      return AgendaEmOrdem(
-        agenda.where((e) => e.execucoes.any((x) => x.songId == id)),
-        agora(),
-      ).todos;
+      final futuros = agenda
+          .where((e) => e.execucoes.any((x) => x.songId == id))
+          .where((e) {
+            final dia = diaDoEvento(e);
+            return dia == null || dataIso(dia).compareTo(hoje) >= 0;
+          });
+      return AgendaEmOrdem(futuros, agora).todos;
     } on Object {
       return const <EventoAgenda>[];
     }
@@ -856,7 +866,16 @@ class _LibraryPageState extends State<LibraryPage> {
     final esperar = MediaQuery.accessibleNavigationOf(context);
     final base = bibliotecaDir();
     try {
-      await widget.remover(baseDir: base, id: id);
+      final remover = widget.remover;
+      if (remover != null) {
+        await remover(baseDir: base, id: id);
+      } else {
+        await removerDaBiblioteca(
+          baseDir: base,
+          id: id,
+          hoje: dataIso(widget.relogio()),
+        );
+      }
     } on Object catch (e) {
       avisarErro(avisos, l10n.comumNaoDeuCerto, e);
       return;
@@ -888,10 +907,7 @@ class _LibraryPageState extends State<LibraryPage> {
         content: Text(l10n.bibliotecaRemovida(nome)),
         duration: _prazoDoAviso,
         persist: esperar,
-        action: SnackBarAction(
-          label: l10n.comumDesfazer,
-          onPressed: desfazer,
-        ),
+        action: SnackBarAction(label: l10n.comumDesfazer, onPressed: desfazer),
       ),
     );
     if (await aviso.closed == SnackBarClosedReason.action) return;
@@ -1078,9 +1094,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
               FilterChip(
                 key: const Key('biblioteca-filtrar'),
-                label: Text(
-                  resumo.isEmpty ? l10n.bibliotecaFiltrar : resumo,
-                ),
+                label: Text(resumo.isEmpty ? l10n.bibliotecaFiltrar : resumo),
                 selected: resumo.isNotEmpty,
                 onSelected: (_) => _abrirFiltros(),
               ),
@@ -1447,10 +1461,7 @@ class _LibraryPageState extends State<LibraryPage> {
     final bpm = musica.bpm?.round().toString();
     final detalhes = <String>[
       ?musica.artist ?? musica.interprete,
-      if (!comColunas) ...<String>[
-        ?musica.key,
-        if (bpm != null) '$bpm BPM',
-      ],
+      if (!comColunas) ...<String>[?musica.key, if (bpm != null) '$bpm BPM'],
       ?musica.time,
     ].where((parte) => parte.trim().isNotEmpty).join(' · ');
 

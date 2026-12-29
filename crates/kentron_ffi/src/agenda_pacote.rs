@@ -1131,46 +1131,61 @@ pub fn tabela(base_dir: &Path, evento_id: &str) -> Result<TabelaMontada, String>
         .iter()
         .find(|agenda| agenda.id().as_str() == evento_id)
         .ok_or_else(|| format!("evento não encontrado na agenda: {evento_id:?}"))?;
-    let obras = agenda
-        .songs(&library)
-        .map_err(|erro| format!("agenda {evento_id}: {erro}"))?;
     let linhas = agenda
         .entries()
         .iter()
-        .zip(obras)
         .enumerate()
-        .map(|(indice, (execucao, bundle))| {
-            let metadados = &bundle.song().metadata;
+        .map(|(indice, execucao)| {
+            let bundle = library.get(execucao.song());
+            let titulo = match bundle {
+                Some(bundle) => bundle.title().to_owned(),
+                None => execucao
+                    .titulo_guardado()
+                    .ok_or_else(|| {
+                        format!(
+                            "agenda {evento_id}: obra {} fora da biblioteca e sem título guardado",
+                            execucao.song()
+                        )
+                    })?
+                    .to_owned(),
+            };
+            let metadados = bundle.map(|bundle| &bundle.song().metadata);
             let pegar = |chave: &str| {
                 metadados
-                    .get(chave)
+                    .and_then(|metadados| metadados.get(chave))
                     .map(|valor| valor.trim().to_owned())
                     .filter(|valor| !valor.is_empty())
             };
-            let tem_gravacao = bundle
-                .versao()
-                .gravacao()
-                .is_some_and(|gravacao| Path::new(gravacao.caminho()).is_file());
-            LinhaMontada {
-                indice: indice + 1,
-                song_id: execucao.song().as_str().to_owned(),
-                titulo: bundle.title().to_owned(),
-                artista: bundle.artist().map(str::to_owned),
-                versao: execucao.versao().map(str::to_owned),
-                tom: execucao.tom().map(str::to_owned),
-                tom_original: bundle.key().map(str::to_owned),
-                tem_cifra: base_dir
+            let tem_gravacao = bundle.is_some_and(|bundle| {
+                bundle
+                    .versao()
+                    .gravacao()
+                    .is_some_and(|gravacao| Path::new(gravacao.caminho()).is_file())
+            });
+            let tem_cifra = bundle.is_some()
+                && base_dir
                     .join(execucao.song().as_str())
                     .join(bundle_store::SONG_FILE)
-                    .is_file(),
+                    .is_file();
+            Ok(LinhaMontada {
+                indice: indice + 1,
+                song_id: execucao.song().as_str().to_owned(),
+                titulo,
+                artista: bundle.and_then(|bundle| bundle.artist().map(str::to_owned)),
+                versao: execucao.versao().map(str::to_owned),
+                tom: execucao.tom().map(str::to_owned),
+                tom_original: bundle
+                    .and_then(|bundle| bundle.key().map(str::to_owned))
+                    .or_else(|| execucao.tom().map(str::to_owned)),
+                tem_cifra,
                 tem_gravacao,
                 youtube: pegar("audio_youtube"),
                 deezer: pegar("audio_deezer"),
                 spotify: pegar("audio_spotify"),
                 gravacao: pegar("audio_gravacao"),
-            }
+            })
         })
-        .collect();
+        .collect::<Result<Vec<_>, String>>()?;
     Ok(TabelaMontada {
         evento_id: agenda.id().as_str().to_owned(),
         evento_nome: agenda.name().to_owned(),

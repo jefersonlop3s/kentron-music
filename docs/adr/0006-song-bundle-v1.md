@@ -75,3 +75,13 @@ O Song Bundle v1 é um **diretório** com um manifesto versionado:
 - [Plano de execução v2.6](../plans/plano-mestre-v2.6.md), seção 3 (R1-A) e tabela de riscos.
 - [Pendências](../PENDING.md), seção R1 (persistência local).
 - `crates/notation_bundle/src/chordpro.rs` (modelo `Song`) e `crates/notation_bundle/src/lib.rs` (layout declarado).
+
+## Emenda · Evento passado guarda nome e tom da música removida (2026-12-29)
+
+Decisão do dono ao resolver o GAP de produto do E-016 (branch `opencode/e016-gaps-produto`).
+
+- A execução da agenda ganha `titulo` guardado no JSON (`ExecucaoFile`; campo aditivo, `schema_version` continua 3) quando a obra sai da biblioteca; o evento deixa de depender do bundle.
+- `remover_da_biblioteca` só libera evento **estritamente anterior** à data de hoje informada pelo chamador (`hoje` `AAAA-MM-DD`); evento de hoje, futuro ou sem data bloqueia e é nomeado no erro. Sem a data do chamador, tudo bloqueia.
+- Antes de mover a pasta para `.removidas`, o núcleo grava em cada evento passado que cita a obra o título guardado e o tom: o tom declarado no evento é preservado; quando não há, entra o tom original da cifra (`{key}`). A agenda continua legível, o histórico de uso continua contando a obra e a tabela do evento mostra nome e tom; a cifra fica indisponível (`tem_cifra = false`).
+- Editar um evento passado com obra removida preserva o título e o tom guardados; **Desfazer** devolve o bundle e a agenda volta a ler o título do bundle.
+- Gerar **pacote de agenda** de evento passado com obra removida continua erro explícito: não há cifra para viajar no `.zip`. O evento local não quebra.

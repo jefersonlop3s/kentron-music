@@ -377,3 +377,11 @@ número maior de chunks/allocations do ORT; o RSS do processo permaneceu
 memória no processo), então o pico de uma chamada longa é o número a guardar.
 O teste no físico foi limpo (dados removidos, APK regular reinstalado com
 `firstInstallTime` preservado, app na Biblioteca); o emulador foi desligado.
+
+## Validação do dono (2026-12-28)
+
+O dono confirmou que já fez e que "funcionou muito bem" o download de 699 MB
+pelo botão no aparelho, o timestamp em voz cantada e o gate vocal/instrumental
+em repertório maior. Registro qualitativo de uso real, sem números novos de
+tempo/erro anexados a esta nota; o gabarito anotado e os portões F0–F3 do E-008
+seguem abertos.

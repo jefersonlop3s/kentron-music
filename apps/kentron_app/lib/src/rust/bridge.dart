@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `acidentes_do_resumo`, `agrupar_em`, `andamento_escolhido`, `apagar_pasta`, `arquivo_cohere_por_nome`, `arquivos_cohere`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `cohere_faltando`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `instalar_arquivo_cohere`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `notas_para_a_cifra`, `opts_com_grafia`, `opts_da_gravacao`, `origem_da_terca`, `ouvir_sem_bateria`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `remover_modelo_cohere`, `resumo_de_analise`, `resumo_de_partitura`, `rever_resumo`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `transcrever_cohere_em`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `acidentes_do_resumo`, `agrupar_em`, `andamento_escolhido`, `apagar_pasta`, `arquivo_cohere_por_nome`, `arquivos_cohere`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `cohere_faltando`, `com_time`, `compor_titulo`, `conferir_arquivo_cohere`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `e_a_pasta_das_removidas`, `evento_anterior_a`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `idioma_cohere`, `indice_atual`, `instalar_arquivo_cohere`, `key_note`, `ler_agendas`, `limpar_mixdowns`, `lufs_do_arquivo`, `material_publico`, `metadado_em_linha`, `misturar_previa`, `notas_para_a_cifra`, `opts_com_grafia`, `opts_da_gravacao`, `origem_da_terca`, `ouvir_sem_bateria`, `palavras_da_transcricao`, `pasta_do_modelo_cohere`, `promover_pesos`, `remover_modelo_cohere`, `resumo_de_analise`, `resumo_de_partitura`, `rever_resumo`, `rms_das_amostras`, `separar_com_separador_com_progresso`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `transcrever_cohere_em`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
@@ -537,12 +537,16 @@ Future<List<SongSummary>> listarBiblioteca({required String baseDir}) =>
 
 /// Tira uma obra da biblioteca, **com volta** (E-016 F0.7).
 ///
-/// A pasta inteira (cifra, histórico, anotação e o vínculo da gravação) passa para
-/// `.removidas/<id>`. Dali, [`desfazer_remocao`] a devolve, e [`apagar_removida`] a
-/// apaga. O que sobrar sai na próxima abertura do app ([`garantir_biblioteca`]).
+/// A pasta inteira (cifra, histórico, anotação, ficha de direitos e o vínculo da
+/// gravação) passa para `.removidas/<id>`. Dali, [`desfazer_remocao`] a devolve, e
+/// [`apagar_removida`] a apaga. O que sobrar sai na próxima abertura do app
+/// ([`garantir_biblioteca`]).
 ///
-/// Recusa a remoção enquanto uma agenda citar a obra: apagar o bundle deixaria
-/// `load_setlists` falhando alto e a agenda inteira ilegível.
+/// Evento que ainda vai acontecer (ou sem data, ou sem `hoje` do chamador) bloqueia
+/// a remoção e é nomeado no erro. Evento **passado** não bloqueia: antes de apagar
+/// da biblioteca, cada execução dele guarda o título e o tom da obra (o tom da
+/// cifra entra quando o evento não declarou um), e a agenda continua legível sem
+/// depender do bundle. A agenda não é reescrita se a obra não estiver nela.
 ///
 /// O índice é gravado **antes** de a pasta sair. Um corte no meio deixa uma pasta
 /// que ninguém lista; na ordem contrária, deixaria um índice que cita uma obra
@@ -551,14 +555,17 @@ Future<List<SongSummary>> listarBiblioteca({required String baseDir}) =>
 /// # Errors
 ///
 /// Devolve erro quando o `id` não serve de nome de arquivo ou não é de uma obra,
-/// quando a obra é usada por um evento, quando o índice não pode ser lido ou
-/// quando a pasta não pode sair do lugar.
+/// quando a obra é usada por evento não passado, quando `hoje` não é uma data
+/// válida, quando o índice/agenda não pode ser lido/gravado ou quando a pasta não
+/// pode sair do lugar.
 Future<void> removerDaBiblioteca({
   required String baseDir,
   required String id,
+  String? hoje,
 }) => RustLib.instance.api.crateBridgeRemoverDaBiblioteca(
   baseDir: baseDir,
   id: id,
+  hoje: hoje,
 );
 
 /// Desfaz a remoção: a pasta volta inteira para o lugar, e a obra, para o índice.
@@ -3595,6 +3602,14 @@ class ObraDoRelatorio {
   /// A ficha resolve domínio público.
   final bool publica;
 
+  /// A ficha foi preenchida pelo usuário no aparelho (editável em “O que a
+  /// banda tocou”).
+  final bool fichaDoUsuario;
+
+  /// A música ainda está na biblioteca; `false` = só permanece no histórico de
+  /// evento passado.
+  final bool naBiblioteca;
+
   const ObraDoRelatorio({
     required this.id,
     required this.titulo,
@@ -3603,6 +3618,8 @@ class ObraDoRelatorio {
     required this.datas,
     this.veredito,
     required this.publica,
+    required this.fichaDoUsuario,
+    required this.naBiblioteca,
   });
 
   @override
@@ -3613,7 +3630,9 @@ class ObraDoRelatorio {
       versoes.hashCode ^
       datas.hashCode ^
       veredito.hashCode ^
-      publica.hashCode;
+      publica.hashCode ^
+      fichaDoUsuario.hashCode ^
+      naBiblioteca.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3626,7 +3645,9 @@ class ObraDoRelatorio {
           versoes == other.versoes &&
           datas == other.datas &&
           veredito == other.veredito &&
-          publica == other.publica;
+          publica == other.publica &&
+          fichaDoUsuario == other.fichaDoUsuario &&
+          naBiblioteca == other.naBiblioteca;
 }
 
 /// Uma obra do backup que o app não abriria, e o que o núcleo disse ao tentar.

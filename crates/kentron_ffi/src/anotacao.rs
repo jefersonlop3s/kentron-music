@@ -448,7 +448,7 @@ mod tests {
 
         // Remover a obra leva a anotação junto, e ela some quando o prazo de
         // desfazer acaba.
-        remover_da_biblioteca(s.base(), "obra-a".into()).expect("remover");
+        remover_da_biblioteca(s.base(), "obra-a".into(), None).expect("remover");
         assert!(!s.0.join("obra-a").exists());
         assert!(ler_anotacao_da_obra(s.base(), "obra-a".into()).is_err());
         apagar_removida(s.base(), "obra-a".into()).expect("apagar");

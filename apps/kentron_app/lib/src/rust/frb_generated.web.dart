@@ -14,6 +14,7 @@ import 'comunidade.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'desenho_da_partitura.dart';
+import 'ficha_direitos.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 import 'partitura_da_obra.dart';
@@ -306,6 +307,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConfrontoResumo dco_decode_box_autoadd_confronto_resumo(dynamic raw);
 
   @protected
+  DadosDaFichaDeDireitos dco_decode_box_autoadd_dados_da_ficha_de_direitos(
+    dynamic raw,
+  );
+
+  @protected
   EstimativaResumo dco_decode_box_autoadd_estimativa_resumo(dynamic raw);
 
   @protected
@@ -408,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Dados dco_decode_dados(dynamic raw);
 
   @protected
+  DadosDaFichaDeDireitos dco_decode_dados_da_ficha_de_direitos(dynamic raw);
+
+  @protected
   DadosDaObra dco_decode_dados_da_obra(dynamic raw);
 
   @protected
@@ -454,6 +463,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_64(dynamic raw);
+
+  @protected
+  FichaDeDireitos dco_decode_ficha_de_direitos(dynamic raw);
 
   @protected
   Formacao dco_decode_formacao(dynamic raw);
@@ -1228,6 +1240,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DadosDaFichaDeDireitos sse_decode_box_autoadd_dados_da_ficha_de_direitos(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   EstimativaResumo sse_decode_box_autoadd_estimativa_resumo(
     SseDeserializer deserializer,
   );
@@ -1350,6 +1367,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Dados sse_decode_dados(SseDeserializer deserializer);
 
   @protected
+  DadosDaFichaDeDireitos sse_decode_dados_da_ficha_de_direitos(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DadosDaObra sse_decode_dados_da_obra(SseDeserializer deserializer);
 
   @protected
@@ -1400,6 +1422,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  FichaDeDireitos sse_decode_ficha_de_direitos(SseDeserializer deserializer);
 
   @protected
   Formacao sse_decode_formacao(SseDeserializer deserializer);
@@ -2364,6 +2389,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_dados_da_ficha_de_direitos(
+    DadosDaFichaDeDireitos self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_estimativa_resumo(
     EstimativaResumo self,
     SseSerializer serializer,
@@ -2523,6 +2554,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_dados(Dados self, SseSerializer serializer);
 
   @protected
+  void sse_encode_dados_da_ficha_de_direitos(
+    DadosDaFichaDeDireitos self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_dados_da_obra(DadosDaObra self, SseSerializer serializer);
 
   @protected
@@ -2593,6 +2630,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ficha_de_direitos(
+    FichaDeDireitos self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_formacao(Formacao self, SseSerializer serializer);

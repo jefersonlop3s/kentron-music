@@ -97,6 +97,7 @@ void main() {
     })?
     ler,
     List<EventoAgenda> agenda = const <EventoAgenda>[],
+    DateTime Function()? relogio,
     Size tela = const Size(390, 844),
   }) async {
     tester.view.physicalSize = tela;
@@ -115,6 +116,7 @@ void main() {
           remover: nucleo.remover,
           desfazer: nucleo.desfazer,
           apagar: nucleo.apagar,
+          relogio: relogio ?? () => DateTime(2026, 12, 29, 10),
         ),
       ),
     );
@@ -292,7 +294,7 @@ void main() {
         ler: ({required String baseDir, required String id}) async =>
             _anotacao('Entrada suave'),
         agenda: <EventoAgenda>[
-          _evento('Culto da manhã', '2026-01-04', 'santo'),
+          _evento('Culto da manhã', '2999-01-04', 'santo'),
           _evento('Ensaio', null, 'vento'),
         ],
       );
@@ -319,9 +321,9 @@ void main() {
       await montar(
         tester,
         agenda: <EventoAgenda>[
-          _evento('Vigília', '2020-12-31', 'santo'),
           _evento('Culto', '2999-01-04', 'santo'),
-          _evento('Ensaio', null, 'santo'),
+          _evento('Ensaio', '2999-02-04', 'santo'),
+          _evento('Sem data', null, 'santo'),
         ],
       );
       await tocarRemover(tester, 'santo');
@@ -332,6 +334,31 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(nucleo.aEspera, isEmpty);
+    });
+
+    testWidgets('evento passado não bloqueia: remove e deixa o histórico', (
+      tester,
+    ) async {
+      await montar(
+        tester,
+        agenda: <EventoAgenda>[_evento('Culto passado', '2026-01-04', 'santo')],
+      );
+      await tocarRemover(tester, 'santo');
+      expect(find.byKey(const Key('biblioteca-em-evento')), findsNothing);
+      expect(nucleo.aEspera, <String>['santo']);
+      expect(aviso('santo'), findsOneWidget);
+    });
+
+    testWidgets('evento de hoje ainda bloqueia', (tester) async {
+      await montar(
+        tester,
+        agenda: <EventoAgenda>[_evento('Culto de hoje', '2026-12-29', 'santo')],
+      );
+      await tocarRemover(tester, 'santo');
+      expect(find.byKey(const Key('biblioteca-em-evento')), findsOneWidget);
+      expect(find.textContaining('Culto de hoje'), findsOneWidget);
+      expect(nucleo.aEspera, isEmpty);
     });
   });
 

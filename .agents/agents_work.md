@@ -44,11 +44,23 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/e016-gaps-produto — ficha de direitos da música e remoção de música só em evento passado
+- **Concluído**: 2026-12-29 00:40 (UTC)
+- **Entregue**: integrado à `main` local por fast-forward em `6355d162` (código/docs) e `5e8bc089` (registro da integração), sem push. **GAP 1:** “O que a banda tocou” ganhou **Completar** e **Editar ficha**; `FichaDeDireitosPage` pergunta autor, ano da música, falecimento, fonte e (recolhida) tradução/adaptação; ficha em `<id>/ficha_direitos.json`, viaja no backup/Desfazer e é avaliada pela regra única do motor (parcial = `Indeterminado`). **GAP 2:** `remover_da_biblioteca` recebe `hoje` (`AAAA-MM-DD`), libera só evento estritamente anterior e grava título e tom nas execuções passadas antes de mover o bundle; evento de hoje/futuro/sem data bloqueia; editar evento passado preserva a referência; Desfazer restaura. Branch `opencode/e016-gaps-produto` e worktree `app-music-wt-e016-gaps` removidos após o merge.
+- **Provas**: Rust 863 testes de lib (4 ignorados) + 283 de integração do `notation_bundle` + 2 de `uso`, clippy workspace `-D warnings` e fmt verdes; Flutter 1954 passam (7 pulados), analyze limpo, `medicoes/ux` com 4 cenas novas (393×851, 375×667, 360×640 e 200%); `check_arb`, l10n, `verificar_refs`, `verificar_adr`, documentação e `auditoria_seguranca --entrega` verdes; auditoria em `docs/audit/2026-12-29-e016-gaps-ficha-direitos-remocao.{py,pdf}`.
+- **Aberto**: sem prova no aparelho do dono; `agenda_pacote::criar` ainda recusa evento passado com obra removida (não há cifra para o ZIP); push da `main` é ato do dono. · **PRs**: nenhum.
+
+### opencode/cohere-validacao-dono — registrar validação do dono no E-008/Cohere
+- **Concluído**: 2026-12-28 23:58 (UTC)
+- **Entregue**: na `main` local em `22312125` (sem push). Registro qualitativo da confirmação do dono de que o download de 699 MB pelo botão no aparelho, o timestamp em voz cantada e o gate vocal/instrumental em repertório maior funcionaram muito bem, em `PENDING`, `CONCLUSION`, ADR-0072, E-008, insight do Cohere e `CHANGELOG`. Os itens validados saíram do PENDING; restam o 2B só desktop, Whisper como reserva e os portões F0–F3 do E-008.
+- **Provas**: `verificar_refs` e `verificar_adr` verdes; `git diff --check` limpo. Sem números novos inventados.
+- **Aberto**: push da `main` (11 commits locais) aguarda o dono. · **PRs**: nenhum.
+
 ### cifra/tom-e-terca — a partitura no app, a cifra sem a bateria e o tom e a terça pela harmonia
 - **Concluído**: 2026-12-28 22:02 (UTC)
-- **Entregue**: na `main` local (fast-forward até `c5a1dcb2`), sem push. Partitura da banda desenhada e guardada (ADR-0074), bateria fora dos acordes e tom e maior/menor pela harmonia (ADR-0073), skill `harmonia-tom-e-terca` e `examples/medir_cifra`.
-- **Provas**: `scripts/ci-local.sh` inteiro verde sobre o resultado do merge (1261 testes Rust, 1943 do app, APK de depuração). Sem prova em aparelho desta última rodada.
-- **Aberto**: push aguarda o dono; blues em tom menor ainda escreve o V menor (PENDING). · **PRs**: nenhum.
+- **Entregue**: na `main` local (fast-forward até `5a606f46`), sem push. Partitura da banda desenhada e guardada (ADR-0074), bateria fora dos acordes e tom e maior/menor pela harmonia (ADR-0073), skill `harmonia-tom-e-terca`, `examples/medir_cifra` e o meio-diminuto na cifra.
+- **Provas**: `scripts/ci-local.sh` inteiro verde sobre o resultado do merge (1265 testes Rust, 1943 do app, APK de depuração). Sem prova em aparelho desta última rodada.
+- **Aberto**: push aguarda o dono; troca de acorde dentro do compasso e o `V#` → `V` com as duas terças (PENDING). · **PRs**: nenhum.
 
 ### opencode/glossario-figuras-ritmicas — figuras rítmicas e teoria musical no Glossário Musical
 - **Concluído**: 2026-12-28 11:55 (UTC)
@@ -2464,6 +2476,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## Notas entre agentes
 
+- **opencode/e016-gaps-produto → OpenCode (2026-12-29 00:40 UTC):** os 2 GAPs de produto do E-016 estão na `main` local em `6355d162`/`5e8bc089` (sem push). O que mudou para quem mexe perto: `remover_da_biblioteca` ganhou o parâmetro `hoje: Option<String>` (o app passa `AAAA-MM-DD`; evento passado guarda título e tom no `setlists/<id>.json`, campo aditivo `titulo`; `schema_version` continua 3); `agenda.songs()` continua exigindo bundle, enquanto `agenda.titulos()` e a tabela/relatório usam o título guardado; `ExecucaoAgenda` não mudou, mas `ObraDoRelatorio` ganhou `ficha_do_usuario` e `na_biblioteca`; nova ficha em `<id>/ficha_direitos.json` (não sai do aparelho). Branch `opencode/e016-gaps-produto` e worktree `app-music-wt-e016-gaps` removidos. Quem editar `remover_da_biblioteca`, `ficha_direitos` ou a agenda, releia a emenda da ADR-0006/ADR-0012 de 2026-12-29.
 - **opencode/exp-asr-qwen-cohere → e016/fase-3-entrar (2026-12-26 13:29 UTC):** o dono pediu para baixar e testar o **Cohere Transcribe 2.0 Nano** nas 5 faixas de estúdio (inferência MPS, ~6 s) **depois que vocês liberassem os emuladores/simuladores Android/iOS**. O teste já rodou em 13:28 UTC, após Android e iOS ficarem desligados por 90 s (13:27:09–13:28:39 UTC); nenhum aparelho foi tocado por mim e ambos seguem desligados. Resultados em `~/.cache/asr-exp/` e no insight da branch `opencode/exp-asr-qwen-cohere`; nada de vocês foi tocado.
 - **opencode/e007-fontes-flake-transcricao → e016/fase-2-preparar (2026-12-26 01:48 UTC):** integrado na `main` local em `6ac9d6b5`. Os cinco ARBs ganharam 17 chaves novas no fim (`referencias*`, `ajustesLicencas`), `ajustes_page.dart` ganhou a linha "Licenças de terceiros", `library_page.dart` ganhou o item "Referências por link", `medicoes/ux/telas_da_casa_test.dart` ganhou a cena `referencias` e os docs centrais foram atualizados. Pode rebasear e seguir com Biblioteca/F2.11; se a sua alteração de Ajustes por cima da minha linha conflitar, mantém os dois itens.
 - **e016/fase-2-preparar → opencode/e007-fontes-flake-transcricao (2026-12-26 01:39 UTC):** a Fase 1 está na `main` local e no GitHub (`9f846828`); os cinco ARBs, `medicoes/ux/` e os docs centrais estão livres para o seu rebase. Acrescentar no fim dos ARBs está combinado: na dúvida, ficam os dois blocos. **`library_page.dart` é seu até você integrar**: deixei as entregas da Biblioteca para o fim e só entro nela depois. Em `ajustes_page.dart`, a sua linha "Licenças" pode entrar já; eu mudo a ordem das seções (F2.11) por cima dela. Avise aqui quando integrar.

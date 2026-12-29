@@ -6,6 +6,7 @@ import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/convite_da_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/ficha_de_direitos_page.dart';
 import 'package:kentron_app/src/stage/ordem_da_agenda.dart';
 import 'package:kentron_app/src/stage/uso_dos_stems.dart' show diasDesde;
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +25,14 @@ typedef CarregarRelatorio =
 
 /// De quanto tempo para cá o relatório conta.
 enum PeriodoDeUso { trintaDias, tresMeses, tudo }
+
+/// Abre a ficha de direitos de uma música; `null` usa a tela real.
+typedef AbrirFichaDeDireitos =
+    Widget Function({
+      required String baseDir,
+      required String id,
+      required String titulo,
+    });
 
 /// Uma música no período: quantas vezes a banda tocou e quando foi a última.
 typedef MusicaTocada = ({
@@ -86,6 +95,7 @@ class UsoPage extends StatefulWidget {
     this.carregarBiblioteca = listarObrasDaBiblioteca,
     this.compartilhar = enviarPeloSistema,
     this.relogio = DateTime.now,
+    this.fichaPagina,
   });
 
   /// Diretório base da biblioteca e da agenda. Default: o do app.
@@ -102,6 +112,9 @@ class UsoPage extends StatefulWidget {
 
   /// Hoje: separa o que passou do que vem, e é o ano do domínio público.
   final DateTime Function() relogio;
+
+  /// Tela da ficha de direitos; `null` usa a tela real.
+  final AbrirFichaDeDireitos? fichaPagina;
 
   @override
   State<UsoPage> createState() => _UsoPageState();
@@ -192,6 +205,23 @@ class _UsoPageState extends State<UsoPage> {
     }
   }
 
+  Future<void> _abrirFicha(ObraDoRelatorio obra) async {
+    final abrir = widget.fichaPagina;
+    final salvou = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => abrir != null
+            ? abrir(baseDir: _diretorio, id: obra.id, titulo: obra.titulo)
+            : FichaDeDireitosPage(
+                titulo: obra.titulo,
+                id: obra.id,
+                diretorioBase: _diretorio,
+                relogio: widget.relogio,
+              ),
+      ),
+    );
+    if (salvou == true && mounted) await _recarregar();
+  }
+
   String _nomeDoPeriodo(CoreL10n l10n, PeriodoDeUso periodo) =>
       switch (periodo) {
         PeriodoDeUso.trintaDias => l10n.uso30Dias,
@@ -227,11 +257,7 @@ class _UsoPageState extends State<UsoPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     final tocadas = switch (_relatorio) {
-      final relatorio? => musicasTocadas(
-        relatorio,
-        _periodo,
-        widget.relogio(),
-      ),
+      final relatorio? => musicasTocadas(relatorio, _periodo, widget.relogio()),
       null => const <MusicaTocada>[],
     };
     return Scaffold(
@@ -394,6 +420,16 @@ class _UsoPageState extends State<UsoPage> {
                 if (versao.versao != _versaoNaoDeclarada)
                   Text('${versao.vezes}× ${versao.versao}', style: detalhe),
               Text(obra.veredito ?? l10n.usoSemFicha, style: detalhe),
+              if (obra.fichaDoUsuario && obra.naBiblioteca)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: ValueKey<String>('uso-editar-ficha-${obra.id}'),
+                    style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                    onPressed: () => _abrirFicha(obra),
+                    child: Text(l10n.direitosEditar),
+                  ),
+                ),
             ],
           ],
         ),
@@ -431,13 +467,7 @@ class _UsoPageState extends State<UsoPage> {
           title: Text(obra.titulo),
           subtitle: Text(
             l10n.usoUltimaVez(
-              diaQuePassou(
-                ultima!,
-                idioma,
-                agora: hoje,
-                hoje: '',
-                ontem: '',
-              ),
+              diaQuePassou(ultima!, idioma, agora: hoje, hoje: '', ontem: ''),
             ),
           ),
           trailing: _proximo == null
@@ -461,15 +491,44 @@ class _UsoPageState extends State<UsoPage> {
       trailing: Icon(_semFichaAberta ? Icons.expand_less : Icons.expand_more),
       onTap: () => setState(() => _semFichaAberta = !_semFichaAberta),
     ),
-    if (_semFichaAberta)
-      Text(
-        '${l10n.usoSemFichaExplica}\n\n'
-        '${musicas.map((musica) => musica.obra.titulo).join('\n')}',
-        key: const Key('uso-sem-ficha-lista'),
-        style: KentronType.bodyMd.copyWith(
-          color: KentronColors.onSurfaceVariant,
-          height: 1.6,
+    if (_semFichaAberta) ...<Widget>[
+      Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(
+          l10n.usoSemFichaExplica,
+          style: KentronType.bodyMd.copyWith(
+            color: KentronColors.onSurfaceVariant,
+            height: 1.6,
+          ),
         ),
       ),
+      Column(
+        key: const Key('uso-sem-ficha-lista'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (final musica in musicas)
+            ListTile(
+              key: ValueKey<String>('uso-sem-ficha-${musica.obra.id}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(musica.obra.titulo),
+              trailing: musica.obra.naBiblioteca
+                  ? TextButton(
+                      key: ValueKey<String>('uso-completar-${musica.obra.id}'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      onPressed: () => _abrirFicha(musica.obra),
+                      child: Text(l10n.direitosCompletar),
+                    )
+                  : Text(
+                      l10n.usoRemovidaDaBiblioteca,
+                      style: KentronType.bodyMd.copyWith(
+                        color: KentronColors.onSurfaceVariant,
+                      ),
+                    ),
+            ),
+        ],
+      ),
+    ],
   ];
 }

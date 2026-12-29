@@ -991,6 +991,9 @@ pub struct Execucao {
     medley: bool,
     nota_transicao: Option<String>,
     atribuicoes: Vec<Atribuicao>,
+    /// Título guardado quando a obra é removida da biblioteca e o evento passa a
+    /// registrar só o histórico (nome e tom): o evento não depende mais do bundle.
+    titulo_guardado: Option<String>,
 }
 
 /// Compasso `N/D` aceito no modelo: numerador 1–12, denominador 1, 2, 4, 8 ou 16.
@@ -1022,7 +1025,20 @@ impl Execucao {
             medley: false,
             nota_transicao: None,
             atribuicoes: Vec::new(),
+            titulo_guardado: None,
         }
+    }
+
+    /// Guarda o título da obra na execução, para o evento continuar legível
+    /// depois que a música sai da biblioteca (referência histórica).
+    #[must_use]
+    pub fn com_titulo_guardado(mut self, titulo: impl Into<String>) -> Self {
+        let titulo = titulo.into();
+        let titulo = titulo.trim();
+        if !titulo.is_empty() {
+            self.titulo_guardado = Some(titulo.to_owned());
+        }
+        self
     }
 
     /// Declara a versão. Texto vazio é o mesmo que não declarar.
@@ -1110,6 +1126,12 @@ impl Execucao {
     #[must_use]
     pub fn tom(&self) -> Option<&str> {
         self.tom.as_deref()
+    }
+
+    /// Título guardado quando a obra já não está na biblioteca, quando existe.
+    #[must_use]
+    pub fn titulo_guardado(&self) -> Option<&str> {
+        self.titulo_guardado.as_deref()
     }
 
     /// Capotraste declarado, quando existe.
@@ -1535,7 +1557,7 @@ impl Setlist {
         library: &Library,
         execucao: Execucao,
     ) -> Result<(), BundleError> {
-        if library.get(execucao.song()).is_none() {
+        if library.get(execucao.song()).is_none() && execucao.titulo_guardado().is_none() {
             return Err(BundleError::MissingSong(execucao.song().clone()));
         }
         if self
@@ -1547,6 +1569,37 @@ impl Setlist {
         }
         self.entries.push(execucao);
         Ok(())
+    }
+
+    /// Guarda título e tom da obra nas execuções que a citam, para o evento não
+    /// depender mais do bundle (música removida só de eventos passados).
+    ///
+    /// O tom declarado no evento é preservado; quando o evento não declarou tom,
+    /// entra o tom original da cifra. Devolve quantas execuções foram fixadas.
+    pub fn fixar_obra_removida(
+        &mut self,
+        song: &SongId,
+        titulo: &str,
+        tom_original: Option<&str>,
+    ) -> usize {
+        let titulo = titulo.trim();
+        if titulo.is_empty() {
+            return 0;
+        }
+        let mut fixadas = 0;
+        for entrada in &mut self.entries {
+            if entrada.song() != song {
+                continue;
+            }
+            entrada.titulo_guardado = Some(titulo.to_owned());
+            if entrada.tom.is_none() {
+                if let Some(tom) = tom_original.map(str::trim).filter(|t| !t.is_empty()) {
+                    entrada.tom = Some(tom.to_owned());
+                }
+            }
+            fixadas += 1;
+        }
+        fixadas
     }
 
     /// Removes the first occurrence of a song, returning whether it was present.
@@ -1563,7 +1616,8 @@ impl Setlist {
     /// Resolves the entries into songs, in setlist order.
     ///
     /// Fails loudly when an entry points at a song the library no longer holds,
-    /// instead of silently returning a shorter list.
+    /// instead of silently returning a shorter list. Para evento passado com
+    /// título/tom guardados, use [`Self::titulos`].
     pub fn songs<'a>(&'a self, library: &'a Library) -> Result<Vec<&'a SongBundle>, BundleError> {
         self.entries
             .iter()
@@ -1571,6 +1625,22 @@ impl Setlist {
                 library
                     .get(entry.song())
                     .ok_or_else(|| BundleError::MissingSong(entry.song().clone()))
+            })
+            .collect()
+    }
+
+    /// Títulos das execuções, na ordem: do bundle quando a obra está na
+    /// biblioteca; do título guardado quando ela foi removida. Sem nenhum dos
+    /// dois, a agenda é ilegível (erro explícito, nunca salto silencioso).
+    pub fn titulos(&self, library: &Library) -> Result<Vec<String>, BundleError> {
+        self.entries
+            .iter()
+            .map(|entry| match library.get(entry.song()) {
+                Some(bundle) => Ok(bundle.title().to_owned()),
+                None => entry
+                    .titulo_guardado()
+                    .map(str::to_owned)
+                    .ok_or_else(|| BundleError::MissingSong(entry.song().clone())),
             })
             .collect()
     }
@@ -1661,9 +1731,13 @@ pub fn relatorio_de_uso(
     let mut execucoes = 0usize;
     for setlist in setlists {
         for entrada in setlist.entries() {
-            let bundle = library
-                .get(entrada.song())
-                .ok_or_else(|| BundleError::MissingSong(entrada.song().clone()))?;
+            let titulo = match library.get(entrada.song()) {
+                Some(bundle) => bundle.title().to_owned(),
+                None => entrada
+                    .titulo_guardado()
+                    .ok_or_else(|| BundleError::MissingSong(entrada.song().clone()))?
+                    .to_owned(),
+            };
             execucoes += 1;
             let versao = entrada.versao().unwrap_or(VERSAO_NAO_DECLARADA).to_owned();
             match por_obra
@@ -1684,7 +1758,7 @@ pub fn relatorio_de_uso(
                 }
                 None => por_obra.push(ResumoObra {
                     song: entrada.song().clone(),
-                    titulo: bundle.title().to_owned(),
+                    titulo,
                     execucoes: 1,
                     versoes: vec![(versao, 1)],
                     datas: setlist.data().map(str::to_owned).into_iter().collect(),

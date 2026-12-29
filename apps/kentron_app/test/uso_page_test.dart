@@ -21,6 +21,8 @@ ObraDoRelatorio _obra(
   List<String> datas, {
   int semData = 0,
   String? veredito,
+  bool fichaDoUsuario = false,
+  bool naBiblioteca = true,
   List<VersaoDaObra> versoes = const <VersaoDaObra>[],
 }) => ObraDoRelatorio(
   id: id,
@@ -30,6 +32,8 @@ ObraDoRelatorio _obra(
   datas: datas,
   veredito: veredito,
   publica: false,
+  fichaDoUsuario: fichaDoUsuario,
+  naBiblioteca: naBiblioteca,
 );
 
 RelatorioDeUso _relatorio(List<ObraDoRelatorio> obras) => RelatorioDeUso(
@@ -92,6 +96,7 @@ void main() {
     List<EventoAgenda>? agenda,
     Future<List<SongSummary>> Function(String)? biblioteca,
     Future<void> Function(String, Rect?)? compartilhar,
+    AbrirFichaDeDireitos? fichaPagina,
     Size tamanho = const Size(393, 1100),
   }) async {
     tester.view.physicalSize = tamanho;
@@ -105,10 +110,10 @@ void main() {
           carregar: carregar ?? (_, _) async => relatorio ?? _uso,
           carregarAgenda: ({required baseDir}) async =>
               agenda ?? <EventoAgenda>[_proximo],
-          carregarBiblioteca:
-              biblioteca ?? (_) async => const <SongSummary>[],
+          carregarBiblioteca: biblioteca ?? (_) async => const <SongSummary>[],
           compartilhar: compartilhar ?? (_, _) async {},
           relogio: () => _hoje,
+          fichaPagina: fichaPagina,
         ),
       ),
     );
@@ -192,9 +197,97 @@ void main() {
     await tester.ensureVisible(k('uso-sem-ficha'));
     await tester.tap(k('uso-sem-ficha'));
     await tester.pumpAndSettle();
-    final lista = tester.widget<Text>(k('uso-sem-ficha-lista')).data!;
-    expect(lista, contains('Porto do Sul'));
-    expect(lista, isNot(contains('Maré de Terra')));
+    expect(find.byKey(const Key('uso-sem-ficha-lista')), findsOneWidget);
+    expect(k('uso-sem-ficha-porto'), findsOneWidget);
+    expect(k('uso-sem-ficha-rio'), findsOneWidget);
+    expect(k('uso-sem-ficha-mare'), findsNothing);
+    expect(k('uso-completar-porto'), findsOneWidget);
+  });
+
+  testWidgets('Completar abre a ficha e recarrega depois de salvar', (
+    tester,
+  ) async {
+    var cargas = 0;
+    String? recebeuId;
+    String? recebeuTitulo;
+    await abrir(
+      tester,
+      carregar: (_, _) async {
+        cargas++;
+        return _uso;
+      },
+      fichaPagina: ({required baseDir, required id, required titulo}) {
+        recebeuId = id;
+        recebeuTitulo = titulo;
+        return Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const Key('ficha-fake-salvar'),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('salvar'),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    await tester.ensureVisible(k('uso-sem-ficha'));
+    await tester.tap(k('uso-sem-ficha'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(k('uso-completar-porto'));
+    await tester.tap(k('uso-completar-porto'));
+    await tester.pumpAndSettle();
+    expect(recebeuId, 'porto');
+    expect(recebeuTitulo, 'Porto do Sul');
+    expect(cargas, 1);
+    await tester.tap(k('ficha-fake-salvar'));
+    await tester.pumpAndSettle();
+    expect(cargas, 2);
+  });
+
+  testWidgets('música removida fica no histórico e não oferece Completar', (
+    tester,
+  ) async {
+    await abrir(
+      tester,
+      relatorio: _relatorio(<ObraDoRelatorio>[
+        _obra('porto', 'Porto do Sul', <String>[
+          '2026-12-20',
+        ], naBiblioteca: false),
+      ]),
+    );
+    await tester.ensureVisible(k('uso-sem-ficha'));
+    await tester.tap(k('uso-sem-ficha'));
+    await tester.pumpAndSettle();
+    expect(k('uso-sem-ficha-porto'), findsOneWidget);
+    expect(find.text('Removida da biblioteca'), findsOneWidget);
+    expect(k('uso-completar-porto'), findsNothing);
+  });
+
+  testWidgets('ficha preenchida pelo usuário mostra o veredito e Editar', (
+    tester,
+  ) async {
+    await abrir(
+      tester,
+      relatorio: _relatorio(<ObraDoRelatorio>[
+        _obra(
+          'porto',
+          'Porto do Sul',
+          <String>['2026-12-20'],
+          veredito: 'domínio público (vida de Fulano (1900) + 70 anos)',
+          fichaDoUsuario: true,
+        ),
+      ]),
+    );
+    await tester.tap(chaveDeValor('uso-musica-porto'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('domínio público (vida de Fulano (1900) + 70 anos)'),
+      findsOneWidget,
+    );
+    expect(k('uso-editar-ficha-porto'), findsOneWidget);
+    expect(find.text('Sem ficha de direitos'), findsNothing);
   });
 
   testWidgets('paradas há mais tempo, da mais antiga, com a data por extenso', (
@@ -258,10 +351,7 @@ void main() {
 
   testWidgets('compartilha o que está na tela', (tester) async {
     String? mensagem;
-    await abrir(
-      tester,
-      compartilhar: (texto, _) async => mensagem = texto,
-    );
+    await abrir(tester, compartilhar: (texto, _) async => mensagem = texto);
     await tester.tap(k('uso-compartilhar'));
     await tester.pumpAndSettle();
     expect(

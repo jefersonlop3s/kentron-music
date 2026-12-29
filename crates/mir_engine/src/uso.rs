@@ -32,6 +32,11 @@ pub struct ObraClassificada {
     pub datas: Vec<String>,
     /// `None` = sem ficha: o motor não afirma nada sobre esta obra.
     pub veredito: Option<Veredito>,
+    /// A ficha foi preenchida pelo usuário neste aparelho (não pelo corpus).
+    pub ficha_do_usuario: bool,
+    /// A música ainda está na biblioteca; `false` = só sobrou no histórico de
+    /// evento passado (foi removida e não abre mais cifra).
+    pub na_biblioteca: bool,
 }
 
 impl ObraClassificada {
@@ -109,6 +114,8 @@ pub fn classificar(uso: &RelatorioUso, ano_corrente: u16) -> Vec<ObraClassificad
             versoes: resumo.versoes.clone(),
             datas: resumo.datas.clone(),
             veredito: veredito_por_titulo(&resumo.titulo, ano_corrente),
+            ficha_do_usuario: false,
+            na_biblioteca: true,
         })
         .collect()
 }
@@ -183,6 +190,15 @@ pub fn do_diretorio(dir: &Path, ano_corrente: u16) -> Result<RelatorioClassifica
         .map_err(|erro| format!("agendas em {dir:?}: {erro} ({})", erro.message_key()))?;
     let uso = relatorio_de_uso(&agendas, &library)
         .map_err(|erro| format!("relatório: {erro} ({})", erro.message_key()))?;
-    let obras = classificar(&uso, ano_corrente);
+    let mut obras = classificar(&uso, ano_corrente);
+    // A ficha preenchida pelo usuário (ADR-0012) vale para a obra do aparelho e
+    // tem precedência sobre o corpus embutido: é o que o dono conferiu ali.
+    for obra in &mut obras {
+        obra.na_biblioteca = library.iter().any(|bundle| bundle.id().as_str() == obra.id);
+        if let Some(ficha) = crate::ficha_direitos::ler_ficha_direitos(dir, &obra.id)? {
+            obra.veredito = ficha.veredito(&obra.titulo, ano_corrente);
+            obra.ficha_do_usuario = true;
+        }
+    }
     Ok(RelatorioClassificado { uso, obras })
 }

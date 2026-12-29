@@ -46,6 +46,8 @@ Aceites: (a) aberto; (b) atendido no manifesto (a versão vai no `id`); (c) aten
 
 - **2026-12-25 · F1 (parte sem tela) — parâmetro `-tp` preparado, default preservado:** `argumentosDoWhisper`, `transcreverComWhisper` e `repararJanelasDoWhisper` aceitam `temperaturaDePrompt` opcional; `temperaturaDePromptCandidata = 0.4` documenta o melhor braço medido (17 músicas + 3 fora da amostra), mas **não é default** — sem o parâmetro o app continua sem `-tp`, aguardando decisão do dono sobre o padrão (E-008 F0/F1). Valores fora de [0, 1] ou NaN lançam `ArgumentError` antes de montar argv. **Provas:** `transcricao_experimental_test.dart` (sem `-tp` no padrão; `-tp 0.4` quando pedido; recusa de 1,5 e NaN) e suíte Flutter no fechamento. **Segue bloqueado:** modelo/licença/termo e gabarito anotado (F0), separação de fala/interlocutor/outro idioma na métrica (F2), prova Windows/Linux e aceite do termo (F3) — decisões/insumos do dono.
 
+- **2026-12-28 · validação do dono no uso real (Cohere/ADR-0072):** o dono confirmou que já fez e que "funcionou muito bem" o download de 699 MB pelo botão no aparelho, o timestamp em voz cantada e o gate vocal/instrumental em repertório maior. Registro qualitativo; sem números de tempo/erro no repositório. F0–F3 do épico seguem abertos; Whisper permanece como reserva.
+
 ## Encerramento
 
 Fecha quando F0–F3 estiverem entregues ou quando o dono decidir encerrar a transcrição experimental; registros em [CONCLUSION](../CONCLUSION.md) e CHANGELOG.

@@ -166,3 +166,12 @@ Decisão:
 O dono quer **transcrever a letra do áudio** como caminho principal, e a letra fornecida como **opção** para quando a versão muda frases. Está coerente com a decisão já tomada: **a capacidade fica no produto; o ato é declarado como do usuário**; a cifra nasce com escopo privado do grupo. E há um ganho técnico que só aparece agora: **ASR é a única fonte da letra adaptada** — nenhuma fonte oficial tem "Tremenda Graça"; o áudio tem.
 
 
+
+## Emenda · Ficha de direitos preenchida no aparelho (2026-12-29)
+
+Decisão do dono ao resolver o GAP de produto do E-016 (branch `opencode/e016-gaps-produto`).
+
+- **Onde:** “O que a banda tocou” ganha **Completar** em cada música sem ficha e **Editar ficha** na ficha própria. A tela pergunta **autor ou compositor**, **ano da obra**, **ano de falecimento do autor** e **fonte da ficha** (hinário, partitura, edição); em “Se é tradução ou adaptação” pergunta **tradutor ou adaptador**, **ano de falecimento do adaptador** e **obra original**.
+- **Persistência:** um arquivo por obra (`<id>/ficha_direitos.json`, versão 1), ao lado do bundle. Viaja no backup e na pasta guardada para **Desfazer**; nunca sai do aparelho nem entra em pacote de agenda.
+- **Veredito:** continua sendo do motor (`veredito_pd`, Brasil), com a regra que o produziu. Ficha parcial vira `Indeterminado` dizendo o que falta (autor, ano da obra, fonte ou falecimento); ficha vazia apaga o arquivo e volta a `sem ficha`. A ficha preenchida pelo usuário tem precedência sobre o corpus/hinário embutido no relatório.
+- **Limite:** continua não sendo parecer jurídico; a tela diz isso e não inventa licença. Campos como país de publicação ou datas de adaptação além do ano de falecimento continuam fora.
