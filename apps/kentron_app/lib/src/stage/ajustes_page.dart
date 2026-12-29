@@ -755,7 +755,7 @@ class _AjustesPageState extends State<AjustesPage> {
                   _Linha(rotulo: l10n.ajustesNucleo, valor: 'kentron_ffi'),
                   _Linha(
                     rotulo: l10n.ajustesPlataforma,
-                    valor: Platform.operatingSystem,
+                    valor: kIsWeb ? 'web' : Platform.operatingSystem,
                   ),
                   _Linha(rotulo: l10n.ajustesLicenca, valor: 'Apache 2.0'),
                   _Linha(

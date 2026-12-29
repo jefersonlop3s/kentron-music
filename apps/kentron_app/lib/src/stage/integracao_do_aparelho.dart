@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 /// Canal nativo `kentron/nativo`: contatos/calendário no Android (Kotlin em
@@ -24,7 +25,7 @@ class ContatoDoAparelho {
 /// Abre o picker nativo de contato (Android/iOS) e devolve o contato escolhido;
 /// `null` = cancelado. Não lê a agenda de contatos inteira.
 Future<ContatoDoAparelho?> escolherContatoDoAparelho() async {
-  if (!Platform.isAndroid && !Platform.isIOS) {
+  if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
     throw UnsupportedError(
       'contatos do aparelho disponíveis só no Android e no iOS',
     );
@@ -57,7 +58,7 @@ Future<bool> adicionarEventoNoCalendario({
   int? inicioMs,
   int? fimMs,
 }) async {
-  if (!Platform.isAndroid && !Platform.isIOS) {
+  if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
     throw UnsupportedError(
       'calendário do aparelho disponível só no Android e no iOS',
     );
@@ -77,7 +78,7 @@ Future<bool> adicionarEventoNoCalendario({
 /// Android). O texto é buscado por [consumirIcsRecebidoDoAparelho]; isto só
 /// acorda a tela para consumir e importar.
 void ouvirIcsRecebidoDoAparelho(void Function() aoReceber) {
-  if (!Platform.isAndroid) return;
+  if (kIsWeb || !Platform.isAndroid) return;
   canalNativo.setMethodCallHandler((MethodCall call) async {
     if (call.method == 'icsRecebido') aoReceber();
     return null;
@@ -88,7 +89,7 @@ void ouvirIcsRecebidoDoAparelho(void Function() aoReceber) {
 /// (`ACTION_VIEW`/`ACTION_SEND`), se houver; `null` quando nada chegou. O texto
 /// ainda passa pelo validador de marcador do núcleo.
 Future<String?> consumirIcsRecebidoDoAparelho() async {
-  if (!Platform.isAndroid) return null;
+  if (kIsWeb || !Platform.isAndroid) return null;
   try {
     final texto = await canalNativo.invokeMethod<String>('consumirIcsRecebido');
     if (texto == null || texto.trim().isEmpty) return null;

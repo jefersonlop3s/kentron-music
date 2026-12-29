@@ -13,7 +13,6 @@
 //! `docs/insights/2026-12-26-cohere-nano-onnx-masterx-timestamps.md` (5 faixas
 //! de estúdio, métrica contra verdade oficial).
 
-#[cfg(not(target_arch = "wasm32"))]
 use crate::aderencia::PalavraAsr;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::resample::reamostrar;
@@ -22,12 +21,10 @@ use crate::wav::Audio;
 use ort::session::{Session, builder::AutoDevicePolicy};
 #[cfg(not(target_arch = "wasm32"))]
 use ort::value::TensorRef;
-#[cfg(not(target_arch = "wasm32"))]
 use rustfft::{FftPlanner, num_complex::Complex32};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
-#[cfg(not(target_arch = "wasm32"))]
 use std::sync::OnceLock;
 #[cfg(not(target_arch = "wasm32"))]
 use unicode_general_category::{GeneralCategory, get_general_category};

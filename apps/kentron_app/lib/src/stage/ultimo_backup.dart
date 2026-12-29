@@ -7,8 +7,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 typedef UltimoBackup = ({DateTime quando, bool saiu});
 
 /// A pasta dos backups: fica ao lado da biblioteca, na raiz do app.
-String pastaDeBackupsDe(String dirDaBiblioteca) =>
-    '${Directory(dirDaBiblioteca).parent.path}/backups';
+String pastaDeBackupsDe(String dirDaBiblioteca) => kIsWeb
+    // No navegador não há disco, e `Directory.parent` consulta a plataforma.
+    ? '$dirDaBiblioteca/backups'
+    : '${Directory(dirDaBiblioteca).parent.path}/backups';
 
 /// Diz qual foi o último backup que saiu do aparelho. Mora na própria pasta:
 /// apagar os backups apaga também o que se sabe deles.

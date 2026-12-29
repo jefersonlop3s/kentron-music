@@ -11,6 +11,7 @@ library;
 
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
@@ -24,7 +25,7 @@ typedef LeitorDeQr = Future<String?> Function(BuildContext context);
 
 /// Esta plataforma lê QR com a câmera.
 bool get leitorDeQrDisponivel =>
-    Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+    !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
 
 /// O leitor de verdade: uma tela cheia com a câmera.
 Future<String?> lerQrComACamera(BuildContext context) {
@@ -90,7 +91,9 @@ class _TelaDaCameraState extends State<_TelaDaCamera> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      negada ? l10n.bandaLerQrPermissao : l10n.bandaLerQrSemCamera,
+                      negada
+                          ? l10n.bandaLerQrPermissao
+                          : l10n.bandaLerQrSemCamera,
                       textAlign: TextAlign.center,
                       style: KentronType.bodyMd,
                     ),
