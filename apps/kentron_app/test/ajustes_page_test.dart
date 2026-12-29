@@ -306,13 +306,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('0.1.0-alpha.3'),
+      find.text('0.1.0-alpha.4'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
     for (final valor in <String>[
-      '0.1.0-alpha.3',
+      '0.1.0-alpha.4',
       'kentron_ffi',
       Platform.operatingSystem,
       'Apache 2.0',

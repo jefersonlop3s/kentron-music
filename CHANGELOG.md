@@ -1,5 +1,10 @@
 # Changelog
 
+## [release] `0.1.0-alpha.4`: versão preparada (2026-12-29)
+
+- Versão `0.1.0-alpha.4` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 4`. Tag e envio ainda por fazer.
+- Desde a alpha.3: a separação de stems deixa de derrubar o app no Android, e o backup leva as gravações por padrão.
+
 ## [fix] A separação de stems deixa de derrubar o app no Android (2026-12-29)
 
 - O app gastava de 3,4 a 4,8 GB ao carregar o separador, e o Android o encerrava (cinco vezes no dia, no celular de 7,6 GB). Um passo de otimização do ONNX Runtime (`ConstantFolding`) foi desligado: o pico caiu para **1,5 GB** no celular e, no Mac, de 4,37 para 1,83 GiB. Mesmo modelo; num trecho real de 30 s os seis stems diferem no máximo 1 passo em 16 bits.

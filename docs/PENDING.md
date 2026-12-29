@@ -2,8 +2,11 @@
 
 ## Lançamento na Google Play (levantado em 2026-12-29)
 
-- [ ] **Liberar o rascunho da faixa interna** (`versionCode 3`) no Play Console,
-  e revisar o Release draft `v0.1.0-alpha.3` no GitHub. Os dois são do dono.
+- [ ] **Enviar a alpha.4 e liberar o rascunho.** A `0.1.0-alpha.4`
+  (`versionCode 4`) está preparada. O rascunho da alpha.3 (`versionCode 3`) na
+  faixa interna não deve ir a testadores: nela a separação de stems derruba o
+  app. Depois do envio, liberar no Play Console e revisar o Release draft no
+  GitHub; os dois são do dono.
 - [ ] **Teste fechado exigido pelo Google.** A conta é pessoal e de julho ou
   agosto (informado pelo dono em 2026-12-29): são precisas 12 pessoas inscritas
   por 14 dias seguidos antes de pedir produção
