@@ -13,6 +13,10 @@
 
 ## Origem e decisões
 
+**macOS só em Apple Silicon** (dono, 2026-12-28): *"Nunca pretendo lançar versão para
+MacOS x64, apenas séries M"*. O release pede só `arm64`
+(`macos/Runner/Configs/Release.xcconfig`).
+
 Triagem de 2026-12-19: itens 54, 62 e 64 da lista do [PENDING](../PENDING.md). Decisões existentes: ADR-0015 (alvos desktop depois da release R1 — uma emenda do dono é necessária para começar antes), ADR-0018 (presença web aceita quanto ao mecanismo, implementação não iniciada por decisão do dono; seis decisões em aberto) e ADR-0055 (web parcial: `ort` fora do wasm, leitura por URL funcionando, `std::fs` pendente).
 
 ## Fases e dependências

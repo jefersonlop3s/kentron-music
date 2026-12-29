@@ -1,2 +1,5 @@
 #include "../../Flutter/Flutter-Release.xcconfig"
 #include "Warnings.xcconfig"
+// O macOS é só Apple Silicon (dono, 2026-12-28): o release universal pedia
+// x86_64, que o projeto não compila nem vai publicar.
+ARCHS = arm64
