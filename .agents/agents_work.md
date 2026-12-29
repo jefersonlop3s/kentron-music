@@ -44,6 +44,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### claude/alpha-3 — versão `0.1.0-alpha.3` e caminho até a Google Play
+- **Concluído**: 2026-12-29 (UTC)
+- **Entregue**: na `main`, com push autorizado pelo dono: versão alpha.3 (`versionCode 3`), CI sem as duas referências que só quebravam no Linux, release Android que limpa a sobra do debug e `play-publish` que envia o texto de `store/google-play/novidades/`. Tag, rascunho e envio em seguida.
+- **Provas**: no celular do dono (edge 50 neo, release), Estudo, Trecho, sete opções de audição, partitura e palco; dados preservados. Pacotes com 16 KB atendido.
+- **Aberto**: gravações no cache do app, teste fechado da Play e ficha da loja velha (PENDING). · **PRs**: nenhum.
+
 ### claude/bateria-de-plataformas — o app testado em todas as plataformas
 - **Concluído**: 2026-12-29 03:05 (UTC)
 - **Entregue**: na `main` local (fast-forward até `920f668b`), com push autorizado pelo dono. Web volta a compilar e abrir; o Trecho não perde o ponto; no Windows, votação de emergência, backup e caminhos; macOS release só Apple Silicon.
