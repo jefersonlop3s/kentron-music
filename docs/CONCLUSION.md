@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## 2026-12-28 · O app testado em todas as plataformas
+
+Pedido do dono: compilar e *"Realize todos os testes possíveis"* no Android
+emulado, no iOS simulado, no CT Playwright e no Windows 11. Os testes acharam e
+este registro fecha: a web não compilava e abria em branco; Banda e Ajustes
+quebravam na web; o **Trecho** perdia o ponto (no Windows nem repetia, por falha
+do `just_audio_windows` 0.2.4, contornada no motor); no Windows a votação de
+emergência perdia mensagens, o backup não reconhecia a agenda e a tela mostrava o
+caminho no lugar do nome; o macOS release pedia `x86_64`, que o dono não vai
+publicar. Provado também entre o Mac e a VM, pela rede: sessão ao vivo, votação
+de emergência e entrada na banda por convite.
+**Não provado:** aparelho físico, audição, motor com áudio real nos emuladores e
+Cohere (o peso não está nesta máquina).
+
 ## E-016 · Os 2 GAPs de produto: ficha de direitos e remoção em evento passado (2026-12-29)
 
 **Status:** entregue e integrada à `main` local em 2026-12-29; ainda não testada no aparelho.

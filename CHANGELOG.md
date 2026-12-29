@@ -1,5 +1,13 @@
 # Changelog
 
+## [fix] Web, Windows e macOS: defeitos achados ao testar em todas as plataformas (2026-12-28)
+
+- **Web:** o app voltou a compilar para o navegador e a abrir (ficava em branco na partida); as telas Banda e Ajustes deixaram de quebrar.
+- **Windows:** o backup voltou a reconhecer a agenda, a liberação de stems parados apaga as pastas certas e a tela de backup mostra só o nome do arquivo.
+- **Windows:** a votação de emergência da banda funciona; parte das mensagens não saía do computador.
+- **macOS:** só Apple Silicon; a versão de distribuição voltou a compilar.
+- **Trecho (Estudo e Partitura):** marcar o começo ou desfazer o trecho deixou de jogar a gravação para 0:00, e o compasso aceso acompanha o que soa; no Windows o trecho passou a repetir.
+
 ## [feat] Ficha de direitos da música em “O que a banda tocou” (2026-12-29)
 
 - Cada música sem ficha de direitos ganhou “Completar”; a ficha preenchida aparece no veredito e pode ser editada por “Editar ficha”.

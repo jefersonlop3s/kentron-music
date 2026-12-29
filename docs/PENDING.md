@@ -1,5 +1,13 @@
 # Pendências · Kentron Music Hub
 
+## Testes de plataforma (2026-12-28)
+
+- [ ] **Testes de integração que só valem no celular.** No desktop falham por
+  pedir captura de tela, câmera ou a largura do telefone (dicionário,
+  importar/exportar, revisões, partitura, estudo guiado, preparar, entrar); o
+  `app_e2e` grava em caminho relativo e falha no celular. Separar o que é do
+  celular, para a bateria do desktop ficar verde.
+
 ## Partitura da banda no app (2026-12-28)
 
 - [ ] **Tom: três músicas confirmadas ainda saem erradas.** *Faz Chover* (`Bm`,
