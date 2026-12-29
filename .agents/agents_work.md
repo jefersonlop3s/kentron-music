@@ -42,17 +42,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Cuidados herdados desta sessão (Claude)**: dispositivos ficam desligados fora da prova (`scripts/encerrar-dispositivos.sh`; conferir `adb devices` vazio e `xcrun simctl list devices booted` 0); testes de banda com soquete real devem ligar em `127.0.0.1` (flake do pareamento, 2026-12-19/20); applicationId Android `com.kentron.kentron_app`, bundle iOS `com.kentron.kentronApp`; `flutter build ios --simulator` falha por `ort-sys` x86_64 — usar `flutter run -d <udid> --debug --no-resident`; commits só com a identidade do dono, sem menção a Claude/Anthropic; push só com autorização do dono.
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
-### claude/alpha-4 — versão `0.1.0-alpha.4` preparada
-
-- **Início**: 2026-12-29 14:45 (UTC) · **Última atualização**: 2026-12-29 14:55 (UTC)
-- **Repositórios**: kentron-music
-- **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `.claude/worktrees/aguarde-instrucoes-86417f`
-- **Demanda**: preparar a alpha.4 (versão, CHANGELOG, novidades da Play); tag e envio dependem do dono.
-- **Paths sob edição**: manifestos de versão, `Cargo.lock`, `AGENTS.md`, `CHANGELOG.md`, `docs/PENDING.md`, `store/google-play/novidades/`.
-- **Status**: aguardando decisão do dono
-- **PRs**: —
-
 ## 🟢 Concluído recentemente
+
+### claude/alpha-4-envio — versão `0.1.0-alpha.4` enviada
+
+- **Concluído**: 2026-12-29 15:25 (UTC)
+- **Entregue**: na `main`, com push autorizado pelo dono; tag `v0.1.0-alpha.4` em `173b4475`; Release draft só de Android no GitHub e AAB (`versionCode 4`) como rascunho na faixa interna da Play.
+- **Aberto** (do dono): liberar o rascunho no Play Console e revisar o Release draft.
 
 ### claude/memoria-da-separacao — a separação de stems deixa de derrubar o app no Android
 
