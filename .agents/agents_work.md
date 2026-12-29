@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e016-gaps-produto — ficha de direitos da música e remoção de música só em evento passado
+- **Início**: 2026-12-29 00:03 (UTC) · **Última atualização**: 2026-12-29 00:03 (UTC)
+- **Repositórios**: app-music (`main` local; trabalho na branch/worktree apartada porque o dono testa com o Claude) · **Branches**: `opencode/e016-gaps-produto` · **Worktrees**: `app-music-wt-e016-gaps`
+- **Demanda**: dono (2026-12-28): *"Resolva os dois..."* — os 2 GAPs de produto do E-016: tela para completar a ficha de direitos de uma música em “O que a banda tocou” e permitir remover música que só está em evento passado, guardando nome e tom no evento.
+- **Paths sob edição**: `crates/notation_bundle/src/{bundle,bundle_store}.rs`, `crates/mir_engine/src/{uso,ficha_direitos,lib}.rs`, `crates/kentron_ffi/src/{bridge,ficha_direitos,agenda_pacote,frb_generated,lib}.rs`, `apps/kentron_app/lib/src/rust/*`, `apps/kentron_app/lib/src/stage/{uso_page,ficha_de_direitos_page,library_page}.dart`, ARBs pt/en/es/pt_PT/es_ES, testes Rust/Flutter, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, ADRs 0006/0012.
+- **Status**: em andamento — implementar no worktree apartado, sem tocar na `main` em uso pelo dono.
+- **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
