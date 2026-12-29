@@ -1,5 +1,12 @@
 # Changelog
 
+## [fix] A separação de stems deixa de derrubar o app no Android (2026-12-29)
+
+- O app gastava de 3,4 a 4,8 GB ao carregar o separador, e o Android o encerrava (cinco vezes no dia, no celular de 7,6 GB). Um passo de otimização do ONNX Runtime (`ConstantFolding`) foi desligado: o pico caiu para **1,5 GB** no celular e, no Mac, de 4,37 para 1,83 GiB. Mesmo modelo; num trecho real de 30 s os seis stems diferem no máximo 1 passo em 16 bits.
+- O separador usa até 4 threads (eram 2).
+- A tela não apaga enquanto a separação roda, na importação e no Estudo.
+- Medido no motorola edge 50 neo: música de 6 min 51 s separada em 12 min 14 s, 10,0 s por bloco, sem encerramento. A carga do modelo passou de ~12 s para ~22 s, uma vez por música.
+
 ## [feat] O backup leva as gravações por padrão (2026-12-29)
 
 - Músicas, agenda, pessoas e **gravações** vêm marcadas; os stems continuam de fora (ADR-0034, emenda 1). Entra na versão seguinte à alpha.3.

@@ -88,6 +88,19 @@ void main() {
     expect(pedidos, <Object?>[true, false, true, false]);
   }, variant: comCanal);
 
+  testWidgets('um trabalho longo segura a tela, e soltar duas vezes não '
+      'apaga a de quem continua aberto', (t) async {
+    ouvir(t);
+    final soltar = segurarTelaAcesa();
+    expect(pedidos, <Object?>[true]);
+    await telas(t, 1);
+    soltar();
+    soltar();
+    expect(pedidos, <Object?>[true]);
+    await telas(t, 0);
+    expect(pedidos, <Object?>[true, false]);
+  }, variant: comCanal);
+
   testWidgets('recusa do sistema não derruba a tela', (t) async {
     ouvir(t, falha: 'recusado');
     await telas(t, 1);

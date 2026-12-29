@@ -46,6 +46,33 @@ pub const PESOS_ARQUIVO: &str = "htdemucs_6s.onnx";
 /// pacote importado: serão refeitos com o pipeline corrigido.
 pub const REVISAO_PIPELINE: u32 = 3;
 
+// ── A sessão do ONNX: memória e núcleos ───────────────────────────────────
+
+/// O passo de otimização que o separador **não** deixa o `ort` fazer.
+///
+/// Medido em 2026-12-29: o `ConstantFolding` pré-calcula tensores ao carregar o
+/// modelo e levava o pico do processo a **4,35 GiB** antes do primeiro bloco;
+/// no celular do dono (7,6 GB), o Android encerrou o app cinco vezes no mesmo
+/// dia por falta de memória. Sem ele o pico fica em **1,7 GiB**, com o mesmo
+/// tempo por bloco; o que se paga é alguns segundos a mais na carga, uma vez
+/// por música.
+#[cfg(not(target_arch = "wasm32"))]
+const OTIMIZADORES_DESLIGADOS: (&str, &str) = (
+    "optimization.disable_specified_optimizers",
+    "ConstantFolding",
+);
+
+/// Quantas threads o `ort` usa num bloco: até 4, sem passar dos núcleos.
+///
+/// Medido no celular do dono (2026-12-24, 4 blocos): 4 threads ficaram de 20% a
+/// 27% mais rápidas que 2, e 6 ou 8 quase nada além de 4. Ficaram de fora
+/// porque o pico passava de 4 GB; com [`OTIMIZADORES_DESLIGADOS`] a música
+/// inteira foi a 1,5 GB (2026-12-29).
+#[cfg(not(target_arch = "wasm32"))]
+fn threads_do_separador(nucleos: usize) -> usize {
+    nucleos.clamp(1, 4)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn criar_janela(overlap: usize) -> Vec<f32> {
     let n = N_AMOSTRAS;
@@ -217,9 +244,10 @@ pub fn separar_para_diretorio_estereo_com_progresso(
     // `ort` tenta compilar o modelo no CoreML e o ONNX de 4 stems de
     // `StemSplitio/htdemucs-onnx` **não carrega** (`Espresso exception:
     // generic_general_slice`). Com ele, carrega.
+    let nucleos = std::thread::available_parallelism().map_or(2, std::num::NonZero::get);
     let mut sess = Session::builder(env)
         .map_err(|e| e.to_string())?
-        .with_intra_threads(2)
+        .with_intra_threads(threads_do_separador(nucleos))
         .map_err(|e| e.to_string())?
         .with_auto_device(AutoDevicePolicy::PreferCPU)
         .map_err(|e| e.to_string())?
@@ -229,6 +257,8 @@ pub fn separar_para_diretorio_estereo_com_progresso(
         .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()])
         .map_err(|e| e.to_string())?
         .with_memory_pattern(false)
+        .map_err(|e| e.to_string())?
+        .with_config_entry(OTIMIZADORES_DESLIGADOS.0, OTIMIZADORES_DESLIGADOS.1)
         .map_err(|e| e.to_string())?
         .commit_from_file(model_path)
         .map_err(|e| e.to_string())?;
@@ -387,6 +417,13 @@ mod tests {
             taxa,
             canais: 1,
         }
+    }
+
+    #[test]
+    fn as_threads_nao_passam_de_quatro_nem_dos_nucleos() {
+        assert_eq!(threads_do_separador(0), 1);
+        assert_eq!(threads_do_separador(2), 2);
+        assert_eq!(threads_do_separador(8), 4);
     }
 
     #[test]

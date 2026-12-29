@@ -18,6 +18,7 @@ import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/estado_da_cifra.dart';
 import 'package:kentron_app/src/stage/partitura_da_banda.dart';
 import 'package:kentron_app/src/stage/perfil_vocal.dart';
+import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:kentron_app/src/stage/voz_sem_texto.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
@@ -1877,6 +1878,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _erroStems = null;
     });
     String? falha;
+    final soltarTela = segurarTelaAcesa();
     try {
       await for (final evento in widget.separarComProgresso(caminho)) {
         if (!mounted) return;
@@ -1900,6 +1902,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
       }
     } on Object catch (erro) {
       falha = '$erro';
+    } finally {
+      soltarTela();
     }
     if (!mounted) return;
     setState(() {

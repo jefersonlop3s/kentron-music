@@ -26,6 +26,7 @@ import 'package:kentron_app/src/stage/player_do_estudo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
 import 'package:kentron_app/src/stage/separacao_de_stems.dart';
+import 'package:kentron_app/src/stage/tela_acesa.dart';
 import 'package:kentron_app/src/stage/uso_dos_stems.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -473,6 +474,7 @@ class _StudyPageState extends State<StudyPage> {
       _erroStems = null;
     });
     String? falha;
+    final soltarTela = segurarTelaAcesa();
     try {
       await for (final evento in widget.separarStemsComProgresso(widget.mix)) {
         if (!mounted) return;
@@ -497,6 +499,8 @@ class _StudyPageState extends State<StudyPage> {
       }
     } on Object catch (erro) {
       falha = '$erro';
+    } finally {
+      soltarTela();
     }
     if (!mounted) return;
     setState(() {

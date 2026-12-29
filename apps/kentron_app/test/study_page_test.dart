@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show DiagramaDoBraco;
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
+import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:kentron_app/src/stage/player_do_estudo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/foco_de_escuta.dart';
@@ -510,6 +511,48 @@ void main() {
     expect(find.byKey(const Key('estudo-foco-baixo')), findsOneWidget);
     expect(find.byKey(const Key('estudo-separar-stems')), findsNothing);
   });
+
+  testWidgets('a tela não apaga enquanto o Estudo separa os stems', (
+    tester,
+  ) async {
+    final pedidos = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      canalNativo,
+      (chamada) async {
+        if (chamada.method == 'manterTelaAcesa') pedidos.add(chamada.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        canalNativo,
+        null,
+      ),
+    );
+    final separacao = StreamController<ProgressoStems>();
+    await tester.pumpWidget(
+      _app(<MotorDuble>[], separarStemsComProgresso: (_) => separacao.stream),
+    );
+    await tester.pumpAndSettle();
+    await _tocarEm(tester, 'estudo-foco');
+    await tester.ensureVisible(find.byKey(const Key('estudo-separar-stems')));
+    await tester.pumpAndSettle();
+    expect(pedidos, isEmpty);
+    await tester.tap(find.byKey(const Key('estudo-separar-stems')));
+    await tester.pump();
+    expect(pedidos, <Object?>[true]);
+
+    separacao.add(
+      ProgressoStems(
+        fracao: 1,
+        etapa: EtapaSeparacao.concluida,
+        stems: _stemsFalsos(),
+      ),
+    );
+    await separacao.close();
+    await tester.pumpAndSettle();
+    expect(pedidos, <Object?>[true, false]);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('separação interrompida avisa ao abrir o Estudo', (tester) async {
     var pendente = true;

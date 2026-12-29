@@ -26,8 +26,21 @@ mixin MantemTelaAcesa<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// Conta as telas abertas: do Ensaio se abre o Palco por cima, e fechar o Palco
-/// não pode apagar o Ensaio.
+/// Segura a tela acesa durante um trabalho longo, como a separação de stems:
+/// com a tela apagada, o Android pode parar o app no meio. Devolve o que solta;
+/// chamar de novo não faz nada.
+VoidCallback segurarTelaAcesa() {
+  _Guarda.instancia.entrou();
+  var segurando = true;
+  return () {
+    if (!segurando) return;
+    segurando = false;
+    _Guarda.instancia.saiu();
+  };
+}
+
+/// Conta as telas abertas e os trabalhos em curso: do Ensaio se abre o Palco
+/// por cima, e fechar o Palco não pode apagar o Ensaio.
 class _Guarda {
   _Guarda._();
   static final _Guarda instancia = _Guarda._();

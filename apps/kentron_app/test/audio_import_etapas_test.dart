@@ -8,6 +8,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
+import 'package:kentron_app/src/stage/integracao_do_aparelho.dart';
 import 'package:material_ui/material_ui.dart';
 
 ResumoAnalise _resumo() => ResumoAnalise(
@@ -506,6 +507,47 @@ void main() {
     await rolarNoFluxo(tester, find.text('Separar stems'));
     await _toca(tester, find.text('Separar stems'));
   }
+
+  testWidgets('a tela não apaga enquanto separa os stems', (tester) async {
+    final pedidos = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      canalNativo,
+      (chamada) async {
+        if (chamada.method == 'manterTelaAcesa') pedidos.add(chamada.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        canalNativo,
+        null,
+      ),
+    );
+    _janela(tester, const Size(900, 2000));
+    final separacao = StreamController<ProgressoStems>();
+    await tester.pumpWidget(_app(separarComProgresso: (_) => separacao.stream));
+    await tester.pumpAndSettle();
+    await _toca(tester, find.text('Escolher arquivo de áudio'));
+    await _toca(tester, _cheio());
+    await rolarNoFluxo(tester, find.text('Mais ferramentas'));
+    await _toca(tester, find.text('Mais ferramentas'));
+    await rolarNoFluxo(tester, find.text('Separar stems'));
+    expect(pedidos, isEmpty);
+    await tester.tap(find.text('Separar stems'));
+    await tester.pump();
+    expect(pedidos, <Object?>[true]);
+
+    separacao.add(
+      ProgressoStems(
+        fracao: 1,
+        etapa: EtapaSeparacao.concluida,
+        stems: _stems(),
+      ),
+    );
+    await separacao.close();
+    await tester.pumpAndSettle();
+    expect(pedidos, <Object?>[true, false]);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('tela estreita: Ver os cinco stems mostra o cartão na tela', (
     tester,
