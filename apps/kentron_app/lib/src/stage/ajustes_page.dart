@@ -941,7 +941,7 @@ class _LinhaDeAjuste extends StatelessWidget {
 
 /// A versão do app, num lugar só. Bump junto com `pubspec.yaml` (o gate de
 /// release confere os dois manifestos, não esta constante).
-const String _versao = '0.1.0-alpha.2';
+const String _versao = '0.1.0-alpha.3';
 
 /// Rótulo e valor de uma linha de ficha (Sobre).
 class _Linha extends StatelessWidget {
