@@ -1,5 +1,14 @@
 # Conclusões · Kentron Music Hub
 
+## E-016 · Os 2 GAPs de produto: ficha de direitos e remoção em evento passado (2026-12-29)
+
+**Status:** entregue na branch `opencode/e016-gaps-produto` (worktree `app-music-wt-e016-gaps`), ainda não integrada à `main` nem testada no aparelho — o dono pediu o trabalho em branch apartada enquanto testa com o Claude.
+
+- **GAP 1 · ficha de direitos:** “O que a banda tocou” ganhou **Completar** em cada música sem ficha e **Editar ficha** na ficha própria; `FichaDeDireitosPage` pergunta autor/compositor, ano da obra, ano de falecimento do autor e fonte da ficha, com tradução/adaptação recolhida (tradutor/adaptador, falecimento e música original). A ficha fica em `<id>/ficha_direitos.json` (versão 1, escrita atômica), viaja no backup e no **Desfazer**, e o veredito continua sendo calculado por `veredito_pd` (Brasil); ficha parcial vira `Indeterminado` com o que falta e ficha vazia apaga o arquivo. Registro na [ADR-0012](adr/0012-letra-fonte-alinhamento-e-limites.md) (emenda de 2026-12-29).
+- **GAP 2 · remoção em evento passado:** `remover_da_biblioteca` recebe `hoje` (`AAAA-MM-DD`), só libera evento estritamente anterior e recusa evento de hoje, futuro ou sem data nomeando o evento; antes de mover o bundle para `.removidas`, grava nas execuções passadas o título e o tom (tom declarado no evento tem prioridade; senão entra o `{key}` da cifra). A agenda continua legível, o relatório de uso continua contando a obra, a tabela do evento mostra nome e tom, e editar o evento passado preserva a referência guardada. Registro na [ADR-0006](adr/0006-song-bundle-v1.md) (emenda de 2026-12-29).
+- **Validação:** Rust `cargo test -p notation_bundle -p mir_engine -p kentron_ffi --lib` **863 passam (4 ignorados)**; `notation_bundle --tests` **283**; `mir_engine --test uso` **2**; `cargo clippy --workspace --all-targets -- -D warnings` e `cargo fmt --all -- --check` limpos. Flutter `flutter test` **1954 passam (7 pulados)** e `flutter analyze` limpo; `medicoes/ux` com 4 cenas novas de `FichaDeDireitosPage` (393×851, 375×667, 360×640 e letra 200%); `check_arb`, `verificar_l10n --arquivo`, `verificar_refs`, `verificar_adr` e `auditoria_seguranca --entrega` verdes; relatório em `docs/audit/2026-12-29-e016-gaps-ficha-direitos-remocao.pdf`.
+- **Limites/não provado:** sem prova no aparelho do dono (testes de tela são herméticos); `agenda_pacote::criar` continua erro explícito para evento passado com obra removida (não há cifra para o ZIP); o veredito da ficha usa a regra brasileira; a branch ainda não foi integrada à `main` nem publicada.
+
 ## 2026-12-28 · O meio-diminuto, e o blues revisto
 
 Pedido do dono, depois da medição de *Still Got the Blues*: incluir o
@@ -197,7 +206,7 @@ mudou. Teste de tela: o teclado incerto toca.
 - **Nas 153 cenas comparáveis com 2026-12-24:** textos abaixo de 12 px, de 603 para 0; textos com contraste abaixo de 4,5:1, de 74 para 27, ainda sem conferir um a um; textos cortados, de 41 para 0; estouros, de 3 para 0. Alvos com 48 px ou mais, de 86% para 97%.
 - **F3.1:** antecipada pelo dono ([ADR-0070](adr/0070-portao-e-escopo-do-alpha-da-banda.md), emenda 2). Quem tem convite chega à câmera em 1 toque, e as quatro respostas cabem em 375×667.
 - **Defeito achado no caminho e corrigido:** o relatório contava como tocado o evento que ainda não tinha acontecido.
-- **Diferente do mock:** “O que a banda tocou” lista as músicas sem ficha de direitos, mas não oferece “Completar”, porque o app não tem essa tela ([PENDING](PENDING.md)).
+- **Diferente do mock:** “O que a banda tocou” lista as músicas sem ficha de direitos, mas não oferece “Completar”, porque o app não tem essa tela ([PENDING](PENDING.md)). **Resolvido em 2026-12-29 na branch `opencode/e016-gaps-produto`** — ver a entrada do fechamento dos dois GAPs no topo deste arquivo.
 - **Limite declarado:** o uso dos stems começou a ser anotado nesta entrega. Antes disso a tela diz há quantos dias a música foi separada, e não que ela está parada.
 - **Testes:** 1.872 do app, 1.148 do Rust e 181 medições de tela. Cada entrega teve os testes conferidos por mutação: a mudança desfeita de propósito reprova.
 - **Nos aparelhos:** 11 arquivos de prova passaram no simulador de iPhone e no emulador Android. O novo, `acabamento_fase5_plataforma_test.dart`, faz o primeiro uso, libera stems, abre a cifra ao lado da lista e leva uma música parada ao próximo evento.

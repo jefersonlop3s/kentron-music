@@ -25,6 +25,7 @@ pub mod banda;
 pub mod bridge;
 pub mod comunidade;
 pub mod desenho_da_partitura;
+pub mod ficha_direitos;
 pub mod id3;
 pub mod partitura_da_obra;
 pub mod revisoes;

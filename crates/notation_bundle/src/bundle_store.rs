@@ -328,6 +328,9 @@ struct ParticipanteFile {
 #[derive(Debug, Serialize, Deserialize)]
 struct ExecucaoFile {
     song: String,
+    /// Título guardado quando a obra saiu da biblioteca (referência histórica).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    titulo: Option<String>,
     #[serde(default)]
     versao: Option<String>,
     #[serde(default)]
@@ -1183,6 +1186,7 @@ pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), StoreError> {
             .iter()
             .map(|entrada| ExecucaoFile {
                 song: entrada.song().as_str().to_owned(),
+                titulo: entrada.titulo_guardado().map(str::to_owned),
                 versao: entrada.versao().map(str::to_owned),
                 tom: entrada.tom().map(str::to_owned),
                 capo: entrada.capo(),
@@ -1214,9 +1218,10 @@ pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), StoreError> {
 
 /// Reads an agenda, rebuilding it through the validated constructors.
 ///
-/// Every entry goes back through `Setlist::push_execucao`, so a file referencing
-/// a song the library does not hold fails loudly instead of loading an agenda
-/// with dangling entries.
+/// Every entry goes back through `Setlist::push_execucao`: an entry without a
+/// library bundle is accepted only when it carries the saved title from a past
+/// event (`titulo`); otherwise it fails loudly instead of loading an agenda with
+/// dangling entries.
 pub fn load_setlist(path: &Path, library: &Library) -> Result<Setlist, StoreError> {
     let file: SetlistFile = parse_json(path)?;
     let mut setlist = Setlist::new(SetlistId::new(file.id)?, file.name)?;
@@ -1234,6 +1239,9 @@ pub fn load_setlist(path: &Path, library: &Library) -> Result<Setlist, StoreErro
     )?;
     for entrada in file.entries {
         let mut execucao = Execucao::new(SongId::new(entrada.song)?);
+        if let Some(titulo) = entrada.titulo {
+            execucao = execucao.com_titulo_guardado(titulo);
+        }
         if let Some(versao) = entrada.versao {
             execucao = execucao.com_versao(versao);
         }
@@ -1286,8 +1294,8 @@ pub fn load_setlist(path: &Path, library: &Library) -> Result<Setlist, StoreErro
 ///
 /// # Errors
 ///
-/// Fails loudly on any agenda that cannot be read or that points at a song the
-/// library no longer holds.
+/// Fails loudly on any agenda that cannot be read or that points at a missing
+/// song without the saved title/tom snapshot from a past event.
 pub fn load_setlists(dir: &Path, library: &Library) -> Result<Vec<Setlist>, StoreError> {
     let agenda_dir = dir.join(SETLISTS_DIR);
     if !agenda_dir.exists() {

@@ -1,5 +1,17 @@
 # Changelog
 
+## [feat] Ficha de direitos da música em “O que a banda tocou” (2026-12-29)
+
+- Cada música sem ficha de direitos ganhou “Completar”; a ficha preenchida aparece no veredito e pode ser editada por “Editar ficha”.
+- A tela pergunta autor ou compositor, ano da obra, ano de falecimento e fonte; tradução ou adaptação fica recolhida (tradutor, falecimento e obra original).
+- A ficha é guardada com a música, viaja no backup e no Desfazer, e o veredito continua sendo calculado pelo motor; ficha incompleta fica indeterminada dizendo o que falta.
+
+## [feat] Remover música que só está em evento passado (2026-12-29)
+
+- Música citada só em eventos que já passaram pode ser removida da biblioteca; cada evento passado guarda o nome e o tom da música para continuar legível.
+- Evento de hoje, futuro ou sem data continua bloqueando a remoção e é nomeado no aviso.
+- Editar um evento passado depois da remoção preserva o nome e o tom guardados; Desfazer devolve a música à biblioteca.
+
 ## [docs] Cohere: validação do dono em aparelho e repertório (2026-12-28)
 
 - O dono confirmou que já fez e que funcionou muito bem o download de 699 MB pelo botão no aparelho, o timestamp em voz cantada e o gate vocal/instrumental em repertório maior.

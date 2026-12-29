@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/acervo.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/ficha_direitos.dart';
+import 'package:kentron_app/src/stage/ficha_de_direitos_page.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
@@ -23,7 +25,8 @@ import 'package:kentron_app/src/stage/importar_export_page.dart';
 import 'package:kentron_app/src/stage/importar_pasta_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/onboarding_page.dart';
-import 'package:kentron_app/src/stage/identidade_do_link.dart' show ProvedorDeLink;
+import 'package:kentron_app/src/stage/identidade_do_link.dart'
+    show ProvedorDeLink;
 import 'package:kentron_app/src/stage/referencias_de_musica.dart';
 import 'package:kentron_app/src/stage/referencias_por_link_page.dart';
 import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
@@ -182,7 +185,12 @@ void main() {
     'mac': macbook,
   };
   const emQuatro = <String>{
-    'inicio-cheio', 'biblioteca', 'referencias', 'agenda', 'evento', 'ajustes', //
+    'inicio-cheio',
+    'biblioteca',
+    'referencias',
+    'agenda',
+    'evento',
+    'ajustes', //
   };
   const soNoCelular = <String>{'editor-novo', 'historico-evento'};
   for (final tela in telas.entries) {
@@ -295,9 +303,7 @@ void main() {
   for (final MapEntry(key: nome, value: tela) in repetir.entries) {
     Future<void> falhar(WidgetTester t) async {
       if (nome != 'aviso-erro') return;
-      final chip = find.byKey(
-        const Key('ajustes-banda-aceita-atualizacao'),
-      );
+      final chip = find.byKey(const Key('ajustes-banda-aceita-atualizacao'));
       await t.scrollUntilVisible(
         chip,
         200,
@@ -332,6 +338,37 @@ void main() {
     redmi,
     antes: (t) => tocar(t, find.byType(DrawerButton)),
   );
+
+  // ── Ficha de direitos (E-016 GAPs) ───────────────────────────────────────
+  Widget fichaDeDireitos() => FichaDeDireitosPage(
+    titulo: 'Rua da Estação',
+    id: rua,
+    diretorioBase: acervo,
+    carregar: ({required baseDir, required id, required anoCorrente}) async =>
+        const FichaDeDireitos(
+          autor: 'John Newton',
+          anoObra: 1779,
+          autorMorte: 1807,
+          base: 'hinário',
+          veredito: 'domínio público (vida de John Newton (1807) + 70 anos)',
+          publica: true,
+        ),
+    salvar:
+        ({
+          required baseDir,
+          required id,
+          required dados,
+          required anoCorrente,
+        }) async => const FichaDeDireitos(publica: false),
+  );
+  for (final (nome, tamanho, texto) in <(String, Size, double)>[
+    ('cel', redmi, 1),
+    ('i8', iphone8, 1),
+    ('360', const Size(360, 640), 1),
+    ('cel-t20', redmi, 2),
+  ]) {
+    _tela('ficha-direitos-$nome', fichaDeDireitos, tamanho, texto: texto);
+  }
 
   // ── Biblioteca ───────────────────────────────────────────────────────────
   Future<void> ateOFim(WidgetTester t) async {
@@ -415,7 +452,9 @@ void main() {
   cena('biblioteca-remover-cel', (tester) async {
     await montar(
       tester,
-      LibraryPage(carregarAgenda: ({required String baseDir}) async => const []),
+      LibraryPage(
+        carregarAgenda: ({required String baseDir}) async => const [],
+      ),
       tamanho: redmi,
     );
     await menuDaObra(tester);
@@ -430,9 +469,9 @@ void main() {
       tester,
       LibraryPage(
         listar: ({required String baseDir}) async => <SongSummary>[
-          ...(await listarBiblioteca(baseDir: baseDir)).where(
-            (obra) => obra.id == execucao.songId,
-          ),
+          ...(await listarBiblioteca(
+            baseDir: baseDir,
+          )).where((obra) => obra.id == execucao.songId),
         ],
       ),
       tamanho: redmi,

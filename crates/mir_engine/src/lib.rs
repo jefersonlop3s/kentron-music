@@ -28,6 +28,7 @@ pub mod compasso;
 pub mod confronto;
 pub mod decode;
 pub mod dynamics;
+pub mod ficha_direitos;
 pub mod fichas;
 pub mod fonte;
 pub mod fusao;

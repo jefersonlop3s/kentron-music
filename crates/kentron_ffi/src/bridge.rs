@@ -2628,14 +2628,35 @@ fn apagar_pasta(pasta: &std::path::Path) -> Result<(), String> {
     }
 }
 
+/// `true` quando o evento é anterior a `hoje` (dois `AAAA-MM-DD` válidos).
+///
+/// Sem data ou sem relógio do chamador, o evento **bloqueia** a remoção: o
+/// núcleo só libera o que consegue provar que já passou.
+fn evento_anterior_a(data: Option<&str>, hoje: Option<&str>) -> bool {
+    let (Some(data), Some(hoje)) = (data, hoje) else {
+        return false;
+    };
+    let (Some(dia), Some(hoje)) = (
+        crate::agenda_ics::partes_da_data(data),
+        crate::agenda_ics::partes_da_data(hoje),
+    ) else {
+        return false;
+    };
+    dia < hoje
+}
+
 /// Tira uma obra da biblioteca, **com volta** (E-016 F0.7).
 ///
-/// A pasta inteira (cifra, histórico, anotação e o vínculo da gravação) passa para
-/// `.removidas/<id>`. Dali, [`desfazer_remocao`] a devolve, e [`apagar_removida`] a
-/// apaga. O que sobrar sai na próxima abertura do app ([`garantir_biblioteca`]).
+/// A pasta inteira (cifra, histórico, anotação, ficha de direitos e o vínculo da
+/// gravação) passa para `.removidas/<id>`. Dali, [`desfazer_remocao`] a devolve, e
+/// [`apagar_removida`] a apaga. O que sobrar sai na próxima abertura do app
+/// ([`garantir_biblioteca`]).
 ///
-/// Recusa a remoção enquanto uma agenda citar a obra: apagar o bundle deixaria
-/// `load_setlists` falhando alto e a agenda inteira ilegível.
+/// Evento que ainda vai acontecer (ou sem data, ou sem `hoje` do chamador) bloqueia
+/// a remoção e é nomeado no erro. Evento **passado** não bloqueia: antes de apagar
+/// da biblioteca, cada execução dele guarda o título e o tom da obra (o tom da
+/// cifra entra quando o evento não declarou um), e a agenda continua legível sem
+/// depender do bundle. A agenda não é reescrita se a obra não estiver nela.
 ///
 /// O índice é gravado **antes** de a pasta sair. Um corte no meio deixa uma pasta
 /// que ninguém lista; na ordem contrária, deixaria um índice que cita uma obra
@@ -2644,34 +2665,75 @@ fn apagar_pasta(pasta: &std::path::Path) -> Result<(), String> {
 /// # Errors
 ///
 /// Devolve erro quando o `id` não serve de nome de arquivo ou não é de uma obra,
-/// quando a obra é usada por um evento, quando o índice não pode ser lido ou
-/// quando a pasta não pode sair do lugar.
-pub fn remover_da_biblioteca(base_dir: String, id: String) -> Result<(), String> {
+/// quando a obra é usada por evento não passado, quando `hoje` não é uma data
+/// válida, quando o índice/agenda não pode ser lido/gravado ou quando a pasta não
+/// pode sair do lugar.
+pub fn remover_da_biblioteca(
+    base_dir: String,
+    id: String,
+    hoje: Option<String>,
+) -> Result<(), String> {
     // CRÍTICO: com um id como `..`, a pasta movida seria outra. O guard tem de vir
     // ANTES de montar o caminho.
     let id = id_de_arquivo(&id)?;
+    if let Some(data) = hoje.as_deref() {
+        if crate::agenda_ics::partes_da_data(data).is_none() {
+            return Err(format!(
+                "data de hoje inválida (esperado AAAA-MM-DD): {data:?}"
+            ));
+        }
+    }
     let path: &std::path::Path = base_dir.as_ref();
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
 
     let mut library = indice_atual(path)?;
-    let agendas = notation_bundle::bundle_store::load_setlists(path, &library).map_err(|erro| {
-        format!(
-            "erro ao ler a agenda em {}: {erro} ({})",
-            path.join("setlists").display(),
-            erro.message_key()
-        )
-    })?;
-    if let Some(evento) = agendas.iter().find(|agenda| {
+    let mut agendas =
+        notation_bundle::bundle_store::load_setlists(path, &library).map_err(|erro| {
+            format!(
+                "erro ao ler a agenda em {}: {erro} ({})",
+                path.join("setlists").display(),
+                erro.message_key()
+            )
+        })?;
+    let referenciam = |agenda: &notation_bundle::bundle::Setlist| {
         agenda
             .entries()
             .iter()
             .any(|execucao| execucao.song() == &song_id)
-    }) {
+    };
+    if let Some(evento) = agendas
+        .iter()
+        .find(|agenda| referenciam(agenda) && !evento_anterior_a(agenda.data(), hoje.as_deref()))
+    {
         return Err(format!(
             "obra usada na agenda: {} — remova a execução do evento primeiro",
             evento.name()
         ));
+    }
+
+    let obra = library
+        .get(&song_id)
+        .ok_or_else(|| format!("obra não encontrada: {id}"))?;
+    let titulo = obra.title().to_owned();
+    let tom = obra.key().map(str::to_owned);
+    // Primeiro fixa o que os eventos passados precisam; se a gravação de uma
+    // agenda falhar, o bundle ainda está intacto e nada se perde.
+    for agenda in &mut agendas {
+        if !referenciam(agenda) {
+            continue;
+        }
+        if agenda.fixar_obra_removida(&song_id, &titulo, tom.as_deref()) > 0 {
+            let arquivo = path
+                .join(notation_bundle::bundle_store::SETLISTS_DIR)
+                .join(format!("{}.json", agenda.id().as_str()));
+            notation_bundle::bundle_store::save_setlist(&arquivo, agenda).map_err(|erro| {
+                format!(
+                    "erro ao guardar a música no evento {}: {erro}",
+                    agenda.name()
+                )
+            })?;
+        }
     }
 
     let ids: Vec<_> = library.iter().map(|obra| obra.id().clone()).collect();
@@ -5214,19 +5276,20 @@ fn ler_agendas(dir: &std::path::Path, library: &Library) -> Result<Vec<Setlist>,
 }
 
 fn evento(agenda: &Setlist, library: &Library) -> Result<EventoAgenda, String> {
-    // `Setlist::songs` falha alto quando a agenda aponta para obra ausente; o
-    // erro nomeia o evento para a tela não precisar adivinhar qual quebrou.
-    let obras = agenda
-        .songs(library)
+    // O título vem do bundle enquanto a obra está na biblioteca; da execução
+    // guardada quando ela só sobrou em evento passado. Sem nem um dos dois, a
+    // agenda é ilegível e o erro nomeia o evento.
+    let titulos = agenda
+        .titulos(library)
         .map_err(|erro| format!("agenda {}: {erro}", agenda.id().as_str()))?;
 
     let execucoes = agenda
         .entries()
         .iter()
-        .zip(obras)
-        .map(|(entrada, obra)| ExecucaoAgenda {
+        .zip(titulos)
+        .map(|(entrada, titulo)| ExecucaoAgenda {
             song_id: entrada.song().as_str().to_owned(),
-            titulo: obra.title().to_owned(),
+            titulo,
             versao: entrada.versao().map(str::to_owned),
             tom: entrada.tom().map(str::to_owned),
             capo: entrada.capo(),
@@ -5334,6 +5397,19 @@ pub fn salvar_evento_agenda(
     let path: &std::path::Path = base_dir.as_ref();
     let id = id_de_arquivo(&id)?;
     let library = biblioteca_atual(path)?;
+    let anterior = {
+        let arquivo = path
+            .join(notation_bundle::bundle_store::SETLISTS_DIR)
+            .join(format!("{id}.json"));
+        if arquivo.is_file() {
+            Some(
+                notation_bundle::bundle_store::load_setlist(&arquivo, &library)
+                    .map_err(|erro| format!("agenda atual {id} ilegível: {erro}"))?,
+            )
+        } else {
+            None
+        }
+    };
 
     let mut agenda = Setlist::new(
         SetlistId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?,
@@ -5388,16 +5464,34 @@ pub fn salvar_evento_agenda(
     }
     agenda = agenda.com_participantes(lista);
     for (indice, entrada) in execucoes.iter().enumerate() {
-        agenda
-            .push_execucao(&library, execucao_da_entrada(entrada)?)
-            .map_err(|erro| {
-                format!(
-                    "execução {} (obra {}): {erro} ({})",
-                    indice + 1,
-                    entrada.song_id,
-                    erro.message_key()
-                )
-            })?;
+        let mut execucao = execucao_da_entrada(entrada)?;
+        // Editar um evento passado que cita música já removida preserva o título
+        // e o tom guardados na agenda anterior: a obra não volta só para editar.
+        if library.get(execucao.song()).is_none() {
+            if let Some(antiga) = anterior.as_ref().and_then(|agenda| {
+                agenda
+                    .entries()
+                    .iter()
+                    .find(|item| item.song() == execucao.song())
+            }) {
+                if let Some(titulo) = antiga.titulo_guardado() {
+                    execucao = execucao.com_titulo_guardado(titulo);
+                }
+                if execucao.tom().is_none() {
+                    if let Some(tom) = antiga.tom() {
+                        execucao = execucao.com_tom(tom);
+                    }
+                }
+            }
+        }
+        agenda.push_execucao(&library, execucao).map_err(|erro| {
+            format!(
+                "execução {} (obra {}): {erro} ({})",
+                indice + 1,
+                entrada.song_id,
+                erro.message_key()
+            )
+        })?;
     }
 
     gravar_agenda(path, &id, &agenda)?;
@@ -5486,8 +5580,8 @@ pub fn repetir_evento(
     nova = nova.com_participantes(anterior.participantes().to_vec());
 
     for execucao in anterior.entries() {
-        // A cópia parte da execução inteira: um campo novo no modelo já vem junto.
-        // `load_setlist` já garantiu que a obra existe na biblioteca.
+        // A cópia parte da execução inteira: um campo novo no modelo — e o
+        // título/tom guardados de uma obra removida — já vêm junto.
         let mut nova_execucao = execucao.clone();
         if let Some(tom) = library.get(execucao.song()).and_then(|obra| obra.key()) {
             nova_execucao = nova_execucao.com_tom(tom);
@@ -5657,6 +5751,12 @@ pub struct ObraDoRelatorio {
     pub veredito: Option<String>,
     /// A ficha resolve domínio público.
     pub publica: bool,
+    /// A ficha foi preenchida pelo usuário no aparelho (editável em “O que a
+    /// banda tocou”).
+    pub ficha_do_usuario: bool,
+    /// A música ainda está na biblioteca; `false` = só permanece no histórico de
+    /// evento passado.
+    pub na_biblioteca: bool,
 }
 
 /// O relatório de uso classificado: o que a equipe cantou e o que falta fichar.
@@ -5716,6 +5816,8 @@ pub fn relatorio_de_uso(base_dir: String, ano_corrente: u16) -> Result<Relatorio
                 .as_ref()
                 .map(mir_engine::lyrics::Veredito::resumo),
             publica: obra.eh_publica(),
+            ficha_do_usuario: obra.ficha_do_usuario,
+            na_biblioteca: obra.na_biblioteca,
         })
         .collect();
     obras.sort_by(|a, b| {
@@ -6721,6 +6823,9 @@ pub fn escrever_links_do_audio(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ficha_direitos::{
+        DadosDaFichaDeDireitos, ler_ficha_de_direitos, salvar_ficha_de_direitos,
+    };
 
     #[test]
     fn cohere_aceita_pt_en_es_auto_e_erra_alto_fora_deles() {
@@ -8457,7 +8562,7 @@ mod tests {
             .expect("salvar");
         }
 
-        remover_da_biblioteca(base.clone(), "hino-3".to_owned()).expect("remover");
+        remover_da_biblioteca(base.clone(), "hino-3".to_owned(), None).expect("remover");
 
         let titulos: Vec<String> = listar_biblioteca(base)
             .expect("o índice continua legível")
@@ -8487,7 +8592,7 @@ mod tests {
             .expect("execução");
         agenda(scratch.path(), "culto-1.json", &culto);
 
-        let erro = remover_da_biblioteca(base.clone(), "santo".to_owned())
+        let erro = remover_da_biblioteca(base.clone(), "santo".to_owned(), None)
             .expect_err("obra em uso não sai da biblioteca");
         assert!(
             erro.contains("Culto da manhã"),
@@ -8497,6 +8602,271 @@ mod tests {
             listar_agenda(base).expect("a agenda segue legível").len() == 1,
             "a obra continua na biblioteca e o evento continua lendo"
         );
+    }
+
+    #[test]
+    fn removing_a_song_only_in_past_events_keeps_them_readable() {
+        let scratch = Scratch::new("remocao-evento-passado");
+        let base = scratch.base_dir();
+        biblioteca(scratch.path());
+        let library = notation_bundle::bundle_store::load_library(scratch.path())
+            .expect("biblioteca com índice");
+
+        let mut primeiro = nova_agenda("culto-1", "Culto passado um").com_data("2026-11-22");
+        primeiro
+            .push(&library, SongId::new("hino-3").expect("id"))
+            .expect("execução sem tom do evento");
+        agenda(scratch.path(), "culto-1.json", &primeiro);
+
+        let mut segundo = nova_agenda("culto-2", "Culto passado dois").com_data("2026-11-23");
+        segundo
+            .push_execucao(
+                &library,
+                Execucao::new(SongId::new("hino-3").expect("id")).com_tom("D"),
+            )
+            .expect("execução com tom do evento");
+        agenda(scratch.path(), "culto-2.json", &segundo);
+
+        remover_da_biblioteca(
+            base.clone(),
+            "hino-3".to_owned(),
+            Some("2026-12-29".to_owned()),
+        )
+        .expect("evento passado não bloqueia a remoção");
+
+        let titulos: Vec<String> = listar_biblioteca(base.clone())
+            .expect("índice legível")
+            .into_iter()
+            .map(|musica| musica.title)
+            .collect();
+        assert!(!titulos.contains(&"Hino 3".to_owned()));
+        assert!(
+            scratch.path().join(".removidas/hino-3").is_dir(),
+            "a obra removida continua guardada para Desfazer"
+        );
+
+        let eventos = listar_agenda(base.clone()).expect("agendas seguem legíveis sem o bundle");
+        assert_eq!(eventos.len(), 2);
+        assert_eq!(eventos[0].execucoes[0].titulo, "Hino 3");
+        assert_eq!(
+            eventos[0].execucoes[0].tom.as_deref(),
+            Some("C"),
+            "sem tom no evento, guarda o tom original da cifra"
+        );
+        assert_eq!(eventos[1].execucoes[0].titulo, "Hino 3");
+        assert_eq!(eventos[1].execucoes[0].tom.as_deref(), Some("D"));
+
+        let tabela = crate::agenda_pacote::tabela(scratch.path(), "culto-1")
+            .expect("tabela do evento funciona com a música removida");
+        assert_eq!(tabela.linhas.len(), 1);
+        assert_eq!(tabela.linhas[0].titulo, "Hino 3");
+        assert_eq!(tabela.linhas[0].tom.as_deref(), Some("C"));
+        assert!(!tabela.linhas[0].tem_cifra);
+
+        let relatorio = relatorio_de_uso(base, 2026).expect("relatório conta o histórico");
+        let hino = relatorio
+            .obras
+            .iter()
+            .find(|obra| obra.id == "hino-3")
+            .expect("música removida segue no histórico");
+        assert_eq!(hino.titulo, "Hino 3");
+        assert_eq!(hino.execucoes, 2);
+        assert!(!hino.na_biblioteca);
+    }
+
+    #[test]
+    fn removing_a_song_in_a_future_or_undated_event_is_refused() {
+        for (nome, data) in [
+            ("futuro", Some("2027-01-01")),
+            ("hoje", Some("2026-12-29")),
+            ("sem-data", None),
+        ] {
+            let scratch = Scratch::new(&format!("remocao-bloqueada-{nome}"));
+            let base = scratch.base_dir();
+            biblioteca(scratch.path());
+            let library = notation_bundle::bundle_store::load_library(scratch.path())
+                .expect("biblioteca com índice");
+            let mut evento = nova_agenda("culto", "Culto que ainda vem");
+            if let Some(data) = data {
+                evento = evento.com_data(data);
+            }
+            evento
+                .push(&library, SongId::new("hino-3").expect("id"))
+                .expect("execução");
+            agenda(scratch.path(), "culto.json", &evento);
+
+            let erro = remover_da_biblioteca(
+                base.clone(),
+                "hino-3".to_owned(),
+                Some("2026-12-29".to_owned()),
+            )
+            .expect_err("evento que não passou bloqueia");
+            assert!(erro.contains("Culto que ainda vem"), "{nome}: {erro}");
+            assert!(
+                !scratch.path().join(".removidas/hino-3").exists(),
+                "{nome}: a obra não sai"
+            );
+        }
+    }
+
+    #[test]
+    fn removing_a_song_in_past_event_without_explicit_date_is_refused() {
+        let scratch = Scratch::new("remocao-sem-hoje");
+        let base = scratch.base_dir();
+        biblioteca(scratch.path());
+        let library = notation_bundle::bundle_store::load_library(scratch.path())
+            .expect("biblioteca com índice");
+        let mut evento = nova_agenda("culto", "Culto passado").com_data("2026-11-22");
+        evento
+            .push(&library, SongId::new("hino-3").expect("id"))
+            .expect("execução");
+        agenda(scratch.path(), "culto.json", &evento);
+        let erro = remover_da_biblioteca(base, "hino-3".to_owned(), None)
+            .expect_err("sem data de hoje o núcleo não presume passado");
+        assert!(erro.contains("Culto passado"), "{erro}");
+    }
+
+    #[test]
+    fn ficha_de_direitos_preenche_relatorio_e_respeita_parcial() {
+        let scratch = Scratch::new("ficha-direitos-relatorio");
+        let base = scratch.base_dir();
+        biblioteca(scratch.path());
+        salvar_evento_agenda(
+            base.clone(),
+            "culto-1".to_owned(),
+            "Culto".to_owned(),
+            Some("2026-11-22".to_owned()),
+            Some("culto".to_owned()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            vec![entrada("hino-3", None, None)],
+            vec![],
+        )
+        .expect("evento");
+
+        let inicial = ler_ficha_de_direitos(base.clone(), "hino-3".to_owned(), 2026)
+            .expect("sem ficha devolve vazio");
+        assert_eq!(inicial.veredito, None);
+        assert!(!inicial.publica);
+
+        let salva = salvar_ficha_de_direitos(
+            base.clone(),
+            "hino-3".to_owned(),
+            DadosDaFichaDeDireitos {
+                autor: Some("John Newton".to_owned()),
+                ano_obra: Some(1779),
+                autor_morte: Some(1807),
+                base: Some("hinário".to_owned()),
+                ..DadosDaFichaDeDireitos::default()
+            },
+            2026,
+        )
+        .expect("grava ficha");
+        assert!(salva.publica, "{:?}", salva.veredito);
+        assert!(
+            salva
+                .veredito
+                .as_deref()
+                .is_some_and(|v| v.contains("domínio público")),
+            "{:?}",
+            salva.veredito
+        );
+
+        let relatorio = relatorio_de_uso(base.clone(), 2026).expect("relatório");
+        let obra = relatorio
+            .obras
+            .iter()
+            .find(|obra| obra.id == "hino-3")
+            .expect("obra do relatório");
+        assert!(obra.publica, "{:?}", obra.veredito);
+        assert!(obra.ficha_do_usuario);
+        assert_eq!(relatorio.sem_ficha, 0);
+
+        // Sem o ano de falecimento, a ficha parcial fica indeterminada — não
+        // volta a ser "sem ficha" nem vira pública.
+        let parcial = salvar_ficha_de_direitos(
+            base.clone(),
+            "hino-3".to_owned(),
+            DadosDaFichaDeDireitos {
+                autor: Some("Fulano".to_owned()),
+                ano_obra: Some(2001),
+                base: Some("edição".to_owned()),
+                ..DadosDaFichaDeDireitos::default()
+            },
+            2026,
+        )
+        .expect("grava ficha parcial");
+        assert!(!parcial.publica);
+        assert!(
+            parcial
+                .veredito
+                .as_deref()
+                .is_some_and(|v| v.starts_with("indeterminado")),
+            "{:?}",
+            parcial.veredito
+        );
+
+        // Campos vazios apagam a ficha: volta a ser sem ficha.
+        let apagada = salvar_ficha_de_direitos(
+            base.clone(),
+            "hino-3".to_owned(),
+            DadosDaFichaDeDireitos::default(),
+            2026,
+        )
+        .expect("apaga ficha");
+        assert_eq!(apagada.veredito, None);
+        let relatorio = relatorio_de_uso(base, 2026).expect("relatório");
+        assert_eq!(relatorio.sem_ficha, 1);
+        assert!(!relatorio.obras[0].ficha_do_usuario);
+    }
+
+    #[test]
+    fn removing_a_song_with_snapshot_survives_editing_another_event() {
+        let scratch = Scratch::new("remocao-editar-evento");
+        let base = scratch.base_dir();
+        biblioteca(scratch.path());
+        salvar_evento_agenda(
+            base.clone(),
+            "culto-1".to_owned(),
+            "Culto passado".to_owned(),
+            Some("2026-11-22".to_owned()),
+            Some("culto".to_owned()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            vec![entrada("hino-3", None, None)],
+            vec![],
+        )
+        .expect("evento");
+        remover_da_biblioteca(
+            base.clone(),
+            "hino-3".to_owned(),
+            Some("2026-12-29".to_owned()),
+        )
+        .expect("remove do passado");
+
+        let salvo = salvar_evento_agenda(
+            base.clone(),
+            "culto-1".to_owned(),
+            "Culto passado renomeado".to_owned(),
+            Some("2026-11-22".to_owned()),
+            Some("culto".to_owned()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            vec![entrada("hino-3", None, None)],
+            vec![],
+        )
+        .expect("editar evento passado preserva a referência guardada");
+        assert_eq!(salvo.execucoes[0].titulo, "Hino 3");
+        assert_eq!(salvo.execucoes[0].tom.as_deref(), Some("C"));
     }
 
     #[test]
@@ -10312,6 +10682,7 @@ mod tests {
         let erro = remover_da_biblioteca(
             base.to_string_lossy().into_owned(),
             "../sentinela".to_owned(),
+            None,
         )
         .expect_err("id com `..` deve ser recusado");
         assert!(erro.contains("nome de arquivo"), "{erro}");
@@ -12005,7 +12376,7 @@ mod tests {
         grava(&base, "santo", CIFRA_B, None);
         assert!(scratch.path().join("santo/revisoes").is_dir());
 
-        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+        remover_da_biblioteca(base.clone(), "santo".to_owned(), None).expect("remover");
         apagar_removida(base.clone(), "santo".to_owned()).expect("apagar");
 
         assert_eq!(
@@ -12105,7 +12476,7 @@ mod tests {
                 .collect()
         };
 
-        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+        remover_da_biblioteca(base.clone(), "santo".to_owned(), None).expect("remover");
         assert_eq!(ids(&base), ["outra"], "sai da lista na hora");
         assert!(!scratch.path().join("santo").exists());
         assert!(
@@ -12138,14 +12509,14 @@ mod tests {
                 .any(|nome| nome.contains("santo/"))
         };
 
-        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+        remover_da_biblioteca(base.clone(), "santo".to_owned(), None).expect("remover");
         assert!(da_obra(&scratch), "a pasta espera o fim do aviso");
         apagar_removida(base.clone(), "santo".to_owned()).expect("apagar");
         assert!(!da_obra(&scratch), "não fica nada da obra");
         desfazer_remocao(base.clone(), "santo".to_owned()).expect_err("já não há volta");
 
         // O app fechou com o aviso na tela: a sobra sai na abertura seguinte.
-        remover_da_biblioteca(base.clone(), "outra".to_owned()).expect("remover");
+        remover_da_biblioteca(base.clone(), "outra".to_owned(), None).expect("remover");
         garantir_biblioteca(base.clone()).expect("abrir o app");
         assert_eq!(arquivos_em(scratch.path()), ["library.json", "santo.wav"]);
         assert!(listar_biblioteca(base).expect("listar").is_empty());
@@ -12156,7 +12527,7 @@ mod tests {
         let scratch = Scratch::new("remover-ocupada");
         let base = scratch.base_dir();
         grava(&base, "santo", CIFRA_A, None);
-        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+        remover_da_biblioteca(base.clone(), "santo".to_owned(), None).expect("remover");
         grava(&base, "santo", CIFRA_C, None);
 
         let erro = desfazer_remocao(base.clone(), "santo".to_owned()).expect_err("ocupado");
@@ -12174,11 +12545,11 @@ mod tests {
         let antes = retrato(scratch.path());
 
         // Nome de pasta da biblioteca não é obra.
-        let erro =
-            remover_da_biblioteca(base.clone(), "setlists".to_owned()).expect_err("não é obra");
+        let erro = remover_da_biblioteca(base.clone(), "setlists".to_owned(), None)
+            .expect_err("não é obra");
         assert!(erro.contains("obra não encontrada"), "{erro}");
         for id in ["../fora", "..", "a/b", ""] {
-            remover_da_biblioteca(base.clone(), id.to_owned()).expect_err(id);
+            remover_da_biblioteca(base.clone(), id.to_owned(), None).expect_err(id);
             desfazer_remocao(base.clone(), id.to_owned()).expect_err(id);
             apagar_removida(base.clone(), id.to_owned()).expect_err(id);
         }
@@ -12186,7 +12557,8 @@ mod tests {
 
         // Um arquivo no lugar da pasta das removidas: a obra não sai pela metade.
         std::fs::write(scratch.path().join(".removidas"), "ocupado").expect("gravar");
-        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect_err("sem para onde ir");
+        remover_da_biblioteca(base.clone(), "santo".to_owned(), None)
+            .expect_err("sem para onde ir");
         std::fs::remove_file(scratch.path().join(".removidas")).expect("limpar");
         assert_eq!(retrato(scratch.path()), antes);
     }
@@ -12232,7 +12604,7 @@ mod tests {
             return;
         }
 
-        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect_err("índice travado");
+        remover_da_biblioteca(base.clone(), "santo".to_owned(), None).expect_err("índice travado");
         std::fs::set_permissions(&indice, com(0o644)).expect("destravar");
         assert_eq!(retrato(scratch.path()), antes);
         assert_eq!(listar_biblioteca(base).expect("a biblioteca abre").len(), 2);
@@ -12254,7 +12626,7 @@ mod tests {
             return;
         }
 
-        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect_err("a pasta não sai");
+        remover_da_biblioteca(base.clone(), "santo".to_owned(), None).expect_err("a pasta não sai");
         std::fs::set_permissions(&removidas, com(0o755)).expect("destravar");
         assert_eq!(retrato(scratch.path()), antes);
         listar_biblioteca(base).expect("a biblioteca abre");
