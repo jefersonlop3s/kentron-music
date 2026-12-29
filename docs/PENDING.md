@@ -12,12 +12,16 @@
 - [ ] **Ficha da loja velha.** Capturas e descrição são de 2026-12-22, antes do
   redesenho das telas (E-016) e da partitura.
 - [ ] **Trocar o app do celular do dono pelo da loja apaga os dados.** O
-  instalado é assinado com a chave de depuração; o da Play e o do Release têm
-  outra assinatura e só entram depois de desinstalar. Antes: instalar a alpha.3
-  local por cima (traz as gravações do cache), fazer o Backup para fora do app e
-  restaurar depois. As análises de áudio não vão no Backup.
-- [ ] **Migração das gravações no celular do dono.** Provada em teste e no
-  emulador; no aparelho, com as cinco gravações que estavam no cache, ainda não.
+  instalado (alpha.3 local) é assinado com a chave de depuração; o da Play e o
+  do Release só entram depois de desinstalar. O backup completo de 2026-12-29
+  está no `Download` do celular e no Mac, e restaurou numa biblioteca vazia: 70
+  itens, cinco músicas com gravação, nada sem religar. As análises de áudio não
+  vão no Backup. Depois de restaurar, apagar as cópias: o arquivo não tem senha.
+- [ ] **Backup sem gravações por padrão (decisão do dono).** A ADR-0034 deixa
+  áudio e stems desmarcados. No celular a gravação agora mora no app: desinstalar
+  com o backup padrão a perde.
+- [ ] **Restaurar mostra o caminho interno.** A lista de backups do aparelho
+  escreve `/data/user/0/...` embaixo da data; o padrão de UX pede só o nome.
 
 ## Testes de plataforma (2026-12-28)
 
