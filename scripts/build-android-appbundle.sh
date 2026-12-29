@@ -14,5 +14,7 @@ cd "$RAIZ/apps/kentron_app"
 # Mesma limpeza do build do APK: o registrante gerado pode citar integration_test
 # e o intermediário de jniLibs duplica libapp.so em builds repetidos.
 rm -rf build/app/intermediates/merged_jni_libs
+# Sobra do build de depuração (o do gate de push) duplica a mesma biblioteca.
+rm -rf build/app/generated/jniLibs
 rm -f android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 exec "$FLUTTER" build appbundle --release   --target-platform android-arm64,android-x64   "$@"

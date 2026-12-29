@@ -20,6 +20,8 @@ cd "$RAIZ/apps/kentron_app"
 # e o build falha. Limpar só esse diretório resolve; `flutter clean` inteiro
 # recompilaria o Rust à toa (medido em 2026-12-06).
 rm -rf build/app/intermediates/merged_jni_libs
+# Sobra do build de depuração (o do gate de push) duplica a mesma biblioteca.
+rm -rf build/app/generated/jniLibs
 # O registrante é GERADO e o último `flutter test` (integration_test, dev
 # dependency) o deixou citando `integration_test`, que não existe no release.
 # Apagar força o Flutter a reescrevê-lo para o build de produção.
