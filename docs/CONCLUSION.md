@@ -1,5 +1,12 @@
 # Conclusões · Kentron Music Hub
 
+## 2026-12-31 · Alpha.5 publicada; SignPath recusou
+
+Pedido do dono: *"prepare todo o conteúdo de uma release e lancemos este alpha"*.
+A `v0.1.0-alpha.5` sai com Android e Windows. O SignPath Foundation não aceitou o
+projeto nesta fase (ADR-0065, emenda 2): o instalador de Windows continua sem
+assinatura, e o repositório deixa de anunciar o certificado deles.
+
 ## 2026-12-28 · O app testado em todas as plataformas
 
 Pedido do dono: compilar e *"Realize todos os testes possíveis"* no Android

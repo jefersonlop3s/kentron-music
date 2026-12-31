@@ -1,5 +1,10 @@
 # Changelog
 
+## [release] `0.1.0-alpha.5` publicada, sem assinatura no Windows (2026-12-31)
+
+- Release `v0.1.0-alpha.5` publicada no GitHub como pré-lançamento, com Android e Windows.
+- O SignPath Foundation não aceitou o projeto nesta fase. Saem do README e da página de assinatura as frases que anunciavam o certificado deles; o instalador de Windows segue sem assinatura, com o `.sha256` para conferir.
+
 ## [fix] Cifra e partitura saem mais rápido, com o mesmo resultado (2026-12-31)
 
 - A divisão da música em partes calcula a energia de cada faixa de frequência uma vez, e não a cada segundo.

@@ -57,3 +57,12 @@ Os dois passam a **Apache-2.0**, como o código ([`models/LICENSE`](../../models
 não se desfaz. Os dados de treino continuam fora do repositório e fora da licença. Daqui em diante,
 um peso próprio só entra no app sob licença aberta.
 
+## Emenda 2 (2026-12-31): o SignPath Foundation não aceitou o projeto
+
+A inscrição foi recusada nesta fase: o programa pede sinais públicos de adoção (estrelas, forks,
+contribuidores, artigos, atividade sustentada) que o projeto ainda não tem. A resposta convida a
+inscrever de novo depois e oferece a assinatura paga do SignPath.
+
+Até o dono decidir outro caminho, **o instalador de Windows sai sem assinatura**. O workflow segue
+com a assinatura pronta e desligada (`SIGNPATH_ENABLED`). Esta emenda só registra o fato: não escolhe
+substituto.

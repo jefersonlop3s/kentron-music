@@ -9,7 +9,7 @@ local network. It analyses recordings on the device (chords, tempo, instrument s
 experimentally, lyrics) without sending audio to a server. Everything is Apache-2.0, including the
 project's own model weights.*
 
-**Estado: alpha.** A versão atual é a `0.1.0-alpha.4`, em teste. O que está feito e o que falta
+**Estado: alpha.** A versão atual é a `0.1.0-alpha.5`, em teste. O que está feito e o que falta
 está em [Pendências](docs/PENDING.md), [Conclusões](docs/CONCLUSION.md) e [Changelog](CHANGELOG.md).
 
 Repositório: `https://github.com/jefersonlop3s/kentron-music`.
@@ -24,15 +24,13 @@ Repositório: `https://github.com/jefersonlop3s/kentron-music`.
 
 ## Download
 
-As versões alpha estão em [Releases](https://github.com/jefersonlop3s/kentron-music/releases).
-Os pacotes de Windows, Linux, macOS (Apple Silicon) e iOS (sem assinatura) saíram pela última vez na
-[v0.1.0-alpha.2](https://github.com/jefersonlop3s/kentron-music/releases/tag/v0.1.0-alpha.2); a
-`v0.1.0-alpha.4` tem só Android, que também está em teste interno na Google Play.
+As versões alpha estão em [Releases](https://github.com/jefersonlop3s/kentron-music/releases). A
+atual, [v0.1.0-alpha.5](https://github.com/jefersonlop3s/kentron-music/releases/tag/v0.1.0-alpha.5),
+tem Android (APK) e Windows (instalador); o Android também está em teste interno na Google Play. Os
+pacotes de Linux, macOS (Apple Silicon) e iOS (sem assinatura) saíram pela última vez na
+[v0.1.0-alpha.2](https://github.com/jefersonlop3s/kentron-music/releases/tag/v0.1.0-alpha.2).
 
-**Code signing policy:** [docs/code-signing-policy.md](docs/code-signing-policy.md). Free code signing
-provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/). A aprovação está pendente: o instalador de Windows
-publicado hoje **não é assinado**.
+O instalador de Windows **não é assinado**: veja [como conferir o arquivo](docs/code-signing-policy.md).
 
 ---
 
@@ -138,13 +136,10 @@ Três coisas que o gate cobra:
   edição do crate (2024) e o `cargo fmt --check` do pipeline reprova o arquivo como ele sai;
 - quem regera, **formata e commita** o gerado no mesmo commit da mudança de `bridge.rs`.
 
-## Code signing policy
+## Assinatura do instalador de Windows
 
-Para o instalador Windows, a assinatura de código é feita pelo **SignPath Foundation** quando a release é aprovada no fluxo manual do workflow de release. Enquanto a aprovação estiver pendente, o instalador continua explicitamente sem assinatura nas notas do rascunho.
-
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-Papéis, processo de build e declaração de privacidade: [docs/code-signing-policy.md](docs/code-signing-policy.md).
+O instalador de Windows não tem assinatura de código, e as notas de cada release dizem isso. Como o
+release é construído e como conferir o arquivo: [docs/code-signing-policy.md](docs/code-signing-policy.md).
 
 ## Licença
 

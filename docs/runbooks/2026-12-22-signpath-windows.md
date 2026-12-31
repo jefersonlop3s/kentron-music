@@ -1,5 +1,8 @@
 # Runbook — SignPath Foundation (assinatura Windows, E-014 P2)
 
+> **2026-12-31:** o SignPath Foundation não aceitou o projeto nesta fase (ADR-0065, emenda 2).
+> Este roteiro vale para uma nova inscrição; hoje o instalador sai sem assinatura.
+
 **Objetivo:** obter certificado de assinatura gratuito para o instalador Windows no **SignPath Foundation** (projeto open source) e ativar a assinatura no workflow manual. A decisão está na [ADR-0065](../adr/0065-assinatura-windows-via-signpath-foundation.md); a política pública está em [`docs/code-signing-policy.md`](../code-signing-policy.md) e referenciada no [README](../../README.md#code-signing-policy) e nas notas de release.
 
 **Custo:** zero para projetos aprovados. O certificado é emitido para a **SignPath Foundation**, então o Windows mostrará “SignPath Foundation” como publicador — não “Kentron”/pessoa física. A aprovação é discricionária e cada release exige aprovação manual de um approver antes de assinar.

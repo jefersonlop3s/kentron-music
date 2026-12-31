@@ -1,16 +1,11 @@
 # Pendências · Kentron Music Hub
 
-## Assinatura do instalador Windows (2026-12-30)
+## Assinatura do instalador Windows (2026-12-31)
 
-- [ ] **Aguardar a resposta do SignPath Foundation.** Inscrição enviada em
-  2026-12-30, com o e-mail do projeto; o recebimento foi confirmado. O maior
-  risco de recusa é a reputação: projeto novo, um mantenedor e poucos downloads.
-- [ ] **Depois da aprovação:** criar as variáveis `SIGNPATH_*` e o segredo do
-  token no GitHub e assinar o primeiro instalador. O dono confirma antes a
-  verificação em duas etapas da conta.
-- [ ] **Na aprovação, criar as duas *artifact configurations*** (`binarios` e
-  `instalador`, no [runbook](runbooks/2026-12-22-signpath-windows.md)) e provar
-  o primeiro pedido. O desinstalador e as DLLs do Flutter seguem sem assinatura.
+- [ ] **Decidir o que fazer depois da recusa do SignPath Foundation** (recebida em
+  2026-12-31; [ADR-0065](adr/0065-assinatura-windows-via-signpath-foundation.md),
+  emenda 2). Enquanto isso o instalador sai sem assinatura. Inscrever de novo pede
+  mais adoção pública do projeto.
 - [ ] **O `Runner.rc` segue com `com.kentron` como empresa, de propósito:** o
   Windows usa esse nome na pasta de dados do app, onde ficam as chaves da banda.
   Trocar pede migração.
