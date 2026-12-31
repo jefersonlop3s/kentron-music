@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/assinatura-windows — pesos de identidade sob Apache-2.0 e README, para pedir o SignPath
+- **Início**: 2026-12-31 01:35 (UTC) · **Última atualização**: 2026-12-31 01:35 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `aguarde-instrucoes-86417f`
+- **Demanda**: dono: *"Relicencio os dois modelos, atualizo o README e faço o push; sem volta"*
+- **Paths sob edição**: `models/`, `THIRD_PARTY_NOTICES.md`, `README.md`, model cards, `docs/{PENDING,adr/0065,runbooks}`, `CHANGELOG.md`
+- **Status**: em andamento
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
