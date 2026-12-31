@@ -44,6 +44,10 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### claude/loja-e-msix — ficha nova das lojas e pacote para a Microsoft Store
+- **Início**: 2026-12-31 20:00 (UTC) · **Última atualização**: 2026-12-31 21:19 (UTC)
+- **Status**: integrada à `main` (`50cb8668`); capturas, descrições, `windows/msix/`, runbook e guia de instalação. Falta o dono enviar o `.msix` à Store como audiência privada e a ficha nova ao Play Console.
+
 ### claude/publicar-alpha-5 — publicar a alpha.5 e tirar a promessa de assinatura
 - **Início**: 2026-12-31 (UTC) · **Concluído**: 2026-12-31 (UTC)
 - **Entregue**: `v0.1.0-alpha.5` publicada no GitHub como pré-lançamento (Android e Windows; instalador provado na VM) e `versionCode 5` na Play, faixa interna, em **rascunho**. README e página de assinatura sem o SignPath (recusado; ADR-0065, emenda 2).
