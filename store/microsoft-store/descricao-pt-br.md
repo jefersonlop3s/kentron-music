@@ -58,6 +58,33 @@ SEU, DE VERDADE
 A separação de instrumentos baixa o modelo uma vez, quando você pede, pede cerca de 2 GB de memória livre e leva vários minutos no celular. A leitura musical depende da gravação: quando não há segurança, o app avisa em vez de inventar.
 ```
 
+## Novidades nesta versão (primeiro envio, 1069/1.500)
+
+```text
+Primeira versão do Kentron para Windows na Microsoft Store (alpha, para testes).
+
+• Cifra a partir da gravação: tom, andamento, compasso, seções e acordes, lidos no próprio computador
+• Separação de bateria, baixo, voz, violão ou guitarra e teclado para ensaiar cada parte
+• Estudo com andamento reduzido sem mudar o tom, loop de trecho, metrônomo e contagem
+• Partitura da banda gerada automaticamente, com exportação em MusicXML
+• Palco com o acorde sobre a sílaba, troca de tom e virada por clique, teclado ou pedal
+• Projeção da letra em outra tela
+• Banda ligada pela rede local, sem internet, com convite por QR Code e avisos rápidos
+• Agenda de cultos, shows e ensaios, com ordem das músicas e escala
+• Importação de ChordPro, MusicXML, planilhas, pastas de áudio ou texto colado
+• Dicionário de acordes para violão e teclado
+• Busca, filtros e backup em arquivo
+• Sem conta e sem anúncios
+• Em português, inglês e espanhol
+
+A leitura do áudio pode errar: confira a cifra e a partitura antes de usar. A separação de instrumentos baixa um modelo quando você pede.
+```
+
+## Logotipos e termos
+
+Logotipos em [`logotipos/`](logotipos) (gerados pelo mesmo teste das capturas); termos
+adicionais em [`termos-de-licenca-pt-br.txt`](termos-de-licenca-pt-br.txt).
+
 ## Recursos do produto (um por linha)
 
 ```text

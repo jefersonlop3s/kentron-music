@@ -6,7 +6,8 @@
 //!     --dart-define=LOJA_TELAS=celular,tablet -d <aparelho>
 //!
 //! `LOJA_TELAS`: `celular`, `tablet`, `pc`, separadas por vírgula. Sem a
-//! variável o teste não faz nada. As artes da loja saem de
+//! variável o teste não faz nada. `LOJA_IDIOMA`: `pt` (padrão), `en` ou `es`; fora
+//! do português, as imagens vão para uma pasta do idioma. As artes da loja saem de
 //! `test/loja_google_play_test.dart`, que usa estas capturas.
 library;
 
@@ -27,6 +28,7 @@ import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
@@ -46,9 +48,26 @@ import '../medicoes/ux/telas_de_musica_e_banda_test.dart'
     show importarDeMentira;
 import '../test/suporte/banda_falsa.dart';
 import '../test/suporte/motor_duble.dart';
+import 'loja_dados.dart';
 import 'loja_partitura.dart';
 
 const String _telas = String.fromEnvironment('LOJA_TELAS');
+const String _idioma = String.fromEnvironment(
+  'LOJA_IDIOMA',
+  defaultValue: 'pt',
+);
+
+/// `null` em português, que é o idioma do acervo semeado.
+final TextosDaLoja? _textos = textosDaLoja[_idioma];
+final String _tituloRua = _textos?.tituloRua ?? 'Rua da Estação';
+final List<String> _aparelhos =
+    _textos?.aparelhos ??
+    const <String>[
+      'Tablet da Ana',
+      'Celular do Bruno',
+      'Celular da Carla',
+      'Celular do Davi',
+    ];
 
 /// Tamanho lógico e escala de cada formato. A escala dá a resolução do PNG.
 const Map<String, (Size, double)> _formatos = <String, (Size, double)>{
@@ -101,22 +120,42 @@ final _stems = Stems(
 );
 
 /// A banda de exemplo sem marca de aparelho no nome: loja não aceita.
-BandasFalsa _banda() => bandaDeExemplo()
-  ..membros = <MembroVisto>[
-    membroDe('aa11', 'Tablet da Ana', ehHost: true),
-    membroDe('bb22', 'Celular do Bruno'),
-    membroDe('cc33', 'Celular da Carla'),
-    membroDe('dd44', 'Celular do Davi'),
-  ]
-  ..pedidos = const <PedidoVisto>[];
+BandasFalsa _banda() {
+  final banda = bandaDeExemplo()
+    ..membros = <MembroVisto>[
+      membroDe('aa11', _aparelhos[0], ehHost: true),
+      membroDe('bb22', _aparelhos[1]),
+      membroDe('cc33', _aparelhos[2]),
+      membroDe('dd44', _aparelhos[3]),
+    ]
+    ..pedidos = const <PedidoVisto>[];
+  final textos = _textos;
+  if (textos != null) {
+    final nome = textos.artistas.first;
+    banda
+      ..nomeDaBanda = nome
+      ..grupos = <GrupoDaTela>[
+        for (final grupo in banda.grupos)
+          GrupoDaTela(
+            bandaId: grupo.bandaId,
+            nome: grupo.ativa ? nome : textos.coral,
+            tipo: grupo.tipo,
+            papel: grupo.papel,
+            ativa: grupo.ativa,
+            membros: grupo.membros,
+          ),
+      ];
+  }
+  return banda;
+}
 
 Widget _app(Widget inicio, {BandaDaTela? banda}) {
   final app = IdiomaScope(
-    controle: ControleDeIdioma(const Locale('pt'), salvar: (_) async {}),
+    controle: ControleDeIdioma(const Locale(_idioma), salvar: (_) async {}),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: KentronTheme.dark(),
-      locale: const Locale('pt'),
+      locale: const Locale(_idioma),
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
         CoreL10n.delegate,
         ...GlobalMaterialLocalizations.delegates,
@@ -145,6 +184,8 @@ void main() {
     Directory(acervo).createSync();
     definirBibliotecaDirParaTeste(acervo);
     await semear(acervo);
+    if (_textos case final textos?) await traduzir(acervo, textos);
+    final l10n = lookupCoreL10n(const Locale(_idioma));
     final cifra = await readSong(
       input: await carregarDaBiblioteca(baseDir: acervo, id: rua),
     );
@@ -193,7 +234,8 @@ void main() {
         final imagem = await moldura.toImage(pixelRatio: escala);
         final png = await imagem.toByteData(format: ui.ImageByteFormat.png);
         imagem.dispose();
-        binding.reportData!['$formato/$nome'] = base64Encode(
+        const pasta = _idioma == 'pt' ? '' : '$_idioma/';
+        binding.reportData!['$pasta$formato/$nome'] = base64Encode(
           png!.buffer.asUint8List(),
         );
       }
@@ -217,7 +259,7 @@ void main() {
       await empurrar(
         StudyPage(
           raiz: raiz.path,
-          titulo: 'Rua da Estação',
+          titulo: _tituloRua,
           mix: '/tmp/mix.wav',
           bpm: 96,
           cifra: cifra,
@@ -241,7 +283,7 @@ void main() {
       }
 
       await empurrar(importarDeMentira(cifra, desktop: false));
-      await tocar(tester, find.text('Escolher arquivo de áudio'));
+      await tocar(tester, find.text(l10n.audioImportPick));
       final avancar = find.byKey(const Key('fluxo-avancar'));
       await tocar(tester, avancar);
       await foto('importar-resultado');
@@ -253,8 +295,12 @@ void main() {
       await empurrar(
         PartituraPage(
           id: 'rua-da-estacao',
-          titulo: 'Rua da Estação',
-          ler: (_) async => partituraDeAmostra(),
+          titulo: _tituloRua,
+          ler: (_) async => partituraDeAmostra(
+            titulo: _tituloRua,
+            voz: _textos?.voz ?? 'Voz',
+            baixo: _textos?.baixo ?? 'Baixo',
+          ),
           raizDosAjustes: raiz.path,
         ),
       );
@@ -277,7 +323,7 @@ void main() {
           banda: _banda(),
           lerQr: (_) async => null,
           cameraDisponivel: false,
-          nomeDoAparelhoPadrao: 'Tablet da Ana',
+          nomeDoAparelhoPadrao: _aparelhos.first,
         ),
         banda: _banda(),
       );

@@ -2,7 +2,11 @@
 library;
 
 /// Partitura inventada para a captura: oito compassos em Sol, voz e baixo.
-String partituraDeAmostra() {
+String partituraDeAmostra({
+  String titulo = 'Rua da Estação',
+  String voz = 'Voz',
+  String baixo = 'Baixo',
+}) {
   String nota(String p, int oitava, int dur, String tipo) =>
       // A armadura é de Sol: o Fá é sempre sustenido.
       '<note><pitch><step>$p</step>${p == 'F' ? '<alter>1</alter>' : ''}'
@@ -31,7 +35,7 @@ String partituraDeAmostra() {
     ['E', 'C', 'E', 'G'],
     ['G', 'D', 'B', 'G'],
   ];
-  String parte(String id, bool voz) {
+  String parte(String id, bool cantada) {
     final b = StringBuffer('<part id="$id">');
     for (var c = 0; c < harmonia.length; c++) {
       b.write('<measure number="${c + 1}">');
@@ -39,11 +43,11 @@ String partituraDeAmostra() {
         b.write(
           '<attributes><divisions>1</divisions><key><fifths>1</fifths></key>'
           '<time><beats>4</beats><beat-type>4</beat-type></time>'
-          '<clef><sign>${voz ? 'G' : 'F'}</sign><line>${voz ? 2 : 4}</line>'
+          '<clef><sign>${cantada ? 'G' : 'F'}</sign><line>${cantada ? 2 : 4}</line>'
           '</clef></attributes>',
         );
       }
-      if (voz) {
+      if (cantada) {
         b.write(acorde(harmonia[c].$1, menor: harmonia[c].$2));
         for (final p in melodia[c]) {
           b.write(nota(p, p == 'C' || p == 'D' ? 5 : 4, 1, 'quarter'));
@@ -59,8 +63,8 @@ String partituraDeAmostra() {
   }
 
   return '<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0">'
-      '<work><work-title>Rua da Estação</work-title></work><part-list>'
-      '<score-part id="P1"><part-name>Voz</part-name></score-part>'
-      '<score-part id="P2"><part-name>Baixo</part-name></score-part>'
+      '<work><work-title>$titulo</work-title></work><part-list>'
+      '<score-part id="P1"><part-name>$voz</part-name></score-part>'
+      '<score-part id="P2"><part-name>$baixo</part-name></score-part>'
       '</part-list>${parte('P1', true)}${parte('P2', false)}</score-partwise>';
 }

@@ -14,7 +14,10 @@
 //!   e tokens do `KentronLogo`;
 //! - `../../store/google-play/`: ícone 512×512, gráfico de recursos 1024×500,
 //!   capturas de telefone 1080×1920 e de telas grandes 1920×1080;
-//! - `../../store/microsoft-store/screenshots/`: capturas 1920×1080 do Windows.
+//! - `../../store/microsoft-store/screenshots/`: capturas 1920×1080 do Windows;
+//! - `../../store/microsoft-store/logotipos/`: pôster 9:16, arte 1:1 e blocos;
+//! - as mesmas artes em inglês e espanhol, em `<loja>/en-us/` e `<loja>/es-es/`,
+//!   com as capturas de `build/loja/<sistema>/<en|es>/`.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -25,9 +28,121 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 const bool _rodar = bool.fromEnvironment('CAPTURAS_LOJA');
+
+/// As chamadas de venda de um idioma.
+typedef _Idioma = ({
+  String captura,
+  String pasta,
+  String chamada,
+  String publico,
+  double tamanhoDaChamada,
+  Map<String, (String, String)>? pecas,
+});
+
+const List<_Idioma> _idiomas = <_Idioma>[
+  (
+    captura: '',
+    pasta: '',
+    chamada: 'Do áudio à cifra.\nDa cifra ao palco.',
+    publico: 'Para bandas e equipes de louvor',
+    tamanhoDaChamada: 48,
+    pecas: null,
+  ),
+  (
+    captura: 'en/',
+    pasta: '/en-us',
+    chamada: 'From audio to chords.\nFrom chords to stage.',
+    publico: 'For bands and worship teams',
+    tamanhoDaChamada: 46,
+    pecas: <String, (String, String)>{
+      'palco': ('On stage,\nnever lost', "Big chords, in today's key"),
+      'importar-cifra': (
+        'From audio\nto chords',
+        'Key, tempo and chords read on your device',
+      ),
+      'estudo-ouvir': (
+        'Rehearse every\ninstrument',
+        'Hear only bass, vocals or drums, slower and on a loop',
+      ),
+      'partitura': (
+        "Your band's\nscore",
+        'Vocals, bass and chords on the same page',
+      ),
+      'banda-convite': (
+        'The whole band\ntogether',
+        "Over the venue's Wi‑Fi, no internet",
+      ),
+      'evento': ('Your service,\norganized', 'Songs, keys and who plays'),
+      'dicionario': (
+        'Every chord\nat hand',
+        'Diagrams for guitar and keyboard',
+      ),
+      'biblioteca': (
+        'Your repertoire\nin your pocket',
+        'No account and no ads',
+      ),
+    },
+  ),
+  (
+    captura: 'es/',
+    pasta: '/es-es',
+    chamada: 'Del audio al cifrado.\nDel cifrado al escenario.',
+    publico: 'Para bandas y equipos de alabanza',
+    tamanhoDaChamada: 42,
+    pecas: <String, (String, String)>{
+      'palco': (
+        'En el escenario,\nsin perderte',
+        'Acordes grandes, en el tono del día',
+      ),
+      'importar-cifra': (
+        'Del audio\nal cifrado',
+        'Tono, tempo y acordes leídos en tu dispositivo',
+      ),
+      'estudo-ouvir': (
+        'Ensaya cada\ninstrumento',
+        'Solo bajo, voz o batería, más lento y en bucle',
+      ),
+      'partitura': (
+        'La partitura\nde la banda',
+        'Voz, bajo y acordes en la misma página',
+      ),
+      'banda-convite': (
+        'Toda la banda\nunida',
+        'Por el Wi‑Fi del lugar, sin internet',
+      ),
+      'evento': ('El culto\norganizado', 'Canciones, tono y quién toca'),
+      'dicionario': (
+        'Cada acorde\na mano',
+        'Diagramas para guitarra y teclado',
+      ),
+      'biblioteca': (
+        'Tu repertorio\nen el bolsillo',
+        'Sin cuenta y sin anuncios',
+      ),
+    },
+  ),
+];
+
+/// As peças no idioma [i]; deitadas, o título vai numa linha só.
+List<_Peca> _noIdioma(List<_Peca> base, _Idioma i, {required bool emPe}) {
+  final textos = i.pecas;
+  if (textos == null) return base;
+  return <_Peca>[
+    for (final p in base)
+      (
+        tela: p.tela,
+        titulo: emPe
+            ? textos[p.tela]!.$1
+            : textos[p.tela]!.$1.replaceAll('\n', ' '),
+        frase: textos[p.tela]!.$2,
+        tom: p.tom,
+      ),
+  ];
+}
+
 const String _dirMarca = 'assets/brand';
 const String _dirLoja = '../../store/google-play';
-const String _dirWindows = '../../store/microsoft-store/screenshots';
+const String _dirMicrosoft = '../../store/microsoft-store';
 
 Future<void> _fontes() async {
   final sans = FontLoader('IBMPlexSans')
@@ -319,44 +434,45 @@ Widget _arteDeitada(_Peca p, MemoryImage captura, double proporcao) {
   );
 }
 
-Widget _graficoDeRecursos(MemoryImage palco, double proporcao) => _fundo(
-  _verde,
-  child: Stack(
-    clipBehavior: Clip.hardEdge,
-    children: <Widget>[
-      Positioned(
-        right: 66,
-        top: 44,
-        child: Transform.rotate(
-          angle: 0.07,
-          child: _aparelho(palco, Size(286, 286 / proporcao), raio: 26),
-        ),
-      ),
-      Positioned(
-        left: 58,
-        top: 0,
-        bottom: 0,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
+Widget _graficoDeRecursos(MemoryImage palco, double proporcao, _Idioma i) =>
+    _fundo(
+      _verde,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: <Widget>[
+          Positioned(
+            right: 66,
+            top: 44,
+            child: Transform.rotate(
+              angle: 0.07,
+              child: _aparelho(palco, Size(286, 286 / proporcao), raio: 26),
+            ),
+          ),
+          Positioned(
+            left: 58,
+            top: 0,
+            bottom: 0,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                _marca(lado: 62, raio: 14, icone: 40),
-                const SizedBox(width: 16),
-                Text('Kentron', style: _titulo(40)),
+                Row(
+                  children: <Widget>[
+                    _marca(lado: 62, raio: 14, icone: 40),
+                    const SizedBox(width: 16),
+                    Text('Kentron', style: _titulo(40)),
+                  ],
+                ),
+                const SizedBox(height: 34),
+                Text(i.chamada, style: _titulo(i.tamanhoDaChamada)),
+                const SizedBox(height: 18),
+                Text(i.publico, style: _frase(23)),
               ],
             ),
-            const SizedBox(height: 34),
-            Text('Do áudio à cifra.\nDa cifra ao palco.', style: _titulo(48)),
-            const SizedBox(height: 18),
-            Text('Para bandas e equipes de louvor', style: _frase(23)),
-          ],
-        ),
+          ),
+        ],
       ),
-    ],
-  ),
-);
+    );
 
 /// A captura do aparelho e a sua proporção (largura ÷ altura).
 Future<(MemoryImage, double)> _captura(
@@ -405,6 +521,45 @@ Future<void> _gravarArte(
   await tester.pumpAndSettle();
   await _salvarImagem(tester, chave, destino);
 }
+
+/// Pôster e arte de caixa da Microsoft Store: a marca, o nome e a chamada, no
+/// alto — a Store pode sobrepor texto ao pé da imagem.
+Widget _arteDeLogotipo(_Idioma i, {required bool emPe}) => _fundo(
+  _verde,
+  child: Align(
+    alignment: Alignment(0, emPe ? -0.35 : 0),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _marca(lado: 300, raio: 300 * 6 / 28, icone: 300 * 18 / 28),
+        const SizedBox(height: 48),
+        const Text(
+          'Kentron\nMusic Hub',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'IBMPlexSerif',
+            fontWeight: FontWeight.w700,
+            fontSize: 96,
+            height: 1.05,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 32),
+        Text(
+          i.chamada,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontFamily: 'IBMPlexSans',
+            fontWeight: FontWeight.w600,
+            fontSize: 40,
+            height: 1.3,
+            color: Color(0xFF87D6B5),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
 
 void main() {
   if (!_rodar) {
@@ -514,62 +669,119 @@ void main() {
     });
   });
 
-  testWidgets('gráfico de recursos 1024×500', (tester) async {
-    final (palco, proporcao) = await _captura(tester, 'android/celular/palco');
-    await _gravarArte(
-      tester,
-      const Size(1024, 500),
-      palco,
-      _graficoDeRecursos(palco, proporcao),
-      '$_dirLoja/grafico-de-recursos-1024x500.png',
-    );
-  });
+  for (final i in _idiomas) {
+    final nome = i.pasta.isEmpty ? 'pt-BR' : i.pasta.substring(1);
 
-  for (final (grupo, origem, pasta, tamanho, pecas, emPe)
-      in <(String, String, String, Size, List<_Peca>, bool)>[
-        (
-          'telefone',
-          'android/celular',
-          '$_dirLoja/screenshots',
-          const Size(1080, 1920),
-          _celular,
-          true,
-        ),
-        (
-          'telas grandes',
-          'android/tablet',
-          '$_dirLoja/screenshots-pc',
-          const Size(1920, 1080),
-          _largas,
-          false,
-        ),
-        (
-          'Windows',
-          'windows/pc',
-          _dirWindows,
-          const Size(1920, 1080),
-          _largas,
-          false,
-        ),
-      ]) {
-    testWidgets('artes: $grupo', (tester) async {
-      for (var i = 0; i < pecas.length; i++) {
-        final p = pecas[i];
-        final (captura, proporcao) = await _captura(
-          tester,
-          '$origem/${p.tela}',
-        );
-        final numero = (i + 1).toString().padLeft(2, '0');
-        await _gravarArte(
-          tester,
-          tamanho,
-          captura,
-          emPe
-              ? _arteEmPe(p, captura, proporcao)
-              : _arteDeitada(p, captura, proporcao),
-          '$pasta/$numero-${p.tela}.png',
-        );
-      }
+    testWidgets('gráfico de recursos 1024×500, $nome', (tester) async {
+      final (palco, proporcao) = await _captura(
+        tester,
+        'android/${i.captura}celular/palco',
+      );
+      await _gravarArte(
+        tester,
+        const Size(1024, 500),
+        palco,
+        _graficoDeRecursos(palco, proporcao, i),
+        '$_dirLoja${i.pasta}/grafico-de-recursos-1024x500.png',
+      );
     });
+
+    for (final (grupo, origem, pasta, tamanho, pecas, emPe)
+        in <(String, String, String, Size, List<_Peca>, bool)>[
+          (
+            'telefone',
+            'android/${i.captura}celular',
+            '$_dirLoja${i.pasta}/screenshots',
+            const Size(1080, 1920),
+            _noIdioma(_celular, i, emPe: true),
+            true,
+          ),
+          (
+            'telas grandes',
+            'android/${i.captura}tablet',
+            '$_dirLoja${i.pasta}/screenshots-pc',
+            const Size(1920, 1080),
+            _noIdioma(_largas, i, emPe: false),
+            false,
+          ),
+          (
+            'Windows',
+            'windows/${i.captura}pc',
+            '$_dirMicrosoft${i.pasta}/screenshots',
+            const Size(1920, 1080),
+            _noIdioma(_largas, i, emPe: false),
+            false,
+          ),
+        ]) {
+      testWidgets('artes: $grupo, $nome', (tester) async {
+        for (var n = 0; n < pecas.length; n++) {
+          final p = pecas[n];
+          final (captura, proporcao) = await _captura(
+            tester,
+            '$origem/${p.tela}',
+          );
+          final numero = (n + 1).toString().padLeft(2, '0');
+          await _gravarArte(
+            tester,
+            tamanho,
+            captura,
+            emPe
+                ? _arteEmPe(p, captura, proporcao)
+                : _arteDeitada(p, captura, proporcao),
+            '$pasta/$numero-${p.tela}.png',
+          );
+        }
+      });
+    }
   }
+
+  testWidgets('logotipos da Microsoft Store', (tester) async {
+    for (final (i, nome, tamanho, emPe) in <(_Idioma, String, Size, bool)>[
+      for (final i in _idiomas) ...<(_Idioma, String, Size, bool)>[
+        (i, 'poster-9x16-1440x2160', const Size(720, 1080), true),
+        (i, 'caixa-1x1-2160x2160', const Size(1080, 1080), false),
+      ],
+    ]) {
+      _tamanhoDaTela(tester, tamanho, 1);
+      final chave = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: chave,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: KentronTheme.dark(),
+            home: Material(child: _arteDeLogotipo(i, emPe: emPe)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _salvarImagem(
+        tester,
+        chave,
+        '$_dirMicrosoft${i.pasta}/logotipos/$nome.png',
+        pixelRatio: 2,
+      );
+    }
+
+    for (final lado in <double>[300, 150, 71]) {
+      _tamanhoDaTela(tester, Size(lado, lado), 1);
+      final chave = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: chave,
+          child: _marca(
+            lado: lado,
+            raio: 0,
+            icone: lado * 18 / 28,
+            arredondada: false,
+          ),
+        ),
+      );
+      await _salvarImagem(
+        tester,
+        chave,
+        '$_dirMicrosoft/logotipos/bloco-${lado.toInt()}.png',
+      );
+    }
+  });
 }

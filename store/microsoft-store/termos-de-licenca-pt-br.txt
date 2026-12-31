@@ -1,0 +1,28 @@
+TERMOS ADICIONAIS DE LICENÇA — KENTRON MUSIC HUB
+
+Estes termos complementam os termos de licença de aplicativos da Microsoft Store.
+
+1. Código aberto
+O Kentron é distribuído sob a Apache License 2.0. O código e a licença estão em https://github.com/jefersonlop3s/kentron-music. Nada nestes termos reduz os direitos que essa licença concede.
+
+2. Componentes de terceiros
+Modelos, fontes e bibliotecas incluídos ou baixados pelo app têm licenças próprias, listadas em https://github.com/jefersonlop3s/kentron-music/blob/main/THIRD_PARTY_NOTICES.md.
+
+3. Seu conteúdo
+Você é responsável por ter o direito de usar, copiar, compartilhar e projetar as músicas, letras, cifras, partituras e gravações que colocar no app. O Kentron não concede licença sobre obras de terceiros.
+
+4. Resultados automáticos
+Cifras, partituras, transcrições e separação de instrumentos geradas pelo app podem conter erros. Confira antes de usar em ensaio ou apresentação.
+
+5. Versão em desenvolvimento
+Esta é uma versão alpha: pode apresentar falhas e mudar sem aviso. Faça backup do seu acervo.
+
+6. Dados de outras pessoas
+Ao cadastrar nome, telefone ou e-mail de integrantes, faça-o com o conhecimento deles.
+
+7. Garantia e responsabilidade
+Na medida permitida pela lei, o app é fornecido "como está", sem garantias. Estes termos não afastam direitos do consumidor que a lei não permite afastar.
+
+8. Privacidade e contato
+Política de Privacidade: https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md
+Contato: kentronapp@proton.me

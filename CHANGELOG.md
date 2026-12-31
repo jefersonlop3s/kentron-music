@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] Fichas das lojas em inglês e espanhol (2026-12-31)
+
+- Textos, capturas, gráfico de recursos e logotipos em `en-us` e `es-es`, com os dados de demonstração no próprio idioma.
+- Logotipos da Microsoft Store e termos adicionais de licença.
+
 ## [docs] Política de Privacidade 1.2 (2026-12-31)
 
 - Passa a dizer que o cadastro de pessoas guarda telefones e e-mails e quando eles saem do aparelho.
