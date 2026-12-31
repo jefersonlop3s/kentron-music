@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### claude/publicar-alpha-5 — publicar a alpha.5 e tirar a promessa de assinatura
-- **Início**: 2026-12-31 (UTC) · **Última atualização**: 2026-12-31 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `aguarde-instrucoes-86417f`
-- **Demanda**: dono: *"prepare todo o conteúdo de uma release e lancemos este alpha"*
-- **Paths sob edição**: `README.md`, `docs/{code-signing-policy.md,PENDING.md,CONCLUSION.md,adr/0065-*,runbooks/2026-12-22-signpath-windows.md}`, `CHANGELOG.md`
-- **Status**: em andamento
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -50,6 +43,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/publicar-alpha-5 — publicar a alpha.5 e tirar a promessa de assinatura
+- **Início**: 2026-12-31 (UTC) · **Concluído**: 2026-12-31 (UTC)
+- **Entregue**: `v0.1.0-alpha.5` publicada no GitHub como pré-lançamento (Android e Windows; instalador provado na VM) e `versionCode 5` na Play, faixa interna, em **rascunho**. README e página de assinatura sem o SignPath (recusado; ADR-0065, emenda 2).
+- **Aberto (dono)**: liberar o rascunho e trocar a ficha no Play Console; decidir a assinatura do Windows.
 
 ### claude/alpha-5-windows — assinatura dos arquivos internos, ficha da loja e alpha.5
 - **Início**: 2026-12-31 (UTC) · **Concluído**: 2026-12-31 (UTC)
