@@ -1,5 +1,10 @@
 # Changelog
 
+## [release] `0.1.0-alpha.6`: versão preparada (2026-12-31)
+
+- Versão `0.1.0-alpha.6` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 6`.
+- Leva ao instalador de Windows o runtime do Visual C++ e é a primeira a gerar o pacote da Microsoft Store pelo workflow. No Android o app não muda.
+
 ## [feat] Ficha de divulgação nova e pacote para a Microsoft Store (2026-12-31)
 
 - Capturas e gráfico novos, com chamadas de venda, tirados do app no Android e no Windows; descrições reescritas para a Google Play e a Microsoft Store.

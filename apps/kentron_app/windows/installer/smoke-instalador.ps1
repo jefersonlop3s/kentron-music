@@ -7,7 +7,7 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File smoke-instalador.ps1 `
 #     -Instalador C:\caminho\Kentron-vX-windows-x64-setup.exe `
-#     -VersaoEsperada 0.1.0-alpha.5
+#     -VersaoEsperada 0.1.0-alpha.6
 param(
   [Parameter(Mandatory = $true)][string]$Instalador,
   [string]$VersaoEsperada = "",
