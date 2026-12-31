@@ -1,2 +1,3 @@
-• Windows volta a ter instalador, com o que saiu nas versões 0.1.0-alpha.3 e 4: acorde na sílaba no Palco, partitura da banda, tom e andamento melhores, backup com as gravações e separação de instrumentos com bem menos memória
+• Cifra e partitura saem mais rápido
+• O aviso de memória da separação de instrumentos agora mostra o valor certo: cerca de 2 GB
 • Os modelos que reconhecem o instrumento passaram a ser de código aberto
