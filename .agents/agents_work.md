@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/alpha-5-windows — assinatura dos arquivos internos, ficha da loja e alpha.5
+- **Início**: 2026-12-31 (UTC) · **Última atualização**: 2026-12-31 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `aguarde-instrucoes-86417f`
+- **Demanda**: dono: *"Prossiga com os passos que consiga adiantar"*
+- **Paths sob edição**: `.github/workflows/release.yml`, `apps/kentron_app/windows/`, `crates/kentron_ffi/{build.rs,Cargo.toml}`, `Cargo.lock`, `store/google-play/`, versão, docs
+- **Status**: em andamento
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
