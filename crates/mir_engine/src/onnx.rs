@@ -35,6 +35,14 @@ pub(crate) fn ambiente() -> Result<&'static ort::environment::Environment, Strin
         .map_err(Clone::clone)
 }
 
+/// Threads por sessão do detector de batidas e do leitor de notas: até 4, sem
+/// passar dos núcleos. Medido no celular do dono (2026-12-31): de 2 para 4, a
+/// análise caiu de 65 para 58 s, com o mesmo resultado; 6 e 8 não ganham mais.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn threads() -> usize {
+    std::thread::available_parallelism().map_or(2, |v| v.get().min(4))
+}
+
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     #[test]

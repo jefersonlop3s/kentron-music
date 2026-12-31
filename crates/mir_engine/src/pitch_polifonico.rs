@@ -139,7 +139,7 @@ fn abrir_sessao(modelo: &Path) -> Result<Session, String> {
     let ambiente = crate::onnx::ambiente()?;
     Session::builder(ambiente)
         .map_err(|e| e.to_string())?
-        .with_intra_threads(2)
+        .with_intra_threads(crate::onnx::threads())
         .map_err(|e| e.to_string())?
         .with_auto_device(ort::session::builder::AutoDevicePolicy::PreferCPU)
         .map_err(|e| e.to_string())?

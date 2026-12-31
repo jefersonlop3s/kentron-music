@@ -5,6 +5,7 @@
 - A divisão da música em partes calcula a energia de cada faixa de frequência uma vez, e não a cada segundo.
 - O filtro que separa harmonia de percussão usa até 4 threads (na web segue em uma).
 - A linha do baixo da partitura não refaz mais a análise inteira da trilha do baixo.
+- O detector de batidas e o leitor de notas passam de 2 para até 4 threads. No celular do dono, numa música de 7 min 50 s: análise de 91 para 58 s e partitura de 336 para 219 s, somadas as mudanças acima.
 - Conferido em músicas do dono: cifra de 14, 8 delas também com instrumentos separados, e 8 partituras saíram idênticas.
 
 ## [fix] A memória que a separação usa, corrigida na tela (2026-12-31)

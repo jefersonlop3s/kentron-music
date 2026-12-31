@@ -356,7 +356,7 @@ fn ativacoes(mel: &[f32], peso: &PesoDeBatidas) -> Result<[Vec<f32>; 2], String>
     // Só na CPU: com o CoreML o grafo é fatiado, a resposta muda e demora mais.
     let mut sessao = Session::builder(crate::onnx::ambiente()?)
         .map_err(|e| erro(&e))?
-        .with_intra_threads(2)
+        .with_intra_threads(crate::onnx::threads())
         .map_err(|e| erro(&e))?
         .with_auto_device(ort::session::builder::AutoDevicePolicy::PreferCPU)
         .map_err(|e| erro(&e))?
