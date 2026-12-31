@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### claude/assinatura-windows — pesos de identidade sob Apache-2.0 e README, para pedir o SignPath
-- **Início**: 2026-12-31 01:35 (UTC) · **Última atualização**: 2026-12-31 01:35 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `aguarde-instrucoes-86417f`
-- **Demanda**: dono: *"Relicencio os dois modelos, atualizo o README e faço o push; sem volta"*
-- **Paths sob edição**: `models/`, `THIRD_PARTY_NOTICES.md`, `README.md`, model cards, `docs/{PENDING,adr/0065,runbooks}`, `CHANGELOG.md`
-- **Status**: em andamento
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -50,6 +43,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/assinatura-windows — pesos de identidade sob Apache-2.0 e README
+- **Concluído**: 2026-12-31 (UTC) · **Demanda**: dono: *"Relicencio os dois modelos, atualizo o README e faço o push; sem volta"*
+- **Entrega**: pesos sob Apache-2.0 (ADR-0065, emenda 1), README atualizado, respostas do formulário no runbook do SignPath.
+- **Aberto (dono)**: enviar a inscrição ao SignPath (ver PENDING).
 
 ### claude/alpha-4-envio — versão `0.1.0-alpha.4` enviada
 
