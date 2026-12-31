@@ -112,10 +112,15 @@ List<PalavraComAcordes> palavrasComAcordes(List<LinhaEditavel> linhas) {
       final de = p == 0 ? 0 : palavras[p].inicio;
       final ate = p + 1 < palavras.length ? palavras[p + 1].inicio : null;
       todas.add(
-        PalavraComAcordes(l, palavras[p].inicio, palavras[p].texto, <AcordeEditavel>[
-          for (final a in linhas[l].chords)
-            if (a.position >= de && (ate == null || a.position < ate)) a,
-        ]),
+        PalavraComAcordes(
+          l,
+          palavras[p].inicio,
+          palavras[p].texto,
+          <AcordeEditavel>[
+            for (final a in linhas[l].chords)
+              if (a.position >= de && (ate == null || a.position < ate)) a,
+          ],
+        ),
       );
     }
   }
@@ -138,11 +143,15 @@ double _semelhanca(String a, String b) {
       a[a.length - 1 - fim] == b[b.length - 1 - fim]) {
     fim++;
   }
-  return 0.05 + 0.8 * (comeco + fim) / (a.length > b.length ? a.length : b.length);
+  return 0.05 +
+      0.8 * (comeco + fim) / (a.length > b.length ? a.length : b.length);
 }
 
 /// Para cada palavra antiga, o índice da nova que ficou no lugar dela (ou -1).
-List<int> casarPalavras(List<PalavraComAcordes> antes, List<PalavraComAcordes> depois) {
+List<int> casarPalavras(
+  List<PalavraComAcordes> antes,
+  List<PalavraComAcordes> depois,
+) {
   final par = List<int>.filled(antes.length, -1);
   var ini = 0;
   while (ini < antes.length &&
@@ -165,10 +174,8 @@ List<int> casarPalavras(List<PalavraComAcordes> antes, List<PalavraComAcordes> d
     n + 1,
     (_) => List<double>.filled(m + 1, 0),
   );
-  double juntas(int i, int j) => _semelhanca(
-    antes[ini + i].texto,
-    depois[ini + j].texto,
-  );
+  double juntas(int i, int j) =>
+      _semelhanca(antes[ini + i].texto, depois[ini + j].texto);
   for (var i = n - 1; i >= 0; i--) {
     for (var j = m - 1; j >= 0; j--) {
       final casa = juntas(i, j) + nota[i + 1][j + 1];
@@ -352,18 +359,23 @@ class CifraEditavel {
     return !interno.contains('[') && !interno.contains(']');
   }
 
+  /// O mesmo que o núcleo aceita como acorde sozinho na linha (`chordpro.rs`):
+  /// a grafia tolerante, com até 10 caracteres, ou a de cifra (`e_acorde`).
+  static final RegExp _grafiaTolerante = RegExp(
+    r'^(?:[A-Ga-g]|(?=/))'
+    r'(?:maj|min|dim|aug|sus|add|m|j|[0-9#b♭♯+\-]|/[A-Ga-g0-9])*$',
+  );
+  static final RegExp _grafiaDeCifra = RegExp(
+    r'^[A-G][#b♯♭]?'
+    r'(?:maj|min|dim|aug|sus|add|alt|omit|no|m|M|/[0-9]|[0-9#b+\-°ºøØΔ(),])*'
+    r'(?:/[A-G][#b♯♭]?)?$',
+  );
+
   static bool _ehAcorde(String s) {
-    if (s.length > 12) return false;
     final conteudo = s.substring(1, s.length - 1);
-    if (conteudo.isEmpty || conteudo.contains(' ')) return false;
-    final primeiro = String.fromCharCode(conteudo.runes.first);
-    if (!'AGCEGBDFagcegbdf'.contains(primeiro) && primeiro != '/') {
-      return false;
-    }
-    const permitidos = 'AGCEGBDFagcegbdf#b♭♯majdiminugsu/0123456789+-';
-    return conteudo.runes
-        .map(String.fromCharCode)
-        .every((c) => permitidos.contains(c));
+    if (conteudo.isEmpty) return false;
+    return (s.length <= 12 && _grafiaTolerante.hasMatch(conteudo)) ||
+        _grafiaDeCifra.hasMatch(conteudo);
   }
 
   static LinhaEditavel _lerLinha(String input) {
@@ -485,8 +497,7 @@ class CifraEditavel {
     };
   }
 
-  String jsonBonito() =>
-      const JsonEncoder.withIndent('  ').convert(paraJson());
+  String jsonBonito() => const JsonEncoder.withIndent('  ').convert(paraJson());
 
   /// Lê o JSON editado pelo músico. Erro explica o campo que não serve; nunca
   /// devolve um modelo parcial.
@@ -538,13 +549,13 @@ class CifraEditavel {
       for (var l = 0; l < linhasCru.length; l++) {
         final linhaCru = linhasCru[l];
         if (linhaCru is! Map) {
-          throw FormatException(
-            'sections[$s].lines[$l] precisa ser um objeto',
-          );
+          throw FormatException('sections[$s].lines[$l] precisa ser um objeto');
         }
         final textoLinha = linhaCru['text'];
         if (textoLinha is! String) {
-          throw FormatException('sections[$s].lines[$l].text precisa ser texto');
+          throw FormatException(
+            'sections[$s].lines[$l].text precisa ser texto',
+          );
         }
         final chordsCru = linhaCru['chords'] ?? const <Object?>[];
         if (chordsCru is! List) {

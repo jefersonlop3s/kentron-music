@@ -1,5 +1,10 @@
 # Changelog
 
+## [fix] Nome de seção lido como acorde (2026-12-31)
+
+- `[Ending]`, `[Fim]`, `[Banda]` e outras palavras feitas só de letras de acorde, sozinhas na linha, voltam a ser nome de seção. Antes eram lidas como acorde e transpostas (`Ending` virava `F#nding`).
+- O editor de cifra passa a aceitar as mesmas grafias de acorde que o núcleo (`[G7M(9)]` deixava de ser acorde só no editor).
+
 ## [docs] Fichas das lojas em inglês e espanhol (2026-12-31)
 
 - Textos, capturas, gráfico de recursos e logotipos em `en-us` e `es-es`, com os dados de demonstração no próprio idioma.

@@ -2,8 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/stage/cifra_editavel.dart';
 
 void main() {
-  const original =
-      '{title: Santo}\n{key: C}\n\n[Verso]\n[C]Santo, [G]santo\n';
+  const original = '{title: Santo}\n{key: C}\n\n[Verso]\n[C]Santo, [G]santo\n';
 
   test('lê o ChordPro, preserva metadata/articulação e volta ao canônico', () {
     final modelo = CifraEditavel.parse(original);
@@ -14,7 +13,10 @@ void main() {
     expect(linha.text, 'Santo, santo');
     expect(linha.chords.map((a) => a.chord).toList(), <String>['C', 'G']);
     expect(linha.chords.last.position, 7);
-    expect(modelo.paraChordPro(), '{key: C}\n{title: Santo}\n\n[Verso]\n[C]Santo, [G]santo\n');
+    expect(
+      modelo.paraChordPro(),
+      '{key: C}\n{title: Santo}\n\n[Verso]\n[C]Santo, [G]santo\n',
+    );
   });
 
   test('round-trip pelo JSON mantém a cifra', () {
@@ -149,9 +151,30 @@ void main() {
 
   test('os acordes da música saem uma vez, na ordem em que aparecem', () {
     expect(
-      CifraEditavel.parse('[G]a [D]b\n[Refrão]\n[^D]c [Em]d [G]e').acordesUsados,
+      CifraEditavel.parse(
+        '[G]a [D]b\n[Refrão]\n[^D]c [Em]d [G]e',
+      ).acordesUsados,
       <String>['G', 'D', 'Em'],
     );
+  });
+
+  test('palavra de seção com cara de acorde continua sendo seção', () {
+    for (final nome in <String>['Ending', 'Fim', 'Bis', 'Banda', 'Fade']) {
+      final parte = CifraEditavel.parse('[$nome]\n[C]la\n').sections.single;
+      expect(parte.name, nome, reason: nome);
+      expect(CifraEditavel.nomeDeParteServe(nome), isTrue, reason: nome);
+    }
+    for (final acorde in <String>[
+      'am',
+      '/F#',
+      'C6/9',
+      'G7M(9)',
+      'Gj7',
+      'E7♭9',
+    ]) {
+      final parte = CifraEditavel.parse('[$acorde]\n').sections.single;
+      expect(parte.name, isNull, reason: acorde);
+    }
   });
 
   test('nome de parte que seria lido como acorde não serve', () {

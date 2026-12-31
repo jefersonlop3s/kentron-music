@@ -212,20 +212,37 @@ impl ChordProParser {
         if content.is_empty() {
             return false;
         }
-        if content.contains(' ') {
-            return false;
-        }
 
-        let first_char = content.chars().next().unwrap();
-        if !"AGCEGBDFagcegbdf".contains(first_char) && first_char != '/' {
-            return false;
+        // Mais tolerante que [`crate::texto_colado::e_acorde`]: fundamental
+        // minúscula (`[am]`) e baixo sozinho (`[/F#]`). A tolerância para na
+        // **grafia**: conferir só as letras fazia `[Ending]`, `[Fim]` e
+        // `[Banda]` virarem acorde e serem transpostos.
+        let e_nota = |c: char| matches!(c.to_ascii_uppercase(), 'A'..='G');
+        let mut resto = if content.starts_with('/') {
+            content
+        } else {
+            match content.strip_prefix(e_nota) {
+                Some(depois) => depois,
+                None => return false,
+            }
+        };
+        while !resto.is_empty() {
+            let depois = if let Some(baixo) = resto.strip_prefix('/') {
+                baixo.strip_prefix(|c: char| e_nota(c) || c.is_ascii_digit())
+            } else {
+                ["maj", "min", "dim", "aug", "sus", "add", "m", "j"]
+                    .iter()
+                    .find_map(|palavra| resto.strip_prefix(palavra))
+                    .or_else(|| {
+                        resto.strip_prefix(|c: char| c.is_ascii_digit() || "#b♭♯+-".contains(c))
+                    })
+            };
+            match depois {
+                Some(depois) => resto = depois,
+                None => return false,
+            }
         }
-
-        // `5`/`2`/`4`/`6`/`8`/`0` faltavam: uma linha só `[A5]`, `[Asus2]` ou
-        // `[C6]` não era reconhecida como acorde e virava **nome de seção**
-        // (o E2E de 2026-12-06 pegou o caso irmão `[Bb][C][F]`).
-        let allowed = "AGCEGBDFagcegbdf#b♭♯majdiminugsu/0123456789+-";
-        content.chars().all(|c| allowed.contains(c))
+        true
     }
 
     fn parse_line(input: &str) -> Line {
@@ -420,6 +437,35 @@ mod tests {
         let song = ChordProParser::parse("{title: X}\n\n[Chorus 1]\n[C]la\n")
             .expect("fixture should parse");
         assert_eq!(song.sections[0].name.as_deref(), Some("Chorus 1"));
+    }
+
+    #[test]
+    fn palavra_de_secao_com_cara_de_acorde_continua_sendo_secao() {
+        // Todas as letras destas palavras cabem em um acorde; `[Ending]` virava
+        // `F#nding` ao subir um tom.
+        for nome in [
+            "Ending", "Fim", "Bis", "Banda", "Fade", "Guia", "Bajada", "Cadencia",
+        ] {
+            let input = format!("{{title: X}}\n\n[{nome}]\n[C]la\n");
+            let song = ChordProParser::parse(&input).expect("fixture should parse");
+            assert_eq!(
+                song.sections[0].name.as_deref(),
+                Some(nome),
+                "{nome} virou acorde"
+            );
+        }
+    }
+
+    #[test]
+    fn as_grafias_de_acorde_sozinho_na_linha_continuam_acordes() {
+        for acorde in [
+            "am", "bm7", "/F#", "A/C#", "C6/9", "C7/4", "Cadd9", "Bdim7", "Gaug", "Emin", "E7♭9",
+            "F♯m", "Gj7", "D/f#",
+        ] {
+            let input = format!("{{title: X}}\n\n[{acorde}]\n");
+            let song = ChordProParser::parse(&input).expect("fixture should parse");
+            assert_eq!(song.sections[0].name, None, "{acorde} virou seção");
+        }
     }
 
     #[test]
