@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### claude/alpha-5-windows — assinatura dos arquivos internos, ficha da loja e alpha.5
-- **Início**: 2026-12-31 (UTC) · **Última atualização**: 2026-12-31 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `aguarde-instrucoes-86417f`
-- **Demanda**: dono: *"Prossiga com os passos que consiga adiantar"*
-- **Paths sob edição**: `.github/workflows/release.yml`, `apps/kentron_app/windows/`, `crates/kentron_ffi/{build.rs,Cargo.toml}`, `Cargo.lock`, `store/google-play/`, versão, docs
-- **Status**: em andamento
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
@@ -50,6 +43,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: ⏸️ interrompido/superseded — nunca iniciada (sem branch, worktree ou commit). **Verificação 2026-12-25:** o escopo foi absorvido pelas entregas de 2026-12-24 (protocolo do alpha, duas bandas na LAN macOS×macOS, pacotes, provas em emulador Android/simulador iOS, ADR-0070) e pela regra de E2E (emulador/simulador é padrão; físico só para ação humana dependente ou compatibilidade). O que resta está em `docs/PENDING.md`/E-006 (F5.7/F5.9, ensaio do alpha; segundo Android com familiares; F5.4/F5.8). Retomar só como entrada nova se o dono pedir. · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/alpha-5-windows — assinatura dos arquivos internos, ficha da loja e alpha.5
+- **Início**: 2026-12-31 (UTC) · **Concluído**: 2026-12-31 (UTC)
+- **Entregue na `main`** (até `f2d85b52`, tag `v0.1.0-alpha.5`): nome e versão nos binários do Windows, ficha da loja, memória da separação corrigida (ADR-0062, emenda 2) e cifra/partitura mais rápidas com saída idêntica.
+- **Release**: rascunho com Android e Windows; **publicar é do dono**. Nada enviado à Play nem instalado no celular.
+- **Aberto**: README (estado e Download) depois da publicação; ficha nova no Play Console (dono); resposta do SignPath.
 
 ### claude/assinatura-windows — pesos de identidade sob Apache-2.0 e README
 - **Concluído**: 2026-12-31 (UTC) · **Demanda**: dono: *"Relicencio os dois modelos, atualizo o README e faço o push; sem volta"*
