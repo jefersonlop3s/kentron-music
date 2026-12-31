@@ -8,10 +8,10 @@ Arquivos prontos para a seção **Grow users → Store presence → Main store l
 |---|---|---|---|
 | **App icon** (ícone do aplicativo) | [`icone-512.png`](icone-512.png) | 512 × 512 px · PNG 32-bit com canal alfa · até 1 MB | 2,6 KB · RGBA · quadrado cheio (a Play aplica o canto arredondado) |
 | **Feature graphic** (gráfico de recursos) | [`grafico-de-recursos-1024x500.png`](grafico-de-recursos-1024x500.png) | 1024 × 500 px · PNG 24-bit sem alfa ou JPEG | 24-bit RGB, sem alfa · texto e marca no centro |
-| **Phone screenshots** (capturas de telefone) | [`screenshots/`](screenshots) — 9 arquivos | 2 a 8 · 1080 × 1920 px (9:16) · PNG 24-bit sem alfa · até 8 MB cada | 1080 × 1920 · RGB · ~86–194 KB cada |
+| **Phone screenshots** (capturas de telefone) | [`screenshots/`](screenshots) — 10 arquivos | 2 a 8 · 1080 × 1920 px (9:16) · PNG 24-bit sem alfa · até 8 MB cada | 1080 × 1920 · RGB · ~86–194 KB cada |
 | **Large screens / PC** (Chromebook e tablets) | [`screenshots-pc/`](screenshots-pc) — 7 arquivos | mínimo 4 · 16:9 paisagem · 1080–7680 px por lado · PNG 24-bit sem alfa | 1920 × 1080 · RGB · ~64–106 KB cada |
 
-**Telefone:** o Play Console aceita no máximo **8** capturas de telefone, e há **9** arquivos. Sugestão de envio: `01` → `02` → `03` → `04` → `05` → `07` → `08` → `09` (ficando `06-dicionario-de-acordes` como alternativa) ou troque a última por `06`. As três novas são `07-onboarding` (passo 2, importar repertório), `08-ajustes` (idioma, acidentes e notação) e `09-inicio` (painel com biblioteca e agenda).
+**Telefone:** o Play Console aceita no máximo **8** capturas de telefone, e há **10** arquivos. Sugestão de envio: `01` → `02` → `03` → `10` → `04` → `05` → `07` → `09` (ficam como alternativas `06-dicionario-de-acordes` e `08-ajustes`). A `10-partitura` usa uma música inventada, desenhada pelo núcleo do app.
 
 **PC / telas grandes:** o Play Console de apps traz a seção **Large screens** (Chromebook e tablets); não há um campo separado chamado "PC" para apps Android comuns (o "PC" do Google Play é o programa de jogos). Use os 7 arquivos de `screenshots-pc/` na seção de telas grandes — todos em 1920 × 1080 (16:9), com o layout largo do app (barra inferior de navegação). Se o seu Console exibir um bloco "PC", são estes os arquivos.
 
@@ -28,6 +28,7 @@ Arquivos prontos para a seção **Grow users → Store presence → Main store l
 - **07-onboarding:** Tela de importação de repertório do onboarding do Kentron com áudio, cifra, pasta de músicas e planilha.
 - **08-ajustes:** Tela de Ajustes do Kentron com idioma da interface, acidentes das cifras e sistema de notação.
 - **09-inicio:** Tela Início do Kentron com resumo da biblioteca, da agenda e o atalho para importar áudio.
+- **10-partitura:** Tela Partitura do Kentron com voz e baixo, acordes sobre a pauta e o aviso de revisão.
 
 ### Alt texts das capturas de PC / telas grandes
 
