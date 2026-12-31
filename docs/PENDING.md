@@ -2,13 +2,20 @@
 
 ## Assinatura do instalador Windows (2026-12-31)
 
-- [ ] **Decidir o que fazer depois da recusa do SignPath Foundation** (recebida em
-  2026-12-31; [ADR-0065](adr/0065-assinatura-windows-via-signpath-foundation.md),
-  emenda 2). Enquanto isso o instalador sai sem assinatura. Inscrever de novo pede
-  mais adoção pública do projeto.
+- [ ] **Publicar na Microsoft Store (dono),** o caminho gratuito que assina o app
+  ([runbook](runbooks/2026-12-31-microsoft-store.md)): conta criada, identidade do
+  produto obtida e pacote gerado na VM em 2026-12-31; falta o envio como audiência
+  privada e acertar o nome da variável `MSIX_IDENTITY_NAME`.
+- [ ] **Instalar e usar o pacote MSIX num Windows de teste** antes do primeiro
+  envio; na VM isso pede ligar o modo de desenvolvedor.
 - [ ] **O `Runner.rc` segue com `com.kentron` como empresa, de propósito:** o
   Windows usa esse nome na pasta de dados do app, onde ficam as chaves da banda.
   Trocar pede migração.
+
+## Ficha nova das lojas (2026-12-31)
+
+- [ ] **Dono: enviar ao Play Console** o gráfico, as capturas e os textos de
+  [`store/google-play/`](../store/google-play/README.md).
 
 ## Lançamento na Google Play (levantado em 2026-12-29)
 

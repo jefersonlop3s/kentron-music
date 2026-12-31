@@ -1,7 +1,9 @@
 # Assinatura do instalador de Windows
 
 **Hoje o instalador de Windows não é assinado.** O projeto não tem certificado de assinatura de código.
-O Windows pode mostrar o aviso do SmartScreen (“O Windows protegeu o computador”) ao abrir o instalador.
+O Windows pode mostrar o aviso do SmartScreen (“O Windows protegeu o computador”) ao abrir o instalador:
+[como instalar](instalar-no-windows.md). A versão assinada sem custo é a da
+[Microsoft Store](runbooks/2026-12-31-microsoft-store.md), ainda não publicada.
 
 Esta página cobre o instalador Windows do **Kentron Music Hub** (`KentronSetup.exe`, publicado como `Kentron-v<versão>-windows-x64-setup.exe` nas [Releases](https://github.com/jefersonlop3s/kentron-music/releases)), construído pelo GitHub Actions a partir do código público deste repositório (licença [Apache-2.0](../LICENSE)).
 

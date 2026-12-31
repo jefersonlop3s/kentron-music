@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] Ficha de divulgação nova e pacote para a Microsoft Store (2026-12-31)
+
+- Capturas e gráfico novos, com chamadas de venda, tirados do app no Android e no Windows; descrições reescritas para a Google Play e a Microsoft Store.
+- `windows/msix/`: o app vira pacote MSIX, que a Microsoft Store assina sem custo; o release o gera quando as variáveis `MSIX_*` existirem.
+- Guia de instalação para o instalador sem assinatura (`docs/instalar-no-windows.md`).
+- **Correção:** o app de Windows passa a levar o runtime do Visual C++. Sem ele, o instalador publicado até a alpha.5 pode não abrir num Windows recém-instalado.
+
 ## [release] `0.1.0-alpha.5` publicada, sem assinatura no Windows (2026-12-31)
 
 - Release `v0.1.0-alpha.5` publicada no GitHub como pré-lançamento, com Android e Windows.

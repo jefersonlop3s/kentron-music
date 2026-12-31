@@ -30,7 +30,7 @@ tem Android (APK) e Windows (instalador); o Android também está em teste inter
 pacotes de Linux, macOS (Apple Silicon) e iOS (sem assinatura) saíram pela última vez na
 [v0.1.0-alpha.2](https://github.com/jefersonlop3s/kentron-music/releases/tag/v0.1.0-alpha.2).
 
-O instalador de Windows **não é assinado**: veja [como conferir o arquivo](docs/code-signing-policy.md).
+O instalador de Windows **não é assinado**: veja [como conferir e instalar](docs/instalar-no-windows.md).
 
 ---
 

@@ -8,37 +8,25 @@ Arquivos prontos para a seção **Grow users → Store presence → Main store l
 |---|---|---|---|
 | **App icon** (ícone do aplicativo) | [`icone-512.png`](icone-512.png) | 512 × 512 px · PNG 32-bit com canal alfa · até 1 MB | 2,6 KB · RGBA · quadrado cheio (a Play aplica o canto arredondado) |
 | **Feature graphic** (gráfico de recursos) | [`grafico-de-recursos-1024x500.png`](grafico-de-recursos-1024x500.png) | 1024 × 500 px · PNG 24-bit sem alfa ou JPEG | 24-bit RGB, sem alfa · texto e marca no centro |
-| **Phone screenshots** (capturas de telefone) | [`screenshots/`](screenshots) — 10 arquivos | 2 a 8 · 1080 × 1920 px (9:16) · PNG 24-bit sem alfa · até 8 MB cada | 1080 × 1920 · RGB · ~86–194 KB cada |
-| **Large screens / PC** (Chromebook e tablets) | [`screenshots-pc/`](screenshots-pc) — 7 arquivos | mínimo 4 · 16:9 paisagem · 1080–7680 px por lado · PNG 24-bit sem alfa | 1920 × 1080 · RGB · ~64–106 KB cada |
+| **Phone screenshots** (capturas de telefone) | [`screenshots/`](screenshots) — 8 arquivos | 2 a 8 · 1080 × 1920 px (9:16) · PNG 24-bit sem alfa · até 8 MB cada | enviar os 8, na ordem dos nomes |
+| **Large screens** (tablets de 7" e 10", Chromebook) | [`screenshots-pc/`](screenshots-pc) — 6 arquivos | 16:9 · 1080–7680 px por lado · PNG 24-bit sem alfa | 1920 × 1080 |
 
-**Telefone:** o Play Console aceita no máximo **8** capturas de telefone, e há **10** arquivos. Sugestão de envio: `01` → `02` → `03` → `10` → `04` → `05` → `07` → `09` (ficam como alternativas `06-dicionario-de-acordes` e `08-ajustes`). A `10-partitura` usa uma música inventada, desenhada pelo núcleo do app.
-
-**PC / telas grandes:** o Play Console de apps traz a seção **Large screens** (Chromebook e tablets); não há um campo separado chamado "PC" para apps Android comuns (o "PC" do Google Play é o programa de jogos). Use os 7 arquivos de `screenshots-pc/` na seção de telas grandes — todos em 1920 × 1080 (16:9), com o layout largo do app (barra inferior de navegação). Se o seu Console exibir um bloco "PC", são estes os arquivos.
+As capturas são telas reais do app, tiradas num Android com o acervo inventado das medições de UX, dentro de uma moldura com a chamada de venda. Envie **os mesmos 6** nos campos de tablet de 7" e de 10".
 
 ### Textos alternativos (alt text, até 140 caracteres)
 
 - **App icon:** Ícone do Kentron: quadrado verde-esmeralda com símbolo de onda sonora em verde-claro.
-- **Feature graphic:** Kentron Music Hub: repertório, estudo e palco para bandas e equipes de louvor. Cifras, setlists, ensaio, palco e banda em rede local.
-- **01-biblioteca:** Tela Biblioteca do Kentron com lista de músicas, artistas e ícones de cifra e áudio.
-- **02-leitor-de-cifra:** Tela do leitor de cifra do Kentron mostrando acordes sobre a letra, tom G e compasso 4/4.
-- **03-estudo:** Tela Estudo do Kentron com player, andamento em BPM, loop A-B, palhetada e diagramas de acordes.
-- **04-agenda:** Tela Agenda do Kentron com culto e ensaio, datas, quantidade de músicas e participantes.
-- **05-banda:** Tela Banda do Kentron com convite por QR Code e músicos conectados à rede local.
-- **06-dicionario-de-acordes:** Tela Dicionário de acordes do Kentron com notas do acorde G e posições no braço do violão.
-- **07-onboarding:** Tela de importação de repertório do onboarding do Kentron com áudio, cifra, pasta de músicas e planilha.
-- **08-ajustes:** Tela de Ajustes do Kentron com idioma da interface, acidentes das cifras e sistema de notação.
-- **09-inicio:** Tela Início do Kentron com resumo da biblioteca, da agenda e o atalho para importar áudio.
-- **10-partitura:** Tela Partitura do Kentron com voz e baixo, acordes sobre a pauta e o aviso de revisão.
+- **Feature graphic:** Kentron: do áudio à cifra, da cifra ao palco. Para bandas e equipes de louvor.
+- **01-palco:** Cifra no palco, com o acorde sobre a sílaba, tom do dia e a próxima música.
+- **02-importar-cifra:** Cifra lida de uma gravação, para conferir e salvar.
+- **03-estudo-ouvir:** Estudo com a escolha do instrumento a ouvir, loop e andamento.
+- **04-partitura:** Partitura da banda com voz, baixo e acordes.
+- **05-banda-convite:** Convite por QR Code para entrar na banda.
+- **06-evento:** Culto com a ordem das músicas, tom, andamento e quem toca.
+- **07-dicionario:** Dicionário de acordes com diagramas de violão.
+- **08-biblioteca:** Biblioteca de músicas com busca e filtros.
 
-### Alt texts das capturas de PC / telas grandes
-
-- **PC 01-biblioteca:** Tela Biblioteca do Kentron em tela larga, com tabela de músicas, artistas e barra de navegação inferior.
-- **PC 02-leitor-de-cifra:** Tela do leitor de cifra do Kentron em tela larga, com acordes sobre a letra, tom G e compasso 4/4.
-- **PC 03-estudo:** Tela Estudo do Kentron em tela larga com player, andamento, loop A-B, palhetada e diagramas de acordes.
-- **PC 04-agenda:** Tela Agenda do Kentron em tela larga com cultos e ensaios, datas, músicas e participantes.
-- **PC 05-banda:** Tela Banda do Kentron em tela larga com convite por QR Code, pedidos de entrada e músicos.
-- **PC 06-inicio:** Tela Início do Kentron em tela larga com resumo da biblioteca, agenda e atalho de importar áudio.
-- **PC 07-ajustes:** Tela de Ajustes do Kentron em tela larga com idioma, acidentes das cifras e sistema de notação.
+As de tela grande repetem o texto das de 01 a 06.
 
 A descrição breve e a descrição completa estão em [`descricao-pt-br.md`](descricao-pt-br.md).
 
@@ -65,19 +53,29 @@ A partir deles foram atualizados os ícones de Android (legado + `mipmap-anydpi-
 
 ## Como regerar
 
-As fontes da marca, o ícone da loja, o gráfico de recursos e as capturas de telefone (1080×1920) e de PC/telas grandes (1920×1080) são gerados pelo teste de widget (fontes e telas reais do app, sem a faixa DEBUG):
+1. Tire as capturas num emulador Android (e, para a Microsoft Store, numa máquina Windows):
 
 ```bash
 cd apps/kentron_app
+flutter drive --driver=test_driver/loja.dart --target=integration_test/loja_capturas_test.dart \
+  --dart-define=LOJA_TELAS=celular,tablet -d emulator-5554
+# no Windows: set LOJA_SISTEMA=windows e --dart-define=LOJA_TELAS=pc -d windows
+```
+
+As imagens ficam em `build/loja/<sistema>/<formato>/`; copie as do Windows para `build/loja/windows/`.
+
+2. Monte as artes, com os ícones de marca:
+
+```bash
 flutter test test/loja_google_play_test.dart --dart-define=CAPTURAS_LOJA=true
 ```
 
-O teste grava PNGs RGBA em `assets/brand/` e em `store/google-play/`. Para cumprir o “24-bit PNG sem alfa” do gráfico e das capturas, remova o canal alfa depois de regerar:
+3. Tire o canal alfa, que a Play não aceita no gráfico nem nas capturas:
 
 ```bash
-for f in ../../store/google-play/grafico-de-recursos-1024x500.png ../../store/google-play/screenshots/*.png ../../store/google-play/screenshots-pc/*.png; do
+for f in ../../store/google-play/grafico-de-recursos-1024x500.png ../../store/google-play/screenshots*/*.png ../../store/microsoft-store/screenshots/*.png; do
   ffmpeg -y -loglevel error -i "$f" -pix_fmt rgb24 "$f.rgb.png" && mv "$f.rgb.png" "$f"
 done
 ```
 
-Os dados das capturas são fictícios (títulos, artistas, pessoas e letras inventados); nenhum áudio toca e nenhuma cifra real de terceiro é exibida. As capturas de telefone mostram as telas reais do app em 360 × 640 dp a 3×; as de PC/telas grandes, em 1280 × 720 dp a 1,5× (1920 × 1080).
+Os dados são inventados (títulos, artistas, pessoas e letras); nenhuma cifra de terceiro aparece.

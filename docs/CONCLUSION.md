@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## 2026-12-31 · Ficha de divulgação nova e caminho gratuito para assinar o Windows
+
+Pedido do dono: capturas e descrições *"pensando em market puro"* e, sem assinatura
+gratuita, instruções para passar pelo aviso do Windows. Entregue: artes da Google
+Play e da Microsoft Store com telas reais (emulador Android e VM Windows, acervo
+inventado), descrições novas, `windows/msix/` com o passo no `release.yml`, o
+[runbook da Store](runbooks/2026-12-31-microsoft-store.md) e o
+[guia de instalação](instalar-no-windows.md). A autoassinatura ficou de fora porque
+há caminho gratuito (a Store) e ela não tiraria o aviso. De carona, o instalador
+passa a levar o runtime do Visual C++. **Não provado:** o pacote MSIX instalado e o
+instalador num Windows sem o runtime.
+
 ## 2026-12-31 · Alpha.5 publicada; SignPath recusou
 
 Pedido do dono: *"prepare todo o conteúdo de uma release e lancemos este alpha"*.

@@ -119,7 +119,7 @@ jobs:
             if [ "${SIGNPATH_ENABLED:-}" = "true" ]; then
               printf -- '- **windows:** instalador Inno Setup x64 assinado via SignPath.io (certificado SignPath Foundation); a assinatura exige aprovação manual no SignPath antes do upload.\n'
             else
-              printf -- '- **windows:** instalador Inno Setup x64 sem Authenticode (SIGNPATH_ENABLED desligado; E-014 P2).\n'
+              printf -- '- **windows:** instalador Inno Setup x64 sem Authenticode (SIGNPATH_ENABLED desligado; E-014 P2). Como instalar: https://github.com/jefersonlop3s/kentron-music/blob/main/docs/instalar-no-windows.md\n'
             fi
             printf -- '- **linux:** bundle x64 em .tar.gz (requer GTK 3 e libsecret no sistema).\n\n'
             printf 'Cada artefato sobe com um .sha256 ao lado.\n\n'
@@ -468,6 +468,31 @@ jobs:
           # LF (sem CRLF) para o .sha256 funcionar também fora do Windows; UTF-8 sem BOM.
           $linha = "$hash  $(Split-Path -Leaf $destino)`n"
           [System.IO.File]::WriteAllText("$destino.sha256", $linha, [System.Text.UTF8Encoding]::new($false))
+
+      # Pacote para a Microsoft Store, que o assina ao publicar (runbook da Store).
+      # Sem as três variáveis de identidade, o passo é pulado.
+      - name: 'Windows: pacote MSIX para a Microsoft Store'
+        if: matrix.platform == 'windows' && vars.MSIX_IDENTITY_NAME != ''
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $raiz = $env:GITHUB_WORKSPACE
+          $pubspec = Get-Content -LiteralPath (Join-Path $raiz 'apps\kentron_app\pubspec.yaml') -Raw
+          if ($pubspec -notmatch '(?m)^version:\s*\S+\+(\d+)\s*$') { throw 'pubspec.yaml sem número de build (+N)' }
+          $build = [int]$Matches[1]
+          & (Join-Path $raiz 'apps\kentron_app\windows\msix\build.ps1') -Version $env:VERSION -Build $build `
+            -IdentityName $env:MSIX_IDENTITY_NAME -Publisher $env:MSIX_PUBLISHER `
+            -PublisherDisplayName $env:MSIX_PUBLISHER_DISPLAY_NAME
+          if ($LASTEXITCODE -ne 0) { throw 'build.ps1 do MSIX falhou' }
+          $origem = Join-Path $raiz "apps\kentron_app\build\windows\msix\Kentron-$env:VERSION-windows-x64.msix"
+          $destino = Join-Path $raiz "dist\Kentron-$env:TAG-windows-x64.msix"
+          Copy-Item -LiteralPath $origem -Destination $destino -Force
+          $hash = (Get-FileHash -LiteralPath $destino -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText("$destino.sha256", "$hash  $(Split-Path -Leaf $destino)`n", [System.Text.UTF8Encoding]::new($false))
 
       - name: 'Windows: separar instalador sem assinatura para o SignPath'
         if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
