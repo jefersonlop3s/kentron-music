@@ -44,6 +44,10 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### claude/lojas-idiomas — fichas em inglês e espanhol, política 1.2 e correção do nome de seção
+- **Início**: 2026-12-31 22:10 (UTC) · **Última atualização**: 2026-12-31 23:25 (UTC)
+- **Status**: integrada à `main` (`496e298e`); política de privacidade 1.2, textos e artes das lojas em `en-us`/`es-es`, logotipos e termos, e `[Ending]`/`[Fim]`/`[Banda]` deixam de ser lidos como acorde. A correção entra no próximo build. Falta o dono enviar as fichas às lojas.
+
 ### claude/alpha-6 — versão `0.1.0-alpha.6` em rascunho
 - **Início**: 2026-12-31 21:30 (UTC) · **Última atualização**: 2026-12-31 22:04 (UTC)
 - **Status**: tag `v0.1.0-alpha.6` em `d5896db1`; CI `53042626953` e release `53042630097` verdes; rascunho com APK, AAB, instalador e `.msix`. Instalador instalado, aberto e removido na VM. Falta o dono decidir a publicação.
