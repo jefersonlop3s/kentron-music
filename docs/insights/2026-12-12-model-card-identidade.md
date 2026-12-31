@@ -91,8 +91,8 @@ O gate de mix instrumental continua necessário (a triagem mede voz, não banda)
 ## Licença e distribuição
 
 - **Código:** Apache-2.0 (projeto).
-- **Pesos:** modelo próprio, treinado em material do dono; **proprietários —
-  todos os direitos reservados** ([`models/LICENSE`](../../models/LICENSE)).
+- **Pesos:** modelo próprio, treinado em material do dono; **Apache-2.0** desde
+  2026-12-30, antes reservados ([`models/LICENSE`](../../models/LICENSE)).
   A ressalva de que **os dados de treino não são distribuídos** e os nomes de
   obras não são publicados permanece. A **distribuição do peso** (bundle ou
   download) é decisão do dono pela ADR-0027; hoje o artefato é local em

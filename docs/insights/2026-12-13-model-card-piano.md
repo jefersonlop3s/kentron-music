@@ -131,8 +131,8 @@ motor ([ADR-0019, emenda 2026-12-13](../adr/0019-identidade-de-instrumento.md)).
   entrada é o lote de notas **da mesma gravação**.
 - Artefato local: `~/Music/kentron-amostras/modelo-identidade/modelo_piano_preproc.onnx`
   (+ `modelo_piano.joblib`, `metricas_piano.json`).
-- **Licença dos pesos:** **proprietária — todos os direitos reservados**
-  ([`models/LICENSE`](../../models/LICENSE)); o **código** é Apache-2.0. Os dados
+- **Licença dos pesos:** **Apache-2.0** desde 2026-12-30, antes reservada
+  ([`models/LICENSE`](../../models/LICENSE)); o **código** também. Os dados
   de treino **não são distribuídos**. Distribuição (bundle × download)
   **pendente** de decisão do dono (ADR-0027).
 

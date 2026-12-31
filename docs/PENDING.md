@@ -1,12 +1,20 @@
 # Pendências · Kentron Music Hub
 
+## Assinatura do instalador Windows (2026-12-30)
+
+- [ ] **Enviar a inscrição ao SignPath Foundation** (ato do dono, em
+  <https://signpath.org/apply>; valores no
+  [runbook](runbooks/2026-12-22-signpath-windows.md)). O maior risco de recusa é
+  a reputação: projeto novo, um mantenedor e poucos downloads.
+- [ ] **Depois da aprovação:** criar as variáveis `SIGNPATH_*` e o segredo do
+  token no GitHub e assinar o primeiro instalador. O dono confirma antes a
+  verificação em duas etapas da conta.
+- [ ] **Só o instalador é assinado.** `kentron_app.exe` e `kentron_ffi.dll`
+  seguem sem assinatura; assiná-los pede nome e versão do produto em cada um.
+  O `Runner.rc` ainda declara `com.kentron` como empresa.
+
 ## Lançamento na Google Play (levantado em 2026-12-29)
 
-- [ ] **Liberar o rascunho da faixa interna** (`versionCode 4`) no Play
-  Console e revisar o Release draft `v0.1.0-alpha.4` no GitHub. Os dois são do
-  dono. Até lá os testadores internos seguem na `versionCode 2`, em que a
-  separação de stems derruba o app. Os Releases draft das alphas 1 a 3 podem
-  ser apagados ou ficar como histórico.
 - [ ] **Teste fechado exigido pelo Google.** A conta é pessoal e de julho ou
   agosto (informado pelo dono em 2026-12-29): são precisas 12 pessoas inscritas
   por 14 dias seguidos antes de pedir produção

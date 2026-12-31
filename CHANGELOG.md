@@ -1,5 +1,11 @@
 # Changelog
 
+## [chore] Os pesos de identidade passam a Apache-2.0, e o README volta a descrever o app (2026-12-30)
+
+- `identidade_piano` e `identidade_material` deixam de ser de direitos reservados: **Apache-2.0**, como o código (decisão do dono, irreversível; ADR-0065, emenda 1). O SignPath não aceita componente proprietário. Os dados de treino continuam privados.
+- README reescrito no que estava velho (ainda falava em R1 parcial): o que o app faz, um resumo em inglês, a estrutura atual e a seção **Download**, com a política de assinatura e o aviso de que o instalador de Windows ainda não é assinado.
+- O dono liberou o `versionCode 4` na faixa interna da Play e revisou o Release `v0.1.0-alpha.4`.
+
 ## [release] `0.1.0-alpha.4`: versão preparada (2026-12-29)
 
 - Versão `0.1.0-alpha.4` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 4`. Tag `v0.1.0-alpha.4` em `173b4475`.

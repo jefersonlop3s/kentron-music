@@ -4,8 +4,8 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Os modelos viajam **empacotados** com o app (bundle), sob a licença
-/// proprietária dos pesos (`models/LICENSE`); não há download em rede.
+/// Os modelos viajam **empacotados** com o app (bundle), sob Apache-2.0
+/// (`models/LICENSE`); não há download em rede.
 Future<List<int>>? _modeloPiano;
 Future<List<int>>? _modeloQuatro;
 

@@ -6,8 +6,8 @@
 # CC BY-NC-SA 4.0 e NÃO podem entrar).
 #
 # Licenças de pesos de TERCEIROS: as mesmas do deny.toml. Nada de CC BY-NC*.
-# Pesos PRÓPRIOS podem ser proprietários (todos os direitos reservados) — ver
-# `models/LICENSE`, que faz o carve-out em relação à Apache-2.0 do código.
+# Pesos PRÓPRIOS também são Apache-2.0 (ver `models/LICENSE`); nenhum componente
+# proprietário vai no app, condição da assinatura pelo SignPath (ADR-0065).
 #
 # Exemplo (descomente e preencha ao adotar um modelo, depois do spike correspondente):
 #
@@ -155,7 +155,7 @@ approved_in     = "opção declarada (hardware com folga)"
 id              = "identidade_material"
 purpose         = "descritor de material (piano, nylon, aço, elétrica) com abstenção"
 code_license    = "Apache-2.0"
-weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
+weights_license = "Apache-2.0"   # modelo próprio; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-12-model-card-identidade.md"
 weights_url     = ""             # bundle no app (sem download)
 sha256          = "99bc0cf0dcaaad0c36b5c0291232f4be1d91b8db8b71fe9a9424817331a4ab49"
@@ -179,7 +179,7 @@ approved_in     = "ADR-0017 (gate de modelo; bundle 2026-12-13)"
 id              = "identidade_piano"
 purpose         = "piano primeiro: piano/teclado x corda (violão/guitarra), com abstenção"
 code_license    = "Apache-2.0"
-weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
+weights_license = "Apache-2.0"   # modelo próprio; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-13-model-card-piano.md"
 weights_url     = ""             # bundle no app (sem download)
 sha256          = "40d1bcc223adbb3adee82bb5da1feca2969d68cfb0ab5437cb4fa7d56cdc8689"

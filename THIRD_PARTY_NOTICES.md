@@ -137,17 +137,15 @@ IBM Plex (Sans, Serif) e JetBrains Mono, sob **SIL Open Font License 1.1**, com 
 
 ---
 
-## 5. Pesos próprios do descritor de identidade — proprietários
+## 5. Pesos próprios do descritor de identidade — Apache-2.0
 
 Os pesos **`identidade_piano`** e **`identidade_material`** (ONNX, listados em
 `models/MANIFEST.toml`) são **próprios**, treinados em material do dono, e
-distribuídos sob **licença proprietária — todos os direitos reservados**
-([`models/LICENSE`](models/LICENSE)). O **código** do app continua Apache-2.0.
+distribuídos sob **Apache License 2.0**, como o código (Copyright 2026 Jeferson
+Lopes; [`models/LICENSE`](models/LICENSE)).
 
 - **dados de treino:** não distribuídos; nenhum áudio, nome de obra ou metadado
-  de treino acompanha os pesos;
-- **distribuição:** apenas como parte do app, sob os termos de uso; não há
-  redistribuição dos pesos fora do app sem autorização escrita;
+  de treino acompanha os pesos, e a licença não alcança esses dados;
 - **saída:** apenas classes de instrumento (piano, violão, guitarra elétrica) e
   abstenção; o modelo não identifica obra.
 

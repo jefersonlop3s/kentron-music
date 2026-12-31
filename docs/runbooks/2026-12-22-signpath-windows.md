@@ -27,6 +27,7 @@
 ## Antes de aplicar (checklist do dono)
 
 - [ ] O repositório é público e o projeto está sob licença OSI aprovada sem dual-licensing comercial (aqui: Apache-2.0).
+- [x] Nenhum componente proprietário no app: os pesos de identidade são Apache-2.0 desde 2026-12-30 (ADR-0065, emenda 1).
 - [ ] Existe uma **release pública** na forma que será assinada. O rascunho `v0.1.0-alpha.1` ainda não é público; a condição “Released” do SignPath pede uma release publicada. Decidir quando publicar o alpha (o dono aprova a publicação; o workflow só cria rascunho).
 - [ ] O `main` está protegido contra force-push/deleção e o mantenedor tem MFA no GitHub.
 - [ ] `docs/code-signing-policy.md` está publicado no `main`, com a frase obrigatória, papéis, processo e privacidade; README e notas de release apontam para ele (já feito no código).
@@ -49,6 +50,23 @@ Aplicar em <https://signpath.org/apply> (o dono preenche e envia; não envolve s
 | Privacidade | declaração em `docs/code-signing-policy.md#privacidade` (o app não envia dados ao desenvolvedor) |
 | Papéis/equipe | `@jefersonlop3s` é committer, reviewer e approver |
 | Maturidade | alpha inicial (`v0.1.0-alpha.1`), releases no GitHub |
+
+### Formulário como estava em 2026-12-30
+
+O formulário pede, em inglês: nome, repositório, homepage, download (opcional), privacidade, Wikipedia
+(opcional), *tagline*, categoria, descrição, reputação, tipo de mantenedor, sistema de build, nome,
+sobrenome, e-mail e como conheceu; há captcha e aceites.
+
+| Campo | Valor |
+|---|---|
+| Project Name | `Kentron Music Hub` |
+| Repository URL e Homepage URL | `https://github.com/jefersonlop3s/kentron-music` |
+| Download URL | `https://github.com/jefersonlop3s/kentron-music#download` |
+| Privacy Policy URL | `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md` |
+| Tagline | Local-first app for bands and worship teams: chord charts, setlists, scheduling and a connected stage over the local network. |
+| Description | Kentron Music Hub is a local-first app, written in Rust and Flutter, for bands and church music teams. It manages songs and chord charts, transposes them, builds setlists and schedules, syncs devices on stage over the local network, and analyses recordings on the device (chords, tempo, instrument separation and lyrics transcription) without sending audio to a server. |
+| Reputation | Early-stage project with a single maintainer. Public repository since November 2026, about 2,300 commits, alpha releases on GitHub since v0.1.0-alpha.1 and an Android build in Google Play internal testing. Automated test suite with more than 1,900 Flutter tests plus Rust tests. |
+| Maintainer Type / Build System | pessoa individual / GitHub Actions |
 
 ## 2. Depois da aprovação: configurar o SignPath
 

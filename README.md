@@ -1,12 +1,38 @@
 # Kentron Music Hub
 
-App livre e descentralizado para bandas e equipes de louvor: cifras, tablaturas e partituras,
-setlists, agenda e escalas, regência ao vivo e ponte para projeção (Holyrics/OpenLyrics) e OBS.
-Multilíngue desde o início (pt-BR, es-419, en-US primeiro).
+App livre e local-first para bandas e equipes de louvor: cifras, tablaturas e partituras,
+setlists, agenda e escalas, e o palco conectado pela rede local. Multilíngue (pt-BR, es, en).
 
-**Estado: R0 publicado na `main`; R1 parcialmente integrado à `main` (parser ChordPro, transposição e placeholder MusicXML), com o restante em branch própria.** O portão principal é o **pipeline local** (`./scripts/ci-local.sh`), que roda Rust, licenças, ARBs e Flutter antes de cada push; o GitHub Actions permanece como rede de segurança em pull requests e no agendamento semanal (ADR-0004). O app usa `material_ui` 1.11.1. O nome definitivo é **Kentron**.
+*Kentron Music Hub is a free, open-source, local-first app (Rust and Flutter) for bands and church
+music teams: chord charts, tabs and scores, setlists, scheduling and a connected stage over the
+local network. It analyses recordings on the device (chords, tempo, instrument separation and,
+experimentally, lyrics) without sending audio to a server. Everything is Apache-2.0, including the
+project's own model weights.*
+
+**Estado: alpha.** A versão atual é a `0.1.0-alpha.4`, em teste. O que está feito e o que falta
+está em [Pendências](docs/PENDING.md), [Conclusões](docs/CONCLUSION.md) e [Changelog](CHANGELOG.md).
 
 Repositório: `https://github.com/jefersonlop3s/kentron-music`.
+
+## O que o app faz
+
+- Biblioteca de músicas com cifra no formato ChordPro, transposição e diagramas de acorde.
+- Modo palco, com rolagem, metrônomo e a banda seguindo o mesmo ponto pela rede local.
+- Agenda de eventos, escalas, formações e exportação para calendário.
+- Análise de gravações no aparelho: acordes, andamento, separação de instrumentos, tablatura e partitura.
+- Backup e restauração em arquivo, sem conta e sem servidor do desenvolvedor.
+
+## Download
+
+As versões alpha estão em [Releases](https://github.com/jefersonlop3s/kentron-music/releases).
+Os pacotes de Windows, Linux, macOS (Apple Silicon) e iOS (sem assinatura) saíram pela última vez na
+[v0.1.0-alpha.2](https://github.com/jefersonlop3s/kentron-music/releases/tag/v0.1.0-alpha.2); a
+`v0.1.0-alpha.4` tem só Android, que também está em teste interno na Google Play.
+
+**Code signing policy:** [docs/code-signing-policy.md](docs/code-signing-policy.md). Free code signing
+provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/). A aprovação está pendente: o instalador de Windows
+publicado hoje **não é assinado**.
 
 ---
 
@@ -28,16 +54,20 @@ Este projeto é distribuído "como está" (*as-is*), sem garantias de qualquer t
 
 | Caminho | O que é |
 |---|---|
-| `crates/notation_bundle` | Modelo canônico de acordes, nomeação em 4 sistemas e parser ChordPro. |
-| `apps/kentron_app` | Scaffold Flutter; ainda sem integração com `core_l10n` nem com a ponte Rust. |
-| `packages/core_l10n` | ARB e configuração de tradução (Flutter). Ver o README do pacote. |
-| `models/MANIFEST.toml` | Manifesto obrigatório de modelos de IA (licença do código **e** dos pesos). |
+| `apps/kentron_app` | O app Flutter (Android, iOS, macOS, Windows, Linux). |
+| `crates/notation_bundle` | Modelo canônico de acordes, nomeação, ChordPro e persistência das músicas. |
+| `crates/mir_engine` | Do áudio à cifra, à estrutura e à dinâmica. |
+| `crates/kentron_ffi` | A ponte Rust ↔ Flutter. |
+| `crates/band_link` | O elo seguro da banda na rede local. |
+| `crates/stage_clock` | Sincronia de tempo entre os aparelhos. |
+| `packages/core_l10n` | Textos e traduções (ARB). |
+| `models/` | Manifesto obrigatório dos modelos de IA (licença do código **e** dos pesos). |
 | `deny.toml` | Lista de licenças permitidas (`cargo-deny`). |
-| `tools/check_arb.py` | Portão de i18n que não depende do Flutter. |
+| `tools/` | Verificadores e conversores. |
 
 ## Requisitos
 
-- Rust estável (edition 2021) com `cargo`, `clippy`, `rustfmt` e `cargo-deny` (`cargo install cargo-deny --locked`).
+- Rust na versão fixada em `rust-toolchain.toml`, com `cargo`, `clippy`, `rustfmt` e `cargo-deny` (`cargo install cargo-deny --locked`).
 - Flutter na versão fixada em `.flutter-version` (3.50.1), canal `stable`. O pipeline falha se a versão instalada divergir. Se o SDK não estiver no `PATH`, use `~/development/flutter/bin/flutter`.
 - Python 3 para `tools/check_arb.py`.
 - Para mexer na ponte Rust ↔ Flutter, `flutter_rust_bridge_codegen` 2.13.0 — **só** para quem muda
@@ -118,4 +148,5 @@ Papéis, processo de build e declaração de privacidade: [docs/code-signing-pol
 
 ## Licença
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE), para o código e para os pesos próprios ([models/LICENSE](models/LICENSE)).
+Modelos de terceiros, fontes e bibliotecas: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

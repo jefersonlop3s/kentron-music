@@ -74,8 +74,8 @@ flutter:
     - assets/fonts/OFL.txt
     # Licença e aviso de quem desenha a partitura (THIRD_PARTY_NOTICES §7).
     - assets/licenses/LICENSE-stand-engraver.txt
-    # Descritor de material (ADR-0017/ADR-0019): pesos próprios, Apache-2.0 do
-    # código e licença proprietária dos pesos (models/LICENSE); bundle, sem rede.
+    # Descritor de material (ADR-0017/ADR-0019): pesos próprios, Apache-2.0 como
+    # o código (models/LICENSE); bundle, sem rede.
     - assets/models/modelo_piano_preproc.onnx
     - assets/models/modelo_material_preproc.onnx
     # Rastreador de batidas (ADR-0075): Beat This! `small0`, MIT, convertido

@@ -44,3 +44,16 @@ Para projetos open source elegíveis, o **SignPath Foundation** emite um certifi
 **Ganhos.** Custo zero para o instalador Windows; o build continua 100% em runners GitHub-hosted e reprodutível pela tag; o certificado e a chave ficam no HSM do SignPath; cada release tem aprovação humana e verificação de assinatura antes de entrar no rascunho; Android ganha assinatura real e AAB para a Play sem chave no repositório.
 
 **Custos e riscos.** A aplicação e a aprovação do SignPath são discricionárias e o projeto precisa ter uma release pública na forma assinada (o rascunho atual não conta); o publicador exibido será “SignPath Foundation”; a reputação SmartScreen pode levar tempo a amadurecer; o job Windows aguarda aprovação humana (até 55 min) e depende do token/CI user; o SignPath GitHub App precisa ser instalado e as policies de branch/metadata podem ser exigidas. O Android depende de os quatro secrets do repositório existirem com os nomes mapeados; se a org usar outros nomes, é só ajustar o mapeamento no workflow sem expor valores. Não há qualquer efeito sobre macOS/iOS.
+
+## Emenda 1 (2026-12-30): nenhum componente proprietário
+
+**Decisão do dono** (*"Relicencio os dois modelos, atualizo o README e faço o push; sem volta"*).
+
+O SignPath Foundation exige licença OSI em todos os componentes e não aceita componente proprietário
+([condições](https://signpath.org/terms.html), lidas em 2026-12-30). Esta ADR não tinha visto que os
+pesos `identidade_piano` e `identidade_material`, empacotados no app, eram de direitos reservados.
+
+Os dois passam a **Apache-2.0**, como o código ([`models/LICENSE`](../../models/LICENSE)). A mudança
+não se desfaz. Os dados de treino continuam fora do repositório e fora da licença. Daqui em diante,
+um peso próprio só entra no app sob licença aberta.
+
