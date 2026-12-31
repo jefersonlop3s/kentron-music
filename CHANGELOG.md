@@ -1,5 +1,12 @@
 # Changelog
 
+## [fix] Cifra e partitura saem mais rápido, com o mesmo resultado (2026-12-31)
+
+- A divisão da música em partes calcula a energia de cada faixa de frequência uma vez, e não a cada segundo.
+- O filtro que separa harmonia de percussão usa até 4 threads (na web segue em uma).
+- A linha do baixo da partitura não refaz mais a análise inteira da trilha do baixo.
+- Conferido em músicas do dono: cifra de 14, 8 delas também com instrumentos separados, e 8 partituras saíram idênticas.
+
 ## [fix] A memória que a separação usa, corrigida na tela (2026-12-31)
 
 - O `(i)` de “Separar stems” dizia 3 a 4 GB; são cerca de 2 GB (medido: 1,5 GB numa música inteira no celular).

@@ -30,9 +30,8 @@ pub(super) fn uma_por_vez(mut notas: Vec<NotaPolifonica>) -> Vec<NotaPolifonica>
 
 /// Baixo: o leitor de linha do próprio motor, que já é o da partitura do app.
 pub(super) fn linha_do_baixo(stem: &Path) -> Result<Vec<NotaPolifonica>, String> {
-    let relatorio = crate::analyze(&decode::abrir(stem)?, &Opts::default());
-    Ok(relatorio
-        .linha_baixo
+    let linha = crate::linha_do_baixo(&decode::abrir(stem)?, &Opts::default());
+    Ok(linha
         .iter()
         .map(|n| NotaPolifonica {
             inicio_s: n.inicio_s,

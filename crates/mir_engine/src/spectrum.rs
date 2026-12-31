@@ -34,6 +34,33 @@ pub(crate) fn para_cada_pico(mags: &[f32], hz_por_bin: f32, mut f: impl FnMut(f3
 }
 
 /// Mediana em janela deslizante; nas bordas usa a janela disponível.
+/// `(0..n).map(f)`, em até 4 threads e na mesma ordem. Na web não há thread.
+fn em_paralelo(n: usize, f: impl Fn(usize) -> Vec<f32> + Sync) -> Vec<Vec<f32>> {
+    let fios = if cfg!(target_arch = "wasm32") {
+        1
+    } else {
+        std::thread::available_parallelism().map_or(1, |v| v.get().min(4))
+    };
+    if fios < 2 || n < 2 {
+        return (0..n).map(f).collect();
+    }
+    let fatia = n.div_ceil(fios);
+    std::thread::scope(|escopo| {
+        let f = &f;
+        let tarefas: Vec<_> = (0..n)
+            .step_by(fatia)
+            .map(|de| escopo.spawn(move || (de..(de + fatia).min(n)).map(f).collect::<Vec<_>>()))
+            .collect();
+        tarefas
+            .into_iter()
+            .flat_map(|t| {
+                t.join()
+                    .unwrap_or_else(|causa| std::panic::resume_unwind(causa))
+            })
+            .collect()
+    })
+}
+
 fn mediana_janela(x: &[f32], largura: usize) -> Vec<f32> {
     let largura = largura.max(1) | 1; // ímpar
     let meia = largura / 2;
@@ -85,19 +112,15 @@ impl Spectrogram {
         if bins == 0 || self.quadros.is_empty() {
             return Vec::new();
         }
-        let harm: Vec<Vec<f32>> = (0..bins)
-            .map(|i| {
-                mediana_janela(
-                    &self.quadros.iter().map(|q| q[i]).collect::<Vec<_>>(),
-                    janela_tempo,
-                )
-            })
-            .collect();
-        let perc: Vec<Vec<f32>> = self
-            .quadros
-            .iter()
-            .map(|q| mediana_janela(q, janela_freq))
-            .collect();
+        let harm = em_paralelo(bins, |i| {
+            mediana_janela(
+                &self.quadros.iter().map(|q| q[i]).collect::<Vec<_>>(),
+                janela_tempo,
+            )
+        });
+        let perc = em_paralelo(self.quadros.len(), |t| {
+            mediana_janela(&self.quadros[t], janela_freq)
+        });
         (0..self.quadros.len())
             .map(|t| {
                 (0..bins)
@@ -312,6 +335,14 @@ impl Chroma {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn em_paralelo_devolve_na_ordem_de_um_fio_so() {
+        for n in [0, 1, 2, 3, 5, 17, 100] {
+            let f = |i: usize| vec![i as f32, (i * i) as f32];
+            assert_eq!(super::em_paralelo(n, f), (0..n).map(f).collect::<Vec<_>>());
+        }
+    }
+
     use super::*;
 
     /// A voz sustentada (Lá3 = 220 Hz com 2ª e 3ª harmônicas) com **batidas de

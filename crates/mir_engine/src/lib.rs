@@ -324,6 +324,24 @@ fn aplicar_portao_harmonico(
     (saida, juntas)
 }
 
+/// Só a linha do baixo que [`analyze`] devolveria para esta gravação sozinha
+/// (sem stems), sem pagar acordes, melodia, estrutura e andamento.
+#[must_use]
+pub fn linha_do_baixo(audio: &Audio, opts: &Opts) -> Vec<baixo::NotaBaixo> {
+    let spectro = spectrum::Spectrogram::new(audio, opts.janela, opts.salto);
+    let cauda = cauda::detectar(audio, &spectro);
+    if !opts.manter_cauda && cauda.cortada {
+        let inicio = cauda.inicio_s.expect("cortada implica início medido");
+        let sem_corte = Opts {
+            manter_cauda: true,
+            ..opts.clone()
+        };
+        return linha_do_baixo(&cauda::cortar(audio, inicio), &sem_corte);
+    }
+    baixo::extrair(&spectro, audio.taxa, Some(audio))
+        .linha_com_espectro(Some((&spectro, audio.taxa)))
+}
+
 /// Analisa o áudio e devolve o relatório completo.
 #[must_use]
 pub fn analyze(audio: &Audio, opts: &Opts) -> report::Report {
@@ -863,6 +881,50 @@ mod tests {
             micro: false,
             posicao_compasso: None,
             deslocamento_tatum: None,
+        }
+    }
+
+    /// Notas graves com harmônicos, meio segundo cada.
+    fn baixo_sintetico(segundos: f32, notas_hz: &[f32]) -> Vec<f32> {
+        (0..(segundos * 8000.0) as usize)
+            .map(|i| {
+                let t = i as f32 / 8000.0;
+                let hz = notas_hz[(t / 0.5) as usize % notas_hz.len()];
+                let soma: f32 = [1.0f32, 0.5, 0.25]
+                    .iter()
+                    .enumerate()
+                    .map(|(k, a)| a * (std::f32::consts::TAU * hz * (k as f32 + 1.0) * t).sin())
+                    .sum();
+                0.2 * soma
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_linha_do_baixo_sozinha_e_a_mesma_da_analise_inteira() {
+        // Com e sem cauda cortada: a segunda tem vão e outra música no fim.
+        let inteira = baixo_sintetico(70.0, &[55.0, 82.41, 73.42]);
+        let mut com_cauda = inteira.clone();
+        com_cauda.extend(std::iter::repeat_n(0.0, 4000));
+        com_cauda.extend(baixo_sintetico(20.0, &[155.56]));
+        for (amostras, cortada) in [(inteira, false), (com_cauda, true)] {
+            let audio = Audio {
+                taxa: 8000,
+                canais: 1,
+                amostras,
+                metadados: std::collections::HashMap::new(),
+            };
+            // STFT menor que a do app: a igualdade vale para qualquer uma.
+            let opts = Opts {
+                janela: 2048,
+                salto: 2048,
+                ..Opts::default()
+            };
+            let relatorio = analyze(&audio, &opts);
+            assert_eq!(relatorio.cauda.cortada, cortada);
+            let linha = linha_do_baixo(&audio, &opts);
+            assert!(!linha.is_empty());
+            assert_eq!(format!("{linha:?}"), format!("{:?}", relatorio.linha_baixo));
         }
     }
 

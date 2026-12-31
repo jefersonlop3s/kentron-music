@@ -310,6 +310,11 @@ pub fn segment(
     // Croma sozinho confunde verso e refrão (mesmo campo harmônico); a energia
     // por banda traz a instrumentação (entra bateria, entra voz de apoio).
     let mut assinaturas: Vec<[f32; 19]> = Vec::with_capacity(segundos);
+    // Uma vez para a música inteira: cada banda percorre todos os quadros.
+    let energias: Vec<Vec<f32>> = bandas
+        .iter()
+        .map(|(f_baixa, f_alta)| spectro.energia_banda(taxa, *f_baixa, *f_alta))
+        .collect();
     for k in 0..segundos {
         let (de, ate) = (k as f32, (k + 1) as f32);
         let croma = chroma.media(de, ate);
@@ -318,8 +323,7 @@ pub fn segment(
         for (i, v) in croma.iter().enumerate() {
             vetor[i] = v / norma;
         }
-        for (i, (f_baixa, f_alta)) in bandas.iter().enumerate() {
-            let energia = spectro.energia_banda(taxa, *f_baixa, *f_alta);
+        for (i, energia) in energias.iter().enumerate() {
             let a = ((de * fps_fino) as usize).min(energia.len().saturating_sub(1));
             let b = ((ate * fps_fino) as usize).min(energia.len());
             let media = if b > a {
