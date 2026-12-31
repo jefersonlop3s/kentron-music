@@ -16,6 +16,10 @@ publish.workspace = true
 [lib]
 crate-type = ["lib", "cdylib", "staticlib"]
 
+# Recurso de versão do `kentron_ffi.dll` no Windows (`build.rs`); fora do Windows não faz nada.
+[build-dependencies]
+embed-resource = "3"
+
 [dependencies]
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # A `version` aqui não é enfeite: `deny.toml` usa `wildcards = "deny"`, e uma

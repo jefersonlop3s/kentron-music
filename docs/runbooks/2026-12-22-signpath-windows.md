@@ -72,20 +72,51 @@ sobrenome, e-mail e como conheceu; há captcha e aceites.
 
 1. Entrar em <https://app.signpath.io> (habilitar MFA), vincular o **Trusted Build System GitHub.com** e instalar o **SignPath GitHub App** no repositório quando solicitado (o connector verifica que o artefato saiu deste workflow).
 2. Criar/confirmar o projeto com slug (ex.: `kentron-music`) e o repositório.
-3. **Artifact configuration** (o artefato enviado por `actions/upload-artifact` é um ZIP com `KentronSetup.exe` na raiz):
+3. **Duas artifact configurations**, com estes slugs. O release assina primeiro os binários do projeto,
+   monta o instalador com eles e assina o instalador: são **duas aprovações** por release.
+
+   `binarios`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="Kentron Music Hub" product-version="${version}">
+      <include path="kentron_app.exe" />
+      <include path="kentron_ffi.dll" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>
+```
+
+   `instalador`:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>
     <pe-file path="KentronSetup.exe">
-      <authenticode-sign/>
+      <authenticode-sign />
     </pe-file>
   </zip-file>
 </artifact-configuration>
 ```
 
-   O nome/versão do produto no PE vêm de `apps/kentron_app/windows/installer/kentron.iss` (`VersionInfoProductName=Kentron Music Hub`, `VersionInfoProductVersion/VersionInfoVersion={#AppNumericVersion}`). Se o SignPath pedir restrição de metadados, configurar `<pe-file>` com `<product-name>Kentron Music Hub</product-name>` e a versão correspondente.
+   O nome e a versão do produto vêm de `Runner.rc` (app), `crates/kentron_ffi/build.rs` (núcleo) e
+   `kentron.iss` (instalador). As DLLs do Flutter e dos plugins ficam sem a nossa assinatura: o SignPath
+   só assina o que o projeto mantém. O desinstalador (`unins000.exe`), que o Inno gera na instalação,
+   também segue sem assinatura. A sintaxe foi conferida na documentação em 2026-12-31 e só o primeiro
+   pedido real a comprova.
+
+   Medido numa build em 2026-12-31: o app, o núcleo e o instalador declaram `Kentron Music Hub` e a
+   versão sem o `+build`. O Inno Setup completa os textos do instalador com espaços, por isso a
+   `instalador` não restringe nome nem versão.
 4. **Signing policy:** slug `release-signing`, certificado do SignPath Foundation, approver `@jefersonlop3s`, limitado à `main`/tags `v*`; manter a proteção de branch.
 5. **CI user:** criar usuário com papel *Submitter* no projeto e gerar o API token (copiar uma vez direto para o secret do GitHub; nunca para arquivo/log).
 

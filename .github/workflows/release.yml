@@ -357,28 +357,6 @@ jobs:
           hdiutil create -volname "Kentron Music Hub" -srcfolder "$app" -ov -format UDZO "$dmg"
           (cd ../../dist && shasum -a 256 "Kentron-${TAG}-macos-arm64.dmg" > "Kentron-${TAG}-macos-arm64.dmg.sha256")
 
-      - name: 'Windows: instalador Inno Setup x64'
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          choco install innosetup --no-progress -y
-          if ($LASTEXITCODE -ne 0) { throw "choco install innosetup falhou" }
-          $raiz = $env:GITHUB_WORKSPACE
-          $dist = Join-Path $raiz 'dist'
-          New-Item -ItemType Directory -Force -Path $dist | Out-Null
-          & (Join-Path $raiz 'apps\kentron_app\windows\installer\build.ps1') -Version $env:VERSION -Flutter flutter
-          if ($LASTEXITCODE -ne 0) { throw "build.ps1 falhou" }
-          # build.ps1 faz Set-Location para apps/kentron_app; use caminhos absolutos.
-          $origem = Join-Path $raiz "apps\kentron_app\build\windows\installer\KentronSetup-$env:VERSION.exe"
-          if (!(Test-Path -LiteralPath $origem)) { throw "instalador não gerado: $origem" }
-          $destino = Join-Path $dist "Kentron-$env:TAG-windows-x64-setup.exe"
-          Copy-Item -LiteralPath $origem -Destination $destino -Force
-          $hash = (Get-FileHash -LiteralPath $destino -Algorithm SHA256).Hash.ToLowerInvariant()
-          # LF (sem CRLF) para o .sha256 funcionar também fora do Windows; UTF-8 sem BOM.
-          $linha = "$hash  $(Split-Path -Leaf $destino)`n"
-          [System.IO.File]::WriteAllText("$destino.sha256", $linha, [System.Text.UTF8Encoding]::new($false))
-
       - name: 'Windows: validar configuração do SignPath'
         if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
         shell: pwsh
@@ -396,6 +374,100 @@ jobs:
           if ($faltando.Count -gt 0) {
             throw "SIGNPATH_ENABLED=true mas falta configurar: $($faltando -join ', '). Crie os secrets/vars do repositório (nunca valores em arquivo)."
           }
+
+      - name: 'Windows: compilar o app'
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $raiz = $env:GITHUB_WORKSPACE
+          & (Join-Path $raiz 'apps\kentron_app\windows\installer\build.ps1') -Version $env:VERSION -Flutter flutter -SoCompilar
+          if ($LASTEXITCODE -ne 0) { throw "build.ps1 -SoCompilar falhou" }
+          # A assinatura cobra o mesmo nome e a mesma versão do produto em cada binário do projeto.
+          $release = Join-Path $raiz 'apps\kentron_app\build\windows\x64\runner\Release'
+          foreach ($nome in @('kentron_app.exe', 'kentron_ffi.dll')) {
+            $info = (Get-Item -LiteralPath (Join-Path $release $nome)).VersionInfo
+            if ($info.ProductName -ne 'Kentron Music Hub' -or $info.ProductVersion -ne $env:VERSION) {
+              throw "$nome declara '$($info.ProductName)' '$($info.ProductVersion)'; esperado 'Kentron Music Hub' '$env:VERSION'"
+            }
+          }
+
+      - name: 'Windows: separar os binários do projeto para o SignPath'
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $raiz = $env:GITHUB_WORKSPACE
+          $release = Join-Path $raiz 'apps\kentron_app\build\windows\x64\runner\Release'
+          $destino = Join-Path $raiz 'unsigned-bin'
+          New-Item -ItemType Directory -Force -Path $destino | Out-Null
+          foreach ($nome in @('kentron_app.exe', 'kentron_ffi.dll')) {
+            Copy-Item -LiteralPath (Join-Path $release $nome) -Destination (Join-Path $destino $nome) -Force
+          }
+
+      - name: 'Windows: upload dos binários para o SignPath'
+        id: upload-unsigned-bin
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-binaries-unsigned
+          path: unsigned-bin/
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: 'Windows: assinar os binários no SignPath Foundation'
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: binarios
+          parameters: |
+            version: ${{ toJSON(needs.plan.outputs.version) }}
+          github-artifact-id: ${{ steps.upload-unsigned-bin.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: '3300'
+          output-artifact-directory: dist-signpath-bin
+
+      - name: 'Windows: conferir e devolver os binários assinados'
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = Join-Path $env:GITHUB_WORKSPACE 'apps\kentron_app\build\windows\x64\runner\Release'
+          foreach ($nome in @('kentron_app.exe', 'kentron_ffi.dll')) {
+            $assinado = Join-Path 'dist-signpath-bin' $nome
+            if (!(Test-Path -LiteralPath $assinado)) { throw "SignPath não devolveu $nome" }
+            $assinatura = Get-AuthenticodeSignature -LiteralPath $assinado
+            if ($assinatura.Status -ne 'Valid') {
+              throw "Assinatura inválida em ${nome}: $($assinatura.Status) — $($assinatura.StatusMessage)"
+            }
+            Copy-Item -LiteralPath $assinado -Destination (Join-Path $release $nome) -Force
+          }
+
+      - name: 'Windows: instalador Inno Setup x64'
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw "choco install innosetup falhou" }
+          $raiz = $env:GITHUB_WORKSPACE
+          $dist = Join-Path $raiz 'dist'
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          & (Join-Path $raiz 'apps\kentron_app\windows\installer\build.ps1') -Version $env:VERSION -Flutter flutter -SoEmpacotar
+          if ($LASTEXITCODE -ne 0) { throw "build.ps1 -SoEmpacotar falhou" }
+          # build.ps1 faz Set-Location para apps/kentron_app; use caminhos absolutos.
+          $origem = Join-Path $raiz "apps\kentron_app\build\windows\installer\KentronSetup-$env:VERSION.exe"
+          if (!(Test-Path -LiteralPath $origem)) { throw "instalador não gerado: $origem" }
+          $destino = Join-Path $dist "Kentron-$env:TAG-windows-x64-setup.exe"
+          Copy-Item -LiteralPath $origem -Destination $destino -Force
+          $hash = (Get-FileHash -LiteralPath $destino -Algorithm SHA256).Hash.ToLowerInvariant()
+          # LF (sem CRLF) para o .sha256 funcionar também fora do Windows; UTF-8 sem BOM.
+          $linha = "$hash  $(Split-Path -Leaf $destino)`n"
+          [System.IO.File]::WriteAllText("$destino.sha256", $linha, [System.Text.UTF8Encoding]::new($false))
 
       - name: 'Windows: separar instalador sem assinatura para o SignPath'
         if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
@@ -431,6 +503,7 @@ jobs:
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
           project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
           signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: instalador
           github-artifact-id: ${{ steps.upload-unsigned-windows.outputs.artifact-id }}
           wait-for-completion: true
           wait-for-completion-timeout-in-seconds: '3300'

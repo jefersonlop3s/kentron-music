@@ -72,6 +72,10 @@ IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
 #define VERSION_AS_STRING "1.0.0"
 #endif
 
+#if !defined(KENTRON_PRODUCT_VERSION)
+#define KENTRON_PRODUCT_VERSION VERSION_AS_STRING
+#endif
+
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION VERSION_AS_NUMBER
  PRODUCTVERSION VERSION_AS_NUMBER
@@ -93,10 +97,10 @@ BEGIN
             VALUE "FileDescription", "Kentron Music Hub" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "kentron_app" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.kentron. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Jeferson Lopes. Apache-2.0." "\0"
             VALUE "OriginalFilename", "kentron_app.exe" "\0"
             VALUE "ProductName", "Kentron Music Hub" "\0"
-            VALUE "ProductVersion", VERSION_AS_STRING "\0"
+            VALUE "ProductVersion", KENTRON_PRODUCT_VERSION "\0"
         END
     END
     BLOCK "VarFileInfo"
