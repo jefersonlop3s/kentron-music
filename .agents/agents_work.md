@@ -44,6 +44,10 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### claude/alpha-6 — versão `0.1.0-alpha.6` em rascunho
+- **Início**: 2026-12-31 21:30 (UTC) · **Última atualização**: 2026-12-31 22:04 (UTC)
+- **Status**: tag `v0.1.0-alpha.6` em `d5896db1`; CI `53042626953` e release `53042630097` verdes; rascunho com APK, AAB, instalador e `.msix`. Instalador instalado, aberto e removido na VM. Falta o dono decidir a publicação.
+
 ### claude/loja-e-msix — ficha nova das lojas e pacote para a Microsoft Store
 - **Início**: 2026-12-31 20:00 (UTC) · **Última atualização**: 2026-12-31 21:19 (UTC)
 - **Status**: integrada à `main` (`50cb8668`); capturas, descrições, `windows/msix/`, runbook e guia de instalação. Falta o dono enviar o `.msix` à Store como audiência privada e a ficha nova ao Play Console.
