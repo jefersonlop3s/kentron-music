@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/publicar-alpha-5 — publicar a alpha.5 e tirar a promessa de assinatura
+- **Início**: 2026-12-31 (UTC) · **Última atualização**: 2026-12-31 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/friendly-planck-7reo1r` · **Worktrees**: `aguarde-instrucoes-86417f`
+- **Demanda**: dono: *"prepare todo o conteúdo de uma release e lancemos este alpha"*
+- **Paths sob edição**: `README.md`, `docs/{code-signing-policy.md,PENDING.md,CONCLUSION.md,adr/0065-*,runbooks/2026-12-22-signpath-windows.md}`, `CHANGELOG.md`
+- **Status**: em andamento
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-25 12:20 (UTC)
 - **Repositórios**: app-music (`main` local; branch não integrada) · **Branches**: `opencode/e2e-banda-5` (WIP preservada) · **Worktrees**: nenhum
