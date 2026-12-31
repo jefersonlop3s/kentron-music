@@ -1,9 +1,9 @@
 //! Memória disponível no aparelho — o **aviso** de memória na separação de
 //! stems (E-005, medido em 2026-12-01; decisão do dono em 2026-12-20).
 //!
-//! O separador custa **~3 GB de *working set*** — é o modelo (janela fixa de
-//! 7,8 s), não o tamanho do arquivo — e no aparelho o pico medido chegou a
-//! ~4 GB. O sistema pode matar o app sem dizer nada quando a memória não
+//! O separador custa **menos de 2 GB** — é o modelo (janela fixa de 7,8 s), não
+//! o tamanho do arquivo: 1,5 GB numa música inteira no celular (2026-12-29),
+//! depois de desligado o `ConstantFolding` do `ort`. O sistema pode matar o app sem dizer nada quando a memória não
 //! alcança; por isso o app **avisa** os números e orienta a liberar memória.
 //!
 //! **A separação não é limitada por este aviso:** o dono decidiu que o
@@ -12,10 +12,10 @@
 
 /// O requisito **recomendado** da separação local.
 ///
-/// **Medido** (2026-12-01): pico no host ~2,8–3,2 GiB e no aparelho (emulador
-/// Android arm64) ~4,1 GiB de PSS. É o número do aviso; abaixo dele o app
-/// informa o risco, mas **não bloqueia** a execução (ADR-0062).
-pub const REQUISITO_SEPARACAO_BYTES: u64 = 4 * 1024 * 1024 * 1024;
+/// **Medido**: 1,5 GB numa música inteira no celular (Motorola, 7,6 GB) e
+/// 1,83 GiB de pico no Mac (2026-12-29). É o número do aviso, com folga; abaixo
+/// dele o app informa o risco, mas **não bloqueia** a execução (ADR-0062).
+pub const REQUISITO_SEPARACAO_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
 /// O veredito do aviso de memória, com o motivo — nunca um booleano nu.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,12 +102,12 @@ mod tests {
 
     #[test]
     fn abaixo_do_requisito_avisa_com_os_numeros_e_nao_bloqueia() {
-        let d = avaliar(Some(3_500 * 1024 * 1024));
+        let d = avaliar(Some(1_500 * 1024 * 1024));
         assert!(!d.pode, "abaixo do recomendado o aviso é marcado");
         let motivo = d.mensagem().expect("aviso tem motivo");
         assert!(motivo.contains("agora"), "{motivo}");
-        assert!(motivo.contains("4 GB"), "{motivo}");
-        assert!(motivo.contains("3.4 GB"), "{motivo}");
+        assert!(motivo.contains("2 GB"), "{motivo}");
+        assert!(motivo.contains("1.5 GB"), "{motivo}");
         assert!(
             !motivo.contains("não consegue"),
             "o aviso é do momento, não do aparelho: {motivo}"
@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn exatamente_no_limite_nao_avisa() {
-        // O requisito recomendado é inclusivo: 4 GB livres é "tem 4 GB".
+        // O requisito recomendado é inclusivo: 2 GB livres é "tem 2 GB".
         assert!(avaliar(Some(REQUISITO_SEPARACAO_BYTES)).pode);
         assert!(!avaliar(Some(REQUISITO_SEPARACAO_BYTES - 1)).pode);
     }

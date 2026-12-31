@@ -18,7 +18,7 @@ PesosInfo _pesos({required bool instalado}) => PesosInfo(
 
 MemoriaParaSeparar _memoria({BigInt? disponivel}) => MemoriaParaSeparar(
   disponivelBytes: disponivel,
-  requisitoBytes: BigInt.from(4 * 1024 * 1024 * 1024),
+  requisitoBytes: BigInt.from(2 * 1024 * 1024 * 1024),
   pode: true,
 );
 
@@ -55,7 +55,7 @@ void main() {
   testWidgets('o diagnóstico mostra o que o aparelho mede', (tester) async {
     await _abrir(tester);
 
-    expect(_valor(tester, 'diag-memoria'), '6.0 GB free · 4.0 GB recommended');
+    expect(_valor(tester, 'diag-memoria'), '6.0 GB free · 2.0 GB recommended');
     expect(_valor(tester, 'diag-separador'), 'Installed');
     expect(_valor(tester, 'diag-polifonia'), 'Not installed');
   });

@@ -1660,7 +1660,7 @@
     }
   },
   "separacaoInfoTitulo": "About stem separation",
-  "separacaoInfoCorpo": "Separation runs on this device in 7.8 s chunks, and the percentage shows real progress. It uses 3 to 4 GB of memory, even on long songs. With little free memory the attempt can fail, or Android can close the app: close other apps and try again, or import stems made on the computer.",
+  "separacaoInfoCorpo": "Separation runs on this device in 7.8 s chunks, and the percentage shows real progress. It uses about 2 GB of memory, even on long songs. With little free memory the attempt can fail, or Android can close the app: close other apps and try again, or import stems made on the computer.",
   "separacaoInfoEntendi": "Got it",
   "separacaoConfirmarTitulo": "Try separating with low memory?",
   "separacaoConfirmarMensagem": "Memory is below the recommended amount. The attempt may fail if Android stops the app under RAM pressure.",

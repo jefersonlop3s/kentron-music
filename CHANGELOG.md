@@ -1,5 +1,10 @@
 # Changelog
 
+## [fix] A memória que a separação usa, corrigida na tela (2026-12-31)
+
+- O `(i)` de “Separar stems” dizia 3 a 4 GB; são cerca de 2 GB (medido: 1,5 GB numa música inteira no celular).
+- O aviso de pouca memória passa a aparecer com menos de 2 GB livres, e não 4 (ADR-0062, Emenda 2).
+
 ## [release] `0.1.0-alpha.5`: versão preparada, com Windows (2026-12-31)
 
 - Versão `0.1.0-alpha.5` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 5`.

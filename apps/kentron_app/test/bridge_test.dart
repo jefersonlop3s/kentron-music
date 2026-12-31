@@ -1168,8 +1168,8 @@ void main() {
     },
   );
 
-  test('avaliar_memoria avisa abaixo de 4 GiB e permite no limite', () async {
-    const requisito = 4 * 1024 * 1024 * 1024;
+  test('avaliar_memoria avisa abaixo de 2 GiB e permite no limite', () async {
+    const requisito = 2 * 1024 * 1024 * 1024;
     final abaixo = await avaliarMemoria(
       disponivelBytes: BigInt.from(requisito - 1),
     );

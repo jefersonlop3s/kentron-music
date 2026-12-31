@@ -58,7 +58,7 @@ class PesosDoSeparadorErro implements Exception {
 Future<PesosInfo> informacoesDosPesosNaBiblioteca() =>
     informacoesDosPesos(baseDir: bibliotecaDir());
 
-/// O aviso de memória: se o aparelho está abaixo dos ~4 GB livres
+/// O aviso de memória: se o aparelho está abaixo dos ~2 GB livres
 /// recomendados, a tela **avisa** com os números e orienta a liberar memória —
 /// sem desligar o botão nem impedir a tentativa (ADR-0062; decisão do dono em
 /// 2026-12-20: o separador de stems só avisa, não limita).
@@ -66,7 +66,7 @@ Future<PesosInfo> informacoesDosPesosNaBiblioteca() =>
 /// No Android lê `ActivityManager.MemoryInfo.availMem` pelo canal
 /// `kentron/memoria` (o número oficial do sistema, em vez de só
 /// `/proc/meminfo`); se o canal não responder (testes/hermético), cai na
-/// leitura da ponte. A política de 4 GiB continua no motor.
+/// leitura da ponte. A política de 2 GiB continua no motor.
 Future<MemoriaParaSeparar> diagnosticoDeMemoriaDoAparelho() async {
   if (Platform.isAndroid) {
     try {

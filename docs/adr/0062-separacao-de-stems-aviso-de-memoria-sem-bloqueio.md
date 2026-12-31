@@ -54,3 +54,20 @@ A decisão de fundo continua: **memória avisa, não bloqueia**. Esta emenda fec
 | 8 GB (suficiente) | 6.205.534.208 B (5,78 GiB) | `true` | sem aviso; separação direta |
 
 `flutter test integration_test/memoria_android_test.dart` passou nos três AVDs (o teste imprime `ANDROID_MEMORIA` e exige coerência `pode ⇔ disponível ≥ 4 GiB`). O aparelho físico não estava disponível; a prova física da separação com o modelo continua pendente. O teste de widget cobre a progressão 0% → 42% → 84% → resultado, o diálogo `(i)`, a confirmação/cancelamento e os dois caminhos de falha (exceção e evento `erro`).
+
+## Emenda 2 (2026-12-31) — o recomendado passa a 2 GiB livres
+
+A tela ainda dizia que a separação usa de 3 a 4 GB e pedia 4 GB livres. O dono viu o texto no celular e
+pediu: *"Faça a correção da informação"*.
+
+O número de origem era o pico de ~4,1 GiB, de antes de o `ConstantFolding` do `ort` ser desligado. Medido
+em 2026-12-29: 1,5 GB numa música inteira no celular do dono (7,6 GB) e, no Mac, pico de 1,83 GiB.
+
+1. O requisito recomendado (`REQUISITO_SEPARACAO_BYTES`) passa de 4 GiB para **2 GiB**. A folga sobre o
+   medido é pequena de propósito: o número avisa, não bloqueia.
+2. O `(i)` passa a dizer que a separação usa cerca de 2 GB.
+
+As medições da Emenda 1 ficam como foram feitas. Com o limite novo, o emulador de 2 GB continua avisando
+(0,90 GiB livres) e o de 4 GB também (1,81 GiB). Em iPhone com pouca memória o aviso deixa de aparecer
+entre 2 e 4 GiB livres; o pico não foi medido lá.
+

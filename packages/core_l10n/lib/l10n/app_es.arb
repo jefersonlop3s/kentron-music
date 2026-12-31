@@ -463,7 +463,7 @@
     }
   },
   "separacaoInfoTitulo": "Sobre la separación de stems",
-  "separacaoInfoCorpo": "La separación se ejecuta en este dispositivo, en trozos de 7,8 s, y el porcentaje muestra el avance real. Usa de 3 a 4 GB de memoria, incluso en canciones largas. Con poca memoria libre el intento puede fallar o Android puede cerrar la app: cierra otras apps e inténtalo de nuevo, o importa stems hechos en la computadora.",
+  "separacaoInfoCorpo": "La separación se ejecuta en este dispositivo, en trozos de 7,8 s, y el porcentaje muestra el avance real. Usa unos 2 GB de memoria, incluso en canciones largas. Con poca memoria libre el intento puede fallar o Android puede cerrar la app: cierra otras apps e inténtalo de nuevo, o importa stems hechos en la computadora.",
   "separacaoInfoEntendi": "Entendido",
   "separacaoConfirmarTitulo": "¿Intentar separar con poca memoria?",
   "separacaoConfirmarMensagem": "La memoria está por debajo de lo recomendado. El intento puede fallar si Android detiene la app por presión de RAM.",

@@ -180,7 +180,7 @@ Widget _app({
     ),
     diagnosticoMemoria: () async => MemoriaParaSeparar(
       disponivelBytes: null,
-      requisitoBytes: BigInt.from(4294967296),
+      requisitoBytes: BigInt.from(2147483648),
       pode: true,
       motivo: null,
     ),

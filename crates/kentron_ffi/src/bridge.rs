@@ -3641,15 +3641,15 @@ where
 
 /// O **aviso de memória** para a separação local (E-005; ADR-0062).
 ///
-/// O separador custa ~3 GB de *working set* (é o modelo, não o arquivo) e no
-/// aparelho o pico medido é ~4 GB. Este diagnóstico informa os números e
+/// O separador custa menos de 2 GB (é o modelo, não o arquivo): 1,5 GB numa
+/// música inteira no celular. Este diagnóstico informa os números e
 /// orienta o usuário a liberar memória; ele **não bloqueia** a separação —
 /// decisão do dono em 2026-12-20: o separador avisa, não limita.
 #[derive(Debug, Clone)]
 pub struct MemoriaParaSeparar {
     /// O que o sistema informa disponível; `None` no desktop (aviso não se aplica).
     pub disponivel_bytes: Option<u64>,
-    /// O requisito recomendado da separação local (4 GB).
+    /// O requisito recomendado da separação local (2 GB).
     pub requisito_bytes: u64,
     /// `true` quando a memória atinge o requisito recomendado (só informa; não bloqueia).
     pub pode: bool,
@@ -3714,7 +3714,7 @@ pub fn diagnostico_de_memoria() -> MemoriaParaSeparar {
 ///
 /// O Android usa `ActivityManager.MemoryInfo.availMem` (o número oficial do
 /// sistema) e entrega aqui; o desktop/iOS e o fallback continuam passando pelo
-/// `disponivel_bytes()` da ponte. A política (4 GiB recomendados, aviso sem
+/// `disponivel_bytes()` da ponte. A política (2 GiB recomendados, aviso sem
 /// bloquear) fica num lugar só, em `mir_engine::memoria`.
 pub fn avaliar_memoria(disponivel_bytes: Option<u64>) -> MemoriaParaSeparar {
     let avaliado = mir_engine::memoria::avaliar(disponivel_bytes);

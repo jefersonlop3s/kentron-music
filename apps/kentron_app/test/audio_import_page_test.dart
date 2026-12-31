@@ -350,7 +350,7 @@ Widget _app({
         diagnosticoMemoria ??
         () async => MemoriaParaSeparar(
           disponivelBytes: null,
-          requisitoBytes: BigInt.from(4294967296),
+          requisitoBytes: BigInt.from(2147483648),
           pode: true,
           motivo: null,
         ),
@@ -1475,7 +1475,7 @@ void main() {
   testWidgets('sem memória: avisa, mas não bloqueia a separação', (
     tester,
   ) async {
-    // ADR-0062: abaixo dos ~4 GB livres o app apenas avisa; o botão de separar
+    // ADR-0062: abaixo dos ~2 GB livres o app apenas avisa; o botão de separar
     // continua acionável e a tentativa chega ao motor. A leitura seguinte
     // (após liberar memória) some com o aviso.
     var leituras = 0;
@@ -1500,12 +1500,12 @@ void main() {
         diagnosticoMemoria: () async {
           leituras++;
           return MemoriaParaSeparar(
-            disponivelBytes: BigInt.from(2500000000),
-            requisitoBytes: BigInt.from(4294967296),
+            disponivelBytes: BigInt.from(1400000000),
+            requisitoBytes: BigInt.from(2147483648),
             pode: leituras > 1,
             motivo: leituras > 1
                 ? null
-                : 'memória insuficiente agora: precisa de ~4 GB livres e há 2.3 GB',
+                : 'memória insuficiente agora: precisa de ~2 GB livres e há 1.3 GB',
           );
         },
       ),
@@ -1577,11 +1577,11 @@ void main() {
           caminho: '/tmp/modelos/htdemucs_6s.onnx',
         ),
         diagnosticoMemoria: () async => MemoriaParaSeparar(
-          disponivelBytes: BigInt.from(2500000000),
-          requisitoBytes: BigInt.from(4294967296),
+          disponivelBytes: BigInt.from(1400000000),
+          requisitoBytes: BigInt.from(2147483648),
           pode: false,
           motivo:
-              'memória insuficiente agora: precisa de ~4 GB livres e há 2.3 GB',
+              'memória insuficiente agora: precisa de ~2 GB livres e há 1.3 GB',
         ),
       ),
     );
@@ -1961,7 +1961,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sobre a separação de stems'), findsOneWidget);
     expect(find.textContaining('porcentagem mostra o avanço real'), findsOneWidget);
-    expect(find.textContaining('3 a 4 GB'), findsOneWidget);
+    expect(find.textContaining('cerca de 2 GB'), findsOneWidget);
     await tester.tap(find.text('Entendi'));
     await tester.pumpAndSettle();
     expect(find.text('Sobre a separação de stems'), findsNothing);
@@ -1980,10 +1980,10 @@ void main() {
           return stemsFalsos();
         },
         diagnosticoMemoria: () async => MemoriaParaSeparar(
-          disponivelBytes: BigInt.from(2500000000),
-          requisitoBytes: BigInt.from(4294967296),
+          disponivelBytes: BigInt.from(1400000000),
+          requisitoBytes: BigInt.from(2147483648),
           pode: false,
-          motivo: 'memória insuficiente agora: precisa de ~4 GB livres e há 2.3 GB',
+          motivo: 'memória insuficiente agora: precisa de ~2 GB livres e há 1.3 GB',
         ),
       ),
     );

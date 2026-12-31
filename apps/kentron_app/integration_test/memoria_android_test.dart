@@ -1,6 +1,6 @@
 //! Prova da leitura de memória no Android real (emulador com RAM variável):
 //! o canal `kentron/memoria` usa `ActivityManager.MemoryInfo.availMem` e a
-//! política de 4 GiB recomendados continua no motor (ADR-0062: avisa, não
+//! política de 2 GiB recomendados continua no motor (ADR-0062: avisa, não
 //! bloqueia). Rode em AVD com pouca, média e suficiente RAM e compare os
 //! números impressos com a RAM configurada (`-memory`).
 //!
@@ -31,7 +31,7 @@ void main() {
       'ANDROID_MEMORIA disponivel=${d.disponivelBytes} '
       'requisito=${d.requisitoBytes} pode=${d.pode} motivo=${d.motivo}',
     );
-    expect(d.requisitoBytes.toInt(), 4 * 1024 * 1024 * 1024);
+    expect(d.requisitoBytes.toInt(), 2 * 1024 * 1024 * 1024);
     expect(
       d.disponivelBytes,
       isNotNull,

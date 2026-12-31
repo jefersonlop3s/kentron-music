@@ -40,7 +40,7 @@ void main() {
       'pode=${d.pode} motivo=${d.motivo}',
     );
 
-    expect(d.requisitoBytes.toInt(), 4 * 1024 * 1024 * 1024);
+    expect(d.requisitoBytes.toInt(), 2 * 1024 * 1024 * 1024);
     if (const bool.fromEnvironment('IOS_SIMULADOR')) {
       // Simulador: sem leitura, a guarda permite e não inventa motivo.
       expect(d.disponivelBytes, isNull);
