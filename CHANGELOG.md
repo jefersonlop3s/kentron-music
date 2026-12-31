@@ -1,5 +1,17 @@
 # Changelog
 
+## [release] `0.1.0-alpha.5`: versão preparada, com Windows (2026-12-31)
+
+- Versão `0.1.0-alpha.5` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 5`.
+- É a primeira com instalador de Windows desde a alpha.2, e a primeira sob os pesos em Apache-2.0.
+
+## [feat] Windows pronto para assinar os arquivos internos, e a ficha da loja atualizada (2026-12-31)
+
+- `kentron_app.exe`, `kentron_ffi.dll` e o instalador declaram o mesmo produto e a mesma versão; o `kentron_ffi.dll` ganhou recurso de versão (`build.rs`, `embed-resource`, MIT).
+- O release assina primeiro os dois binários, monta o instalador com eles e assina o instalador: duas aprovações por release, quando `SIGNPATH_ENABLED=true`. A assinatura em si só se prova depois da aprovação do SignPath.
+- Ficha da Google Play: capturas das telas atuais, uma nova da partitura, e a descrição sem “âncora” e “sucessor”.
+- O repositório no GitHub ganhou descrição e tópicos.
+
 ## [chore] Os pesos de identidade passam a Apache-2.0, e o README volta a descrever o app (2026-12-30)
 
 - `identidade_piano` e `identidade_material` deixam de ser de direitos reservados: **Apache-2.0**, como o código (decisão do dono, irreversível; ADR-0065, emenda 1). O SignPath não aceita componente proprietário. Os dados de treino continuam privados.

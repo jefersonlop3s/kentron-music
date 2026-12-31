@@ -2,16 +2,18 @@
 
 ## Assinatura do instalador Windows (2026-12-30)
 
-- [ ] **Enviar a inscrição ao SignPath Foundation** (ato do dono, em
-  <https://signpath.org/apply>; valores no
-  [runbook](runbooks/2026-12-22-signpath-windows.md)). O maior risco de recusa é
-  a reputação: projeto novo, um mantenedor e poucos downloads.
+- [ ] **Aguardar a resposta do SignPath Foundation.** Inscrição enviada em
+  2026-12-30, com o e-mail do projeto; o recebimento foi confirmado. O maior
+  risco de recusa é a reputação: projeto novo, um mantenedor e poucos downloads.
 - [ ] **Depois da aprovação:** criar as variáveis `SIGNPATH_*` e o segredo do
   token no GitHub e assinar o primeiro instalador. O dono confirma antes a
   verificação em duas etapas da conta.
-- [ ] **Só o instalador é assinado.** `kentron_app.exe` e `kentron_ffi.dll`
-  seguem sem assinatura; assiná-los pede nome e versão do produto em cada um.
-  O `Runner.rc` ainda declara `com.kentron` como empresa.
+- [ ] **Na aprovação, criar as duas *artifact configurations*** (`binarios` e
+  `instalador`, no [runbook](runbooks/2026-12-22-signpath-windows.md)) e provar
+  o primeiro pedido. O desinstalador e as DLLs do Flutter seguem sem assinatura.
+- [ ] **O `Runner.rc` segue com `com.kentron` como empresa, de propósito:** o
+  Windows usa esse nome na pasta de dados do app, onde ficam as chaves da banda.
+  Trocar pede migração.
 
 ## Lançamento na Google Play (levantado em 2026-12-29)
 
@@ -20,8 +22,8 @@
   por 14 dias seguidos antes de pedir produção
   ([ajuda do Play Console](https://support.google.com/googleplay/android-developer/answer/14151465)).
   A faixa interna não conta; o teste é a faixa `alpha` do `play-publish`.
-- [ ] **Ficha da loja velha.** Capturas e descrição são de 2026-12-22, antes do
-  redesenho das telas (E-016) e da partitura.
+- [ ] **Enviar a ficha nova ao Play Console.** Capturas e descrição refeitas em
+  2026-12-31 em `store/google-play/`; o envio é do dono.
 - [ ] **Trocar o app do celular do dono pelo da loja apaga os dados.** O
   instalado (alpha.3 local) é assinado com a chave de depuração; o da Play e o
   do Release só entram depois de desinstalar. O backup completo de 2026-12-29

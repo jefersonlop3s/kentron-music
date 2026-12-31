@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "band_link"
-version = "0.1.0-alpha.4"
+version = "0.1.0-alpha.5"
 dependencies = [
  "base64",
  "chacha20poly1305",
@@ -954,7 +954,7 @@ dependencies = [
 
 [[package]]
 name = "kentron_ffi"
-version = "0.1.0-alpha.4"
+version = "0.1.0-alpha.5"
 dependencies = [
  "band_link",
  "embed-resource",
@@ -1054,7 +1054,7 @@ dependencies = [
 
 [[package]]
 name = "mir_engine"
-version = "0.1.0-alpha.4"
+version = "0.1.0-alpha.5"
 dependencies = [
  "notation_bundle",
  "ort",
@@ -1113,7 +1113,7 @@ dependencies = [
 
 [[package]]
 name = "notation_bundle"
-version = "0.1.0-alpha.4"
+version = "0.1.0-alpha.5"
 dependencies = [
  "quick-xml",
  "serde",
@@ -1736,7 +1736,7 @@ dependencies = [
 
 [[package]]
 name = "stage_clock"
-version = "0.1.0-alpha.4"
+version = "0.1.0-alpha.5"
 
 [[package]]
 name = "stand-engraver"
