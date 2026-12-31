@@ -1,5 +1,11 @@
 # Changelog
 
+## [docs] Política de Privacidade 1.2 (2026-12-31)
+
+- Passa a dizer que o cadastro de pessoas guarda telefones e e-mails e quando eles saem do aparelho.
+- Corrige o Windows: as chaves da banda ficam num arquivo cifrado pelo sistema.
+- Inclui os modelos de transcrição Cohere nos downloads opcionais e a Microsoft Store e o GitHub na distribuição.
+
 ## [release] `0.1.0-alpha.6`: versão preparada (2026-12-31)
 
 - Versão `0.1.0-alpha.6` nos manifestos, no `Cargo.lock`, em Ajustes e no `AGENTS.md`; `versionCode 6`.

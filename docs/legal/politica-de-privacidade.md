@@ -1,6 +1,6 @@
 # Política de Privacidade — Kentron Music Hub
 
-**Versão:** 1.1 · **Vigência:** 23 de dezembro de 2026
+**Versão:** 1.2 · **Vigência:** 31 de dezembro de 2026
 
 Esta Política de Privacidade descreve como o aplicativo **Kentron Music Hub** ("Kentron", "app") trata dados e informações. O Kentron é um aplicativo local-first para músicos, bandas, corais e equipes de louvor: biblioteca de cifras, estudo, agenda, modo palco e conexão da banda na rede local.
 
@@ -29,10 +29,13 @@ O Kentron armazena localmente o conteúdo que você cria, importa ou gera, inclu
 - obras, cifras, letras, acordes, tablaturas, partituras, metadados, links e histórico de versões;
 - arquivos de áudio que você importa, gravações, stems, análises, relatórios de uso, anotações e preferências;
 - agenda, eventos, setlists, participantes, funções/escalas e pacotes de agenda;
+- cadastro de pessoas e formações: nome, funções e, se você preencher, **telefones e e-mails**;
 - backups locais que você gerar e arquivos que você exportar (por exemplo, `.ics`, `.xlsx` ou pacotes de agenda);
 - dados da função Banda descritos na seção 4.
 
-Esses dados são processados **no aparelho** e ficam sob o seu controle. Você pode consultá-los, corrigi-los, exportá-los por backup e apagá-los nas telas do app, removendo obras/eventos/arquivos ou desinstalando o app. O backup local opcional permite escolher o que incluir (obras e cifras, agenda, stems e áudio original).
+Esses dados são processados **no aparelho** e ficam sob o seu controle. Você pode consultá-los, corrigi-los, exportá-los por backup e apagá-los nas telas do app, removendo obras/eventos/arquivos ou desinstalando o app. O backup local opcional permite escolher o que incluir (obras e cifras, agenda, pessoas e formações, stems e áudio original).
+
+Telefones e e-mails do cadastro de pessoas não são enviados à banda. Eles saem do aparelho quando você gera um backup com as pessoas ou exporta o calendário escolhendo incluir os contatos; no calendário exportado, ficam visíveis para quem receber o arquivo. Cadastre dados de outras pessoas somente com o conhecimento delas.
 
 O sistema operacional do aparelho pode incluir dados locais do app em backups ou transferência entre aparelhos conforme as configurações do seu dispositivo e da sua conta (por exemplo, backup do Android/Google ou iCloud). No Android, as regras do app excluem do backup do sistema o cofre de chaves da banda. Backup e compartilhamento são atos seus: ao copiar um arquivo de backup, ele passa a estar sob o seu controle e deve ser guardado em local seguro.
 
@@ -46,7 +49,7 @@ Os recursos de banda, coral e conjunto funcionam por pareamento direto entre apa
 - cifras, eventos e avisos curtos (como talkback e cues) que os integrantes escolhem enviar à banda;
 - pedidos de entrada, aprovação/recusa e lista de membros.
 
-O tráfego da banda é **cifrado de ponta a ponta entre os aparelhos pareados** (handshake Noise XK e AEAD por par; o token do QR de convite apenas permite pedir entrada e não contém a chave da sessão). A entrada de um músico depende da aprovação do líder; o líder pode remover integrantes; o músico pode sair da banda. As chaves privadas ficam no cofre do sistema (Keystore no Android, Keychain no iOS/macOS), não são gravadas em arquivo nem incluídas no backup do app; sem o cofre, a função Banda não abre.
+O tráfego da banda é **cifrado de ponta a ponta entre os aparelhos pareados** (handshake Noise XK e AEAD por par; o token do QR de convite apenas permite pedir entrada e não contém a chave da sessão). A entrada de um músico depende da aprovação do líder; o líder pode remover integrantes; o músico pode sair da banda. As chaves privadas ficam no cofre do sistema (Keystore no Android, Keychain no iOS/macOS). No Windows, ficam em um arquivo na pasta de dados do app, cifrado pela proteção de dados do próprio Windows (DPAPI) e ligado à sua conta de usuário. Em nenhum caso entram no backup do app; sem esse armazenamento protegido, a função Banda não abre.
 
 O desenvolvedor **não hospeda, não recebe e não intermedia** esses dados. Eles permanecem nos aparelhos da banda. Quando você sai ou é removido da banda, o app apaga a chave/credencial da banda naquele aparelho e você deixa de receber a sessão; **o que você já recebeu anteriormente** (cifras, eventos) continua na sua biblioteca local até que você apague. Os demais integrantes mantêm a cópia deles.
 
@@ -54,10 +57,10 @@ O desenvolvedor **não hospeda, não recebe e não intermedia** esses dados. Ele
 
 O app não tem conta nem servidor próprio. As comunicações a seguir só ocorrem quando você escolhe usá-las:
 
-- **Downloads opcionais de modelos de IA.** Para separar stems, transcrever letras (recurso experimental em desktop) ou transcrever piano polifônico, o app pode baixar arquivos de pesos de modelos hospedados em terceiros — atualmente `huggingface.co` (repositórios `StemSplitio/htdemucs-6s-onnx` e `ggerganov/whisper.cpp`) e `raw.githubusercontent.com` (projeto `spotify/basic-pitch`). O app verifica o hash SHA-256 do arquivo. Como em qualquer download HTTP/HTTPS, o servidor e a CDN de destino recebem o seu endereço IP, a data/hora e os cabeçalhos técnicos da requisição; o desenvolvedor não recebe nem intermedeia esses dados. Você também pode instalar um modelo a partir de um arquivo local, sem download. Os modelos baixados ficam no seu aparelho até você removê-los.
+- **Downloads opcionais de modelos de IA.** Para separar stems, transcrever letras (recurso experimental) ou transcrever piano polifônico, o app pode baixar arquivos de pesos de modelos hospedados em terceiros — atualmente `huggingface.co` (repositórios `StemSplitio/htdemucs-6s-onnx`, `ggerganov/whisper.cpp`, `jefersonlop3s/kentron-cohere-transcribe-2.0-nano-onnx` e `jefersonlop3s/kentron-cohere-transcribe-2.0-onnx`, estes dois mantidos pelo desenvolvedor no Hugging Face) e `raw.githubusercontent.com` (projeto `spotify/basic-pitch`). O app verifica o hash SHA-256 do arquivo. Como em qualquer download HTTP/HTTPS, o servidor e a CDN de destino recebem o seu endereço IP, a data/hora e os cabeçalhos técnicos da requisição; o desenvolvedor não recebe nem intermedeia esses dados, inclusive nos repositórios que mantém. Você também pode instalar um modelo a partir de um arquivo local, sem download. Os modelos baixados ficam no seu aparelho até você removê-los.
 - **Links de escuta.** Ao abrir YouTube, Deezer ou Spotify, o app apenas abre o link no navegador ou no app instalado. A consulta pode conter título e artista da obra que você escolheu. A partir daí, o tratamento de dados é feito por essas plataformas, conforme as políticas delas; o Kentron não envia sua biblioteca a elas.
 - **Compartilhar e exportar.** Ao compartilhar agenda, backup, `.ics` ou outros arquivos, o sistema operacional abre o seletor de compartilhamento e você escolhe o destino. O destinatário ou serviço escolhido passa a tratar o arquivo conforme as próprias regras.
-- **Loja de aplicativos.** A instalação e as atualizações do app são distribuídas pela Google Play (e, no futuro, por outras lojas), que trata dados de conta, instalação e uso conforme as políticas da própria loja.
+- **Onde você obtém o app.** O Kentron é distribuído pela Google Play, pela Microsoft Store e pela página de releases do GitHub. Cada um trata dados de conta, download, instalação e uso conforme as próprias políticas.
 
 Não há venda, aluguel ou cessão de dados pessoais pelo desenvolvedor, nem treinamento de modelos com o conteúdo que você importa ou cria.
 
